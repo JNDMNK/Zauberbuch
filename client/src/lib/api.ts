@@ -1,4 +1,4 @@
-import type { AutoBackupSettings, BackupFileDto, PollAnswer, PollDto, PollInput, DiceRollDto, ServerRollInput, CharacterNoteDto, CharacterNoteInput, ChatMessageDto, ChatGroupInput, ChatMessageInput, ChatStoryDto } from '@zauberbuch/shared';
+import type { CombatNotice, AutoBackupSettings, BackupFileDto, PollAnswer, PollDto, PollInput, DiceRollDto, ServerRollInput, CharacterNoteDto, CharacterNoteInput, ChatMessageDto, ChatGroupInput, ChatMessageInput, ChatStoryDto } from '@zauberbuch/shared';
 import type {
   SourceDto,
   SourceInput,
@@ -232,11 +232,11 @@ export const api = {
   updateEncounter: (id: string, data: { name?: string; round?: number; turnCombatantId?: string | null; ended?: boolean }) =>
     request<{ encounter: EncounterDto }>('PATCH', `/api/combat/encounters/${id}`, data),
   deleteEncounter: (id: string) => request<void>('DELETE', `/api/combat/encounters/${id}`),
-  encounterTurn: (id: string, direction: 1 | -1) => request<{ encounter: EncounterDto }>('POST', `/api/combat/encounters/${id}/turn`, { direction }),
+  encounterTurn: (id: string, direction: 1 | -1) => request<{ encounter: EncounterDto; notices?: CombatNotice[] }>('POST', `/api/combat/encounters/${id}/turn`, { direction }),
   addCombatCharacters: (id: string, characterIds: string[]) => request<{ encounter: EncounterDto }>('POST', `/api/combat/encounters/${id}/characters`, { characterIds }),
   addMonster: (id: string, input: AddMonsterInput) => request<{ encounter: EncounterDto }>('POST', `/api/combat/encounters/${id}/monsters`, input),
-  updateCombatant: (id: string, data: CombatantUpdate) => request<{ encounter: EncounterDto }>('PATCH', `/api/combat/combatants/${id}`, data),
-  combatantHp: (id: string, delta: number) => request<{ encounter: EncounterDto }>('POST', `/api/combat/combatants/${id}/hp`, { delta }),
+  updateCombatant: (id: string, data: CombatantUpdate) => request<{ encounter: EncounterDto; notices?: CombatNotice[] }>('PATCH', `/api/combat/combatants/${id}`, data),
+  combatantHp: (id: string, delta: number) => request<{ encounter: EncounterDto; notices?: CombatNotice[] }>('POST', `/api/combat/combatants/${id}/hp`, { delta }),
   removeCombatant: (id: string) => request<{ encounter: EncounterDto }>('DELETE', `/api/combat/combatants/${id}`),
 
   // Monster-Datenbanken

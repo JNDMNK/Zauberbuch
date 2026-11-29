@@ -674,6 +674,11 @@ Spieler sehen ihn – nur lesend – in derselben Ansicht.
   um nachzusehen, wie lange ein Zauber noch wirkt.
 - **Farbmarkierung** am linken Kartenrand: grün = Spielercharakter, blau = Verbündeter.
 - **Zustände** (vergiftet, liegend, bewusstlos, Konzentration …) setzt der DM pro Karte.
+  Jeder Zustand kann eine **Dauer in Runden** bekommen (leer = bis zur Aufhebung). Sie zählt am **Ende jedes
+  eigenen Zugs** des Betroffenen herunter; läuft sie ab, verschwindet der Zustand und der DM erhält eine Meldung.
+  Bei **Konzentration** lässt sich der Zauber eintragen (je Teilnehmer nur eine Konzentration). Erleidet ein
+  konzentrierendes Monster Schaden, nennt die App den nötigen **Rettungswurf auf Konstitution (SG 10 oder halber
+  Schaden)**; bei 0 LP endet die Konzentration automatisch.
 - **Sortierung** der Karten wählt jeder für sich: nach Initiative oder alphabetisch.
 - Die Ansicht aktualisiert sich alle 3 Sekunden; ein roter Punkt am Reiter zeigt laufende Kämpfe.
 - Beendete Kämpfe bleiben in der Liste und lassen sich fortsetzen oder löschen.
@@ -1087,7 +1092,7 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `POST /api/combat/encounters` · `PATCH`/`DELETE /api/combat/encounters/:id` | DM/Admin | `{ storyId, name }` bzw. `{ name?, round?, turnCombatantId?, ended? }` |
 | `POST /api/combat/encounters/:id/turn` | DM/Admin | `{ direction: 1 \| -1 }` – nächster/vorheriger Zug |
 | `POST /api/combat/encounters/:id/characters` · `/monsters` | DM/Admin | Spielercharaktere bzw. Monster/verbündete NSCs (`allied: true`) hinzufügen |
-| `PATCH /api/combat/combatants/:id` · `POST …/hp` · `DELETE …` | DM/Admin | Initiative, Zustände, Monster-/NSC-Werte; `{ delta }` Schaden/Heilung |
+| `PATCH /api/combat/combatants/:id` · `POST …/hp` · `DELETE …` | DM/Admin | Initiative, Zustände (`conditions`: Namen oder `{ condition, rounds?, note? }`), Monster-/NSC-Werte; `{ delta }` Schaden/Heilung. Antworten von `…/hp` und `…/turn` enthalten `notices` (abgelaufene Zustände, Konzentrationswurf) |
 | `GET`/`POST /api/bestiary/dm?storyId=` · `GET`/`PUT`/`DELETE /api/bestiary/dm/:id?storyId=` | DM der angegebenen Geschichte | DM-Datenbank (Vorlagen) |
 | `GET`/`POST /api/bestiary/stories/:storyId` · `PUT`/`DELETE /api/bestiary/entries/:id` | Mitspieler (DM/Admin nur `GET`) | Spieler-Datenbank je Geschichte |
 | `GET /api/combat/encounters/:id/candidates` | DM der Geschichte | Charakterbögen für „Spieler hinzufügen“ |

@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { BookOpen, Eye, EyeOff, Handshake, Heart, Minus, Pencil, Plus, ScrollText, Shield, Skull, Swords, Tags, Trash2, UserRound, X } from 'lucide-react';
 import { DamageInput, checkDamage, type DamageState } from '../DamageInput';
 import { DamageValue } from '../DamageValue';
-import { CONDITIONS, type CombatantDto, type CombatantUpdate, type Condition, type HealthStatus } from '@zauberbuch/shared';
+import { CONDITIONS, type CombatantDto, type CombatantUpdate, type Condition, type ConditionEntry, type HealthStatus } from '@zauberbuch/shared';
 import { useWikiLinks } from '../wiki/WikiLinks';
 
 const BAR_CLS: Record<HealthStatus, string> = {
@@ -124,11 +124,17 @@ export function CombatantCard({ c, active, manage, onUpdate, onHp, onRemove, onO
       {/* Zustände */}
       {(c.conditions.length > 0 || manage) && (
         <div className="flex flex-wrap items-center gap-1.5">
-          {c.conditions.map((cond) => (
-            <span key={cond} className="badge bg-violet-100 text-violet-900 dark:bg-violet-950 dark:text-violet-200">
-              <ConditionName cond={cond} />
+          {c.conditionDetails.map((d) => (
+            <span key={d.condition} className={`badge ${d.condition === 'concentrating' ? 'bg-sky-100 text-sky-900 dark:bg-sky-950 dark:text-sky-200' : 'bg-violet-100 text-violet-900 dark:bg-violet-950 dark:text-violet-200'}`} title={d.condition === 'concentrating' ? t('combat.concentrationHint') : undefined}>
+              <ConditionName cond={d.condition} />
+              {d.note && <span className="ml-1 italic">{d.note}</span>}
+              {d.rounds !== null && (
+                <span className="ml-1 rounded bg-white/60 px-1 tabular-nums dark:bg-black/30" title={t('combat.roundsLeft', { count: d.rounds })} aria-label={t('combat.roundsLeft', { count: d.rounds })}>
+                  {t('combat.roundsShort', { count: d.rounds })}
+                </span>
+              )}
               {manage && (
-                <button type="button" className="ml-1" onClick={() => onUpdate({ conditions: c.conditions.filter((x) => x !== cond) })} aria-label={`${t('combat.removeCondition')}: ${t(`combat.conditions.${cond}`)}`}>
+                <button type="button" className="ml-1" onClick={() => onUpdate({ conditions: c.conditionDetails.filter((x) => x.condition !== d.condition) })} aria-label={`${t('combat.removeCondition')}: ${t(`combat.conditions.${d.condition}`)}`}>
                   <X className="h-3 w-3" />
                 </button>
               )}
@@ -140,7 +146,7 @@ export function CombatantCard({ c, active, manage, onUpdate, onHp, onRemove, onO
                 <Tags className="h-3.5 w-3.5" />
                 {t('combat.conditionsButton')}
               </button>
-              {condOpen && <ConditionPicker selected={c.conditions} onClose={() => setCondOpen(false)} onChange={(conditions) => onUpdate({ conditions })} />}
+              {condOpen && <ConditionPicker selected={c.conditionDetails} onClose={() => setCondOpen(false)} onChange={(conditions) => onUpdate({ conditions })} />}
             </div>
           )}
         </div>
@@ -347,17 +353,24 @@ function ConditionName({ cond }: { cond: Condition }) {
   );
 }
 
-function ConditionPicker({ selected, onChange, onClose }: { selected: Condition[]; onChange: (c: Condition[]) => void; onClose: () => void }) {
+/** Zustände wählen; je Zustand optional Dauer in Runden, bei Konzentration der Zauber */
+function ConditionPicker({ selected, onChange: send, onClose }: { selected: ConditionEntry[]; onChange: (c: ConditionEntry[]) => Promise<void>; onClose: () => void }) {
   const { t } = useTranslation();
   const ref = useRef<HTMLDivElement>(null);
-  // Sofort aktualisierte Auswahl, damit schnelle Klicks sich nicht gegenseitig überschreiben
-  const [sel, setSel] = useState<Condition[]>(selected);
-  useEffect(() => setSel(selected), [selected]);
-  const toggle = (cond: Condition, on: boolean) => {
-    const next = on ? [...sel.filter((x) => x !== cond), cond] : sel.filter((x) => x !== cond);
+  // Solange die Auswahl offen ist, gilt der lokale Stand; Speichern nacheinander, damit sich Anfragen nicht überholen
+  const [sel, setSel] = useState<ConditionEntry[]>(selected);
+  const queue = useRef<Promise<void>>(Promise.resolve());
+  const onChange = (next: ConditionEntry[]) => {
+    queue.current = queue.current.then(() => send(next)).catch(() => undefined);
+  };
+  const commit = (next: ConditionEntry[]) => {
     setSel(next);
     onChange(next);
   };
+  const toggle = (cond: Condition, on: boolean) => commit(on ? [...sel.filter((x) => x.condition !== cond), { condition: cond, rounds: null, note: '' }] : sel.filter((x) => x.condition !== cond));
+  // Zahl/Notiz erst beim Verlassen des Feldes speichern
+  const patchLocal = (cond: Condition, patch: Partial<ConditionEntry>) => setSel((l) => l.map((x) => (x.condition === cond ? { ...x, ...patch } : x)));
+  const save = () => onChange(sel);
   useEffect(() => {
     const onDown = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && onClose();
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -369,18 +382,52 @@ function ConditionPicker({ selected, onChange, onClose }: { selected: Condition[
     };
   }, [onClose]);
   return (
-    <div ref={ref} className="parchment absolute bottom-full left-0 z-30 mb-1 flex w-72 flex-wrap gap-1.5 p-3 text-sm">
-      {CONDITIONS.map((cond) => (
-        <label key={cond} className="chip-check !px-2.5 !py-0.5">
-          <input
-            type="checkbox"
-            checked={sel.includes(cond)}
-            onChange={(e) => toggle(cond, e.target.checked)}
-          />
-          {t(`combat.conditions.${cond}`)}
-        </label>
-      ))}
-      <button type="button" className="btn-ghost mt-1 w-full justify-center !py-1 text-xs" onClick={onClose}>
+    <div ref={ref} className="parchment absolute bottom-full left-0 z-30 mb-1 max-h-[70vh] w-80 max-w-[calc(100vw-2rem)] overflow-y-auto p-3 text-sm">
+      <p className="mb-2 text-xs text-parchment-700 dark:text-parchment-400">{t('combat.durationHint')}</p>
+      <ul className="space-y-1">
+        {CONDITIONS.map((cond) => {
+          const entry = sel.find((x) => x.condition === cond);
+          return (
+            <li key={cond} className="flex flex-wrap items-center gap-1.5">
+              <label className="chip-check !px-2.5 !py-0.5">
+                <input type="checkbox" checked={!!entry} onChange={(e) => toggle(cond, e.target.checked)} />
+                {t(`combat.conditions.${cond}`)}
+              </label>
+              {entry && (
+                <>
+                  {cond === 'concentrating' && (
+                    <input
+                      className="input !w-28 !py-0.5 text-xs"
+                      value={entry.note}
+                      maxLength={80}
+                      placeholder={t('combat.spellPlaceholder')}
+                      aria-label={t('combat.spellPlaceholder')}
+                      onChange={(e) => patchLocal(cond, { note: e.target.value })}
+                      onBlur={save}
+                      onKeyDown={(e) => e.key === 'Enter' && save()}
+                    />
+                  )}
+                  <input
+                    type="number"
+                    min={1}
+                    max={100}
+                    className="input !w-16 !py-0.5 text-center text-xs"
+                    value={entry.rounds ?? ''}
+                    placeholder="∞"
+                    title={t('combat.rounds')}
+                    aria-label={`${t('combat.rounds')}: ${t(`combat.conditions.${cond}`)}`}
+                    onChange={(e) => patchLocal(cond, { rounds: e.target.value === '' ? null : Math.max(1, Math.min(100, Math.trunc(Number(e.target.value)) || 1)) })}
+                    onBlur={save}
+                    onKeyDown={(e) => e.key === 'Enter' && save()}
+                  />
+                  <span className="text-xs text-parchment-700 dark:text-parchment-400">{t('combat.roundsUnit')}</span>
+                </>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      <button type="button" className="btn-ghost mt-2 w-full justify-center !py-1 text-xs" onClick={() => (save(), onClose())}>
         <Plus className="h-3.5 w-3.5 rotate-45" />
         {t('common.close')}
       </button>

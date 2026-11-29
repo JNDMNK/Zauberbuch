@@ -39,7 +39,52 @@ export function healthStatus(current: number, max: number): HealthStatus {
 export const MAX_COMBATANTS = 60;
 
 const initiative = z.number().int().min(-20).max(99).nullable();
-const conditions = z.array(z.enum(CONDITIONS)).max(CONDITIONS.length);
+/** Zustand mit optionaler Dauer (Züge des Betroffenen) und Notiz (z. B. Zauber bei Konzentration) */
+export const conditionEntrySchema = z.object({
+  condition: z.enum(CONDITIONS),
+  rounds: z.number().int().min(1).max(100).nullable().optional().default(null),
+  note: z.string().trim().max(80).optional().default(''),
+});
+export type ConditionEntry = z.output<typeof conditionEntrySchema>;
+/** Eingabe: einfache Namen (wie bisher) oder Einträge mit Dauer */
+const conditions = z.array(z.union([z.enum(CONDITIONS), conditionEntrySchema])).max(CONDITIONS.length * 2);
+
+/** Eingabe vereinheitlichen: Namen → Einträge, je Zustand nur der letzte Eintrag, ungültige verwerfen */
+export function normalizeConditions(list: unknown): ConditionEntry[] {
+  if (!Array.isArray(list)) return [];
+  const map = new Map<Condition, ConditionEntry>();
+  for (const raw of list) {
+    const parsed = conditionEntrySchema.safeParse(typeof raw === 'string' ? { condition: raw } : raw);
+    if (parsed.success) {
+      map.delete(parsed.data.condition);
+      map.set(parsed.data.condition, parsed.data);
+    }
+  }
+  return [...map.values()];
+}
+
+/**
+ * Ende eines Zugs: Dauer der Zustände des Teilnehmers um eins verringern. Zustände, deren Dauer abläuft, enden.
+ */
+export function tickConditions(list: ConditionEntry[]): { kept: ConditionEntry[]; expired: ConditionEntry[] } {
+  const kept: ConditionEntry[] = [];
+  const expired: ConditionEntry[] = [];
+  for (const c of list) {
+    if (c.rounds === null) kept.push(c);
+    else if (c.rounds <= 1) expired.push(c);
+    else kept.push({ ...c, rounds: c.rounds - 1 });
+  }
+  return { kept, expired };
+}
+
+/** Rettungswurf auf Konstitution bei Schaden während Konzentration: SG 10 oder halber Schaden (der höhere Wert) */
+export const concentrationDc = (damage: number) => Math.max(10, Math.floor(Math.abs(damage) / 2));
+
+/** Hinweise des Servers nach einer Aktion (für den DM als Meldung) */
+export type CombatNotice =
+  | { type: 'expired'; name: string; condition: Condition; note: string }
+  | { type: 'concentrationCheck'; name: string; dc: number; note: string }
+  | { type: 'concentrationLost'; name: string; note: string };
 
 export const encounterInputSchema = z.object({
   storyId: z.string().min(1).max(64),
@@ -125,6 +170,8 @@ export interface CombatantDto {
   /** Monster: Werte sind für Spieler verborgen (Spieler erhalten dann keine Zahlen) */
   hideStats: boolean;
   conditions: Condition[];
+  /** Dieselben Zustände mit Dauer und Notiz */
+  conditionDetails: ConditionEntry[];
   /** Spielercharakter: Besitzer und Link zum Bogen (wenn der Betrachter ihn öffnen darf) */
   owner: string | null;
   characterId: string | null;

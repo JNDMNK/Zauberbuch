@@ -10,6 +10,7 @@ import {
   type CombatantUpdate,
   type EncounterDto,
   type MonsterTemplateDto,
+  type CombatNotice,
 } from '@zauberbuch/shared';
 import { useLiveEvent } from '../hooks/useLiveEvents';
 import { api } from '../lib/api';
@@ -100,10 +101,16 @@ export function EncounterPage() {
   const sorted = useMemo(() => (enc ? [...enc.combatants].sort(sort === 'alpha' ? compareByName : compareByInitiative) : []), [enc, sort]);
 
   /** Aktion ausführen und die zurückgelieferte Ansicht übernehmen */
-  const act = async (fn: () => Promise<{ encounter: EncounterDto }>) => {
+  const act = async (fn: () => Promise<{ encounter: EncounterDto; notices?: CombatNotice[] }>) => {
     try {
       const r = await fn();
       setEnc(r.encounter);
+      for (const n of r.notices ?? []) {
+        const spell = n.note ? ` (${n.note})` : '';
+        if (n.type === 'expired') toast.success(t('combat.notice.expired', { name: n.name, condition: t(`combat.conditions.${n.condition}`) + spell }));
+        else if (n.type === 'concentrationCheck') toast.show(t('combat.notice.concentrationCheck', { name: n.name, dc: n.dc, spell }));
+        else toast.show(t('combat.notice.concentrationLost', { name: n.name, spell }));
+      }
     } catch (err) {
       toast.error(errorMessage(t, err));
     }

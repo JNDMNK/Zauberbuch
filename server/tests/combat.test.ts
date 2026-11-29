@@ -108,6 +108,47 @@ describe('Kampfhilfe', () => {
     expect([name(e), e.round]).toEqual(['Ork', 3]);
   });
 
+  it('Zustände mit Dauer laufen am Ende des eigenen Zugs ab; Konzentration bei Schaden', async () => {
+    const { dm, encounterId } = await setup();
+    let enc = (await dm.agent.post(`/api/combat/encounters/${encounterId}/monsters`).set(CSRF).send({ name: 'Magier', ac: 12, hpMax: 30, initiative: 15, hideStats: false })).body.encounter;
+    enc = (await dm.agent.post(`/api/combat/encounters/${encounterId}/monsters`).set(CSRF).send({ name: 'Ork', ac: 13, hpMax: 15, initiative: 10 })).body.encounter;
+    const id = (n: string) => enc.combatants.find((c: { name: string }) => c.name === n).id;
+    const set = await dm.agent.patch(`/api/combat/combatants/${id('Magier')}`).set(CSRF).send({
+      conditions: [{ condition: 'poisoned', rounds: 2 }, 'prone', { condition: 'concentrating', note: 'Segnen' }, { condition: 'concentrating', note: 'Hast' }],
+    });
+    const magier = set.body.encounter.combatants.find((c: { name: string }) => c.name === 'Magier');
+    expect(magier.conditions).toEqual(['poisoned', 'prone', 'concentrating']);
+    expect(magier.conditionDetails).toEqual([
+      { condition: 'poisoned', rounds: 2, note: '' },
+      { condition: 'prone', rounds: null, note: '' },
+      { condition: 'concentrating', rounds: null, note: 'Hast' },
+    ]);
+    const turn = async () => (await dm.agent.post(`/api/combat/encounters/${encounterId}/turn`).set(CSRF).send({ direction: 1 })).body;
+    const details = (b: { encounter: { combatants: { name: string; conditionDetails: unknown[] }[] } }) => b.encounter.combatants.find((c) => c.name === 'Magier')!.conditionDetails;
+    let b = await turn(); // Magier am Zug – noch nichts abgelaufen
+    expect(b.notices).toEqual([]);
+    b = await turn(); // Ende des Magier-Zugs: 2 → 1
+    expect(details(b)[0]).toEqual({ condition: 'poisoned', rounds: 1, note: '' });
+    b = await turn(); // Ork beendet seinen Zug: Magier unverändert
+    expect(details(b)[0]).toMatchObject({ rounds: 1 });
+    b = await turn(); // Ende des zweiten Magier-Zugs: Vergiftung endet
+    expect(b.notices).toEqual([{ type: 'expired', name: 'Magier', condition: 'poisoned', note: '' }]);
+    expect(details(b).map((d) => (d as { condition: string }).condition)).toEqual(['prone', 'concentrating']);
+
+    // Schaden: Rettungswurf SG max(10, halber Schaden); bei 0 LP endet die Konzentration
+    let hp = await dm.agent.post(`/api/combat/combatants/${id('Magier')}/hp`).set(CSRF).send({ delta: -8 });
+    expect(hp.body.notices).toEqual([{ type: 'concentrationCheck', name: 'Magier', dc: 10, note: 'Hast' }]);
+    hp = await dm.agent.post(`/api/combat/combatants/${id('Magier')}/hp`).set(CSRF).send({ delta: -21 });
+    expect(hp.body.notices).toEqual([{ type: 'concentrationCheck', name: 'Magier', dc: 10, note: 'Hast' }]);
+    hp = await dm.agent.post(`/api/combat/combatants/${id('Magier')}/hp`).set(CSRF).send({ delta: -5 });
+    expect(hp.body.notices).toEqual([{ type: 'concentrationLost', name: 'Magier', note: 'Hast' }]);
+    expect(hp.body.encounter.combatants.find((c: { name: string }) => c.name === 'Magier').conditions).toEqual(['prone']);
+    // Heilung löst nichts aus
+    expect((await dm.agent.post(`/api/combat/combatants/${id('Ork')}/hp`).set(CSRF).send({ delta: 3 })).body.notices).toEqual([]);
+    // Ungültige Dauer
+    expect((await dm.agent.patch(`/api/combat/combatants/${id('Ork')}`).set(CSRF).send({ conditions: [{ condition: 'prone', rounds: 0 }] })).status).toBe(400);
+  });
+
   it('Kampf beenden/löschen; gelöschter Charakter verschwindet aus dem Kampf', async () => {
     const { dm, frodo, characterId, encounterId } = await setup();
     await dm.agent.post(`/api/combat/encounters/${encounterId}/characters`).set(CSRF).send({ characterIds: [characterId] });

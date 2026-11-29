@@ -1,7 +1,11 @@
 import { Router, type Request } from 'express';
 import type { Character, Combatant, Encounter, Prisma, Story, User } from '@prisma/client';
 import {
-  CONDITIONS,
+  concentrationDc,
+  normalizeConditions,
+  tickConditions,
+  type CombatNotice,
+  type ConditionEntry,
   MAX_COMBATANTS,
   addCharactersSchema,
   addMonsterSchema,
@@ -71,17 +75,17 @@ function parseSheet(raw: string): CharacterSheet {
   }
 }
 
-function parseConditions(raw: string): Condition[] {
+function parseConditions(raw: string): ConditionEntry[] {
   try {
-    const list = JSON.parse(raw);
-    return Array.isArray(list) ? list.filter((c): c is Condition => (CONDITIONS as readonly string[]).includes(c)) : [];
+    return normalizeConditions(JSON.parse(raw));
   } catch {
     return [];
   }
 }
 
 function toCombatantDto(req: Request, c: CombatantWithCharacter): CombatantDto {
-  const conditions = parseConditions(c.conditions);
+  const conditionDetails = parseConditions(c.conditions);
+  const conditions = conditionDetails.map((x) => x.condition);
   if (c.kind === 'character' && c.character) {
     const sheet = parseSheet(c.character.data);
     const own = c.character.userId === req.user!.id;
@@ -97,6 +101,7 @@ function toCombatantDto(req: Request, c: CombatantWithCharacter): CombatantDto {
       status: healthStatus(sheet.combat.hpCurrent, sheet.combat.hpMax),
       hideStats: false,
       conditions,
+      conditionDetails,
       owner: c.character.user.username,
       // Bogen öffnen: Besitzer, Moderator/Admin oder DM, wenn der Bogen dieser Geschichte zugeordnet ist
       characterId: own || isEditorRole(req.user!.role) || (isDm(req) && c.character.storyId === encStory.get(req)) ? c.character.id : null,
@@ -119,6 +124,7 @@ function toCombatantDto(req: Request, c: CombatantWithCharacter): CombatantDto {
     status: healthStatus(c.hpCurrent, c.hpMax),
     hideStats: c.hideStats,
     conditions,
+    conditionDetails,
     owner: null,
     characterId: null,
     // DM-Notizen: Spieler erhalten sie nie
@@ -168,8 +174,8 @@ async function loadEncounter(req: Request, id: string, opts: { manage?: boolean 
   return e;
 }
 
-async function sendEncounter(req: Request, res: import('express').Response, id: string) {
-  res.json({ encounter: toEncounterDto(req, await loadEncounter(req, id)) });
+async function sendEncounter(req: Request, res: import('express').Response, id: string, notices: CombatNotice[] = []) {
+  res.json({ encounter: toEncounterDto(req, await loadEncounter(req, id)), notices });
 }
 
 const touch = (id: string) => prisma.encounter.update({ where: { id }, data: { updatedAt: new Date() } });
@@ -239,6 +245,7 @@ combatRouter.post('/encounters/:id/turn', async (req, res) => {
   if (eligible.length === 0) throw badRequest('no_combatants', 'No active combatants');
 
   let round = e.round;
+  const notices: CombatNotice[] = [];
   const pos = order.findIndex(({ c }) => c.id === e.turnCombatantId);
   let next: string;
   if (pos === -1) {
@@ -261,9 +268,16 @@ combatRouter.post('/encounters/:id/turn', async (req, res) => {
       if (eligible.includes(order[k])) break;
     }
     next = order[k].c.id;
+    // Vorwärts endet der Zug des bisherigen Teilnehmers: Dauer seiner Zustände läuft ab
+    if (direction === 1) {
+      const ended = order[pos];
+      const { kept, expired } = tickConditions(parseConditions(ended.c.conditions));
+      if (kept.length + expired.length > 0) await prisma.combatant.update({ where: { id: ended.c.id }, data: { conditions: JSON.stringify(kept) } });
+      for (const x of expired) notices.push({ type: 'expired', name: ended.dto.name, condition: x.condition, note: x.note });
+    }
   }
   await prisma.encounter.update({ where: { id: e.id }, data: { turnCombatantId: next, round } });
-  await sendEncounter(req, res, e.id);
+  await sendEncounter(req, res, e.id, notices);
 });
 
 // ---------------------------------------------------------------- Teilnehmer
@@ -318,7 +332,7 @@ combatRouter.patch('/combatants/:id', async (req, res) => {
   const input = validate(combatantUpdateSchema, req.body);
   const data: Prisma.CombatantUpdateInput = {};
   if (input.initiative !== undefined) data.initiative = input.initiative;
-  if (input.conditions !== undefined) data.conditions = JSON.stringify([...new Set(input.conditions)]);
+  if (input.conditions !== undefined) data.conditions = JSON.stringify(normalizeConditions(input.conditions));
   const monsterFields = ['name', 'ac', 'hpMax', 'hpCurrent', 'hideStats', 'attack', 'description', 'damageDice', 'damageType'] as const;
   if (c.kind === 'character') {
     // Werte aus dem Charakterbogen sind hier nur lesbar
@@ -350,9 +364,21 @@ combatRouter.post('/combatants/:id/hp', async (req, res) => {
   const c = await loadCombatant(req, String(req.params.id));
   if (c.kind === 'character') throw badRequest('character_read_only', 'Character values come from the character sheet');
   const { delta } = validate(hpDeltaSchema, req.body);
-  await prisma.combatant.update({ where: { id: c.id }, data: { hpCurrent: Math.max(0, Math.min(c.hpMax, c.hpCurrent + delta)) } });
+  const hpCurrent = Math.max(0, Math.min(c.hpMax, c.hpCurrent + delta));
+  const data: Prisma.CombatantUpdateInput = { hpCurrent };
+  const notices: CombatNotice[] = [];
+  const list = parseConditions(c.conditions);
+  const conc = list.find((x) => x.condition === 'concentrating');
+  if (conc && delta < 0) {
+    if (hpCurrent === 0) {
+      // Bei 0 LP endet die Konzentration sofort
+      data.conditions = JSON.stringify(list.filter((x) => x !== conc));
+      notices.push({ type: 'concentrationLost', name: c.name, note: conc.note });
+    } else notices.push({ type: 'concentrationCheck', name: c.name, dc: concentrationDc(delta), note: conc.note });
+  }
+  await prisma.combatant.update({ where: { id: c.id }, data });
   await touch(c.encounterId);
-  await sendEncounter(req, res, c.encounterId);
+  await sendEncounter(req, res, c.encounterId, notices);
 });
 
 combatRouter.delete('/combatants/:id', async (req, res) => {

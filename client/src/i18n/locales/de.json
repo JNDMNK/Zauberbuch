@@ -931,7 +931,21 @@
     "onlyStory": "Nur Bögen dieser Geschichte",
     "noneAssigned": "Noch keine Bögen „{{story}}“ zugeordnet (Charakterbogen → Einstellungen) – es werden alle angezeigt.",
     "openStatBlock": "Werteblock öffnen",
-    "showRule": "Regel anzeigen: {{name}}"
+    "showRule": "Regel anzeigen: {{name}}",
+    "durationHint": "Dauer in Runden (Züge des Betroffenen) – leer = bis zur Aufhebung. Die Dauer zählt am Ende jedes eigenen Zugs herunter.",
+    "rounds": "Runden",
+    "roundsUnit": "Rd.",
+    "roundsShort_one": "{{count}} Rd.",
+    "roundsShort_other": "{{count}} Rd.",
+    "roundsLeft_one": "Noch {{count}} Runde",
+    "roundsLeft_other": "Noch {{count}} Runden",
+    "spellPlaceholder": "Zauber",
+    "concentrationHint": "Bei Schaden: Rettungswurf auf Konstitution, SG 10 oder halber Schaden (der höhere Wert). Bei 0 LP endet die Konzentration.",
+    "notice": {
+      "expired": "{{name}}: {{condition}} ist abgelaufen.",
+      "concentrationCheck": "{{name}} muss die Konzentration halten{{spell}}: Rettungswurf auf Konstitution, SG {{dc}}.",
+      "concentrationLost": "{{name}} verliert die Konzentration{{spell}} (0 LP)."
+    }
   },
   "notifications": {
     "title": "Benachrichtigungen",

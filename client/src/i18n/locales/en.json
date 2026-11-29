@@ -931,7 +931,21 @@
     "onlyStory": "Only this story's sheets",
     "noneAssigned": "No sheets assigned to “{{story}}” yet (character sheet → Settings) – showing all.",
     "openStatBlock": "Open stat block",
-    "showRule": "Show rule: {{name}}"
+    "showRule": "Show rule: {{name}}",
+    "durationHint": "Duration in rounds (the creature's turns) – empty = until removed. It counts down at the end of each of its turns.",
+    "rounds": "Rounds",
+    "roundsUnit": "rds.",
+    "roundsShort_one": "{{count}} rd.",
+    "roundsShort_other": "{{count}} rds.",
+    "roundsLeft_one": "{{count}} round left",
+    "roundsLeft_other": "{{count}} rounds left",
+    "spellPlaceholder": "Spell",
+    "concentrationHint": "On damage: Constitution saving throw, DC 10 or half the damage (whichever is higher). Concentration ends at 0 HP.",
+    "notice": {
+      "expired": "{{name}}: {{condition}} has ended.",
+      "concentrationCheck": "{{name}} must maintain concentration{{spell}}: Constitution saving throw, DC {{dc}}.",
+      "concentrationLost": "{{name}} loses concentration{{spell}} (0 HP)."
+    }
   },
   "notifications": {
     "title": "Notifications",
