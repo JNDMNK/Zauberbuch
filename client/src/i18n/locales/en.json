@@ -1773,7 +1773,39 @@
     "hint": "New features are appended to “Class features”, a feat to “More features”. Choose spells as usual in the “Spells” tab; all values can be adjusted in the sheet afterwards.",
     "apply": "Apply level {{n}}",
     "milestoneOk": "Milestone level up granted by the DM ✓",
-    "cantripsKnown": "Cantrips known"
+    "cantripsKnown": "Cantrips known",
+    "whichClass": "Which class levels up?",
+    "addClass": "Add a new class (multiclassing)",
+    "chooseClass": "Choose class",
+    "newClass": "New class",
+    "newClassPlaceholder": "– choose class –",
+    "totalLevel": "(total level {{from}} → {{to}})",
+    "prereqMissing": "Multiclassing prerequisites not met (SRD):",
+    "prereqOk": "Multiclassing prerequisites met.",
+    "prereqUnknown": "Not an SRD class – please check prerequisites yourself.",
+    "ignorePrereq": "Add anyway (house rule / DM allows it)",
+    "and": "and",
+    "or": "or",
+    "mcProficiencies": "New proficiencies",
+    "mcHint": "When multiclassing you only gain these proficiencies, no extra saving throws and no starting equipment. Hit points for the first level of the new class are the average (or rolled), not the maximum. Spell slots are calculated from all classes using the multiclassing rules.",
+    "mcArmor": {
+      "light": "light armor",
+      "medium": "medium armor",
+      "shields": "shields"
+    },
+    "mcWeapons": {
+      "simple": "simple weapons",
+      "martial": "martial weapons"
+    },
+    "mcExtra": {
+      "oneSkill": "one skill of your choice",
+      "oneInstrument": "one musical instrument of your choice",
+      "oneClassSkill": "one skill from the class's list",
+      "shortswords": "shortswords",
+      "thievesTools": "thieves' tools",
+      "tinkersTools": "tinker's tools"
+    },
+    "newClassShort": "{{name}} (new)"
   },
   "storySources": {
     "banner": "{{what}} of the story “{{story}}”: only from {{list}}.",

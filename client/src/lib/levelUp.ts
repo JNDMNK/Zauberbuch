@@ -1,73 +1,7 @@
-import { XP_THRESHOLDS, abilityModifier, type Ability, type CasterType, type CharacterSheet, type SpellClass, type WikiLevelFeature } from '@zauberbuch/shared';
+import { XP_THRESHOLDS, abilityModifier, formatHitDicePool, parseHitDicePool, slotsFor, type Ability, type CasterType, type CharacterSheet, type SpellClass, type WikiLevelFeature } from '@zauberbuch/shared';
 import { SPELLCASTING, type ClassEntry } from './characterWizard';
 
-/** Zauberplätze eines Vollzauberers je Stufe (Index = Stufe − 1, Werte = Plätze des 1. bis 9. Grades) nach SRD */
-const FULL_CASTER: number[][] = [
-  [2],
-  [3],
-  [4, 2],
-  [4, 3],
-  [4, 3, 2],
-  [4, 3, 3],
-  [4, 3, 3, 1],
-  [4, 3, 3, 2],
-  [4, 3, 3, 3, 1],
-  [4, 3, 3, 3, 2],
-  [4, 3, 3, 3, 2, 1],
-  [4, 3, 3, 3, 2, 1],
-  [4, 3, 3, 3, 2, 1, 1],
-  [4, 3, 3, 3, 2, 1, 1],
-  [4, 3, 3, 3, 2, 1, 1, 1],
-  [4, 3, 3, 3, 2, 1, 1, 1],
-  [4, 3, 3, 3, 2, 1, 1, 1, 1],
-  [4, 3, 3, 3, 3, 1, 1, 1, 1],
-  [4, 3, 3, 3, 3, 2, 1, 1, 1],
-  [4, 3, 3, 3, 3, 2, 2, 1, 1],
-];
-/** Paktmagie des Hexenmeisters: [Anzahl, Grad] je Stufe */
-const PACT: [number, number][] = [
-  [1, 1],
-  [2, 1],
-  [2, 2],
-  [2, 2],
-  [2, 3],
-  [2, 3],
-  [2, 4],
-  [2, 4],
-  [2, 5],
-  [2, 5],
-  [3, 5],
-  [3, 5],
-  [3, 5],
-  [3, 5],
-  [3, 5],
-  [3, 5],
-  [4, 5],
-  [4, 5],
-  [4, 5],
-  [4, 5],
-];
-
-/** Gesamtzahl der Zauberplätze je Grad (9 Einträge) für eine Klasse auf einer Stufe */
-/** Zauberplätze je Grad (9 Einträge) für eine Art des Zauberwirkens auf einer Stufe; `table` bei „custom“ */
-export function slotsFor(type: CasterType, level: number, table: number[][] = []): number[] {
-  const out = Array.from({ length: 9 }, () => 0);
-  const l = Math.max(1, Math.min(20, level));
-  if (type === 'none') return out;
-  if (type === 'custom') {
-    (table[l - 1] ?? []).forEach((n, i) => (out[i] = Math.max(0, n || 0)));
-    return out;
-  }
-  if (type === 'pact') {
-    const [n, grade] = PACT[l - 1];
-    out[grade - 1] = n;
-    return out;
-  }
-  // Halbzauberer ab Stufe 2 (aufgerundet), Halbzauberer ab Stufe 1 (Artificer), Drittelzauberer ab Stufe 3
-  const casterLevel = type === 'half' ? (l < 2 ? 0 : Math.ceil(l / 2)) : type === 'halfEarly' ? Math.ceil(l / 2) : type === 'third' ? (l < 3 ? 0 : Math.ceil(l / 3)) : l;
-  if (casterLevel > 0) FULL_CASTER[casterLevel - 1].forEach((n, i) => (out[i] = n));
-  return out;
-}
+export { slotsFor } from '@zauberbuch/shared';
 
 /** Art des Zauberwirkens der SRD-Klassen */
 export const AUTO_CASTER: Record<SpellClass, CasterType> = {
@@ -147,50 +81,69 @@ export function hitDie(sheet: CharacterSheet, cls: ClassEntry | null): number {
   return m ? Number(m[1]) : 8;
 }
 
-/** „3W8“ → „4W8“; andere Schreibweisen werden durch die neue Stufe ersetzt */
-function bumpDice(value: string, die: number, total: number, increment: boolean): string {
-  const m = /^\s*(\d+)\s*[WwDd](\d+)\s*$/.exec(value);
-  if (!m) return `${total}W${die}`;
-  return `${increment ? Math.min(total, Number(m[1]) + 1) : total}W${m[2]}`;
-}
-
 export interface LevelUpPlan {
   newLevel: number;
   hpGain: number;
   /** zusätzliche TP durch höheren KON-Modifikator (rückwirkend für alle Stufen) */
   conBonus: number;
   features: { name: string; text: string; from: string }[];
-  subclassName: string | null;
+  /** Klasse, die aufsteigt, und ihre neue Klassenstufe (für die Merkmalszeilen) */
+  className: string;
+  classLevel: number;
+  /** neues „Klasse & Stufe“ (alle Klassen) */
+  classLevelText: string;
   abilityIncrease: Partial<Record<Ability, number>>;
   feat: string | null;
   slots: number[] | null;
   /** Zauberwirken ergänzen, falls im Bogen noch leer (Klasse, Zauberattribut) */
   caster?: { className: string; ability: Ability } | null;
   die: number;
+  /** Multiclassing: Übungen der neuen Klasse und Hinweise (Wahl-Übungen) */
+  proficiencies?: { armor: ('light' | 'medium' | 'shields')[]; weapons: ('simple' | 'martial')[]; notes: string[] } | null;
+}
+
+/** Trefferwürfel nach dem Aufstieg: Würfel der aufsteigenden Klasse +1, „verbleibend“ ebenfalls +1 */
+export function nextHitDice(sheet: CharacterSheet, die: number, newLevel: number): { total: string; current: string } {
+  const pool = parseHitDicePool(sheet.combat.hitDiceTotal);
+  const sum = [...pool.values()].reduce((a, b) => a + b, 0);
+  // Ohne lesbare Angabe: alle bisherigen Stufen mit dem Würfel der Klasse
+  if (sum === 0) pool.set(die, newLevel - 1);
+  pool.set(die, (pool.get(die) ?? 0) + 1);
+  const total = formatHitDicePool(pool);
+  const curRaw = sheet.combat.hitDiceCurrent.trim();
+  const cur = /^\s*(\d+)/.exec(curRaw);
+  const totalCount = [...pool.values()].reduce((a, b) => a + b, 0);
+  const curCount = curRaw === '' ? totalCount : Math.min(totalCount, (cur ? Number(cur[1]) : totalCount - 1) + 1);
+  // einfache Schreibweise („3W8“) bleibt erhalten, solange es nur eine Würfelart gibt
+  const current = pool.size === 1 && /[WwDd]/.test(curRaw) ? `${curCount}W${die}` : curRaw === '' && pool.size === 1 ? `${curCount}W${die}` : String(curCount);
+  return { total, current };
 }
 
 /** Wendet einen Stufenaufstieg auf den Bogen an und liefert den neuen Bogen */
-export function applyLevelUp(sheet: CharacterSheet, cls: ClassEntry | null, plan: LevelUpPlan): CharacterSheet {
+export function applyLevelUp(sheet: CharacterSheet, plan: LevelUpPlan): CharacterSheet {
   const s: CharacterSheet = structuredClone(sheet);
   const n = plan.newLevel;
   s.identity.level = n;
-  const cl = s.identity.classLevel.trim();
-  // Unterklasse vor der Stufenzahl ergänzen: „Magier 1“ → „Magier (Schule der Hervorrufung) 2“
-  const base = cl.replace(/\s*\d+\s*$/, '');
-  const withSub = plan.subclassName && cls && !cl.includes(plan.subclassName) ? `${base} (${plan.subclassName})` : base;
   // Ohne eingetragene Klasse bleibt das Feld leer (nur die Stufe ändert sich)
-  s.identity.classLevel = withSub.trim() ? `${withSub} ${n}`.slice(0, 100) : cl;
+  if (plan.classLevelText.trim()) s.identity.classLevel = plan.classLevelText;
 
   for (const [a, v] of Object.entries(plan.abilityIncrease)) s.abilities[a as Ability] = Math.min(20, s.abilities[a as Ability] + (v ?? 0));
   const gain = Math.max(1, plan.hpGain) + plan.conBonus;
   s.combat.hpMax = Math.min(9999, s.combat.hpMax + gain);
   s.combat.hpCurrent = Math.min(s.combat.hpMax, s.combat.hpCurrent + gain);
-  s.combat.hitDiceTotal = bumpDice(s.combat.hitDiceTotal, plan.die, n, false);
-  s.combat.hitDiceCurrent = s.combat.hitDiceCurrent.trim() ? bumpDice(s.combat.hitDiceCurrent, plan.die, n, true) : `${n}W${plan.die}`;
+  const hd = nextHitDice(sheet, plan.die, n);
+  s.combat.hitDiceTotal = hd.total.slice(0, 30);
+  s.combat.hitDiceCurrent = hd.current.slice(0, 30);
 
+  const prefix = plan.className ? `Stufe ${n} (${plan.className} ${plan.classLevel})` : `Stufe ${n}`;
   if (plan.features.length) {
-    const lines = plan.features.map((f) => `Stufe ${n} – ${f.name.replace(/\*/g, '')}: ${f.text.replace(/\*\*?/g, '')}`);
+    const lines = plan.features.map((f) => `${prefix} – ${f.name.replace(/\*/g, '')}: ${f.text.replace(/\*\*?/g, '')}`);
     s.features.classFeatures = [s.features.classFeatures.trim(), ...lines].filter(Boolean).join('\n\n').slice(0, 20000);
+  }
+  if (plan.proficiencies) {
+    for (const a of plan.proficiencies.armor) s.proficiencies.armor[a] = true;
+    for (const w of plan.proficiencies.weapons) s.proficiencies.weapons[w] = true;
+    if (plan.proficiencies.notes.length) s.features.classFeatures = [s.features.classFeatures.trim(), `${prefix} – Multiclassing: ${plan.proficiencies.notes.join(', ')}`].filter(Boolean).join('\n\n').slice(0, 20000);
   }
   if (plan.feat) s.features.moreFeatures = [s.features.moreFeatures.trim(), `Talent (Stufe ${n}): ${plan.feat}`].filter(Boolean).join('\n\n').slice(0, 20000);
   if (plan.slots) s.spellcasting.slots = s.spellcasting.slots.map((slot, i) => ({ total: plan.slots![i], used: Math.min(slot.used, plan.slots![i]) }));

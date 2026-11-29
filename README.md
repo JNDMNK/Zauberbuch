@@ -226,6 +226,19 @@ eine Attributswerterhöhung vorsieht (eine höhere Konstitution erhöht die TP r
 SRD-Tabellen (Voll-, Halbzauberer, Paktmagie), Übungsbonus und EP für die nächste Stufe. Neue Merkmale werden an „Klassenmerkmale“ angehängt, ein Talent an
 „Weitere Merkmale“.
 
+**Multiclassing:** Oben im Dialog wählst du, **welche Klasse aufsteigt** – eine vorhandene oder „Neue Klasse
+hinzunehmen“. „Klasse & Stufe“ enthält dann alle Klassen, z. B. „Kleriker (Domäne des Lebens) 4 / Magier 1“
+(getrennt mit „/“; die Gesamtstufe steht unter „Stufe“). Beim Hinzunehmen prüft der Dialog die **Voraussetzungen nach
+SRD** (z. B. Magier: Intelligenz 13; die bisherigen Klassen müssen ihre ebenfalls erfüllen) – fehlen sie, lässt sich
+der Aufstieg nur mit „Trotzdem hinzunehmen“ (Hausregel) übernehmen. Die neue Klasse bringt nur die
+**Multiclassing-Übungen** mit (z. B. Kleriker: leichte und mittelschwere Rüstung, Schilde – werden angehakt; Wahl-Übungen
+wie „eine Fertigkeit“ landen als Hinweis in den Klassenmerkmalen). Merkmale, Unterklasse und Attributswerterhöhung
+richten sich nach der **Klassenstufe**, Übungsbonus und EP nach der Gesamtstufe. Trefferpunkte und Trefferwürfel
+kommen von der aufsteigenden Klasse („3W8 + 1W6“). **Zauberplätze:** Eine einzelne zauberwirkende Klasse nutzt ihre
+eigene Tabelle; mehrere addieren ihre Zauberwirkerstufen (Vollzauberer ganz, Paladin/Waldläufer halb, Arkaner
+Betrüger/Eldritch-Ritter ein Drittel, jeweils abgerundet) und nutzen die Tabelle des Vollzauberers, Paktmagie kommt
+hinzu.
+
 Der Bogen ist wie der D&D-5e-Charakterbogen in vier Reiter gegliedert:
 
 | Reiter | Inhalt |

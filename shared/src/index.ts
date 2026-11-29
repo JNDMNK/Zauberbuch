@@ -17,3 +17,4 @@ export * from './dice';
 export * from './polls';
 export * from './handouts';
 export * from './spellcasting';
+export * from './multiclass';

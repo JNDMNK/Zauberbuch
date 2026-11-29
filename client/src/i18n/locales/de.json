@@ -1773,7 +1773,39 @@
     "hint": "Die neuen Merkmale werden an „Klassenmerkmale“ angehängt, ein Talent an „Weitere Merkmale“. Zauber wählst du wie gewohnt im Reiter „Zauber“; alle Werte lassen sich danach im Bogen anpassen.",
     "apply": "Stufe {{n}} übernehmen",
     "milestoneOk": "Meilenstein-Aufstieg vom DM freigegeben ✓",
-    "cantripsKnown": "Bekannte Zaubertricks"
+    "cantripsKnown": "Bekannte Zaubertricks",
+    "whichClass": "Welche Klasse steigt auf?",
+    "addClass": "Neue Klasse hinzunehmen (Multiclassing)",
+    "chooseClass": "Klasse wählen",
+    "newClass": "Neue Klasse",
+    "newClassPlaceholder": "– Klasse wählen –",
+    "totalLevel": "(Gesamtstufe {{from}} → {{to}})",
+    "prereqMissing": "Voraussetzungen für Multiclassing nicht erfüllt (SRD):",
+    "prereqOk": "Voraussetzungen für Multiclassing erfüllt.",
+    "prereqUnknown": "Keine SRD-Klasse – Voraussetzungen bitte selbst prüfen.",
+    "ignorePrereq": "Trotzdem hinzunehmen (Hausregel / DM erlaubt es)",
+    "and": "und",
+    "or": "oder",
+    "mcProficiencies": "Neue Übungen",
+    "mcHint": "Beim Multiclassing gibt es nur diese Übungen, keine zusätzlichen Rettungswürfe und keine Startausrüstung. Die Trefferpunkte der ersten Stufe der neuen Klasse sind der Durchschnitt (bzw. gewürfelt), nicht das Maximum. Zauberplätze werden nach den Multiclassing-Regeln aus allen Klassen berechnet.",
+    "mcArmor": {
+      "light": "leichte Rüstung",
+      "medium": "mittelschwere Rüstung",
+      "shields": "Schilde"
+    },
+    "mcWeapons": {
+      "simple": "einfache Waffen",
+      "martial": "Kriegswaffen"
+    },
+    "mcExtra": {
+      "oneSkill": "eine Fertigkeit nach Wahl",
+      "oneInstrument": "ein Musikinstrument nach Wahl",
+      "oneClassSkill": "eine Fertigkeit aus der Klassenliste",
+      "shortswords": "Kurzschwerter",
+      "thievesTools": "Diebeswerkzeug",
+      "tinkersTools": "Kesselflickerwerkzeug"
+    },
+    "newClassShort": "{{name}} (neu)"
   },
   "storySources": {
     "banner": "{{what}} der Geschichte „{{story}}“: nur aus {{list}}.",

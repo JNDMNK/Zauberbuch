@@ -21,6 +21,12 @@ export function spellClassNames(t: (key: string, opts?: { lng: string }) => stri
   return [t(`class.${c}`, { lng: 'de' }), t(`class.${c}`, { lng: 'en' }), c, ...(CLASS_ALIASES[c] ?? [])].map(lower);
 }
 
+/** Zauberklasse zu einem Klassennamen (ohne Hook, z. B. für mehrere Klassen) */
+export function spellClassOf(t: (key: string, opts?: { lng: string }) => string, name: string): SpellClass | null {
+  const n = lower(name);
+  return n ? (CLASSES.find((c) => spellClassNames(t, c).includes(n)) ?? null) : null;
+}
+
 export function useSpellClass(name: string): SpellClass | null {
   const { t } = useTranslation();
   const n = lower(name);

@@ -1,15 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ArrowBigUpDash, Dices } from 'lucide-react';
-import { ABILITIES, sourceAllowed, abilityModifier, formatModifier, proficiencyBonusForLevel, type Ability, type WikiEntryDto } from '@zauberbuch/shared';
+import { ABILITIES, MULTICLASS_PREREQS, MULTICLASS_PROFICIENCIES, classKey, formatClassLevels, meetsPrereq, multiclassSlots, parseClassLevels, sourceAllowed, abilityModifier, formatModifier, proficiencyBonusForLevel, type Ability, type MulticlassKey, type WikiEntryDto } from '@zauberbuch/shared';
 import { api } from '../../lib/api';
 import { errorMessage } from '../../lib/errors';
 import { Modal } from '../Modal';
 import { Alert, PageSpinner } from '../ui';
 import { Markdown } from '../Markdown';
-import { useSpellClass } from '../wiki/ClassSpells';
+import { spellClassOf, useSpellClass } from '../wiki/ClassSpells';
 import type { ClassEntry } from '../../lib/characterWizard';
-import { applyLevelUp, averageHp, conBonusFor, detectClass, hitDie, isAsi, resolveCaster, xpForLevel } from '../../lib/levelUp';
+import { applyLevelUp, averageHp, conBonusFor, detectClass, hitDie, isAsi, nextHitDice, resolveCaster, xpForLevel } from '../../lib/levelUp';
 import { useSheet } from './SheetContext';
 
 type HpMode = 'average' | 'roll' | 'manual';
@@ -41,6 +41,10 @@ export function LevelUpDialog({ open, onClose }: { open: boolean; onClose: () =>
   const [asiA, setAsiA] = useState<Ability | ''>('');
   const [asiB, setAsiB] = useState<Ability | ''>('');
   const [feat, setFeat] = useState('');
+  /** Welche Klasse steigt auf: Index in „Klasse & Stufe“ oder „new“ (Multiclassing) */
+  const [target, setTarget] = useState<number | 'new'>(0);
+  const [newClassId, setNewClassId] = useState('');
+  const [ignorePrereq, setIgnorePrereq] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -52,31 +56,58 @@ export function LevelUpDialog({ open, onClose }: { open: boolean; onClose: () =>
     setAsiA('');
     setAsiB('');
     setFeat('');
+    setTarget(0);
+    setNewClassId('');
+    setIgnorePrereq(false);
     if (!wiki) api.wiki().then((r) => setWiki(r.entries), setError);
   }, [open, wiki]);
 
   const classes = useMemo(() => (wiki ?? []).filter((e): e is ClassEntry => e.kind === 'class'), [wiki]);
   // Talente und Unterklassen nur aus den Quellen der Geschichte des Bogens
   const feats = (wiki ?? []).filter((e) => e.kind === 'feat' && sourceAllowed(sources, e.sourceId)).map((e) => e.name);
-  const { cls, subclass: currentSub } = detectClass(sheet.identity.classLevel, classes);
-  // Zauberklasse aus „Klasse & Stufe“, sonst aus „Klasse (Zauberwirken)“ im Reiter Zauber
-  const spellClassFromClass = useSpellClass(cls?.name ?? '');
-  const spellClassFromSheet = useSpellClass(sheet.spellcasting.className);
-  const spellClass = spellClassFromClass ?? spellClassFromSheet;
   const level = sheet.identity.level;
   const n = Math.min(20, level + 1);
-  const die = hitDie(sheet, cls);
+
+  // Klassen des Bogens („Kleriker (Leben) 3 / Magier 2“) mit erkannter Wiki-Klasse und Unterklasse
+  const parts = useMemo(
+    () => parseClassLevels(sheet.identity.classLevel, level).map((p) => ({ ...p, ...detectClass(p.label, classes) })),
+    [sheet.identity.classLevel, level, classes],
+  );
+  const single = parts.length <= 1;
+  const spellClassFromSheet = useSpellClass(sheet.spellcasting.className);
+  const autoSpellClass = (c: ClassEntry | null, label: string) => spellClassOf(t, c?.name ?? '') ?? spellClassOf(t, c?.nameEn ?? '') ?? spellClassOf(t, label);
+  const taken = new Set(parts.map((p) => p.cls?.id).filter(Boolean));
+  const newOptions = classes.filter((c) => !taken.has(c.id) && sourceAllowed(sources, c.sourceId));
+  const newCls = target === 'new' ? (classes.find((c) => c.id === newClassId) ?? null) : null;
+  const part = target === 'new' ? null : (parts[target] ?? null);
+  const cls = target === 'new' ? newCls : (part?.cls ?? null);
+  const currentSub = part?.subclass ?? null;
+  const classLevelBefore = target === 'new' ? 0 : (part?.level ?? level);
+  const k = classLevelBefore + 1;
+  const multiclassing = target === 'new' && parts.length > 0;
+
+  // Trefferwürfel: der aufsteigenden Klasse (neue Klasse ohne Angabe: W8)
+  const die = target === 'new' ? Number.parseInt((newCls?.data.hitDie ?? '').replace(/\D/g, ''), 10) || 8 : hitDie(sheet, cls);
   const con = abilityModifier(sheet.abilities.con);
   const avg = averageHp(die) + con;
 
-  // Unterklasse: wird auf dieser Stufe gewählt, wenn noch keine im Bogen steht
+  // Voraussetzungen fürs Multiclassing (SRD): neue Klasse und alle bisherigen Klassen
+  const prereqProblems = multiclassing
+    ? [newCls ? { name: newCls.name, key: classKey(newCls.name, newCls.nameEn) } : null, ...parts.map((p) => ({ name: p.cls?.name ?? p.label, key: classKey(p.cls?.name, p.cls?.nameEn, p.label.replace(/\s*\(.*\)\s*/, '')) }))]
+        .filter((x): x is { name: string; key: MulticlassKey } => !!x?.key)
+        .filter((x) => !meetsPrereq(x.key, sheet.abilities))
+    : [];
+  const newKey = newCls ? classKey(newCls.name, newCls.nameEn) : null;
+  const newProfs = multiclassing && newKey ? MULTICLASS_PROFICIENCIES[newKey] : null;
+
+  // Unterklasse: wird auf dieser Klassenstufe gewählt, wenn noch keine im Bogen steht
   const subLevel = cls ? Math.min(...cls.data.subclasses.flatMap((s) => s.features.map((f) => f.level)), 99) : 99;
   const subclassOptions = cls ? cls.data.subclasses.filter((x) => sourceAllowed(sources, x.sourceId ?? cls.sourceId)) : [];
-  const choosesSubclass = !!cls && !currentSub && subclassOptions.length > 0 && subLevel <= n;
+  const choosesSubclass = !!cls && !currentSub && subclassOptions.length > 0 && subLevel <= k;
   const sub = currentSub ?? cls?.data.subclasses.find((s) => s.name === subclass) ?? null;
-  const classFeatures = cls?.data.features.filter((f) => f.level === n) ?? [];
+  const classFeatures = cls?.data.features.filter((f) => f.level === k) ?? [];
   const asi = classFeatures.some(isAsi);
-  const subFeatures = sub ? sub.features.filter((f) => (currentSub ? f.level === n : f.level <= n)) : [];
+  const subFeatures = sub ? sub.features.filter((f) => (currentSub ? f.level === k : f.level <= k)) : [];
   const features = [...classFeatures.filter((f) => !isAsi(f)).map((f) => ({ ...f, from: cls!.name })), ...subFeatures.map((f) => ({ ...f, from: sub!.name }))];
 
   const increase: Partial<Record<Ability, number>> = {};
@@ -87,49 +118,62 @@ export function LevelUpDialog({ open, onClose }: { open: boolean; onClose: () =>
   }
   const hpGain = hpMode === 'average' ? avg : hpMode === 'roll' ? (rolled ?? 0) + con : Number.parseInt(manualHp, 10) || 0;
   const conBonus = conBonusFor(sheet, increase, n);
+
+  // Neue „Klasse & Stufe“
+  const label = (base: string) => (choosesSubclass && subclass && !base.includes(subclass) ? `${base} (${subclass})` : base);
+  const partsAfter: { label: string; level: number; cls: ClassEntry | null }[] = parts.map((p, idx) => (idx === target ? { label: label(p.label), level: p.level + 1, cls: p.cls } : { label: p.label, level: p.level, cls: p.cls }));
+  if (target === 'new' && newCls) partsAfter.push({ label: label(newCls.name), level: 1, cls: newCls });
+  const classLevelText = partsAfter.length ? formatClassLevels(partsAfter) : '';
+
+  // Zauberwirken: eine Klasse wie bisher (auch nach „Klasse (Zauberwirken)“), mehrere Klassen nach den Multiclassing-Regeln
+  const casterOf = (p: { cls: ClassEntry | null; label: string }) => resolveCaster(p.cls, autoSpellClass(p.cls, p.label) ?? (single && target !== 'new' ? spellClassFromSheet : null));
+  const casterInfo = casterOf(target === 'new' ? { cls: newCls, label: newCls?.name ?? '' } : { cls, label: part?.label ?? '' });
   const slotsBefore = sheet.spellcasting.slots.map((s) => s.total);
-  // Tabelle nach SRD; zusätzliche, selbst eingetragene Plätze bleiben erhalten (nur Paktmagie ersetzt, da sich ihr Grad verschiebt)
-  // Zauberwirken der Klasse (eigene Angaben im Wiki oder automatisch nach SRD-Klasse)
-  const casterInfo = resolveCaster(cls, spellClass);
-  const table = casterInfo.slots(n);
-  const slotsAfter = table ? (casterInfo.type === 'pact' ? table : table.map((v, i) => Math.max(v, slotsBefore[i] ?? 0))) : null;
+  const table = partsAfter.length > 1 ? multiclassSlots(partsAfter.map((p) => { const c = casterOf(p); return { type: c.type, level: p.level, table: p.cls?.data.slotTable }; })) : casterInfo.slots(k);
+  const pactOnly = partsAfter.length <= 1 && casterInfo.type === 'pact';
+  // Tabelle nach SRD; zusätzliche, selbst eingetragene Plätze bleiben erhalten (nur reine Paktmagie ersetzt, da sich ihr Grad verschiebt)
+  const slotsAfter = table ? (pactOnly ? table : table.map((v, i) => Math.max(v, slotsBefore[i] ?? 0))) : null;
   const slotChanges = slotsAfter ? slotsAfter.map((v, i) => ({ grade: i + 1, from: slotsBefore[i], to: v })).filter((x) => x.from !== x.to) : [];
   // Zauberwirken im Bogen ergänzen, wenn es noch fehlt (z. B. Paladin/Waldläufer, die erst ab Stufe 2 zaubern)
   const caster = casterInfo.ability && slotsAfter?.some((v) => v > 0) ? { className: sheet.spellcasting.className || cls?.name || '', ability: casterInfo.ability } : null;
   const casterAbilityNew = caster && sheet.spellcasting.ability === 'none' ? caster.ability : null;
   const xpNeeded = xpForLevel(n);
-  // Klassentabelle: bekannte Zaubertricks und eigene Spalten (nur Hinweis, z. B. „Bekannte Infusionen 4 → 6“)
+  // Klassentabelle der aufsteigenden Klasse: bekannte Zaubertricks und eigene Spalten (nur Hinweis)
   const tableChanges: [string, string, string][] = [];
-  const cBefore = casterInfo.cantrips(level);
-  const cAfter = casterInfo.cantrips(n);
+  const cBefore = classLevelBefore > 0 ? casterInfo.cantrips(classLevelBefore) : 0;
+  const cAfter = casterInfo.cantrips(k);
   if (cAfter !== null && cAfter !== cBefore) tableChanges.push([t('levelUp.cantripsKnown'), String(cBefore ?? 0), String(cAfter)]);
   for (const col of casterInfo.extras) {
-    const before = col.values[level - 1] || '–';
-    const after = col.values[n - 1] || '–';
+    const before = (classLevelBefore > 0 && col.values[classLevelBefore - 1]) || '–';
+    const after = col.values[k - 1] || '–';
     if (before !== after) tableChanges.push([col.name, before, after]);
   }
 
   const ok =
     level < 20 &&
+    (target !== 'new' || (!!newCls && (prereqProblems.length === 0 || ignorePrereq))) &&
     (hpMode !== 'roll' || rolled !== null) &&
     (hpMode !== 'manual' || (Number.parseInt(manualHp, 10) || 0) > 0) &&
     (!choosesSubclass || !!subclass) &&
     (!asi || (asiMode === 'one' ? !!asiA : asiMode === 'two' ? !!asiA && !!asiB && asiA !== asiB : !!feat.trim()));
 
   const apply = () => {
-    const next = applyLevelUp(sheet, cls, {
+    const next = applyLevelUp(sheet, {
       newLevel: n,
       hpGain,
       conBonus,
       features,
-      subclassName: choosesSubclass ? subclass : null,
+      className: partsAfter.length > 1 ? (cls?.name ?? part?.label ?? '') : '',
+      classLevel: k,
+      classLevelText,
       abilityIncrease: increase,
       feat: asi && asiMode === 'feat' ? feat.trim() : null,
       slots: slotsAfter && slotChanges.length ? slotsAfter : null,
       caster,
       die,
+      proficiencies: newProfs ? { armor: newProfs.armor, weapons: newProfs.weapons, notes: newProfs.extras.map((x) => t(`levelUp.mcExtra.${x}`)) } : null,
     });
-    for (const key of ['identity', 'abilities', 'combat', 'features', 'spellcasting'] as const) set([key], next[key]);
+    for (const key of ['identity', 'abilities', 'combat', 'features', 'spellcasting', 'proficiencies'] as const) set([key], next[key]);
     onClose();
   };
 
@@ -161,9 +205,10 @@ export function LevelUpDialog({ open, onClose }: { open: boolean; onClose: () =>
       ) : (
         <div className="space-y-5">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <span className="font-display text-xl font-bold">{cls ? `${cls.name} ${level}` : t('levelUp.level', { n: level })}</span>
+            <span className="font-display text-xl font-bold">{cls ? (classLevelBefore === 0 ? t('levelUp.newClassShort', { name: cls.name }) : `${cls.name} ${classLevelBefore}`) : t('levelUp.level', { n: level })}</span>
             <span className="text-xl">→</span>
-            <span className="font-display text-xl font-bold text-emerald-800 dark:text-emerald-300">{cls ? `${cls.name} ${n}` : t('levelUp.level', { n })}</span>
+            <span className="font-display text-xl font-bold text-emerald-800 dark:text-emerald-300">{cls ? `${cls.name} ${k}` : t('levelUp.level', { n })}</span>
+            {(partsAfter.length > 1 || target === 'new') && <span className="text-sm text-parchment-700 dark:text-parchment-400">{t('levelUp.totalLevel', { from: level, to: n })}</span>}
             <span className="ml-auto text-sm text-parchment-700 dark:text-parchment-400">
               {sheet.identity.xp < xpNeeded && (milestone.level ?? 0) >= n
                 ? t('levelUp.milestoneOk', { level: n })
@@ -172,7 +217,68 @@ export function LevelUpDialog({ open, onClose }: { open: boolean; onClose: () =>
                   : t('levelUp.xpMissing', { xp: sheet.identity.xp.toLocaleString('de'), need: xpNeeded.toLocaleString('de') })}
             </span>
           </div>
-          {!cls && <Alert kind="info">{t('levelUp.noClass')}</Alert>}
+          <Section title={t('levelUp.whichClass')}>
+            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t('levelUp.whichClass')}>
+              {parts.map((p, idx) => (
+                <label key={idx} className="chip-check">
+                  <input type="radio" name="lu-class" checked={target === idx} onChange={() => (setTarget(idx), setSubclass(''))} />
+                  {p.label} {p.level} → {p.level + 1}
+                </label>
+              ))}
+              {parts.length === 0 && (
+                <label className="chip-check">
+                  <input type="radio" name="lu-class" checked={target === 0} onChange={() => setTarget(0)} />
+                  {t('levelUp.level', { n })}
+                </label>
+              )}
+              <label className="chip-check">
+                <input type="radio" name="lu-class" checked={target === 'new'} onChange={() => (setTarget('new'), setSubclass(''))} />
+                {parts.length ? t('levelUp.addClass') : t('levelUp.chooseClass')}
+              </label>
+            </div>
+            {target === 'new' && (
+              <div className="space-y-2">
+                <select className="input max-w-sm" value={newClassId} onChange={(e) => (setNewClassId(e.target.value), setSubclass(''))} aria-label={t('levelUp.newClass')}>
+                  <option value="">{t('levelUp.newClassPlaceholder')}</option>
+                  {newOptions.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+                {multiclassing && newCls && (
+                  <>
+                    {prereqProblems.length > 0 ? (
+                      <div className="rounded-lg bg-amber-100 px-3 py-2 text-sm text-amber-950 dark:bg-amber-950 dark:text-amber-100">
+                        <p className="font-semibold">{t('levelUp.prereqMissing')}</p>
+                        <ul className="list-disc pl-5">
+                          {prereqProblems.map((x) => (
+                            <li key={x.name}>
+                              {x.name}: {MULTICLASS_PREREQS[x.key].map((alt) => alt.map((a) => `${t(`sheet.ability.${a}`)} 13`).join(` ${t('levelUp.and')} `)).join(` ${t('levelUp.or')} `)}
+                            </li>
+                          ))}
+                        </ul>
+                        <label className="mt-1 flex items-center gap-2">
+                          <input type="checkbox" checked={ignorePrereq} onChange={(e) => setIgnorePrereq(e.target.checked)} />
+                          {t('levelUp.ignorePrereq')}
+                        </label>
+                      </div>
+                    ) : (
+                      <p className="text-sm text-emerald-800 dark:text-emerald-300">{newKey ? t('levelUp.prereqOk') : t('levelUp.prereqUnknown')}</p>
+                    )}
+                    {newProfs && (newProfs.armor.length > 0 || newProfs.weapons.length > 0 || newProfs.extras.length > 0) && (
+                      <p className="text-sm">
+                        <strong>{t('levelUp.mcProficiencies')}:</strong>{' '}
+                        {[...newProfs.armor.map((a) => t(`levelUp.mcArmor.${a}`)), ...newProfs.weapons.map((w) => t(`levelUp.mcWeapons.${w}`)), ...newProfs.extras.map((x) => t(`levelUp.mcExtra.${x}`))].join(', ')}
+                      </p>
+                    )}
+                    {multiclassing && <p className="text-xs text-parchment-700 dark:text-parchment-400">{t('levelUp.mcHint')}</p>}
+                  </>
+                )}
+              </div>
+            )}
+          </Section>
+          {!cls && target !== 'new' && <Alert kind="info">{t('levelUp.noClass')}</Alert>}
 
           <Section title={t('levelUp.hp')}>
             <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t('levelUp.hp')}>
@@ -207,7 +313,7 @@ export function LevelUpDialog({ open, onClose }: { open: boolean; onClose: () =>
               />
             )}
             <p>
-              {t('levelUp.hpResult', { from: sheet.combat.hpMax, to: sheet.combat.hpMax + Math.max(1, hpGain) + conBonus, dice: `${n}W${die}` })}
+              {t('levelUp.hpResult', { from: sheet.combat.hpMax, to: sheet.combat.hpMax + Math.max(1, hpGain) + conBonus, dice: nextHitDice(sheet, die, n).total })}
               {conBonus > 0 && <span className="text-sm text-parchment-700 dark:text-parchment-400"> {t('levelUp.conBonus', { n: conBonus })}</span>}
             </p>
           </Section>
