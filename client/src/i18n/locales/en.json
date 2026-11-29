@@ -2125,8 +2125,6 @@
     "ritualHint": "Takes 10 minutes longer, uses no spell slot.",
     "concentration": "Concentration",
     "concentrationKnown": "According to the spell library a concentration spell.",
-    "concentrationNo": "According to the spell library no concentration needed.",
-    "concentrationUnknown": "Not linked to the spell library – please decide yourself.",
     "replaces": "Concentration on “{{name}}” ends.",
     "done": "{{name}} cast",
     "usedSlot": "level {{level}} slot used",
@@ -2143,6 +2141,31 @@
     "error": {
       "slot_too_low": "This slot is too low for the spell.",
       "no_slot_left": "No free slot of this level left."
-    }
+    },
+    "rangedAttack": "ranged spell attack",
+    "meleeAttack": "melee spell attack",
+    "rollRanged": "Roll ranged spell attack (d20 {{bonus}})",
+    "rollMelee": "Roll melee spell attack (d20 {{bonus}})",
+    "mode": "Roll mode",
+    "modes": {
+      "normal": "Normal",
+      "advantage": "Advantage",
+      "disadvantage": "Disadvantage"
+    },
+    "rollDamage": "Roll damage: {{dice}} {{type}}",
+    "rollHealing": "Roll healing: {{dice}}",
+    "damage": "Damage",
+    "healing": "Healing",
+    "crit": "critical",
+    "upcastDice": "+{{dice}} per higher level (from the description)",
+    "cantripScaling": "Cantrip scaling for level {{level}}",
+    "critDouble": "On a 20 the damage dice are doubled, on a 1 no damage is rolled.",
+    "saveHint": "Targets may make a saving throw: DC {{dc}}",
+    "castAndRoll": "Cast & roll",
+    "critHint": "Critical hit! Damage dice were doubled.",
+    "fumble": "Natural 1 – the attack misses automatically.",
+    "rolledShared": "The rolls are in the story's dice log.",
+    "rolledLocal": "Rolled in the browser (sheet without a story).",
+    "dropped": "{{value}} dropped"
   }
 }

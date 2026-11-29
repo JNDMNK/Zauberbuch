@@ -254,7 +254,15 @@ Im Reiter **Zauber** hat jeder Zauber einen Knopf **„Wirken“** (✨). Der Di
 Zauberplatz vor; höhere Grade lassen sich wählen (Hochstufen), Grade ohne freie Plätze sind gesperrt. Rituale (laut
 Zauberbibliothek) lassen sich **ohne Platz** als Ritual wirken, Zaubertricks verbrauchen nie einen Platz.
 
-Bei **Konzentrationszaubern** (mit der Zauberbibliothek verknüpft, markiert mit „K“; sonst per Häkchen) merkt sich der
+**Zauberangriffe:** Steht in der Beschreibung „Fernkampf-Zauberangriff“ bzw. „Nahkampf-Zauberangriff“ (englisch
+„ranged/melee spell attack“), würfelt „Wirken & würfeln“ gleich den **Angriff** (W20 + Zauberangriffsbonus, wahlweise
+mit Vorteil/Nachteil) und bei einem Treffer den **Schaden**. Der Schaden berücksichtigt den Bonus „mod“, das
+**Hochstufen** (zusätzliche Würfel aus „Auf höheren Graden“, z. B. „1W8 für jeden Grad über dem 1.“), die
+**Zaubertrick-Skalierung** nach Charakterstufe (×2 ab Stufe 5, ×3 ab 11, ×4 ab 17) und verdoppelt die Würfel bei einer
+natürlichen 20; bei einer 1 wird kein Schaden gewürfelt. Bei anderen Zaubern mit Schaden oder Heilung kann der Wurf
+optional angehakt werden. Gehört der Bogen zu einer Geschichte, landen die Würfe im **gemeinsamen Würfelverlauf**.
+
+Bei **Konzentrationszaubern** (laut Zauberbibliothek, markiert mit „K“) merkt sich der
 Bogen die Konzentration und zeigt sie oben im Zauber-Reiter und auf der Hauptseite – mit „Beenden“. Ein neuer
 Konzentrationszauber beendet den alten, die lange Rast ebenso. **Sinken die Lebenspunkte**, nennt der Bogen den
 Rettungswurf auf Konstitution (SG 10 oder halber Schaden); bei 0 LP endet die Konzentration automatisch. In der

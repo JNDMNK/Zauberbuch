@@ -2125,8 +2125,6 @@
     "ritualHint": "Dauert 10 Minuten länger, verbraucht keinen Zauberplatz.",
     "concentration": "Konzentration",
     "concentrationKnown": "Laut Zauberbibliothek ein Konzentrationszauber.",
-    "concentrationNo": "Laut Zauberbibliothek keine Konzentration nötig.",
-    "concentrationUnknown": "Nicht mit der Zauberbibliothek verknüpft – bitte selbst angeben.",
     "replaces": "Die Konzentration auf „{{name}}“ endet dadurch.",
     "done": "{{name}} gewirkt",
     "usedSlot": "Platz Grad {{level}} verbraucht",
@@ -2143,6 +2141,31 @@
     "error": {
       "slot_too_low": "Dieser Platz ist zu niedrig für den Zauber.",
       "no_slot_left": "Kein freier Platz dieses Grads mehr."
-    }
+    },
+    "rangedAttack": "Fernkampf-Zauberangriff",
+    "meleeAttack": "Nahkampf-Zauberangriff",
+    "rollRanged": "Fernkampf-Zauberangriff würfeln (W20 {{bonus}})",
+    "rollMelee": "Nahkampf-Zauberangriff würfeln (W20 {{bonus}})",
+    "mode": "Wurfart",
+    "modes": {
+      "normal": "Normal",
+      "advantage": "Vorteil",
+      "disadvantage": "Nachteil"
+    },
+    "rollDamage": "Schaden würfeln: {{dice}} {{type}}",
+    "rollHealing": "Heilung würfeln: {{dice}}",
+    "damage": "Schaden",
+    "healing": "Heilung",
+    "crit": "kritisch",
+    "upcastDice": "+{{dice}} je höherem Grad (aus der Beschreibung)",
+    "cantripScaling": "Zaubertrick-Skalierung für Stufe {{level}}",
+    "critDouble": "Bei einer 20 werden die Schadenswürfel verdoppelt, bei einer 1 wird kein Schaden gewürfelt.",
+    "saveHint": "Ziele legen ggf. einen Rettungswurf ab: SG {{dc}}",
+    "castAndRoll": "Wirken & würfeln",
+    "critHint": "Kritischer Treffer! Schadenswürfel wurden verdoppelt.",
+    "fumble": "Natürliche 1 – der Angriff verfehlt automatisch.",
+    "rolledShared": "Die Würfe stehen im Würfelverlauf der Geschichte.",
+    "rolledLocal": "Gewürfelt im Browser (Bogen ohne Geschichte).",
+    "dropped": "{{value}} verworfen"
   }
 }

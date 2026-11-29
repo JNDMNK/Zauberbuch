@@ -39,3 +39,26 @@ describe('Zauber wirken', () => {
     expect(characterSheetSchema.parse({ spellcasting: { slots: s.spellcasting.slots } }).spellcasting.concentration).toBeNull();
   });
 });
+
+describe('Zauberangriff und Schaden', () => {
+  it('erkennt Zauberangriffe in DE/EN', async () => {
+    const { spellAttackKind } = await import('@zauberbuch/shared');
+    expect(spellAttackKind(['Du führst einen Fernkampf-Zauberangriff gegen das Ziel aus.'])).toBe('ranged');
+    expect(spellAttackKind([null, 'Make a ranged spell attack against the target.'])).toBe('ranged');
+    expect(spellAttackKind(['Führe einen Nahkampf-Zauberangriff aus.'])).toBe('melee');
+    expect(spellAttackKind(['Jede Kreatur muss einen Geschicklichkeitsrettungswurf ablegen.'])).toBeNull();
+  });
+
+  it('Schaden: Bonus „mod“, Hochstufen, Zaubertrick-Skalierung, kritischer Treffer', async () => {
+    const { spellDamageRoll, parseDamageDice, upcastDice } = await import('@zauberbuch/shared');
+    expect(parseDamageDice('1W4+mod')).toEqual({ dice: { count: 1, sides: 4 }, bonus: 'mod' });
+    expect(parseDamageDice('Unsinn')).toBeNull();
+    expect(upcastDice('Wirkst du diesen Zauber mit einem Platz des 2. Grades oder höher, steigt der Schaden um 1W6 für jeden Grad über dem 1.')).toEqual({ count: 1, sides: 6 });
+    expect(upcastDice('the damage increases by 1d8 for each slot level above 1st.')).toEqual({ count: 1, sides: 8 });
+    // Lenkendes Geschoss 4W6, Platz Grad 3 → +2W6
+    expect(spellDamageRoll({ dice: '4d6', level: 1, slotLevel: 3, characterLevel: 5, abilityMod: 3, higherLevels: 'increases by 1d6 for each slot level above 1st' })).toMatchObject({ pool: { '6': 6 }, modifier: 0, expression: '6d6' });
+    // Feuerpfeil 1W10 auf Stufe 11 → 3W10, kritisch → 6W10
+    expect(spellDamageRoll({ dice: '1d10', level: 0, slotLevel: null, characterLevel: 11, abilityMod: 3, crit: true })?.pool).toEqual({ '10': 6 });
+    expect(spellDamageRoll({ dice: '1d4+mod', level: 1, slotLevel: 1, characterLevel: 1, abilityMod: 3 })).toMatchObject({ pool: { '4': 1 }, modifier: 3, expression: '1d4 + 3' });
+  });
+});
