@@ -2498,7 +2498,12 @@
     "rollDamage": "Schaden würfeln",
     "hint": "Angriffe und Schaden anklicken zum Würfeln – Umschalt = Vorteil, Alt = Nachteil, Strg/⌘ beim Schaden = kritischer Treffer (doppelte Würfel).",
     "public": "Monsterwürfe offen zeigen",
-    "publicHint": "Aus: Würfe nur für dich (verdeckt) im Würfelverlauf. An: für alle sichtbar."
+    "publicHint": "Aus: Würfe nur für dich (verdeckt) im Würfelverlauf. An: für alle sichtbar.",
+    "results": "Monsterwürfe",
+    "closeAll": "Alle schließen",
+    "natural20": "Natürliche 20 – kritischer Treffer!",
+    "natural1": "Natürliche 1 – verfehlt automatisch.",
+    "hiddenNote": "verdeckt – nur du siehst diesen Wurf"
   },
   "versions": {
     "title": "Versionen",

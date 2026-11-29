@@ -783,8 +783,8 @@ Der DM ergänzt **eigene Einträge** („Frodo trifft den Ork mit Stich“) und 
 
 Im **Werteblock** (Kampfansicht → „Werteblock öffnen“) und auf der **Monsterkarte** sind Angriffsboni („+4 zum Treffen“,
 „+4 to hit“) und Schadensangaben („5 (1W6 + 2)“) **anklickbar** und würfeln direkt: **Umschalt** = Vorteil, **Alt** =
-Nachteil, **Strg/⌘** beim Schaden = kritischer Treffer (doppelte Würfel). Das Ergebnis erscheint als Meldung (mit
-Hinweis bei natürlicher 20 bzw. 1) und im Würfelverlauf und Kampf-Protokoll – standardmäßig **verdeckt** (nur für den
+Nachteil, **Strg/⌘** beim Schaden = kritischer Treffer (doppelte Würfel). Das Ergebnis erscheint als gut sichtbare **Karte am rechten Rand**, die bleibt, bis
+der DM sie schließt (mehrere stapeln sich, „Alle schließen“; natürliche 20/1 farbig hervorgehoben), und im Würfelverlauf und Kampf-Protokoll – standardmäßig **verdeckt** (nur für den
 DM); mit „Monsterwürfe offen zeigen“ sehen alle die Würfe.
 
 ### Erfahrungspunkte verteilen

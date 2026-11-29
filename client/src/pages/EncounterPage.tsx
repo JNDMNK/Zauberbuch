@@ -18,7 +18,8 @@ import {
 } from '@zauberbuch/shared';
 import { useLiveEvent } from '../hooks/useLiveEvents';
 import { CombatLog } from '../components/combat/CombatLog';
-import { parseRollHref, rollMonster, rollToast } from '../lib/monsterRolls';
+import { parseRollHref, rollMonster } from '../lib/monsterRolls';
+import { RollResults, type RollCard } from '../components/combat/RollResults';
 import { api } from '../lib/api';
 import { errorMessage } from '../lib/errors';
 import { useToast } from '../context/ToastContext';
@@ -112,6 +113,7 @@ export function EncounterPage() {
       return false;
     }
   });
+  const [rollResults, setRollResults] = useState<RollCard[]>([]);
   const monsterRoll = (monster: string) => async (href: string, label: string, e: React.MouseEvent) => {
     const mode = e.shiftKey ? 'advantage' : e.altKey ? 'disadvantage' : 'normal';
     const roll = parseRollHref(href, e.ctrlKey || e.metaKey);
@@ -120,7 +122,7 @@ export function EncounterPage() {
       const kind = roll.kind === 'atk' ? `${t('monsterRoll.attack')}${mode !== 'normal' ? `, ${t(`cast.modes.${mode}`)}` : ''}` : `${t('monsterRoll.damage')}${e.ctrlKey || e.metaKey ? `, ${t('monsterRoll.crit')}` : ''}`;
       const kindLabel = label ? `${label} (${kind})` : kind;
       const r = await rollMonster(enc.storyId, roll, mode, kindLabel, monster, rollsPublic ? 'public' : 'dm');
-      toast.show(rollToast(t, monster, kindLabel, r));
+      setRollResults((list) => [{ id: `${Date.now()}-${Math.random()}`, monster, label: kindLabel, result: r, attack: roll.kind === 'atk', public: rollsPublic }, ...list].slice(0, 6));
     } catch (err) {
       toast.error(errorMessage(t, err));
     }
@@ -373,6 +375,8 @@ export function EncounterPage() {
           ))}
         </div>
       )}
+
+      <RollResults list={rollResults} onClose={(id) => setRollResults((l) => l.filter((x) => x.id !== id))} onCloseAll={() => setRollResults([])} />
 
       <CombatLog encounterId={enc.id} storyId={enc.storyId} name={enc.name} manage={manage} />
 
