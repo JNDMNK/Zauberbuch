@@ -20,9 +20,36 @@ export const chatMessageInputSchema = z
     /** „Als Charakter sprechen“: eigener Charakter dieser Geschichte */
     characterId: z.string().min(1).max(64).nullable().optional().default(null),
     dice: chatDiceSchema.nullable().optional().default(null),
+    /** Antwort auf diese Nachricht (gleiches Gespräch) */
+    replyToId: z.string().min(1).max(64).nullable().optional().default(null),
+    /** Bild als Data-URL (im Browser verkleinert) */
+    image: z
+      .string()
+      .max(1_500_000)
+      .regex(/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/, 'avatar_invalid')
+      .nullable()
+      .optional()
+      .default(null),
   })
-  .refine((v) => v.body.trim().length > 0 || v.dice, { message: 'message_empty' });
+  .refine((v) => v.body.trim().length > 0 || v.dice || v.image, { message: 'message_empty' });
 export type ChatMessageInput = z.input<typeof chatMessageInputSchema>;
+
+/** Erlaubte Reaktionen */
+export const CHAT_REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '🎲', '⚔️', '🔥'] as const;
+export const chatReactionSchema = z.object({ emoji: z.enum(CHAT_REACTIONS) });
+
+/** @Erwähnungen im Text: Benutzernamen (klein geschrieben) der genannten Mitglieder */
+export function findMentions(body: string, usernames: string[]): string[] {
+  const lower = new Map(usernames.map((u) => [u.toLocaleLowerCase('de'), u]));
+  const out = new Set<string>();
+  for (const m of body.matchAll(/(?:^|[^\p{L}\p{N}_])@([\p{L}\p{N}_.-]{2,40})/gu)) {
+    // längster passender Name (Namen mit Punkt/Bindestrich am Ende abschneiden)
+    let name = m[1].toLocaleLowerCase('de');
+    while (name && !lower.has(name)) name = name.slice(0, -1);
+    if (name) out.add(lower.get(name)!);
+  }
+  return [...out];
+}
 
 export const chatEditSchema = z.object({ body: z.string().trim().min(1).max(4000) });
 
@@ -40,6 +67,12 @@ export interface ChatMessageDto {
   kind: 'text' | 'dice';
   body: string;
   dice: ChatDice | null;
+  /** angehängtes Bild (URL) */
+  imageUrl: string | null;
+  /** Antwort auf … (Kurzfassung der zitierten Nachricht) */
+  replyTo: { id: string; senderName: string; characterName: string; body: string; hasImage: boolean; deleted: boolean } | null;
+  /** Reaktionen: Emoji, wer reagiert hat, ob ich dabei bin */
+  reactions: { emoji: string; users: string[]; mine: boolean }[];
   edited: boolean;
   deleted: boolean;
   read: boolean;

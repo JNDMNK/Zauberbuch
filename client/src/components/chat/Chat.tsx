@@ -1,8 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, Check, Dices, ImagePlus, LogOut, MessageCircle, Pencil, Plus, Send, Settings, Trash2, Users, X } from 'lucide-react';
-import type { ChatDice, ChatGroupDto, ChatMessageDto, ChatStoryDto } from '@zauberbuch/shared';
+import { ArrowLeft, Check, Dices, ImagePlus, LogOut, MessageCircle, Paperclip, Pencil, Plus, Reply, Send, Settings, SmilePlus, Trash2, Users, X } from 'lucide-react';
+import { CHAT_REACTIONS, findMentions, type ChatDice, type ChatGroupDto, type ChatMessageDto, type ChatStoryDto } from '@zauberbuch/shared';
 import { api } from '../../lib/api';
 import { errorMessage } from '../../lib/errors';
 import { useAuth } from '../../context/AuthContext';
@@ -12,6 +12,7 @@ import { useLiveEvent } from '../../hooks/useLiveEvents';
 import { Markdown } from '../Markdown';
 import { Spinner } from '../ui';
 import { Avatar, avatarFromFile } from '../Avatar';
+import { resizeImage } from '../sheet/ImageField';
 
 // Sicherheitsnetz; neue Nachrichten kommen normalerweise sofort per Live-Ereignis
 const UNREAD_POLL_MS = 120_000;
@@ -592,11 +593,24 @@ function Conversation({
   const [text, setText] = useState('');
   const [editing, setEditing] = useState<{ id: string; body: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [replyTo, setReplyTo] = useState<ChatMessageDto | null>(null);
+  const [image, setImage] = useState<string | null>(null);
+  const [picker, setPicker] = useState<string | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   const since = useRef<string | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const stick = useRef(true);
   const partnerName = title;
   const isGroup = target.kind === 'group';
+  // @Erwähnungen nur in Gruppen: Mitglieder außer mir
+  const memberNames = isGroup ? (data.groups.find((g) => g.id === target.id)?.members ?? []).map((m) => m.username).filter((n) => n !== user?.username) : [];
+  const mentionQuery = isGroup ? /(?:^|\s)@([\p{L}\p{N}_.-]*)$/u.exec(text)?.[1] : undefined;
+  const mentionOptions = mentionQuery !== undefined ? memberNames.filter((n) => n.toLocaleLowerCase('de').startsWith(mentionQuery.toLocaleLowerCase('de'))).slice(0, 6) : [];
+  const insertMention = (name: string) => {
+    setText((v) => v.replace(/@([\p{L}\p{N}_.-]*)$/u, `@${name} `));
+    inputRef.current?.focus();
+  };
   const tickRef = useRef<() => Promise<void>>(async () => undefined);
   useLiveEvent((e) => e.type === 'chat' && e.storyId === storyId, () => void tickRef.current());
 
@@ -639,13 +653,15 @@ function Conversation({
   }, [messages]);
 
   const send = async () => {
-    if ((!text.trim() && !pendingDice) || busy || data.archived) return;
+    if ((!text.trim() && !pendingDice && !image) || busy || data.archived) return;
     setBusy(true);
     try {
-      const input = { body: text, characterId: asCharacter || null, dice: pendingDice };
+      const input = { body: text, characterId: asCharacter || null, dice: pendingDice, replyToId: replyTo?.id ?? null, image };
       const r = isGroup ? await api.sendGroupChat(target.id, input) : await api.sendChat(storyId, target.id, input);
       merge([r.message]);
       setText('');
+      setReplyTo(null);
+      setImage(null);
       clearDice();
       stick.current = true;
     } catch (err) {
@@ -663,6 +679,37 @@ function Conversation({
       toast.error(errorMessage(t, err));
     }
   };
+  const react = async (id: string, emoji: string) => {
+    setPicker(null);
+    try {
+      merge([(await api.reactChat(id, emoji)).message]);
+    } catch (err) {
+      toast.error(errorMessage(t, err));
+    }
+  };
+  const onFile = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      setImage(await resizeImage(file, 1600));
+    } catch {
+      toast.error(t('sheet.imageError'));
+    }
+  };
+  const jumpTo = (id: string) => {
+    const el = document.getElementById(`chat-msg-${id}`);
+    el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el?.classList.add('ring-2', 'ring-amber-500');
+    window.setTimeout(() => el?.classList.remove('ring-2', 'ring-amber-500'), 1500);
+  };
+  // @Namen fett hervorheben (nur echte Mitglieder)
+  const withMentions = (body: string) => {
+    if (!isGroup) return body;
+    const names = findMentions(body, [...memberNames, user?.username ?? '']);
+    return names.length ? body.replace(new RegExp(`(^|[^\\p{L}\\p{N}_])@(${names.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})(?![\\p{L}\\p{N}_])`, 'giu'), '$1**@$2**') : body;
+  };
+
   const remove = async (id: string) => {
     if (!window.confirm(t('chat.confirmDelete'))) return;
     try {
@@ -701,14 +748,27 @@ function Conversation({
             // „als Charakter“ geschrieben → immer das Charakterbild, sonst nach der Regel oben
             const portrait = (m.characterId ? portraits[m.characterId] : undefined) ?? (m.characterName ? null : pic(m.senderId));
             const who = m.characterName || (mine ? t('chat.you') : isGroup ? m.senderName : partnerName);
+            const mentionsMe = isGroup && !mine && !!user && findMentions(m.body, [user.username]).length > 0;
             return (
               <div key={m.id} className={`group flex items-end gap-2 ${mine ? 'flex-row-reverse' : ''}`}>
                 <Avatar src={portrait} name={who} className="h-8 w-8 text-sm" />
-                <div className={`max-w-[80%] rounded-2xl px-3 py-2 ${mine ? 'rounded-br-sm bg-parchment-800 text-parchment-50 dark:bg-parchment-300 dark:text-night-900' : 'rounded-bl-sm bg-parchment-200 text-ink dark:bg-night-700 dark:text-parchment-100'}`}>
+                <div className={`flex max-w-[80%] flex-col ${mine ? 'items-end' : 'items-start'}`}>
+                <div id={`chat-msg-${m.id}`} className={`max-w-full rounded-2xl px-3 py-2 transition ${mentionsMe ? 'ring-2 ring-amber-400' : ''} ${mine ? 'rounded-br-sm bg-parchment-800 text-parchment-50 dark:bg-parchment-300 dark:text-night-900' : 'rounded-bl-sm bg-parchment-200 text-ink dark:bg-night-700 dark:text-parchment-100'}`}>
                   {isGroup && !mine ? (
                     <p className="text-xs font-bold opacity-80">{m.characterName ? t('chat.characterOf', { name: m.characterName, user: m.senderName }) : m.senderName}</p>
                   ) : (
                     m.characterName && <p className="text-xs font-bold opacity-80">{t('chat.asCharacterLabel', { name: m.characterName })}</p>
+                  )}
+                  {m.replyTo && !m.deleted && (
+                    <button type="button" onClick={() => jumpTo(m.replyTo!.id)} className="mb-1 block w-full rounded-md border-l-4 border-current/40 bg-black/10 px-2 py-1 text-left text-xs opacity-90 dark:bg-white/10">
+                      <span className="font-bold">{m.replyTo.characterName || m.replyTo.senderName}</span>
+                      <span className="line-clamp-2">{m.replyTo.deleted ? t('chat.deleted') : m.replyTo.body || (m.replyTo.hasImage ? `📷 ${t('chat.image')}` : '')}</span>
+                    </button>
+                  )}
+                  {m.imageUrl && !m.deleted && (
+                    <a href={m.imageUrl} target="_blank" rel="noreferrer" className="mb-1 block" title={t('chat.openImage')}>
+                      <img src={m.imageUrl} alt={t('chat.image')} loading="lazy" className="max-h-64 rounded-lg object-contain" />
+                    </a>
                   )}
                   {m.deleted ? (
                     <p className="italic opacity-70">{t('chat.deleted')}</p>
@@ -754,27 +814,63 @@ function Conversation({
                       </p>
                       )}
                     </div>
-                  ) : (
+                  ) : m.body ? (
                     <Markdown links className={`!space-y-1 break-words text-[15px] [&_a]:!text-inherit ${mine ? '[&_.wiki-link]:!text-inherit' : ''}`}>
-                      {m.body}
+                      {withMentions(m.body)}
                     </Markdown>
-                  )}
+                  ) : null}
                   <p className="mt-0.5 text-right text-[0.65rem] opacity-70">
                     {m.edited && !m.deleted && `${t('chat.edited')} · `}
                     {time(m.createdAt)}
                     {mine && !isGroup && m.read && ' · ✓✓'}
                   </p>
                 </div>
-                {mine && !m.deleted && !data.archived && editing?.id !== m.id && (
+                {m.reactions.length > 0 && (
+                  <div className="-mt-1 flex flex-wrap gap-1 px-1">
+                    {m.reactions.map((r) => (
+                      <button
+                        key={r.emoji}
+                        type="button"
+                        disabled={data.archived}
+                        onClick={() => react(m.id, r.emoji)}
+                        title={r.users.join(', ')}
+                        aria-label={`${r.emoji} ${r.users.join(', ')}`}
+                        aria-pressed={r.mine}
+                        className={`rounded-full border px-1.5 text-xs shadow-sm ${r.mine ? 'border-amber-500 bg-amber-100 dark:bg-amber-900/60' : 'border-parchment-400 bg-white dark:border-night-700 dark:bg-night-800'}`}
+                      >
+                        {r.emoji} {r.users.length > 1 && <span className="tabular-nums">{r.users.length}</span>}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {picker === m.id && (
+                  <div className="z-10 mt-1 flex gap-0.5 rounded-full border border-parchment-400 bg-white px-1.5 py-0.5 shadow dark:border-night-700 dark:bg-night-800" role="group" aria-label={t('chat.react')}>
+                    {CHAT_REACTIONS.map((e) => (
+                      <button key={e} type="button" className="rounded-full px-1 text-lg hover:bg-parchment-200 dark:hover:bg-night-700" onClick={() => react(m.id, e)} aria-label={e}>
+                        {e}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                </div>
+                {!m.deleted && !data.archived && editing?.id !== m.id && (
                   <div className="flex shrink-0 flex-col opacity-0 transition group-hover:opacity-100 group-focus-within:opacity-100">
-                    {m.kind === 'text' && (
+                    <button type="button" className="btn-icon !p-1" onClick={() => (setReplyTo(m), inputRef.current?.focus())} aria-label={t('chat.reply')} title={t('chat.reply')}>
+                      <Reply className="h-3.5 w-3.5" />
+                    </button>
+                    <button type="button" className="btn-icon !p-1" onClick={() => setPicker((p) => (p === m.id ? null : m.id))} aria-label={t('chat.react')} title={t('chat.react')} aria-expanded={picker === m.id}>
+                      <SmilePlus className="h-3.5 w-3.5" />
+                    </button>
+                    {mine && m.kind === 'text' && (
                       <button type="button" className="btn-icon !p-1" onClick={() => setEditing({ id: m.id, body: m.body })} aria-label={t('chat.edit')} title={t('chat.edit')}>
                         <Pencil className="h-3.5 w-3.5" />
                       </button>
                     )}
-                    <button type="button" className="btn-icon !p-1 text-red-700 dark:text-red-400" onClick={() => remove(m.id)} aria-label={t('chat.delete')} title={t('chat.delete')}>
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
+                    {mine && (
+                      <button type="button" className="btn-icon !p-1 text-red-700 dark:text-red-400" onClick={() => remove(m.id)} aria-label={t('chat.delete')} title={t('chat.delete')}>
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    )}
                   </div>
                 )}
               </div>
@@ -811,8 +907,41 @@ function Conversation({
               </button>
             </p>
           )}
+          {replyTo && (
+            <p className="flex items-center gap-2 rounded-md bg-parchment-200/80 px-2 py-1 text-sm dark:bg-night-700">
+              <Reply className="h-4 w-4 shrink-0" />
+              <span className="min-w-0 flex-1 truncate">
+                {t('chat.replyingTo', { name: replyTo.characterName || replyTo.senderName })}: <span className="opacity-80">{replyTo.body || (replyTo.imageUrl ? `📷 ${t('chat.image')}` : '')}</span>
+              </span>
+              <button type="button" className="btn-icon !p-0.5" onClick={() => setReplyTo(null)} aria-label={t('chat.cancelReply')}>
+                <X className="h-4 w-4" />
+              </button>
+            </p>
+          )}
+          {image && (
+            <div className="relative inline-block">
+              <img src={image} alt="" className="max-h-28 rounded-lg border border-parchment-400/60 dark:border-night-700" />
+              <button type="button" className="btn-icon absolute right-1 top-1 !p-0.5 bg-white/80 dark:bg-night-900/80" onClick={() => setImage(null)} aria-label={t('chat.removeImage')}>
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          )}
+          {mentionOptions.length > 0 && (
+            <div className="flex flex-wrap gap-1" role="listbox" aria-label={t('chat.mention')}>
+              {mentionOptions.map((n) => (
+                <button key={n} type="button" role="option" aria-selected={false} className="rounded-full border border-parchment-400 px-2 py-0.5 text-sm hover:bg-parchment-200 dark:border-night-700 dark:hover:bg-night-700" onClick={() => insertMention(n)}>
+                  @{n}
+                </button>
+              ))}
+            </div>
+          )}
           <div className="flex items-end gap-2">
+            <button type="button" className="btn-icon shrink-0" onClick={() => fileRef.current?.click()} aria-label={t('chat.attachImage')} title={t('chat.attachImage')}>
+              <Paperclip className="h-4 w-4" />
+            </button>
+            <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={onFile} aria-hidden="true" tabIndex={-1} />
             <textarea
+              ref={inputRef}
               className="input min-h-[2.75rem] flex-1 resize-none"
               rows={Math.min(5, Math.max(1, text.split('\n').length))}
               value={text}
@@ -822,12 +951,14 @@ function Conversation({
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && !e.shiftKey) {
                   e.preventDefault();
-                  void send();
+                  if (mentionOptions.length === 1) insertMention(mentionOptions[0]);
+                  else void send();
                 }
+                if (e.key === 'Escape' && replyTo) (e.stopPropagation(), setReplyTo(null));
               }}
               aria-label={t('chat.placeholder', { name: partnerName })}
             />
-            <button type="button" className="btn-primary !px-3" onClick={send} disabled={busy || (!text.trim() && !pendingDice)} aria-label={t('chat.send')} title={t('chat.send')}>
+            <button type="button" className="btn-primary !px-3" onClick={send} disabled={busy || (!text.trim() && !pendingDice && !image)} aria-label={t('chat.send')} title={t('chat.send')}>
               {busy ? <Spinner className="h-4 w-4" /> : <Send className="h-4 w-4" />}
             </button>
           </div>

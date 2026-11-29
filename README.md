@@ -704,6 +704,13 @@ untereinander).
   „als Charakter“ zeigen immer dessen Bild.
 - **Würfe teilen:** Im Würfelbecher schickt „In den Chat“ das Ergebnis (Ausdruck, Summe, Einzelwürfe) an einen
   wählbaren Gesprächspartner, optional mit Kommentar.
+- **Bilder** schicken (📎, im Browser verkleinert; nur für die Gesprächspartner bzw. Gruppenmitglieder abrufbar, ein
+  Klick öffnet die volle Größe).
+- **Antworten** (↩ an einer Nachricht): Die Antwort zeigt die zitierte Nachricht, ein Klick springt zu ihr.
+- **Reaktionen** (☺+): 👍 ❤️ 😂 😮 😢 🎲 ⚔️ 🔥 – erneut klicken nimmt die eigene Reaktion zurück; beim Darüberfahren steht,
+  wer reagiert hat.
+- **@Erwähnungen** in Gruppen: Nach „@“ schlägt der Chat die Mitglieder vor; Erwähnte sehen die Nachricht hervorgehoben
+  und bekommen eine Benachrichtigung (Glocke bzw. Push).
 - Eigene Nachrichten lassen sich **bearbeiten** (Text) und **löschen** („Nachricht gelöscht“ bleibt im Verlauf);
   gelesene Nachrichten erhalten ✓✓. Enter sendet, Umschalt+Enter fügt eine Zeile ein; Formatierung und Querverweise
   wie bei Notizen.
@@ -1194,6 +1201,7 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `PUT`/`GET /api/chat/groups/:id/image` | Besitzer, Gruppenadmins / Gruppenmitglied | Gruppenbild setzen (`{ image: Data-URL \| null }`) bzw. abrufen |
 | `GET`/`POST /api/chat/groups/:id/messages` | Gruppenmitglied | Verlauf (`?since=ISO`, markiert als gelesen) bzw. senden (`{ body, characterId?, dice? }`) |
 | `PUT`/`DELETE /api/chat/messages/:id` | Absender | Eigene Nachricht bearbeiten (`{ body }`) bzw. löschen |
+| `POST /api/chat/messages/:id/reactions` · `GET /api/chat/images/:id` | Gesprächspartner / Gruppenmitglied | Reaktion an/aus `{ emoji }` (👍 ❤️ 😂 😮 😢 🎲 ⚔️ 🔥); Bild einer Nachricht. Neue Nachrichten akzeptieren zusätzlich `replyToId` und `image` (Data-URL) |
 | `PUT /api/characters/:id/milestone` | DM der Geschichte | Meilenstein-Aufstieg freigeben (`{ level }` bzw. `{ level: null }`) |
 | `GET /api/backup/auto` · `PUT …/auto/settings` · `POST …/auto/run` | Admin | Automatische Sicherungen: Einstellungen (`{ enabled, intervalHours, keep }`) und Liste, jetzt sichern |
 | `GET`/`DELETE /api/backup/files/:name` · `POST …/restore` | Admin | Sicherung herunterladen, löschen bzw. wiederherstellen (`{ confirm: true }`) |

@@ -181,6 +181,7 @@ export const api = {
   setChatGroupImage: (id: string, image: string | null) => request<{ imageUrl: string | null }>('PUT', `/api/chat/groups/${id}/image`, { image }),
   leaveChatGroup: (id: string) => request<void>('POST', `/api/chat/groups/${id}/leave`),
   deleteChatGroup: (id: string) => request<void>('DELETE', `/api/chat/groups/${id}`),
+  reactChat: (id: string, emoji: string) => request<{ message: ChatMessageDto }>('POST', `/api/chat/messages/${id}/reactions`, { emoji }),
   editChat: (id: string, body: string) => request<{ message: ChatMessageDto }>('PUT', `/api/chat/messages/${id}`, { body }),
   deleteChat: (id: string) => request<{ message: ChatMessageDto }>('DELETE', `/api/chat/messages/${id}`),
   characterNotes: (id: string) => request<{ notes: CharacterNoteDto[]; canWrite: boolean }>('GET', `/api/characters/${id}/notes`),

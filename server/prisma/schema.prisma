@@ -60,6 +60,7 @@ model User {
   bestiaryUpdated         BestiaryEntry[]    @relation("BestiaryUpdater")
   handouts          Handout[] @relation("HandoutCreator")
   partyLogs         PartyLog[] @relation("PartyLogUser")
+  chatReactions     ChatReaction[] @relation("ChatReactionUser")
 }
 
 model Spell {
@@ -777,6 +778,26 @@ model CharacterNote {
 }
 
 /// Private Chat-Nachricht zwischen zwei Mitgliedern einer Geschichte (Spieler ↔ DM, Spieler ↔ Spieler)
+/// Bild einer Chatnachricht (eigene Tabelle, damit Verläufe schlank bleiben)
+model ChatImage {
+  id        String       @id @default(cuid())
+  data      String
+  createdAt DateTime     @default(now())
+  message   ChatMessage?
+}
+
+/// Emoji-Reaktion auf eine Chatnachricht
+model ChatReaction {
+  messageId String
+  message   ChatMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User        @relation("ChatReactionUser", fields: [userId], references: [id], onDelete: Cascade)
+  emoji     String
+  createdAt DateTime    @default(now())
+
+  @@id([messageId, userId, emoji])
+}
+
 model ChatMessage {
   id            String     @id @default(cuid())
   storyId       String
@@ -798,6 +819,14 @@ model ChatMessage {
   body          String     @default("")
   /// Würfelwurf als JSON (bei kind = dice)
   dice          String     @default("")
+  /// Antwort auf eine Nachricht desselben Gesprächs
+  replyToId     String?
+  replyTo       ChatMessage?  @relation("ChatReply", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies       ChatMessage[] @relation("ChatReply")
+  /// angehängtes Bild
+  imageId       String?    @unique
+  image         ChatImage? @relation(fields: [imageId], references: [id], onDelete: SetNull)
+  reactions     ChatReaction[]
   edited        Boolean    @default(false)
   deleted       Boolean    @default(false)
   readAt        DateTime?

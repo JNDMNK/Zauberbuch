@@ -444,7 +444,8 @@
     "party_character_forbidden": "That's not your character.",
     "party_nothing_to_split": "Not enough coins to split.",
     "party_item_invalid": "Item not found.",
-    "party_inventory_full": "The character's inventory is full."
+    "party_inventory_full": "The character's inventory is full.",
+    "chat_reply_invalid": "You can’t reply to this message here."
   },
   "damageType": {
     "acid": "Acid",
@@ -1008,7 +1009,8 @@
       "session_poll": "{{author}} proposes dates (“{{story}}”): {{title}} – please vote",
       "session_scheduled": "Session scheduled (“{{story}}”): {{title}} on {{when}}",
       "session_reminder": "Reminder: {{title}} (“{{story}}”) on {{when}}",
-      "handout": "{{author}} shows you a handout (“{{story}}”): {{title}}"
+      "handout": "{{author}} shows you a handout (“{{story}}”): {{title}}",
+      "chat_mention": "{{author}} mentioned you in “{{group}}”: {{text}}"
     },
     "open": "Open"
   },
@@ -1987,7 +1989,16 @@
       "imageAdd": "Add group picture",
       "imageChange": "Change picture",
       "imageRemove": "Remove picture"
-    }
+    },
+    "reply": "Reply",
+    "react": "React",
+    "replyingTo": "Replying to {{name}}",
+    "cancelReply": "Cancel reply",
+    "image": "Image",
+    "openImage": "Open image in full size",
+    "attachImage": "Attach image",
+    "removeImage": "Remove image",
+    "mention": "Mention"
   },
   "content": {
     "enHint": "Empty English fields show the German version.",

@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import type { ChatMessage, Prisma } from '@prisma/client';
-import { avatarUrlFor, chatDiceSchema, chatEditSchema, chatGroupImageSchema, chatGroupInputSchema, chatMessageInputSchema, chatSpeakAsSchema, type ChatContactDto, type ChatGroupDto, type ChatMessageDto, type ChatStoryDto } from '@zauberbuch/shared';
+import { avatarUrlFor, chatDiceSchema, chatReactionSchema, findMentions, chatEditSchema, chatGroupImageSchema, chatGroupInputSchema, chatMessageInputSchema, chatSpeakAsSchema, type ChatContactDto, type ChatGroupDto, type ChatMessageDto, type ChatStoryDto } from '@zauberbuch/shared';
 import { prisma } from '../lib/prisma';
 import { validate } from '../lib/validate';
 import { badRequest, forbidden, notFound } from '../lib/errors';
@@ -8,6 +8,7 @@ import { requireAuth } from '../middleware/auth';
 import { roleFromMembership, visibleStoryWhere } from '../lib/stories';
 import { publishToUsers } from '../lib/events';
 import { sendPush } from '../lib/push';
+import { notifyUsers } from '../lib/notifications';
 
 /**
  * Chat je Geschichte: private Zweiergespräche zwischen Mitgliedern (Spieler ↔ DM, Spieler ↔ Spieler).
@@ -18,10 +19,22 @@ chatRouter.use(requireAuth);
 
 const MAX_PAGE = 200;
 
-type MessageWithSender = ChatMessage & { sender?: { username: string } | null };
-const withSender = { sender: { select: { username: true } } } as const;
+type MessageWithSender = ChatMessage & {
+  sender?: { username: string } | null;
+  replyTo?: (Pick<ChatMessage, 'id' | 'body' | 'kind' | 'deleted' | 'characterName' | 'imageId'> & { sender: { username: string } | null }) | null;
+  reactions?: { emoji: string; userId: string; user: { username: string } }[];
+};
+const withSender = {
+  sender: { select: { username: true } },
+  replyTo: { select: { id: true, body: true, kind: true, deleted: true, characterName: true, imageId: true, sender: { select: { username: true } } } },
+  reactions: { select: { emoji: true, userId: true, user: { select: { username: true } } }, orderBy: { createdAt: 'asc' } },
+} satisfies Prisma.ChatMessageInclude;
 
-function toDto(m: MessageWithSender): ChatMessageDto {
+/** Vorschau einer Nachricht (Liste der Gespräche, Push, Zitat) */
+const preview = (m: Pick<ChatMessage, 'kind' | 'body' | 'deleted' | 'imageId'>) =>
+  m.deleted ? '' : m.kind === 'dice' ? `🎲 ${m.body || ''}`.trim() : m.body ? m.body.slice(0, 120) : m.imageId ? '📷' : '';
+
+function toDto(m: MessageWithSender, me = ''): ChatMessageDto {
   let dice: ChatMessageDto['dice'] = null;
   if (m.kind === 'dice' && m.dice) {
     const parsed = chatDiceSchema.safeParse(JSON.parse(m.dice));
@@ -38,6 +51,14 @@ function toDto(m: MessageWithSender): ChatMessageDto {
     kind: m.kind === 'dice' ? 'dice' : 'text',
     body: m.deleted ? '' : m.body,
     dice: m.deleted ? null : dice,
+    imageUrl: !m.deleted && m.imageId ? `/api/chat/images/${m.imageId}` : null,
+    replyTo: m.replyTo ? { id: m.replyTo.id, senderName: m.replyTo.sender?.username ?? '', characterName: m.replyTo.characterName, body: m.replyTo.deleted ? '' : m.replyTo.kind === 'dice' ? `🎲 ${m.replyTo.body}` : m.replyTo.body.slice(0, 160), hasImage: !m.replyTo.deleted && !!m.replyTo.imageId, deleted: m.replyTo.deleted } : null,
+    reactions: m.deleted
+      ? []
+      : [...new Set((m.reactions ?? []).map((r) => r.emoji))].map((emoji) => {
+          const rs = (m.reactions ?? []).filter((r) => r.emoji === emoji);
+          return { emoji, users: rs.map((r) => r.user.username), mine: rs.some((r) => r.userId === me) };
+        }),
     edited: m.edited,
     deleted: m.deleted,
     read: m.readAt !== null,
@@ -136,7 +157,7 @@ chatRouter.get('/stories/:storyId', async (req, res) => {
         username: m.user.username,
         role: roleFromMembership(m.user, m.role),
         unread: unread.find((u) => u.senderId === m.userId)?._count._all ?? 0,
-        last: last ? { body: last.deleted ? '' : last.kind === 'dice' ? `🎲 ${last.body || ''}`.trim() : last.body.slice(0, 120), at: last.createdAt.toISOString(), mine: last.senderId === me.id } : null,
+        last: last ? { body: preview(last), at: last.createdAt.toISOString(), mine: last.senderId === me.id } : null,
       };
     }),
   );
@@ -161,7 +182,7 @@ chatRouter.get('/stories/:storyId', async (req, res) => {
         // Besitzer zuerst, danach in Beitrittsreihenfolge
         members: [...g.members].sort((a, b) => Number(b.userId === ownerId(g)) - Number(a.userId === ownerId(g))).map((m) => ({ userId: m.userId, username: m.user.username, role: roleFromMembership(m.user, roleOf.get(m.userId)), isAdmin: m.isAdmin })),
         unread: gUnread.find((u) => u.groupId === g.id)?.count ?? 0,
-        last: last ? { body: last.deleted ? '' : last.kind === 'dice' ? `🎲 ${last.body || ''}`.trim() : last.body.slice(0, 120), at: last.createdAt.toISOString(), mine: last.senderId === me.id, sender: last.characterName || last.sender.username } : null,
+        last: last ? { body: preview(last), at: last.createdAt.toISOString(), mine: last.senderId === me.id, sender: last.characterName || last.sender.username } : null,
       };
     }),
   );
@@ -232,7 +253,7 @@ chatRouter.get('/stories/:storyId/with/:userId', async (req, res) => {
   const read = await prisma.chatMessage.updateMany({ where: { storyId: story.id, senderId: other, recipientId: me.id, readAt: null }, data: { readAt: serverTime } });
   // Lesebestätigung live an den Absender
   if (read.count > 0) publishToUsers([other], { type: 'chat', storyId: story.id });
-  res.json({ messages: messages.map(toDto), serverTime: serverTime.toISOString() });
+  res.json({ messages: messages.map((x) => toDto(x, me.id)), serverTime: serverTime.toISOString() });
 });
 
 chatRouter.post('/stories/:storyId/with/:userId', async (req, res) => {
@@ -241,17 +262,31 @@ chatRouter.post('/stories/:storyId/with/:userId', async (req, res) => {
   if (story.archived) throw forbidden('story_archived', 'Story is archived');
   const other = partner(story, String(req.params.userId)).userId;
   if (other === me.id) throw badRequest('chat_self', 'Cannot chat with yourself');
-  const m = await prisma.chatMessage.create({ data: { ...(await messageData(me.id, story.id, req.body)), recipientId: other }, include: withSender });
+  const m = await prisma.chatMessage.create({ data: { ...(await messageData(me.id, story.id, req.body, { other })), recipientId: other }, include: withSender });
   publishToUsers([me.id, other], { type: 'chat', storyId: story.id });
   void sendPush([other], { title: m.characterName ? `${m.characterName} (${me.username})` : me.username, body: pushBody(m), url: `/?chat=${story.id}`, tag: `chat-${story.id}-${me.id}` });
-  res.status(201).json({ message: toDto(m) });
+  res.status(201).json({ message: toDto(m, me.id) });
 });
 
-/** Gemeinsame Felder einer neuen Nachricht; „als Charakter“ nur mit eigenen Charakteren der Geschichte */
-async function messageData(me: string, storyId: string, raw: unknown) {
+/**
+ * Gemeinsame Felder einer neuen Nachricht; „als Charakter“ nur mit eigenen Charakteren der Geschichte. Antworten nur auf
+ * Nachrichten desselben Gesprächs (Gruppe bzw. dieselben zwei Personen); ein Bild wird separat gespeichert.
+ */
+async function messageData(me: string, storyId: string, raw: unknown, conv: { groupId: string } | { other: string }) {
   const input = validate(chatMessageInputSchema, raw);
   const character = input.characterId ? await prisma.character.findFirst({ where: { id: input.characterId, userId: me, storyId }, select: { id: true, name: true } }) : null;
   if (input.characterId && !character) throw badRequest('chat_character_invalid', 'Character not available');
+  let replyToId: string | null = null;
+  if (input.replyToId) {
+    const r = await prisma.chatMessage.findUnique({ where: { id: input.replyToId }, select: { storyId: true, groupId: true, senderId: true, recipientId: true } });
+    const same =
+      !!r &&
+      r.storyId === storyId &&
+      ('groupId' in conv ? r.groupId === conv.groupId : !r.groupId && [r.senderId, r.recipientId].sort().join() === [me, conv.other].sort().join());
+    if (!same) throw badRequest('chat_reply_invalid', 'Reply target not in this conversation');
+    replyToId = input.replyToId;
+  }
+  const image = input.image ? await prisma.chatImage.create({ data: { data: input.image } }) : null;
   return {
     storyId,
     senderId: me,
@@ -260,6 +295,8 @@ async function messageData(me: string, storyId: string, raw: unknown) {
     kind: input.dice ? 'dice' : 'text',
     body: input.dice ? input.body.trim() || input.dice.expression : input.body.trim(),
     dice: input.dice ? JSON.stringify(input.dice) : '',
+    replyToId,
+    imageId: image?.id ?? null,
   };
 }
 
@@ -270,7 +307,7 @@ async function audience(m: Pick<ChatMessage, 'senderId' | 'recipientId' | 'group
 }
 
 /** Kurzer Text einer Nachricht für Push-Benachrichtigungen */
-const pushBody = (m: { kind: string; body: string }) => (m.kind === 'dice' ? `🎲 ${m.body}` : m.body.length > 140 ? `${m.body.slice(0, 139)}…` : m.body);
+const pushBody = (m: { kind: string; body: string; imageId?: string | null }) => (m.kind === 'dice' ? `🎲 ${m.body}` : !m.body && m.imageId ? '📷' : m.body.length > 140 ? `${m.body.slice(0, 139)}…` : m.body);
 
 async function ownMessage(userId: string, id: string) {
   const m = await prisma.chatMessage.findUnique({ where: { id }, include: { story: { select: { archived: true } } } });
@@ -287,20 +324,54 @@ chatRouter.put('/messages/:id', async (req, res) => {
   const { body } = validate(chatEditSchema, req.body);
   const updated = await prisma.chatMessage.update({ where: { id: m.id }, data: { body, edited: true }, include: withSender });
   publishToUsers(await audience(m), { type: 'chat', storyId: m.storyId });
-  res.json({ message: toDto(updated) });
+  res.json({ message: toDto(updated, req.user!.id) });
 });
 
 /** Eigene Nachricht löschen (bleibt als „gelöscht“ im Verlauf sichtbar) */
 chatRouter.delete('/messages/:id', async (req, res) => {
   const m = await ownMessage(req.user!.id, String(req.params.id));
-  const updated = await prisma.chatMessage.update({ where: { id: m.id }, data: { deleted: true, body: '', dice: '' }, include: withSender });
+  const updated = await prisma.chatMessage.update({ where: { id: m.id }, data: { deleted: true, body: '', dice: '', imageId: null }, include: withSender });
+  if (m.imageId) await prisma.chatImage.delete({ where: { id: m.imageId } }).catch(() => undefined);
+  await prisma.chatReaction.deleteMany({ where: { messageId: m.id } });
   publishToUsers(await audience(m), { type: 'chat', storyId: m.storyId });
-  res.json({ message: toDto(updated) });
+  res.json({ message: toDto(updated, req.user!.id) });
 });
 
 // ---------------------------------------------------------------- Gruppen
 
 /** Gruppe anlegen: jedes Mitglied der Geschichte; der Ersteller ist automatisch dabei */
+/** Nachricht lesen dürfen: Gesprächspartner bzw. Gruppenmitglied */
+async function canSeeMessage(userId: string, m: Pick<ChatMessage, 'senderId' | 'recipientId' | 'groupId'>) {
+  if (m.groupId) return !!(await prisma.chatGroupMember.findUnique({ where: { groupId_userId: { groupId: m.groupId, userId } } }));
+  return m.senderId === userId || m.recipientId === userId;
+}
+
+/** Reaktion an/aus (eigene); die Nachricht gilt danach als geändert, damit alle sie neu laden */
+chatRouter.post('/messages/:id/reactions', async (req, res) => {
+  const me = req.user!;
+  const m = await prisma.chatMessage.findUnique({ where: { id: String(req.params.id) }, include: { story: { select: { archived: true } } } });
+  if (!m || m.deleted || !(await canSeeMessage(me.id, m))) throw notFound('chat_message_not_found', 'Message not found');
+  if (m.story.archived) throw forbidden('story_archived', 'Story is archived');
+  const { emoji } = validate(chatReactionSchema, req.body);
+  const key = { messageId_userId_emoji: { messageId: m.id, userId: me.id, emoji } };
+  if (await prisma.chatReaction.findUnique({ where: key })) await prisma.chatReaction.delete({ where: key });
+  else await prisma.chatReaction.create({ data: { messageId: m.id, userId: me.id, emoji } });
+  const updated = await prisma.chatMessage.update({ where: { id: m.id }, data: { updatedAt: new Date() }, include: withSender });
+  publishToUsers(await audience(m), { type: 'chat', storyId: m.storyId });
+  res.json({ message: toDto(updated, me.id) });
+});
+
+/** Bild einer Nachricht (nur für Gesprächspartner bzw. Gruppenmitglieder) */
+chatRouter.get('/images/:id', async (req, res) => {
+  const m = await prisma.chatMessage.findUnique({ where: { imageId: String(req.params.id) }, include: { image: true } });
+  if (!m?.image || m.deleted || !(await canSeeMessage(req.user!.id, m))) throw notFound();
+  const match = m.image.data.match(/^data:(image\/(?:png|jpeg|webp));base64,(.+)$/);
+  if (!match) throw notFound();
+  res.setHeader('Content-Type', match[1]);
+  res.setHeader('Cache-Control', 'private, max-age=31536000, immutable');
+  res.send(Buffer.from(match[2], 'base64'));
+});
+
 chatRouter.post('/stories/:storyId/groups', async (req, res) => {
   const me = req.user!;
   const story = await loadStory(me, String(req.params.storyId));
@@ -410,20 +481,28 @@ chatRouter.get('/groups/:id/messages', async (req, res) => {
     ? await prisma.chatMessage.findMany({ where: { groupId: g.id, updatedAt: { gt: since } }, orderBy: { createdAt: 'asc' }, take: MAX_PAGE, include: withSender })
     : (await prisma.chatMessage.findMany({ where: { groupId: g.id }, orderBy: { createdAt: 'desc' }, take: MAX_PAGE, include: withSender })).reverse();
   await prisma.chatGroupMember.update({ where: { groupId_userId: { groupId: g.id, userId: me.id } }, data: { lastReadAt: serverTime } });
-  res.json({ messages: messages.map(toDto), serverTime: serverTime.toISOString() });
+  res.json({ messages: messages.map((x) => toDto(x, me.id)), serverTime: serverTime.toISOString() });
 });
 
 chatRouter.post('/groups/:id/messages', async (req, res) => {
   const me = req.user!;
   const g = await loadGroup(me, String(req.params.id));
   if (g.story.archived) throw forbidden('story_archived', 'Story is archived');
-  const m = await prisma.chatMessage.create({ data: { ...(await messageData(me.id, g.storyId, req.body)), groupId: g.id }, include: withSender });
+  const m = await prisma.chatMessage.create({ data: { ...(await messageData(me.id, g.storyId, req.body, { groupId: g.id })), groupId: g.id }, include: withSender });
   // eigene Nachricht gilt als gelesen
   await prisma.chatGroupMember.update({ where: { groupId_userId: { groupId: g.id, userId: me.id } }, data: { lastReadAt: m.createdAt } });
   publishToUsers(g.members.map((x) => x.userId), { type: 'chat', storyId: g.storyId });
+  // @Erwähnungen: Glocke (und Push) für die genannten Gruppenmitglieder
+  const mentioned = findMentions(m.body, g.members.map((x) => x.user.username))
+    .map((name) => g.members.find((x) => x.user.username === name)!.userId)
+    .filter((id) => id !== me.id);
+  if (mentioned.length) {
+    const story = await prisma.story.findUniqueOrThrow({ where: { id: g.storyId }, select: { name: true } });
+    await notifyUsers(mentioned, 'chat_mention', { author: m.characterName || me.username, group: g.name, story: story.name, text: m.body.slice(0, 120), link: `/?chat=${g.storyId}` });
+  }
   void sendPush(
     g.members.map((x) => x.userId).filter((id) => id !== me.id),
     { title: g.name, body: `${m.characterName || me.username}: ${pushBody(m)}`, url: `/?chat=${g.storyId}`, tag: `chat-group-${g.id}` },
   );
-  res.status(201).json({ message: toDto(m) });
+  res.status(201).json({ message: toDto(m, me.id) });
 });

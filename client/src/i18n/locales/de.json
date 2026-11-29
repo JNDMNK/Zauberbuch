@@ -444,7 +444,8 @@
     "party_character_forbidden": "Das ist nicht dein Charakter.",
     "party_nothing_to_split": "Zu wenig Münzen zum Aufteilen.",
     "party_item_invalid": "Gegenstand nicht gefunden.",
-    "party_inventory_full": "Das Inventar des Charakters ist voll."
+    "party_inventory_full": "Das Inventar des Charakters ist voll.",
+    "chat_reply_invalid": "Auf diese Nachricht kann hier nicht geantwortet werden."
   },
   "damageType": {
     "acid": "Säure",
@@ -1008,7 +1009,8 @@
       "session_poll": "{{author}} schlägt Termine vor („{{story}}“): {{title}} – bitte abstimmen",
       "session_scheduled": "Termin festgelegt („{{story}}“): {{title}} am {{when}}",
       "session_reminder": "Erinnerung: {{title}} („{{story}}“) am {{when}}",
-      "handout": "{{author}} zeigt euch ein Handout („{{story}}“): {{title}}"
+      "handout": "{{author}} zeigt euch ein Handout („{{story}}“): {{title}}",
+      "chat_mention": "{{author}} hat dich in „{{group}}“ erwähnt: {{text}}"
     },
     "open": "Öffnen"
   },
@@ -1987,7 +1989,16 @@
       "imageAdd": "Gruppenbild hinzufügen",
       "imageChange": "Bild ändern",
       "imageRemove": "Bild entfernen"
-    }
+    },
+    "reply": "Antworten",
+    "react": "Reagieren",
+    "replyingTo": "Antwort an {{name}}",
+    "cancelReply": "Antwort abbrechen",
+    "image": "Bild",
+    "openImage": "Bild in voller Größe öffnen",
+    "attachImage": "Bild anhängen",
+    "removeImage": "Bild entfernen",
+    "mention": "Erwähnen"
   },
   "content": {
     "enHint": "Leere englische Felder zeigen die deutsche Fassung.",
