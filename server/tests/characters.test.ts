@@ -133,7 +133,7 @@ describe('Charakterbögen', () => {
     const { agent } = await createUser('legolas');
     const res = await agent.get('/api/spells/names');
     expect(res.status).toBe(200);
-    expect(res.body.spells).toContainEqual({ slug: 'fireball', level: 3, de: 'Feuerball', en: 'Fireball' });
+    expect(res.body.spells).toContainEqual({ slug: 'fireball', level: 3, concentration: false, ritual: false, de: 'Feuerball', en: 'Fireball' });
     expect((await request(app).get('/api/spells/names')).status).toBe(401);
   });
 });
