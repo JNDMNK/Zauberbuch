@@ -149,6 +149,43 @@ describe('Kampfhilfe', () => {
     expect((await dm.agent.patch(`/api/combat/combatants/${id('Ork')}`).set(CSRF).send({ conditions: [{ condition: 'prone', rounds: 0 }] })).status).toBe(400);
   });
 
+  it('Initiative für Monster: beim Hinzufügen und per Knopf würfeln (W20 + Bonus)', async () => {
+    const { dm, frodo, characterId, encounterId } = await setup();
+    await dm.agent.post(`/api/combat/encounters/${encounterId}/characters`).set(CSRF).send({ characterIds: [characterId] });
+    // einzeln
+    let r = await dm.agent.post(`/api/combat/encounters/${encounterId}/monsters`).set(CSRF).send({ name: 'Goblin', count: 3, hpMax: 7, initiativeBonus: 2, rollInitiative: 'each' });
+    expect(r.body.notices[0].type).toBe('initiative');
+    expect(r.body.notices[0].rolls).toHaveLength(3);
+    for (const roll of r.body.notices[0].rolls) {
+      expect(roll.roll).toBeGreaterThanOrEqual(1);
+      expect(roll.roll).toBeLessThanOrEqual(20);
+      expect(roll.total).toBe(roll.roll + 2);
+    }
+    const goblins = r.body.encounter.combatants.filter((c: { name: string }) => c.name.startsWith('Goblin'));
+    expect(goblins.map((g: { initiative: number }) => g.initiative)).toEqual(r.body.notices[0].rolls.map((x: { total: number }) => x.total));
+    expect(goblins[0].initiativeBonus).toBe(2);
+    // gemeinsam
+    r = await dm.agent.post(`/api/combat/encounters/${encounterId}/monsters`).set(CSRF).send({ name: 'Wolf', count: 4, hpMax: 11, initiativeBonus: -1, rollInitiative: 'group' });
+    const wolves = r.body.encounter.combatants.filter((c: { name: string }) => c.name.startsWith('Wolf'));
+    expect(new Set(wolves.map((w: { initiative: number }) => w.initiative)).size).toBe(1);
+    expect(r.body.notices[0].rolls).toEqual([expect.objectContaining({ name: 'Wolf', bonus: -1 })]);
+    // fest vorgegeben bzw. nicht würfeln
+    r = await dm.agent.post(`/api/combat/encounters/${encounterId}/monsters`).set(CSRF).send({ name: 'Oger', hpMax: 59, initiative: 7, rollInitiative: 'each' });
+    expect(r.body.notices).toEqual([]);
+    r = await dm.agent.post(`/api/combat/encounters/${encounterId}/monsters`).set(CSRF).send({ name: 'Ratte', hpMax: 1, initiativeBonus: 3 });
+    expect(r.body.encounter.combatants.find((c: { name: string }) => c.name === 'Ratte').initiative).toBeNull();
+    // Knopf: nur fehlende (Ratte) – der Spieler bleibt ohne Initiative
+    r = await dm.agent.post(`/api/combat/encounters/${encounterId}/initiative`).set(CSRF).send({ which: 'missing' });
+    expect(r.body.notices[0].rolls.map((x: { name: string }) => x.name)).toEqual(['Ratte']);
+    expect(r.body.encounter.combatants.find((c: { kind: string }) => c.kind === 'character').initiative).toBeNull();
+    r = await dm.agent.post(`/api/combat/encounters/${encounterId}/initiative`).set(CSRF).send({ which: 'all' });
+    expect(r.body.notices[0].rolls).toHaveLength(9);
+    // Spieler sehen den Bonus nicht und dürfen nicht würfeln
+    const pv = await frodo.agent.get(`/api/combat/encounters/${encounterId}`);
+    expect(pv.body.encounter.combatants.every((c: { initiativeBonus: number | null }) => c.initiativeBonus === null)).toBe(true);
+    expect((await frodo.agent.post(`/api/combat/encounters/${encounterId}/initiative`).set(CSRF).send({ which: 'all' })).status).toBe(403);
+  });
+
   it('Kampf beenden/löschen; gelöschter Charakter verschwindet aus dem Kampf', async () => {
     const { dm, frodo, characterId, encounterId } = await setup();
     await dm.agent.post(`/api/combat/encounters/${encounterId}/characters`).set(CSRF).send({ characterIds: [characterId] });

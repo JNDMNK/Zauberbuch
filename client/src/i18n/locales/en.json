@@ -945,7 +945,21 @@
       "expired": "{{name}}: {{condition}} has ended.",
       "concentrationCheck": "{{name}} must maintain concentration{{spell}}: Constitution saving throw, DC {{dc}}.",
       "concentrationLost": "{{name}} loses concentration{{spell}} (0 HP)."
-    }
+    },
+    "initiativeBonus": "Initiative bonus",
+    "initiativeBonusShort": "Init +",
+    "initiativeBonusHint": "Usually the DEX modifier (taken from the template). Without a fixed initiative the app rolls d20 + bonus.",
+    "rollMode": "Roll initiative",
+    "rollOne": "roll automatically",
+    "rollEach": "individually for each",
+    "rollGroup": "once for the group",
+    "rollNone": "don't roll",
+    "rollInitiative": "Roll monster initiative ({{count}})",
+    "rerollInitiative": "Reroll monster initiative",
+    "rollInitiativeHint": "d20 + initiative bonus for monsters and NPCs without initiative – players roll themselves",
+    "rerollInitiativeHint": "Reroll initiative for all monsters and NPCs (d20 + initiative bonus)",
+    "initiativeRolled": "Initiative rolled",
+    "initiativeNone": "No monsters without initiative."
   },
   "notifications": {
     "title": "Notifications",

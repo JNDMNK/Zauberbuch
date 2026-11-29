@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowDownAZ, ArrowDownWideNarrow, ArrowLeft, BookMarked, ChevronLeft, ChevronRight, Flag, Handshake, Pencil, Play, RotateCcw, Skull, Trash2, UserPlus } from 'lucide-react';
+import { ArrowDownAZ, ArrowDownWideNarrow, ArrowLeft, BookMarked, ChevronLeft, ChevronRight, Dices, Flag, Handshake, Pencil, Play, RotateCcw, Skull, Trash2, UserPlus } from 'lucide-react';
 import {
   compareByInitiative,
   compareByName,
+  monsterInitiativeBonus,
   type CharacterSummaryDto,
   type CombatantDto,
   type CombatantUpdate,
@@ -100,17 +101,25 @@ export function EncounterPage() {
 
   const sorted = useMemo(() => (enc ? [...enc.combatants].sort(sort === 'alpha' ? compareByName : compareByInitiative) : []), [enc, sort]);
 
+  /** Meldungen des Servers (Initiative, abgelaufene Zustände, Konzentration) anzeigen */
+  const showNotices = (notices?: CombatNotice[]) => {
+    for (const n of notices ?? []) {
+      const spell = 'note' in n && n.note ? ` (${n.note})` : '';
+      if (n.type === 'expired') toast.success(t('combat.notice.expired', { name: n.name, condition: t(`combat.conditions.${n.condition}`) + spell }));
+      else if (n.type === 'initiative') {
+        if (n.rolls.length === 0) toast.show(t('combat.initiativeNone'));
+        else toast.show(`${t('combat.initiativeRolled')}: ${n.rolls.map((r) => `${r.name} ${r.total} (${r.roll}${r.bonus ? (r.bonus > 0 ? `+${r.bonus}` : r.bonus) : ''})`).join(', ')}`);
+      } else if (n.type === 'concentrationCheck') toast.show(t('combat.notice.concentrationCheck', { name: n.name, dc: n.dc, spell }));
+      else if (n.type === 'concentrationLost') toast.show(t('combat.notice.concentrationLost', { name: n.name, spell }));
+    }
+  };
+
   /** Aktion ausführen und die zurückgelieferte Ansicht übernehmen */
   const act = async (fn: () => Promise<{ encounter: EncounterDto; notices?: CombatNotice[] }>) => {
     try {
       const r = await fn();
       setEnc(r.encounter);
-      for (const n of r.notices ?? []) {
-        const spell = n.note ? ` (${n.note})` : '';
-        if (n.type === 'expired') toast.success(t('combat.notice.expired', { name: n.name, condition: t(`combat.conditions.${n.condition}`) + spell }));
-        else if (n.type === 'concentrationCheck') toast.show(t('combat.notice.concentrationCheck', { name: n.name, dc: n.dc, spell }));
-        else toast.show(t('combat.notice.concentrationLost', { name: n.name, spell }));
-      }
+      showNotices(r.notices);
     } catch (err) {
       toast.error(errorMessage(t, err));
     }
@@ -122,6 +131,8 @@ export function EncounterPage() {
   const manage = enc.canManage;
   const current = enc.combatants.find((c) => c.id === enc.turnCombatantId) ?? null;
   const missingInitiative = enc.combatants.filter((c) => c.initiative === null).length;
+  const npcs = enc.combatants.filter((c) => c.kind !== 'character');
+  const npcsMissing = npcs.filter((c) => c.initiative === null).length;
 
   const removeConfirmed = async () => {
     if (!confirm) return;
@@ -212,6 +223,17 @@ export function EncounterPage() {
             <RotateCcw className="h-4 w-4" />
             {t('combat.resetTurns')}
           </button>
+          {npcs.length > 0 && (
+            <button
+              type="button"
+              className="btn-ghost"
+              onClick={() => act(() => api.rollInitiative(enc.id, npcsMissing > 0 ? 'missing' : 'all'))}
+              title={t(npcsMissing > 0 ? 'combat.rollInitiativeHint' : 'combat.rerollInitiativeHint')}
+            >
+              <Dices className="h-4 w-4" />
+              {npcsMissing > 0 ? t('combat.rollInitiative', { count: npcsMissing }) : t('combat.rerollInitiative')}
+            </button>
+          )}
           <span className="mx-1 hidden h-6 border-l border-parchment-400 sm:block dark:border-night-700" />
           <button type="button" className="btn-secondary" onClick={() => setDialog('players')}>
             <UserPlus className="h-4 w-4" />
@@ -306,8 +328,8 @@ export function EncounterPage() {
       {manage && (
         <>
           <AddPlayersDialog open={dialog === 'players'} enc={enc} onClose={() => setDialog(null)} onDone={(e) => (setEnc(e), setDialog(null))} />
-          <AddMonsterDialog open={dialog === 'monster'} encId={enc.id} storyId={enc.storyId} onClose={() => setDialog(null)} onDone={(e) => (setEnc(e), setDialog(null))} />
-          <AddMonsterDialog allied open={dialog === 'ally'} encId={enc.id} storyId={enc.storyId} onClose={() => setDialog(null)} onDone={(e) => (setEnc(e), setDialog(null))} />
+          <AddMonsterDialog open={dialog === 'monster'} encId={enc.id} storyId={enc.storyId} onClose={() => setDialog(null)} onDone={(e, n) => (setEnc(e), setDialog(null), showNotices(n))} />
+          <AddMonsterDialog allied open={dialog === 'ally'} encId={enc.id} storyId={enc.storyId} onClose={() => setDialog(null)} onDone={(e, n) => (setEnc(e), setDialog(null), showNotices(n))} />
           <RenameDialog open={dialog === 'rename'} enc={enc} onClose={() => setDialog(null)} onDone={(e) => (setEnc(e), setDialog(null))} />
         </>
       )}
@@ -440,7 +462,7 @@ function AddPlayersDialog({ open, enc, onClose, onDone }: { open: boolean; enc: 
   );
 }
 
-function AddMonsterDialog({ open, encId, storyId, allied = false, onClose, onDone }: { open: boolean; encId: string; storyId: string; allied?: boolean; onClose: () => void; onDone: (e: EncounterDto) => void }) {
+function AddMonsterDialog({ open, encId, storyId, allied = false, onClose, onDone }: { open: boolean; encId: string; storyId: string; allied?: boolean; onClose: () => void; onDone: (e: EncounterDto, notices?: CombatNotice[]) => void }) {
   const { t } = useTranslation();
   const toast = useToast();
   const [templates, setTemplates] = useState<MonsterTemplateDto[] | null>(null);
@@ -451,6 +473,8 @@ function AddMonsterDialog({ open, encId, storyId, allied = false, onClose, onDon
   const [ac, setAc] = useState('');
   const [hp, setHp] = useState('');
   const [ini, setIni] = useState('');
+  const [iniBonus, setIniBonus] = useState('0');
+  const [rollMode, setRollMode] = useState<'each' | 'group' | 'none'>('each');
   const [attack, setAttack] = useState('');
   const [description, setDescription] = useState('');
   const [damage, setDamage] = useState<DamageState>({ dice: '', type: '' });
@@ -466,6 +490,8 @@ function AddMonsterDialog({ open, encId, storyId, allied = false, onClose, onDon
     setAc('');
     setHp('');
     setIni('');
+    setIniBonus('0');
+    setRollMode('each');
     setAttack('');
     setDescription('');
     setDamage({ dice: '', type: '' });
@@ -484,6 +510,7 @@ function AddMonsterDialog({ open, encId, storyId, allied = false, onClose, onDon
     setName(tpl.name);
     setAc(tpl.ac === null ? '' : String(tpl.ac));
     setHp(String(tpl.hp));
+    setIniBonus(String(monsterInitiativeBonus(tpl.stats)));
     setAttack(tpl.attack);
     setDescription(tpl.description);
     setDamage({ dice: tpl.damageDice ?? '', type: tpl.damageType ?? '' });
@@ -502,6 +529,8 @@ function AddMonsterDialog({ open, encId, storyId, allied = false, onClose, onDon
         ac: ac === '' ? null : Math.min(50, Number(ac)),
         hpMax: Math.min(9999, Number(hp)),
         initiative: ini === '' || ini === '-' ? null : Math.max(-20, Math.min(99, Number(ini))),
+        initiativeBonus: Math.max(-10, Math.min(20, Number(iniBonus) || 0)),
+        rollInitiative: rollMode,
         hideStats: hide,
         allied,
         attack: attack.trim(),
@@ -512,7 +541,7 @@ function AddMonsterDialog({ open, encId, storyId, allied = false, onClose, onDon
         saveAsTemplate: save && !templateId,
       });
       if (save && !templateId) toast.success(t('bestiary.savedAsTemplate'));
-      onDone(r.encounter);
+      onDone(r.encounter, r.notices);
     } catch (err) {
       toast.error(errorMessage(t, err));
     } finally {
@@ -603,6 +632,27 @@ function AddMonsterDialog({ open, encId, storyId, allied = false, onClose, onDon
             </label>
             <input id="m-ini" className="input text-center" inputMode="numeric" value={ini} onChange={(e) => setIni(num(e.target.value, true).slice(0, 3))} />
           </div>
+        </div>
+        <div className="flex flex-wrap items-end gap-3">
+          <div>
+            <label htmlFor="m-inibonus" className="label">
+              {t('combat.initiativeBonus')}
+            </label>
+            <input id="m-inibonus" className="input !w-20 text-center" inputMode="numeric" value={iniBonus} onChange={(e) => setIniBonus(num(e.target.value, true).slice(0, 3))} />
+          </div>
+          {ini === '' && (
+            <div>
+              <label htmlFor="m-roll" className="label">
+                {t('combat.rollMode')}
+              </label>
+              <select id="m-roll" className="input !w-auto" value={rollMode} onChange={(e) => setRollMode(e.target.value as typeof rollMode)}>
+                <option value="each">{t(Number(count) > 1 ? 'combat.rollEach' : 'combat.rollOne')}</option>
+                {Number(count) > 1 && <option value="group">{t('combat.rollGroup')}</option>}
+                <option value="none">{t('combat.rollNone')}</option>
+              </select>
+            </div>
+          )}
+          <p className="flex-1 text-xs text-parchment-700 dark:text-parchment-400">{t('combat.initiativeBonusHint')}</p>
         </div>
         {Number(count) > 1 && <p className="text-xs text-parchment-700 dark:text-parchment-400">{t('combat.countHint', { name: name || (allied ? t('combat.allyPlaceholderShort') : 'Goblin') })}</p>}
         <div>

@@ -1,7 +1,10 @@
+import { randomInt } from 'node:crypto';
 import { Router, type Request } from 'express';
 import type { Character, Combatant, Encounter, Prisma, Story, User } from '@prisma/client';
 import {
   concentrationDc,
+  rollInitiativeSchema,
+  type InitiativeRoll,
   normalizeConditions,
   tickConditions,
   type CombatNotice,
@@ -94,6 +97,7 @@ function toCombatantDto(req: Request, c: CombatantWithCharacter): CombatantDto {
       kind: 'character',
       name: sheet.identity.name || c.character.name || '—',
       initiative: c.initiative,
+      initiativeBonus: null,
       ac: sheet.combat.ac || null,
       hpCurrent: sheet.combat.hpCurrent,
       hpMax: sheet.combat.hpMax,
@@ -117,6 +121,7 @@ function toCombatantDto(req: Request, c: CombatantWithCharacter): CombatantDto {
     kind: c.kind === 'ally' ? 'ally' : 'monster',
     name: c.name,
     initiative: c.initiative,
+    initiativeBonus: isDm(req) ? c.initiativeBonus : null,
     ac: hidden || c.ac === null ? null : String(c.ac),
     hpCurrent: hidden ? null : c.hpCurrent,
     hpMax: hidden ? null : c.hpMax,
@@ -177,6 +182,10 @@ async function loadEncounter(req: Request, id: string, opts: { manage?: boolean 
 async function sendEncounter(req: Request, res: import('express').Response, id: string, notices: CombatNotice[] = []) {
   res.json({ encounter: toEncounterDto(req, await loadEncounter(req, id)), notices });
 }
+
+/** Fairer W20 (kryptografischer Zufall wie im Würfelverlauf) */
+const rollD20 = () => randomInt(1, 21);
+const clampInitiative = (n: number) => Math.max(-20, Math.min(99, n));
 
 const touch = (id: string) => prisma.encounter.update({ where: { id }, data: { updatedAt: new Date() } });
 
@@ -280,6 +289,22 @@ combatRouter.post('/encounters/:id/turn', async (req, res) => {
   await sendEncounter(req, res, e.id, notices);
 });
 
+/** Initiative für Monster und verbündete NSCs würfeln (W20 + Bonus); Spieler würfeln selbst */
+combatRouter.post('/encounters/:id/initiative', async (req, res) => {
+  const e = await loadEncounter(req, String(req.params.id), { manage: true });
+  const { which } = validate(rollInitiativeSchema, req.body);
+  const targets = e.combatants.filter((c) => c.kind !== 'character' && (which === 'all' || c.initiative === null));
+  const rolls: InitiativeRoll[] = [];
+  for (const c of targets) {
+    const roll = rollD20();
+    const total = clampInitiative(roll + c.initiativeBonus);
+    await prisma.combatant.update({ where: { id: c.id }, data: { initiative: total } });
+    rolls.push({ name: c.name, roll, bonus: c.initiativeBonus, total });
+  }
+  if (targets.length) await touch(e.id);
+  await sendEncounter(req, res, e.id, [{ type: 'initiative', rolls }]);
+});
+
 // ---------------------------------------------------------------- Teilnehmer
 
 combatRouter.post('/encounters/:id/characters', async (req, res) => {
@@ -306,15 +331,27 @@ combatRouter.post('/encounters/:id/monsters', async (req, res) => {
     });
     templateId = tpl.id;
   }
+  // Initiative: fest vorgegeben, je Monster gewürfelt oder einmal für die Gruppe
+  const rolls: InitiativeRoll[] = [];
+  const groupRoll = rollD20();
+  const names = Array.from({ length: input.count }, (_, i) => (input.count > 1 ? `${input.name} ${i + 1}` : input.name));
+  const inits = names.map((name, i) => {
+    if (input.initiative !== null || input.rollInitiative === 'none') return input.initiative;
+    const roll = input.rollInitiative === 'group' ? groupRoll : rollD20();
+    const total = clampInitiative(roll + input.initiativeBonus);
+    if (input.rollInitiative === 'each' || i === 0) rolls.push({ name: input.rollInitiative === 'group' && input.count > 1 ? input.name : name, roll, bonus: input.initiativeBonus, total });
+    return total;
+  });
   await prisma.combatant.createMany({
-    data: Array.from({ length: input.count }, (_, i) => ({
+    data: names.map((name, i) => ({
       encounterId: e.id,
       kind: input.allied ? 'ally' : 'monster',
-      name: input.count > 1 ? `${input.name} ${i + 1}` : input.name,
+      name,
       ac: input.ac,
       hpMax: input.hpMax,
       hpCurrent: input.hpMax,
-      initiative: input.initiative,
+      initiative: inits[i],
+      initiativeBonus: input.initiativeBonus,
       hideStats: input.hideStats,
       attack: input.attack,
       description: input.description,
@@ -324,7 +361,7 @@ combatRouter.post('/encounters/:id/monsters', async (req, res) => {
     })),
   });
   await touch(e.id);
-  await sendEncounter(req, res, e.id);
+  await sendEncounter(req, res, e.id, rolls.length ? [{ type: 'initiative', rolls }] : []);
 });
 
 combatRouter.patch('/combatants/:id', async (req, res) => {
@@ -333,13 +370,14 @@ combatRouter.patch('/combatants/:id', async (req, res) => {
   const data: Prisma.CombatantUpdateInput = {};
   if (input.initiative !== undefined) data.initiative = input.initiative;
   if (input.conditions !== undefined) data.conditions = JSON.stringify(normalizeConditions(input.conditions));
-  const monsterFields = ['name', 'ac', 'hpMax', 'hpCurrent', 'hideStats', 'attack', 'description', 'damageDice', 'damageType'] as const;
+  const monsterFields = ['name', 'ac', 'initiativeBonus', 'hpMax', 'hpCurrent', 'hideStats', 'attack', 'description', 'damageDice', 'damageType'] as const;
   if (c.kind === 'character') {
     // Werte aus dem Charakterbogen sind hier nur lesbar
     if (monsterFields.some((k) => input[k] !== undefined)) throw badRequest('character_read_only', 'Character values come from the character sheet');
   } else {
     if (input.name !== undefined) data.name = input.name;
     if (input.ac !== undefined) data.ac = input.ac;
+    if (input.initiativeBonus !== undefined) data.initiativeBonus = input.initiativeBonus;
     if (input.hideStats !== undefined) data.hideStats = input.hideStats;
     if (input.attack !== undefined) data.attack = input.attack;
     if (input.description !== undefined) data.description = input.description;

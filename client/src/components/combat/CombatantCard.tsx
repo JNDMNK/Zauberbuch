@@ -285,6 +285,7 @@ function MonsterEdit({ c, onSave, onCancel }: { c: CombatantDto; onSave: (d: Com
   const { t } = useTranslation();
   const [name, setName] = useState(c.name);
   const [ac, setAc] = useState(c.ac ?? '');
+  const [iniBonus, setIniBonus] = useState(String(c.initiativeBonus ?? 0));
   const [hpMax, setHpMax] = useState(String(c.hpMax ?? 0));
   const [hpCurrent, setHpCurrent] = useState(String(c.hpCurrent ?? 0));
   const [attack, setAttack] = useState(c.attack ?? '');
@@ -299,6 +300,7 @@ function MonsterEdit({ c, onSave, onCancel }: { c: CombatantDto; onSave: (d: Com
       damageType: dmg.value?.type ?? null,
       name: name.trim() || c.name,
       ac: ac === '' ? null : Math.min(50, Number(ac)),
+      initiativeBonus: Math.max(-10, Math.min(20, Number(iniBonus) || 0)),
       hpMax: Math.min(9999, Number(hpMax) || 0),
       hpCurrent: Math.min(9999, Number(hpCurrent) || 0),
       attack: attack.trim(),
@@ -309,7 +311,11 @@ function MonsterEdit({ c, onSave, onCancel }: { c: CombatantDto; onSave: (d: Com
   return (
     <form onSubmit={submit} className="space-y-2 rounded-lg bg-parchment-100/70 p-2 dark:bg-night-900/60">
       <input className="input !py-1" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} aria-label={t('combat.monsterName')} />
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-4 gap-2">
+        <label className="text-xs">
+          {t('combat.initiativeBonusShort')}
+          <input className="input !py-1 text-center" inputMode="numeric" value={iniBonus} onChange={(e) => setIniBonus(e.target.value.replace(/[^\d-]/g, '').slice(0, 3))} title={t('combat.initiativeBonus')} />
+        </label>
         <label className="text-xs">
           {t('combat.acShort')}
           <input className="input !py-1 text-center" inputMode="numeric" value={ac} onChange={(e) => setAc(num(e.target.value))} />

@@ -673,6 +673,12 @@ Spieler sehen ihn – nur lesend – in derselben Ansicht.
 - **Kampfzeit:** Neben der Runde steht die verstrichene Zeit (1 Runde = 6 Sekunden, 10 Runden = 1 Minute) – praktisch,
   um nachzusehen, wie lange ein Zauber noch wirkt.
 - **Farbmarkierung** am linken Kartenrand: grün = Spielercharakter, blau = Verbündeter.
+- **Initiative für Monster würfeln:** Beim Hinzufügen von Monstern/NSCs ohne feste Initiative würfelt die App
+  **W20 + Initiativebonus** – wahlweise einzeln für jedes, einmal für die ganze Gruppe oder gar nicht. Der Bonus
+  wird aus der Geschicklichkeit der Vorlage übernommen (auch bei „Kampf vorbereiten“ aus den DM-Notizen) und lässt
+  sich auf der Karte ändern. Der Knopf **„Monster-Initiative würfeln“** würfelt für alle Monster und NSCs ohne
+  Initiative, sind alle versorgt, würfelt er sie neu. Spielercharaktere würfeln selbst. Die Würfe erscheinen als
+  Meldung (z. B. „Goblin 15 (13+2)“); den Bonus sehen Spieler nicht.
 - **Zustände** (vergiftet, liegend, bewusstlos, Konzentration …) setzt der DM pro Karte.
   Jeder Zustand kann eine **Dauer in Runden** bekommen (leer = bis zur Aufhebung). Sie zählt am **Ende jedes
   eigenen Zugs** des Betroffenen herunter; läuft sie ab, verschwindet der Zustand und der DM erhält eine Meldung.
@@ -1091,7 +1097,8 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `GET /api/combat/encounters` · `GET /api/combat/encounters/:id` | Mitspieler, DM/Admin | Kämpfe bzw. ein Kampf (verdeckte Monsterwerte nur für DM/Admin) |
 | `POST /api/combat/encounters` · `PATCH`/`DELETE /api/combat/encounters/:id` | DM/Admin | `{ storyId, name }` bzw. `{ name?, round?, turnCombatantId?, ended? }` |
 | `POST /api/combat/encounters/:id/turn` | DM/Admin | `{ direction: 1 \| -1 }` – nächster/vorheriger Zug |
-| `POST /api/combat/encounters/:id/characters` · `/monsters` | DM/Admin | Spielercharaktere bzw. Monster/verbündete NSCs (`allied: true`) hinzufügen |
+| `POST /api/combat/encounters/:id/characters` · `/monsters` | DM/Admin | Spielercharaktere bzw. Monster/verbündete NSCs (`allied: true`) hinzufügen; `initiativeBonus`, `rollInitiative: each\|group\|none` würfelt fehlende Initiative |
+| `POST /api/combat/encounters/:id/initiative` | DM/Admin | Initiative für Monster/NSCs würfeln: `{ which: missing\|all }`; Würfe in `notices` |
 | `PATCH /api/combat/combatants/:id` · `POST …/hp` · `DELETE …` | DM/Admin | Initiative, Zustände (`conditions`: Namen oder `{ condition, rounds?, note? }`), Monster-/NSC-Werte; `{ delta }` Schaden/Heilung. Antworten von `…/hp` und `…/turn` enthalten `notices` (abgelaufene Zustände, Konzentrationswurf) |
 | `GET`/`POST /api/bestiary/dm?storyId=` · `GET`/`PUT`/`DELETE /api/bestiary/dm/:id?storyId=` | DM der angegebenen Geschichte | DM-Datenbank (Vorlagen) |
 | `GET`/`POST /api/bestiary/stories/:storyId` · `PUT`/`DELETE /api/bestiary/entries/:id` | Mitspieler (DM/Admin nur `GET`) | Spieler-Datenbank je Geschichte |

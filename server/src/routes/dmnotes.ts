@@ -15,6 +15,7 @@ import {
   type DmNoteMonster,
   type DmNoteStatus,
   type DmNoteVersionDto,
+  monsterInitiativeBonus,
 } from '@zauberbuch/shared';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma';
@@ -296,6 +297,7 @@ dmNotesRouter.post('/:id/encounter', async (req, res) => {
       kind: 'monster',
       name: m.count > 1 ? `${t.name} ${i + 1}` : t.name,
       ac: t.ac,
+      initiativeBonus: monsterInitiativeBonus(t.stats),
       hpMax: t.hp,
       hpCurrent: t.hp,
       hideStats: true,

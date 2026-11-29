@@ -64,6 +64,13 @@ export const monsterStatsSchema = statsObject.catch(() => statsObject.parse({}))
 export type MonsterStats = z.output<typeof monsterStatsSchema>;
 export type MonsterStatsInput = z.input<typeof monsterStatsSchema>;
 
+/** Initiativebonus eines Werteblocks: GES-Modifikator (0, wenn keine Geschicklichkeit eingetragen ist) */
+export function monsterInitiativeBonus(stats: unknown): number {
+  const raw = typeof stats === 'string' ? (() => { try { return JSON.parse(stats); } catch { return {}; } })() : stats;
+  const dex = monsterStatsSchema.parse(raw ?? {}).abilities.dex;
+  return dex === null || dex === undefined ? 0 : Math.max(-10, Math.min(20, Math.floor((dex - 10) / 2)));
+}
+
 const CR_XP: Record<string, number> = {
   '0': 10,
   '1/8': 25,

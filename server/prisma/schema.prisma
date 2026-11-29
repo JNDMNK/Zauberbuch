@@ -348,6 +348,10 @@ model Combatant {
   name        String           @default("")
   initiative  Int?
   ac          Int?
+  /**
+   * Monster/NSC: Initiativebonus (meist GES-Modifikator) zum automatischen Würfeln
+   */
+  initiativeBonus Int          @default(0)
   hpCurrent   Int              @default(0)
   hpMax       Int              @default(0)
   /**

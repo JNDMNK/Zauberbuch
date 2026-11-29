@@ -84,7 +84,8 @@ export const concentrationDc = (damage: number) => Math.max(10, Math.floor(Math.
 export type CombatNotice =
   | { type: 'expired'; name: string; condition: Condition; note: string }
   | { type: 'concentrationCheck'; name: string; dc: number; note: string }
-  | { type: 'concentrationLost'; name: string; note: string };
+  | { type: 'concentrationLost'; name: string; note: string }
+  | { type: 'initiative'; rolls: InitiativeRoll[] };
 
 export const encounterInputSchema = z.object({
   storyId: z.string().min(1).max(64),
@@ -110,6 +111,10 @@ export const addMonsterSchema = z.object({
   ac: z.number().int().min(0).max(50).nullable().optional().default(null),
   hpMax: z.number().int().min(0).max(9999),
   initiative: initiative.optional().default(null),
+  /** Bonus auf den Initiativewurf (GES-Modifikator) */
+  initiativeBonus: z.number().int().min(-10).max(20).optional().default(0),
+  /** Ohne feste Initiative: einzeln je Monster würfeln, einmal für die ganze Gruppe oder gar nicht */
+  rollInitiative: z.enum(['each', 'group', 'none']).optional().default('none'),
   hideStats: z.boolean().optional().default(true),
   /** Verbündeter NSC statt Monster */
   allied: z.boolean().optional().default(false),
@@ -136,6 +141,7 @@ export const combatantUpdateSchema = z
     conditions: conditions.optional(),
     name: z.string().trim().min(1).max(80).optional(),
     ac: z.number().int().min(0).max(50).nullable().optional(),
+    initiativeBonus: z.number().int().min(-10).max(20).optional(),
     hpMax: z.number().int().min(0).max(9999).optional(),
     hpCurrent: z.number().int().min(0).max(9999).optional(),
     hideStats: z.boolean().optional(),
@@ -153,6 +159,16 @@ export const hpDeltaSchema = z.object({ delta: z.number().int().min(-9999).max(9
 /** Spielermodus der Kampfhilfe für Admins (wird im Konto gespeichert) */
 export const playerModeSchema = z.object({ asPlayer: z.boolean() });
 
+/** Initiative für Monster und NSCs würfeln: nur fehlende oder alle neu */
+export const rollInitiativeSchema = z.object({ which: z.enum(['missing', 'all']) });
+
+export interface InitiativeRoll {
+  name: string;
+  roll: number;
+  bonus: number;
+  total: number;
+}
+
 export const turnSchema = z.object({ direction: z.union([z.literal(1), z.literal(-1)]) });
 
 export interface CombatantDto {
@@ -161,6 +177,8 @@ export interface CombatantDto {
   kind: 'character' | 'monster' | 'ally';
   name: string;
   initiative: number | null;
+  /** Monster/NSC: Initiativebonus – nur für DM/Admin, sonst null */
+  initiativeBonus: number | null;
   /** RK als Text (Charakterbogen erlaubt z. B. „16+1“); null = verborgen oder unbekannt */
   ac: string | null;
   hpCurrent: number | null;

@@ -945,7 +945,21 @@
       "expired": "{{name}}: {{condition}} ist abgelaufen.",
       "concentrationCheck": "{{name}} muss die Konzentration halten{{spell}}: Rettungswurf auf Konstitution, SG {{dc}}.",
       "concentrationLost": "{{name}} verliert die Konzentration{{spell}} (0 LP)."
-    }
+    },
+    "initiativeBonus": "Initiativebonus",
+    "initiativeBonusShort": "Ini +",
+    "initiativeBonusHint": "Meist der GES-Modifikator (wird aus der Vorlage übernommen). Ohne feste Initiative würfelt die App W20 + Bonus.",
+    "rollMode": "Initiative würfeln",
+    "rollOne": "automatisch würfeln",
+    "rollEach": "einzeln für jedes",
+    "rollGroup": "einmal für alle",
+    "rollNone": "nicht würfeln",
+    "rollInitiative": "Monster-Initiative würfeln ({{count}})",
+    "rerollInitiative": "Monster-Initiative neu würfeln",
+    "rollInitiativeHint": "W20 + Initiativebonus für Monster und NSCs ohne Initiative – Spieler würfeln selbst",
+    "rerollInitiativeHint": "Initiative aller Monster und NSCs neu würfeln (W20 + Initiativebonus)",
+    "initiativeRolled": "Initiative gewürfelt",
+    "initiativeNone": "Keine Monster ohne Initiative."
   },
   "notifications": {
     "title": "Benachrichtigungen",
