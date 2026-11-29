@@ -355,3 +355,33 @@ describe('Kampf-Protokoll', () => {
     expect(JSON.stringify(posts)).toContain('Kampfprotokoll: Brücke');
   });
 });
+
+describe('EP nach dem Kampf', () => {
+  beforeEach(async () => {
+    await resetDb();
+  });
+
+  it('DM verteilt EP je Charakter, Besitzer benachrichtigt, Protokoll, Kampf beendet', async () => {
+    const dm = await createUser('meister', 'dungeonmaster');
+    const frodo = await createUser('frodo');
+    const sam = await createUser('sam');
+    const story = (await dm.agent.post('/api/stories').set(CSRF).send({ name: 'Moria', memberIds: [frodo.user.id, sam.user.id] })).body.story;
+    const mk = async (u: typeof frodo, name: string) => (await u.agent.post('/api/characters').set(CSRF).send({ name, storyId: story.id })).body.character.id as string;
+    const f = await mk(frodo, 'Frodo');
+    const s = await mk(sam, 'Sam');
+    const fremd = await mk(frodo, 'Nicht im Kampf');
+    const encId = (await dm.agent.post('/api/combat/encounters').set(CSRF).send({ storyId: story.id, name: 'Brücke' })).body.encounter.id;
+    await dm.agent.post(`/api/combat/encounters/${encId}/characters`).set(CSRF).send({ characterIds: [f, s] });
+    expect((await frodo.agent.post(`/api/combat/encounters/${encId}/xp`).set(CSRF).send({ awards: [{ characterId: f, xp: 100 }] })).status).toBe(403);
+    expect((await dm.agent.post(`/api/combat/encounters/${encId}/xp`).set(CSRF).send({ awards: [{ characterId: fremd, xp: 100 }] })).status).toBe(400);
+    const r = await dm.agent.post(`/api/combat/encounters/${encId}/xp`).set(CSRF).send({ awards: [{ characterId: f, xp: 150 }, { characterId: s, xp: 100 }], end: true });
+    expect(r.body.encounter.ended).toBe(true);
+    expect((await frodo.agent.get(`/api/characters/${f}`)).body.character.data.identity.xp).toBe(150);
+    expect((await sam.agent.get(`/api/characters/${s}`)).body.character.data.identity.xp).toBe(100);
+    const n = await prisma.notification.findMany({ where: { type: 'xp_awarded' } });
+    expect(n.map((x) => x.userId).sort()).toEqual([frodo.user.id, sam.user.id].sort());
+    const log = (await dm.agent.get(`/api/combat/encounters/${encId}/log`)).body.entries;
+    expect(log.slice(-2).map((l: { kind: string }) => l.kind)).toEqual(['xp', 'end']);
+    expect(log.at(-2).data.awards).toEqual([{ name: 'Frodo', xp: 150 }, { name: 'Sam', xp: 100 }]);
+  });
+});

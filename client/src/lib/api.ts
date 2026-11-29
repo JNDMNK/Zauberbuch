@@ -280,6 +280,7 @@ export const api = {
   addMonster: (id: string, input: AddMonsterInput) => request<{ encounter: EncounterDto; notices?: CombatNotice[] }>('POST', `/api/combat/encounters/${id}/monsters`, input),
   updateCombatant: (id: string, data: CombatantUpdate) => request<{ encounter: EncounterDto; notices?: CombatNotice[] }>('PATCH', `/api/combat/combatants/${id}`, data),
   rollInitiative: (id: string, which: 'missing' | 'all') => request<{ encounter: EncounterDto; notices?: CombatNotice[] }>('POST', `/api/combat/encounters/${id}/initiative`, { which }),
+  awardXp: (id: string, awards: { characterId: string; xp: number }[], end: boolean) => request<{ encounter: EncounterDto }>('POST', `/api/combat/encounters/${id}/xp`, { awards, end }),
   combatLog: (id: string) => request<{ entries: CombatLogDto[]; rolls: CombatLogRollDto[] }>('GET', `/api/combat/encounters/${id}/log`),
   addCombatNote: (id: string, text: string) => request<{ ok: true }>('POST', `/api/combat/encounters/${id}/log`, { text }),
   deleteCombatLogEntry: (id: string, entryId: string) => request<void>('DELETE', `/api/combat/encounters/${id}/log/${entryId}`),

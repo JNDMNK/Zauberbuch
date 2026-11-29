@@ -771,6 +771,14 @@ Spieler nur „wird getroffen“, keine Zahlen.
 Der DM ergänzt **eigene Einträge** („Frodo trifft den Ork mit Stich“) und kann das Protokoll mit einem Klick als
 **Beitrag auf der Infotafel** veröffentlichen – ohne verdeckte Würfe und ohne Zahlen verdeckter Monster.
 
+### Erfahrungspunkte verteilen
+
+Mit **„EP verteilen“** (Kampfansicht, nur DM) gehen die EP direkt in die Charakterbögen: Vorschlag aus den
+**besiegten** Monstern, wahlweise aus **allen** Monstern oder ein **eigener Betrag**. Der Betrag wird gleichmäßig auf die
+gewählten Charaktere verteilt; jeder Anteil lässt sich einzeln ändern (z. B. Bonus für gutes Rollenspiel). Optional
+wird der Kampf dabei beendet. Die Spieler werden benachrichtigt, offene Bögen zeigen die neuen EP sofort, der Eintrag
+steht im Kampf-Protokoll – und reichen die EP, bietet der Bogen den Stufenaufstieg an.
+
 ### Schwierigkeit von Begegnungen
 
 Der DM sieht in jedem Kampf oben den Kasten **„Schwierigkeit“**: die EP aller Monster (verbündete NSCs zählen nicht)
@@ -1238,6 +1246,7 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `POST /api/combat/encounters/:id/characters` · `/monsters` | DM/Admin | Spielercharaktere bzw. Monster/verbündete NSCs (`allied: true`) hinzufügen; `cr` (leer = aus der Vorlage), `initiativeBonus`, `rollInitiative: each\|group\|none` würfelt fehlende Initiative |
 | `POST /api/combat/encounters/:id/initiative` | DM/Admin | Initiative für Monster/NSCs würfeln: `{ which: missing\|all }`; Würfe in `notices` |
 | `GET`/`POST /api/combat/encounters/:id/log` · `DELETE …/log/:entryId` · `POST …/log/publish` | Mitglied (schreiben: DM) | Kampf-Protokoll mit Würfen; eigener Eintrag `{ text }`; als Infotafel-Beitrag `{ title, body }` |
+| `POST /api/combat/encounters/:id/xp` | DM/Admin | EP verteilen `{ awards: [{ characterId, xp }], end? }` |
 | `PATCH /api/combat/combatants/:id` · `POST …/hp` · `DELETE …` | DM/Admin | Initiative, Zustände (`conditions`: Namen oder `{ condition, rounds?, note? }`), Monster-/NSC-Werte; `{ delta }` Schaden/Heilung. Antworten von `…/hp` und `…/turn` enthalten `notices` (abgelaufene Zustände, Konzentrationswurf) |
 | `GET`/`POST /api/bestiary/dm?storyId=` · `GET`/`PUT`/`DELETE /api/bestiary/dm/:id?storyId=` | DM der angegebenen Geschichte | DM-Datenbank (Vorlagen) |
 | `GET`/`POST /api/bestiary/stories/:storyId` · `PUT`/`DELETE /api/bestiary/entries/:id` | Mitspieler (DM/Admin nur `GET`) | Spieler-Datenbank je Geschichte |

@@ -1054,7 +1054,8 @@
       "session_scheduled": "Session scheduled (“{{story}}”): {{title}} on {{when}}",
       "session_reminder": "Reminder: {{title}} (“{{story}}”) on {{when}}",
       "handout": "{{author}} shows you a handout (“{{story}}”): {{title}}",
-      "chat_mention": "{{author}} mentioned you in “{{group}}”: {{text}}"
+      "chat_mention": "{{author}} mentioned you in “{{group}}”: {{text}}",
+      "xp_awarded": "{{dm}} gave “{{character}}” {{xp}} XP ({{encounter}}, {{story}})."
     },
     "open": "Open"
   },
@@ -2468,6 +2469,24 @@
     "leave": "{{name}} leaves the fight",
     "end": "Combat ended",
     "resume": "Combat resumed",
-    "roll": "{{who}}{{label}}: {{expression}} = {{total}}"
+    "roll": "{{who}}{{label}}: {{expression}} = {{total}}",
+    "xp": "XP awarded: {{list}}"
+  },
+  "xp": {
+    "button": "Award XP",
+    "title": "Award experience points",
+    "total": "Total XP",
+    "defeated": "Defeated monsters: {{xp}} XP ({{count}})",
+    "all": "All monsters: {{xp}} XP ({{count}})",
+    "custom": "Custom amount:",
+    "noCr": "Monsters without a challenge rating don't count – enter the amount yourself then.",
+    "perCharacter": "Per character (split evenly, editable)",
+    "amountFor": "XP for {{name}}",
+    "unit": "XP",
+    "sum": "Together {{xp}} of {{total}} XP",
+    "endFight": "End the fight as well",
+    "submit": "Award {{xp}} XP",
+    "done_one": "{{xp}} XP awarded to {{count}} character.",
+    "done_other": "{{xp}} XP awarded to {{count}} characters."
   }
 }

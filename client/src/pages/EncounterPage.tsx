@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowDownAZ, ArrowDownWideNarrow, ArrowLeft, BookMarked, ChevronLeft, ChevronRight, Dices, Flag, Gauge, Handshake, Pencil, Play, RotateCcw, Skull, Trash2, UserPlus } from 'lucide-react';
+import { ArrowDownAZ, ArrowDownWideNarrow, ArrowLeft, BookMarked, ChevronLeft, Award, ChevronRight, Dices, Flag, Gauge, Handshake, Pencil, Play, RotateCcw, Skull, Trash2, UserPlus } from 'lucide-react';
 import {
   compareByInitiative,
   compareByName,
   monsterInitiativeBonus,
   encounterDifficulty,
+  crToXp,
   type EncounterRating,
   type CharacterSummaryDto,
   type CombatantDto,
@@ -59,7 +60,7 @@ export function EncounterPage() {
   const [enc, setEnc] = useState<EncounterDto | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [sort, setSort] = useState<SortMode>(storedSort);
-  const [dialog, setDialog] = useState<'players' | 'monster' | 'ally' | 'rename' | null>(null);
+  const [dialog, setDialog] = useState<'players' | 'monster' | 'ally' | 'rename' | 'xp' | null>(null);
   const [confirm, setConfirm] = useState<{ kind: 'encounter' } | { kind: 'combatant'; c: CombatantDto } | null>(null);
   // Werteblock einer Vorlage aus der DM-Datenbank (nur DM)
   const [card, setCard] = useState<{ name: string; template: MonsterTemplateDto | null; error: unknown } | null>(null);
@@ -251,6 +252,12 @@ export function EncounterPage() {
             {t('combat.addAlly')}
           </button>
           <div className="ml-auto flex gap-2">
+            {enc.combatants.some((c) => c.kind === 'character') && (
+              <button type="button" className="btn-secondary" onClick={() => setDialog('xp')}>
+                <Award className="h-4 w-4" />
+                {t('xp.button')}
+              </button>
+            )}
             <button
               type="button"
               className="btn-ghost"
@@ -337,6 +344,17 @@ export function EncounterPage() {
           <AddPlayersDialog open={dialog === 'players'} enc={enc} onClose={() => setDialog(null)} onDone={(e) => (setEnc(e), setDialog(null))} />
           <AddMonsterDialog open={dialog === 'monster'} encId={enc.id} storyId={enc.storyId} onClose={() => setDialog(null)} onDone={(e, n) => (setEnc(e), setDialog(null), showNotices(n))} />
           <AddMonsterDialog allied open={dialog === 'ally'} encId={enc.id} storyId={enc.storyId} onClose={() => setDialog(null)} onDone={(e, n) => (setEnc(e), setDialog(null), showNotices(n))} />
+          {dialog === 'xp' && (
+            <XpDialog
+              enc={enc}
+              onClose={() => setDialog(null)}
+              onDone={(e) => {
+                setEnc(e);
+                setDialog(null);
+                refreshCombatActive();
+              }}
+            />
+          )}
           <RenameDialog open={dialog === 'rename'} enc={enc} onClose={() => setDialog(null)} onDone={(e) => (setEnc(e), setDialog(null))} />
         </>
       )}
@@ -790,5 +808,107 @@ function DifficultyPanel({ combatants }: { combatants: CombatantDto[] }) {
         </p>
       )}
     </section>
+  );
+}
+
+/** EP verteilen: Vorschlag aus den Monstern, gleichmäßig geteilt; der DM kann Gesamtbetrag und jeden Anteil ändern */
+function XpDialog({ enc, onClose, onDone }: { enc: EncounterDto; onClose: () => void; onDone: (e: EncounterDto) => void }) {
+  const { t, i18n } = useTranslation();
+  const toast = useToast();
+  const monsters = enc.combatants.filter((c) => c.kind === 'monster');
+  const sum = (list: CombatantDto[]) => list.reduce((n, m) => n + (crToXp(m.cr) ?? 0), 0);
+  const defeatedXp = sum(monsters.filter((m) => m.status === 'down'));
+  const allXp = sum(monsters);
+  const chars = enc.combatants.filter((c) => c.kind === 'character' && c.characterId);
+  const [source, setSource] = useState<'defeated' | 'all' | 'custom'>(defeatedXp > 0 ? 'defeated' : allXp > 0 ? 'all' : 'custom');
+  const [custom, setCustom] = useState('');
+  const [chosen, setChosen] = useState(new Set(chars.map((c) => c.characterId!)));
+  const [amounts, setAmounts] = useState<Record<string, string>>({});
+  const [end, setEnd] = useState(!enc.ended);
+  const [busy, setBusy] = useState(false);
+  const total = source === 'defeated' ? defeatedXp : source === 'all' ? allXp : Number.parseInt(custom, 10) || 0;
+  const share = chosen.size ? Math.floor(total / chosen.size) : 0;
+  // Gesamtbetrag oder Auswahl geändert → Anteile neu verteilen (eigene Werte gehen dabei verloren)
+  useEffect(() => setAmounts(Object.fromEntries([...chosen].map((id) => [id, String(share)]))), [share, chosen]);
+  const num = (n: number) => n.toLocaleString(i18n.language);
+  const awards = [...chosen].map((id) => ({ characterId: id, xp: Math.max(0, Number.parseInt(amounts[id] ?? '0', 10) || 0) }));
+  const given = awards.reduce((n, a) => n + a.xp, 0);
+
+  const submit = async () => {
+    setBusy(true);
+    try {
+      const r = await api.awardXp(enc.id, awards.filter((a) => a.xp > 0), end);
+      toast.success(t('xp.done', { xp: num(given), count: awards.filter((a) => a.xp > 0).length }));
+      onDone(r.encounter);
+    } catch (err) {
+      toast.error(errorMessage(t, err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Modal open title={t('xp.title')} onClose={onClose} size="max-w-lg">
+      <div className="space-y-4">
+        <fieldset className="space-y-1.5">
+          <legend className="label">{t('xp.total')}</legend>
+          <label className="chip-check chip-check-block">
+            <input type="radio" name="xp-src" checked={source === 'defeated'} onChange={() => setSource('defeated')} />
+            {t('xp.defeated', { xp: num(defeatedXp), count: monsters.filter((m) => m.status === 'down').length })}
+          </label>
+          <label className="chip-check chip-check-block">
+            <input type="radio" name="xp-src" checked={source === 'all'} onChange={() => setSource('all')} />
+            {t('xp.all', { xp: num(allXp), count: monsters.length })}
+          </label>
+          <label className="chip-check chip-check-block">
+            <input type="radio" name="xp-src" checked={source === 'custom'} onChange={() => setSource('custom')} />
+            <span className="flex flex-wrap items-center gap-2">
+              {t('xp.custom')}
+              <input className="input !w-32 !py-1 text-center" inputMode="numeric" value={custom} onFocus={() => setSource('custom')} onChange={(e) => (setSource('custom'), setCustom(e.target.value.replace(/\D/g, '').slice(0, 7)))} aria-label={t('xp.custom')} />
+            </span>
+          </label>
+          {monsters.some((m) => !crToXp(m.cr)) && <p className="text-xs text-parchment-700 dark:text-parchment-400">{t('xp.noCr')}</p>}
+        </fieldset>
+        <div>
+          <span className="label">{t('xp.perCharacter')}</span>
+          <ul className="space-y-1.5">
+            {chars.map((c) => (
+              <li key={c.id} className="flex items-center gap-2">
+                <label className="flex flex-1 items-center gap-2">
+                  <input type="checkbox" checked={chosen.has(c.characterId!)} onChange={() => setChosen((s) => (s.has(c.characterId!) ? new Set([...s].filter((x) => x !== c.characterId)) : new Set([...s, c.characterId!])))} />
+                  <span className="font-semibold">{c.name}</span>
+                  {c.owner && <span className="text-xs opacity-70">({c.owner})</span>}
+                </label>
+                <input
+                  className="input !w-28 !py-1 text-center"
+                  inputMode="numeric"
+                  disabled={!chosen.has(c.characterId!)}
+                  value={chosen.has(c.characterId!) ? (amounts[c.characterId!] ?? '') : ''}
+                  onChange={(e) => setAmounts((a) => ({ ...a, [c.characterId!]: e.target.value.replace(/\D/g, '').slice(0, 7) }))}
+                  aria-label={t('xp.amountFor', { name: c.name })}
+                />
+                <span className="w-8 text-sm">{t('xp.unit')}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-1 text-xs text-parchment-700 dark:text-parchment-400">{t('xp.sum', { xp: num(given), total: num(total) })}</p>
+        </div>
+        {!enc.ended && (
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={end} onChange={(e) => setEnd(e.target.checked)} />
+            {t('xp.endFight')}
+          </label>
+        )}
+        <div className="flex justify-end gap-2">
+          <button type="button" className="btn-secondary" onClick={onClose}>
+            {t('common.cancel')}
+          </button>
+          <button type="button" className="btn-primary" disabled={busy || given <= 0} onClick={() => void submit()}>
+            {busy ? <Spinner className="h-4 w-4" /> : <Award className="h-4 w-4" />}
+            {t('xp.submit', { xp: num(given) })}
+          </button>
+        </div>
+      </div>
+    </Modal>
   );
 }

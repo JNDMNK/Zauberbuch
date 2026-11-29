@@ -46,13 +46,14 @@ export function CharacterSheetPage() {
       .catch(setError);
   }, [id]);
 
-  // Vom Server geändert (z. B. Gruppenkasse): Münzen und Inventar neu laden, eigene ungespeicherte Änderungen bleiben
+  // Vom Server geändert (Gruppenkasse, EP vom DM): Münzen, Inventar und EP neu laden, eigene ungespeicherte Änderungen bleiben
   useLiveEventRaw((e) => {
     if (e.type !== 'character' || e.characterId !== id) return;
     api.character(e.characterId).then(({ character: c }) => {
       const server = characterSheetSchema.parse(c.data);
-      if (pending.current) pending.current = { ...pending.current, coins: server.coins, inventory: server.inventory };
-      setSheet((prev) => (prev ? { ...prev, coins: server.coins, inventory: server.inventory } : server));
+      const merge = (s: CharacterSheet): CharacterSheet => ({ ...s, coins: server.coins, inventory: server.inventory, identity: { ...s.identity, xp: server.identity.xp } });
+      if (pending.current) pending.current = merge(pending.current);
+      setSheet((prev) => (prev ? merge(prev) : server));
     }, () => undefined);
   });
 

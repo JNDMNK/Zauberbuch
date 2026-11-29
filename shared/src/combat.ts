@@ -243,7 +243,7 @@ export function compareByName(a: Pick<CombatantDto, 'name'>, b: Pick<CombatantDt
 
 // ---------------------------------------------------------------- Kampf-Protokoll
 
-export type CombatLogKind = 'turn' | 'damage' | 'heal' | 'down' | 'condition_on' | 'condition_off' | 'expired' | 'concentration_check' | 'concentration_lost' | 'initiative' | 'join' | 'leave' | 'end' | 'resume' | 'note';
+export type CombatLogKind = 'xp' | 'turn' | 'damage' | 'heal' | 'down' | 'condition_on' | 'condition_off' | 'expired' | 'concentration_check' | 'concentration_lost' | 'initiative' | 'join' | 'leave' | 'end' | 'resume' | 'note';
 
 export interface CombatLogDto {
   id: string;
@@ -265,6 +265,7 @@ export interface CombatLogDto {
     back?: boolean;
     character?: boolean;
     rolls?: InitiativeRoll[];
+    awards?: { name: string; xp: number }[];
   };
   hidden: boolean;
   createdAt: string;
@@ -272,3 +273,9 @@ export interface CombatLogDto {
 
 export const combatNoteSchema = z.object({ text: z.string().trim().min(1).max(500) });
 export const combatPublishSchema = z.object({ title: z.string().trim().min(1).max(200), body: z.string().trim().min(1).max(20000) });
+
+/** EP nach dem Kampf: Betrag je Charakter (vom DM festgelegt), optional Kampf beenden */
+export const xpAwardSchema = z.object({
+  awards: z.array(z.object({ characterId: z.string().min(1).max(64), xp: z.number().int().min(0).max(1_000_000) })).min(1).max(MAX_COMBATANTS),
+  end: z.boolean().optional().default(false),
+});

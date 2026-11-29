@@ -1054,7 +1054,8 @@
       "session_scheduled": "Termin festgelegt („{{story}}“): {{title}} am {{when}}",
       "session_reminder": "Erinnerung: {{title}} („{{story}}“) am {{when}}",
       "handout": "{{author}} zeigt euch ein Handout („{{story}}“): {{title}}",
-      "chat_mention": "{{author}} hat dich in „{{group}}“ erwähnt: {{text}}"
+      "chat_mention": "{{author}} hat dich in „{{group}}“ erwähnt: {{text}}",
+      "xp_awarded": "{{dm}} hat „{{character}}“ {{xp}} EP gegeben ({{encounter}}, {{story}})."
     },
     "open": "Öffnen"
   },
@@ -2468,6 +2469,24 @@
     "leave": "{{name}} verlässt den Kampf",
     "end": "Kampf beendet",
     "resume": "Kampf fortgesetzt",
-    "roll": "{{who}}{{label}}: {{expression}} = {{total}}"
+    "roll": "{{who}}{{label}}: {{expression}} = {{total}}",
+    "xp": "EP verteilt: {{list}}"
+  },
+  "xp": {
+    "button": "EP verteilen",
+    "title": "Erfahrungspunkte verteilen",
+    "total": "Gesamt-EP",
+    "defeated": "Besiegte Monster: {{xp}} EP ({{count}})",
+    "all": "Alle Monster: {{xp}} EP ({{count}})",
+    "custom": "Eigener Betrag:",
+    "noCr": "Monster ohne Herausforderungsgrad zählen nicht mit – dann den Betrag selbst eintragen.",
+    "perCharacter": "Je Charakter (gleichmäßig geteilt, änderbar)",
+    "amountFor": "EP für {{name}}",
+    "unit": "EP",
+    "sum": "Zusammen {{xp}} von {{total}} EP",
+    "endFight": "Kampf dabei beenden",
+    "submit": "{{xp}} EP verteilen",
+    "done_one": "{{xp}} EP an {{count}} Charakter verteilt.",
+    "done_other": "{{xp}} EP an {{count}} Charaktere verteilt."
   }
 }

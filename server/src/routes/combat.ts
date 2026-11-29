@@ -5,6 +5,7 @@ import {
   concentrationDc,
   boardSearchText,
   combatNoteSchema,
+  xpAwardSchema,
   combatPublishSchema,
   type CombatLogDto,
   monsterStatsSchema,
@@ -39,7 +40,7 @@ import { validate } from '../lib/validate';
 import { badRequest, forbidden, notFound } from '../lib/errors';
 import { requireAuth } from '../middleware/auth';
 import { storyRole, visibleStoryWhere } from '../lib/stories';
-import { publishToStory } from '../lib/events';
+import { publishToStory, publishToUsers } from '../lib/events';
 import { logCombat, logHpChange } from '../lib/combatLog';
 import { notifyUsers } from '../lib/notifications';
 
@@ -546,6 +547,33 @@ combatRouter.post('/encounters/:id/log/publish', async (req, res) => {
   await notifyUsers(story.members.map((m) => m.userId).filter((id) => id !== req.user!.id), 'board_post', { author: req.user!.username, story: story.name, title, link: `/board/${e.storyId}` });
   publishToStory(e.storyId, { type: 'board', storyId: e.storyId });
   res.status(201).json({ postId: post.id });
+});
+
+/** EP verteilen: in die Bögen der Charaktere des Kampfes; Besitzer werden benachrichtigt */
+combatRouter.post('/encounters/:id/xp', async (req, res) => {
+  const e = await loadEncounter(req, String(req.params.id), { manage: true });
+  const { awards, end } = validate(xpAwardSchema, req.body);
+  const story = await prisma.story.findUniqueOrThrow({ where: { id: e.storyId }, select: { name: true } });
+  const given: { name: string; xp: number }[] = [];
+  for (const a of awards) {
+    if (a.xp <= 0) continue;
+    const c = e.combatants.find((x) => x.kind === 'character' && x.characterId === a.characterId)?.character;
+    if (!c) throw badRequest('invalid_combatant', 'Character is not part of this encounter');
+    const sheet = parseSheet(c.data);
+    sheet.identity.xp = Math.min(10_000_000, sheet.identity.xp + a.xp);
+    await prisma.character.update({ where: { id: c.id }, data: { data: JSON.stringify(sheet) } });
+    const name = sheet.identity.name || c.name;
+    given.push({ name, xp: a.xp });
+    const editors = await prisma.characterEditor.findMany({ where: { characterId: c.id }, select: { userId: true } });
+    publishToUsers([c.userId, ...editors.map((x) => x.userId)], { type: 'character', characterId: c.id });
+    await notifyUsers([c.userId], 'xp_awarded', { dm: req.user!.username, character: name, xp: a.xp.toLocaleString('de-DE'), story: story.name, encounter: e.name, link: `/characters/${c.id}` });
+  }
+  if (given.length) await logCombat(e.id, 'xp', { awards: given }, { round: e.round });
+  if (end && !e.ended) {
+    await prisma.encounter.update({ where: { id: e.id }, data: { ended: true } });
+    await logCombat(e.id, 'end', {}, { round: e.round });
+  }
+  await sendEncounter(req, res, e.id);
 });
 
 /** Auswahl für „Spieler hinzufügen“: Bögen dieser Geschichte und Bögen ihrer Mitglieder (nur DM) */
