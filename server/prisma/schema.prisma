@@ -184,6 +184,7 @@ model Character {
   magicItems     MagicItemHolder[]
 
   @@index([userId])
+  versions        CharacterVersion[]
 }
 
 // ---- Infotafel ----
@@ -685,6 +686,21 @@ model Passkey {
   lastUsedAt DateTime?
 
   @@index([userId])
+}
+
+/// Ältere Fassung eines Charakterbogens (automatisch höchstens alle 30 Minuten, von Hand oder vor einer Wiederherstellung)
+model CharacterVersion {
+  id          String    @id @default(cuid())
+  characterId String
+  character   Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  /// auto | manual | restore
+  kind        String    @default("auto")
+  label       String    @default("")
+  data        String
+  createdBy   String?
+  createdAt   DateTime  @default(now())
+
+  @@index([characterId, createdAt])
 }
 
 /// Kampf-Protokoll: automatische Einträge (Züge, Schaden, Zustände …) und Notizen des DM

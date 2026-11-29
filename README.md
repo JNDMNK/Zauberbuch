@@ -282,6 +282,14 @@ Rettungswurf auf Konstitution (SG 10 oder halber Schaden); bei 0 LP endet die Ko
 **Kampfhilfe** erscheint sie als Zustand „Konzentration“ mit dem Zaubernamen; entfernt der DM sie dort, endet sie
 auch im Bogen.
 
+### Versionen des Charakterbogens
+
+Über das Uhr-Symbol oben am Bogen (für Besitzer und Mitbearbeiter) öffnen sich die **Versionen**: Der Bogen sichert
+seinen Stand automatisch **höchstens alle 30 Minuten** (die letzten 50), dazu kommen **von Hand gesicherte** Fassungen
+mit Beschreibung („vor dem Stufenaufstieg“), die bleiben, bis man sie löscht. **Vergleichen** zeigt die Unterschiede zum
+aktuellen Stand (Stufe, EP, Attribute, TP, RK, Trefferwürfel, Münzen, Inventar und Zauber neu/weg, Merkmale);
+**Wiederherstellen** setzt den Bogen auf die Fassung zurück und sichert den aktuellen Stand vorher.
+
 ### Rast und Ressourcen
 
 - **Ressourcen** (Reiter „Charakter“ unter den Trefferwürfeln): z. B. Ki-Punkte, Kampfrausch oder eigene Zähler mit
@@ -1227,6 +1235,7 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `GET /api/characters` | User | Eigene Charaktere (Übersicht) |
 | `POST /api/characters` | User | `{ name? }` – neuen Charakterbogen anlegen |
 | `GET /api/characters/:id` | Besitzer, DM/Admin | Bogen inkl. `data` und `canEdit` |
+| `GET`/`POST /api/characters/:id/versions` · `GET …/versions/:vid` · `POST …/versions/:vid/restore` · `DELETE …/versions/:vid` | Besitzer/Mitbearbeiter | Versionen: Liste, von Hand sichern `{ label? }`, ansehen, wiederherstellen (sichert vorher), löschen |
 | `PUT /api/characters/:id` | Besitzer | `{ data }` – kompletten Bogen speichern (wird validiert/bereinigt) |
 | `POST /api/characters/:id/duplicate` | Besitzer | Kopie anlegen |
 | `DELETE /api/characters/:id` | Besitzer | Charakter löschen |

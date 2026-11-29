@@ -2499,5 +2499,34 @@
     "hint": "Click attacks and damage to roll – Shift = advantage, Alt = disadvantage, Ctrl/⌘ on damage = critical hit (double dice).",
     "public": "Show monster rolls openly",
     "publicHint": "Off: rolls only for you (hidden) in the dice log. On: visible to everyone."
+  },
+  "versions": {
+    "title": "Versions",
+    "hint": "The sheet saves its state automatically at most every 30 minutes (the last 50). Manually saved versions stay until you delete them. Restoring saves the current state first.",
+    "label": "Description",
+    "labelPlaceholder": "e.g. “before level up” (optional)",
+    "saveNow": "Save now",
+    "saved": "Version saved.",
+    "empty": "No versions yet – they are created while editing.",
+    "kinds": {
+      "auto": "automatic",
+      "manual": "manual",
+      "restore": "before restore"
+    },
+    "summary": "Level {{level}} · {{hp}} HP · {{xp}} XP · {{items}} items · {{spells}} spells",
+    "compare": "Compare",
+    "restore": "Restore",
+    "restoreTitle": "Restore version?",
+    "restoreText": "The sheet gets the state from {{date}}. The current state is saved as a version first.",
+    "restored": "Version restored.",
+    "noDiff": "No differences in the main fields.",
+    "then": "then",
+    "now": "now",
+    "coins": "Coins (pp/gp/ep/sp/cp)",
+    "items": "Inventory (gone / new)",
+    "spells": "Spells (gone / new)",
+    "features": "Features (text length)",
+    "chars": "{{n}} characters",
+    "hitDice": "Hit dice"
   }
 }

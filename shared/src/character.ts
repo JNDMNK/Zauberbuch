@@ -432,3 +432,15 @@ export interface CharacterNoteDto {
   createdAt: string;
   updatedAt: string;
 }
+
+// ---------------------------------------------------------------- Versionen
+
+export interface CharacterVersionDto {
+  id: string;
+  kind: 'auto' | 'manual' | 'restore';
+  label: string;
+  createdBy: string | null;
+  createdAt: string;
+  /** Kurzfassung des damaligen Stands */
+  summary: { name: string; classLevel: string; level: number; xp: number; hpMax: number; items: number; spells: number };
+}

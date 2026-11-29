@@ -1,8 +1,9 @@
 import { ConcentrationWatch } from '../components/sheet/Casting';
+import { CharacterVersions } from '../components/sheet/CharacterVersions';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { AlertTriangle, ArrowLeft, Check, Eye, MessageCircle, Printer } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Check, Eye, History, MessageCircle, Printer } from 'lucide-react';
 import { useChat } from '../components/chat/Chat';
 import { printPage, useLiveEventRaw } from '../hooks/useLiveEvents';
 import { DEFAULT_LANGUAGES, DEFAULT_LIFESTYLES, DEFAULT_TOOLS, characterSheetSchema, type CharacterDto, type CharacterItemsDto, type CharacterSheet, type CatalogItemDto } from '@zauberbuch/shared';
@@ -33,6 +34,7 @@ export function CharacterSheetPage() {
   const [error, setError] = useState<unknown>(null);
   const [saveState, setSaveState] = useState<SaveState>('saved');
   const pending = useRef<CharacterSheet | null>(null);
+  const [versionsOpen, setVersionsOpen] = useState(false);
   const timer = useRef<number | undefined>(undefined);
 
   useEffect(() => {
@@ -214,6 +216,22 @@ export function CharacterSheetPage() {
   return (
     <SheetContext.Provider value={ctx}>
       <ConcentrationWatch />
+      {versionsOpen && sheet && character && (
+        <CharacterVersions
+          characterId={character.id}
+          current={sheet}
+          onClose={() => setVersionsOpen(false)}
+          onRestored={(c) => {
+            // ungespeicherte Änderungen verwerfen, wiederhergestellten Stand übernehmen
+            window.clearTimeout(timer.current);
+            pending.current = null;
+            setCharacter(c);
+            setSheet(characterSheetSchema.parse(c.data));
+            setSaveState('saved');
+            setVersionsOpen(false);
+          }}
+        />
+      )}
       <div className="mb-3 flex flex-wrap items-center gap-2 print:hidden">
         <Link to={backTo} className="btn-ghost !px-2">
           <ArrowLeft className="h-4 w-4" />
@@ -245,6 +263,11 @@ export function CharacterSheetPage() {
           {chat && character.story && (
             <button type="button" className="btn-icon" onClick={() => chat.openChat({ storyId: character.story!.id, characterId: character.isOwner ? character.id : null })} title={t('chat.openFromSheet')} aria-label={t('chat.openFromSheet')}>
               <MessageCircle className="h-5 w-5" />
+            </button>
+          )}
+          {canEdit && (
+            <button type="button" className="btn-icon" onClick={() => setVersionsOpen(true)} title={t('versions.title')} aria-label={t('versions.title')}>
+              <History className="h-5 w-5" />
             </button>
           )}
           <button type="button" className="btn-icon" onClick={printPage} title={t('characters.print')} aria-label={t('characters.print')}>

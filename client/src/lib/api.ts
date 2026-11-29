@@ -1,7 +1,7 @@
 import type { startAuthentication, startRegistration } from '@simplewebauthn/browser';
 type PublicKeyCredentialCreationOptionsJSON = Parameters<typeof startRegistration>[0]['optionsJSON'];
 type PublicKeyCredentialRequestOptionsJSON = Parameters<typeof startAuthentication>[0]['optionsJSON'];
-import type { CombatLogDto, PasskeyDto, TotpSetupDto, PartyStateDto, PartyCoinsInput, PartyItemInput, HandoutDto, HandoutInput, CombatNotice, AutoBackupSettings, BackupFileDto, PollAnswer, PollDto, PollInput, DiceRollDto, ServerRollInput, CharacterNoteDto, CharacterNoteInput, ChatMessageDto, ChatGroupInput, ChatMessageInput, ChatStoryDto } from '@zauberbuch/shared';
+import type { CharacterVersionDto, CombatLogDto, PasskeyDto, TotpSetupDto, PartyStateDto, PartyCoinsInput, PartyItemInput, HandoutDto, HandoutInput, CombatNotice, AutoBackupSettings, BackupFileDto, PollAnswer, PollDto, PollInput, DiceRollDto, ServerRollInput, CharacterNoteDto, CharacterNoteInput, ChatMessageDto, ChatGroupInput, ChatMessageInput, ChatStoryDto } from '@zauberbuch/shared';
 import type {
   SourceDto,
   SourceInput,
@@ -173,6 +173,11 @@ export const api = {
   mailSettings: () => request<MailSettingsDto>('GET', '/api/mail-settings'),
   saveMailSettings: (input: { host: string; port: number; secure: boolean; user: string; pass?: string; from: string; appUrl: string }) => request<MailSettingsDto>('PUT', '/api/mail-settings', input),
   testMail: (to?: string) => request<{ sent: string }>('POST', '/api/mail-settings/test', to ? { to } : {}),
+  characterVersions: (id: string) => request<{ versions: CharacterVersionDto[] }>('GET', `/api/characters/${id}/versions`),
+  characterVersion: (id: string, versionId: string) => request<{ version: CharacterVersionDto; data: CharacterSheet }>('GET', `/api/characters/${id}/versions/${versionId}`),
+  saveCharacterVersion: (id: string, label: string) => request<{ version: CharacterVersionDto }>('POST', `/api/characters/${id}/versions`, { label }),
+  restoreCharacterVersion: (id: string, versionId: string) => request<{ character: CharacterDto }>('POST', `/api/characters/${id}/versions/${versionId}/restore`),
+  deleteCharacterVersion: (id: string, versionId: string) => request<void>('DELETE', `/api/characters/${id}/versions/${versionId}`),
   forgotPassword: (identifier: string) => request<void>('POST', '/api/auth/forgot', { identifier }),
   resetPassword: (token: string, password: string) => request<void>('POST', '/api/auth/reset', { token, password }),
   changeEmail: (email: string, currentPassword: string) => request<{ user: UserDto }>('PUT', '/api/auth/me/email', { email, currentPassword }),

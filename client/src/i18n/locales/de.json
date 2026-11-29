@@ -2499,5 +2499,34 @@
     "hint": "Angriffe und Schaden anklicken zum Würfeln – Umschalt = Vorteil, Alt = Nachteil, Strg/⌘ beim Schaden = kritischer Treffer (doppelte Würfel).",
     "public": "Monsterwürfe offen zeigen",
     "publicHint": "Aus: Würfe nur für dich (verdeckt) im Würfelverlauf. An: für alle sichtbar."
+  },
+  "versions": {
+    "title": "Versionen",
+    "hint": "Der Bogen sichert seinen Stand automatisch höchstens alle 30 Minuten (die letzten 50). Von Hand gesicherte Fassungen bleiben, bis du sie löschst. Beim Wiederherstellen wird der aktuelle Stand vorher gesichert.",
+    "label": "Beschreibung",
+    "labelPlaceholder": "z. B. „vor dem Stufenaufstieg“ (optional)",
+    "saveNow": "Jetzt sichern",
+    "saved": "Fassung gesichert.",
+    "empty": "Noch keine Fassungen – sie entstehen beim Bearbeiten.",
+    "kinds": {
+      "auto": "automatisch",
+      "manual": "von Hand",
+      "restore": "vor Wiederherstellung"
+    },
+    "summary": "Stufe {{level}} · {{hp}} TP · {{xp}} EP · {{items}} Gegenstände · {{spells}} Zauber",
+    "compare": "Vergleichen",
+    "restore": "Wiederherstellen",
+    "restoreTitle": "Fassung wiederherstellen?",
+    "restoreText": "Der Bogen bekommt den Stand vom {{date}}. Der aktuelle Stand wird vorher als Fassung gesichert.",
+    "restored": "Fassung wiederhergestellt.",
+    "noDiff": "Keine Unterschiede in den wichtigsten Feldern.",
+    "then": "damals",
+    "now": "jetzt",
+    "coins": "Münzen (PM/GM/EM/SM/KM)",
+    "items": "Inventar (weg / neu)",
+    "spells": "Zauber (weg / neu)",
+    "features": "Merkmale (Textlänge)",
+    "chars": "{{n}} Zeichen",
+    "hitDice": "Trefferwürfel"
   }
 }

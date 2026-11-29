@@ -23,9 +23,10 @@ import {
   parseLifestyles,
   storyOptionLists,
   lifestyleCost,
+  type CharacterVersionDto,
 } from '@zauberbuch/shared';
 import { prisma } from '../lib/prisma';
-import { publishToStory } from '../lib/events';
+import { publishToStory, publishToUsers } from '../lib/events';
 import { logHpChange } from '../lib/combatLog';
 import { wikiGodNames, wikiLanguageNames } from './wiki';
 import { validate } from '../lib/validate';
@@ -289,6 +290,77 @@ charactersRouter.put('/:id/milestone', async (req, res) => {
   res.json({ character: toDto(c, parseSheet(c.data), updated) });
 });
 
+// ---------------------------------------------------------------- Versionen
+
+const VERSION_INTERVAL_MS = 30 * 60 * 1000;
+const MAX_AUTO_VERSIONS = 50;
+
+/** Vor dem Speichern: alten Stand sichern, wenn die letzte Fassung älter als 30 Minuten ist */
+async function autoVersion(characterId: string, oldData: string, by: string) {
+  const last = await prisma.characterVersion.findFirst({ where: { characterId }, orderBy: { createdAt: 'desc' }, select: { createdAt: true } });
+  if (last && Date.now() - last.createdAt.getTime() < VERSION_INTERVAL_MS) return;
+  await prisma.characterVersion.create({ data: { characterId, kind: 'auto', data: oldData, createdBy: by } });
+  const old = await prisma.characterVersion.findMany({ where: { characterId, kind: 'auto' }, orderBy: { createdAt: 'desc' }, skip: MAX_AUTO_VERSIONS, select: { id: true } });
+  if (old.length) await prisma.characterVersion.deleteMany({ where: { id: { in: old.map((o) => o.id) } } });
+}
+
+const versionDto = (v: { id: string; kind: string; label: string; createdBy: string | null; createdAt: Date; data: string }): CharacterVersionDto => {
+  const s = parseSheet(v.data);
+  return {
+    id: v.id,
+    kind: v.kind as CharacterVersionDto['kind'],
+    label: v.label,
+    createdBy: v.createdBy,
+    createdAt: v.createdAt.toISOString(),
+    summary: { name: s.identity.name, classLevel: s.identity.classLevel, level: s.identity.level, xp: s.identity.xp, hpMax: s.combat.hpMax, items: s.inventory.filter((i) => i.name.trim()).length, spells: s.spellcasting.spells.filter((x) => x.name.trim()).length },
+  };
+};
+
+async function loadEditable(req: import('express').Request) {
+  const c = await loadReadable(String(req.params.id), req.user!);
+  if (!c.canEdit) throw forbidden('read_only', 'Only the owner and co-editors can edit this character');
+  return c;
+}
+
+charactersRouter.get('/:id/versions', async (req, res) => {
+  const c = await loadEditable(req);
+  const list = await prisma.characterVersion.findMany({ where: { characterId: c.id }, orderBy: { createdAt: 'desc' } });
+  res.json({ versions: list.map(versionDto) });
+});
+
+charactersRouter.get('/:id/versions/:versionId', async (req, res) => {
+  const c = await loadEditable(req);
+  const v = await prisma.characterVersion.findFirst({ where: { id: String(req.params.versionId), characterId: c.id } });
+  if (!v) throw notFound();
+  res.json({ version: versionDto(v), data: parseSheet(v.data) });
+});
+
+/** Aktuellen Stand von Hand sichern */
+charactersRouter.post('/:id/versions', async (req, res) => {
+  const c = await loadEditable(req);
+  const { label } = validate(z.object({ label: z.string().trim().max(100).optional().default('') }), req.body);
+  const v = await prisma.characterVersion.create({ data: { characterId: c.id, kind: 'manual', label, data: c.data, createdBy: req.user!.username } });
+  res.status(201).json({ version: versionDto(v) });
+});
+
+/** Fassung wiederherstellen; der aktuelle Stand wird vorher gesichert */
+charactersRouter.post('/:id/versions/:versionId/restore', async (req, res) => {
+  const c = await loadEditable(req);
+  const v = await prisma.characterVersion.findFirst({ where: { id: String(req.params.versionId), characterId: c.id } });
+  if (!v) throw notFound();
+  await prisma.characterVersion.create({ data: { characterId: c.id, kind: 'restore', label: '', data: c.data, createdBy: req.user!.username } });
+  const data = parseSheet(v.data);
+  const updated = await prisma.character.update({ where: { id: c.id }, data: { ...summaryFields(data), data: JSON.stringify(data) } });
+  publishToUsers([c.userId, ...c.editors.map((e) => e.userId)].filter((id) => id !== req.user!.id), { type: 'character', characterId: c.id });
+  res.json({ character: toDto(c, data, updated) });
+});
+
+charactersRouter.delete('/:id/versions/:versionId', async (req, res) => {
+  const c = await loadEditable(req);
+  await prisma.characterVersion.deleteMany({ where: { id: String(req.params.versionId), characterId: c.id } });
+  res.status(204).end();
+});
+
 charactersRouter.get('/:id', async (req, res) => {
   const c = await loadReadable(String(req.params.id), req.user!);
   res.json({ character: toDto(c, parseSheet(c.data)) });
@@ -308,6 +380,7 @@ charactersRouter.put('/:id', async (req, res) => {
   // Tägliche Kosten kommen aus der Lebensstil-Tabelle (Geschichte bzw. Standardwerte)
   const cost = data.lifestyle.name ? lifestyleCost(parseLifestyles(c.story?.lifestyles), data.lifestyle.name) : null;
   if (cost !== null) data.lifestyle.dailyCost = cost;
+  await autoVersion(c.id, c.data, req.user!.username);
   const updated = await prisma.character.update({
     where: { id: c.id },
     // Freigegebener Meilenstein ist erledigt, sobald die Stufe erreicht ist
