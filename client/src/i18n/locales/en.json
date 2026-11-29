@@ -959,7 +959,30 @@
     "rollInitiativeHint": "d20 + initiative bonus for monsters and NPCs without initiative – players roll themselves",
     "rerollInitiativeHint": "Reroll initiative for all monsters and NPCs (d20 + initiative bonus)",
     "initiativeRolled": "Initiative rolled",
-    "initiativeNone": "No monsters without initiative."
+    "initiativeNone": "No monsters without initiative.",
+    "cr": "Challenge rating",
+    "crShort": "CR",
+    "crBadge": "CR {{cr}} · {{xp}} XP",
+    "difficulty": {
+      "title": "Difficulty",
+      "rating": {
+        "none": "–",
+        "trivial": "trivial",
+        "low": "low",
+        "moderate": "moderate",
+        "high": "high",
+        "beyond": "beyond high – possibly deadly"
+      },
+      "xp_one": "{{xp}} XP from {{count}} monster",
+      "xp_other": "{{xp}} XP from {{count}} monsters",
+      "perCharacter": "{{xp}} XP per character",
+      "party_one": "{{count}} character (level {{levels}})",
+      "party_other": "{{count}} characters (levels {{levels}})",
+      "noParty": "Add player characters to calculate the difficulty",
+      "budget": "Party XP budget: low {{low}} · moderate {{moderate}} · high {{high}} (SRD 5.2)",
+      "unknown_one": "{{count}} monster without challenge rating is not counted",
+      "unknown_other": "{{count}} monsters without challenge rating are not counted"
+    }
   },
   "notifications": {
     "title": "Notifications",
@@ -1374,7 +1397,12 @@
     "shareHandoutHint": "Opens large immediately for the selected players (no selection = everyone). The first image in the text is shown large.",
     "sharedAsHandout": "Shown as handout.",
     "sharedHandout_one": "Shown as handout ({{count}} player)",
-    "sharedHandout_other": "Shown as handout ({{count}} players)"
+    "sharedHandout_other": "Shown as handout ({{count}} players)",
+    "difficultyLinked_one": "for {{count}} linked character (level {{levels}})",
+    "difficultyLinked_other": "for {{count}} linked characters (levels {{levels}})",
+    "difficultyStory_one": "for {{count}} character of the story (level {{levels}})",
+    "difficultyStory_other": "for {{count}} characters of the story (levels {{levels}})",
+    "difficultyNoChars": "Link characters or assign them to the story to calculate the difficulty"
   },
   "wiki": {
     "title": "Wiki",

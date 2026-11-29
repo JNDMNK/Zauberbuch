@@ -64,6 +64,12 @@ export const monsterStatsSchema = statsObject.catch(() => statsObject.parse({}))
 export type MonsterStats = z.output<typeof monsterStatsSchema>;
 export type MonsterStatsInput = z.input<typeof monsterStatsSchema>;
 
+/** Herausforderungsgrad eines Werteblocks (JSON oder Objekt) */
+export function monsterCr(stats: unknown): string {
+  const raw = typeof stats === 'string' ? (() => { try { return JSON.parse(stats); } catch { return {}; } })() : stats;
+  return monsterStatsSchema.parse(raw ?? {}).cr.slice(0, 10);
+}
+
 /** Initiativebonus eines Werteblocks: GES-Modifikator (0, wenn keine Geschicklichkeit eingetragen ist) */
 export function monsterInitiativeBonus(stats: unknown): number {
   const raw = typeof stats === 'string' ? (() => { try { return JSON.parse(stats); } catch { return {}; } })() : stats;

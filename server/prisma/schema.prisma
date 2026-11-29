@@ -354,6 +354,10 @@ model Combatant {
    * Monster/NSC: Initiativebonus (meist GES-Modifikator) zum automatischen Würfeln
    */
   initiativeBonus Int          @default(0)
+  /**
+   * Monster/NSC: Herausforderungsgrad (z. B. „1/4“) für die Schwierigkeit der Begegnung
+   */
+  cr          String           @default("")
   hpCurrent   Int              @default(0)
   hpMax       Int              @default(0)
   /**

@@ -3,6 +3,7 @@ import { Router, type Request } from 'express';
 import type { Character, Combatant, Encounter, Prisma, Story, User } from '@prisma/client';
 import {
   concentrationDc,
+  monsterStatsSchema,
   rollInitiativeSchema,
   type InitiativeRoll,
   normalizeConditions,
@@ -104,6 +105,8 @@ function toCombatantDto(req: Request, c: CombatantWithCharacter): CombatantDto {
       name: sheet.identity.name || c.character.name || '—',
       initiative: c.initiative,
       initiativeBonus: null,
+      cr: null,
+      level: sheet.identity.level || null,
       ac: sheet.combat.ac || null,
       hpCurrent: sheet.combat.hpCurrent,
       hpMax: sheet.combat.hpMax,
@@ -128,6 +131,8 @@ function toCombatantDto(req: Request, c: CombatantWithCharacter): CombatantDto {
     name: c.name,
     initiative: c.initiative,
     initiativeBonus: isDm(req) ? c.initiativeBonus : null,
+    cr: isDm(req) ? c.cr || null : null,
+    level: null,
     ac: hidden || c.ac === null ? null : String(c.ac),
     hpCurrent: hidden ? null : c.hpCurrent,
     hpMax: hidden ? null : c.hpMax,
@@ -188,6 +193,14 @@ async function loadEncounter(req: Request, id: string, opts: { manage?: boolean 
 async function sendEncounter(req: Request, res: import('express').Response, id: string, notices: CombatNotice[] = []) {
   res.json({ encounter: toEncounterDto(req, await loadEncounter(req, id)), notices });
 }
+
+const safeJson = (raw: string): unknown => {
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return {};
+  }
+};
 
 /** Fairer W20 (kryptografischer Zufall wie im Würfelverlauf) */
 const rollD20 = () => randomInt(1, 21);
@@ -330,7 +343,9 @@ combatRouter.post('/encounters/:id/monsters', async (req, res) => {
   const input = validate(addMonsterSchema, req.body);
   if (e.combatants.length + input.count > MAX_COMBATANTS) throw badRequest('too_many_combatants', `At most ${MAX_COMBATANTS} combatants`);
   // Verknüpfung mit der Vorlage (unbekannte ids werden ignoriert); „als Vorlage speichern“ legt sie zuerst an
-  let templateId = input.templateId && (await prisma.monsterTemplate.findUnique({ where: { id: input.templateId }, select: { id: true } })) ? input.templateId : null;
+  const tpl0 = input.templateId ? await prisma.monsterTemplate.findUnique({ where: { id: input.templateId }, select: { id: true, stats: true } }) : null;
+  let templateId = tpl0 ? tpl0.id : null;
+  const cr = input.cr || (tpl0 ? monsterStatsSchema.parse(safeJson(tpl0.stats)).cr : '');
   if (input.saveAsTemplate && !templateId) {
     const tpl = await prisma.monsterTemplate.create({
       data: { name: input.name, ac: input.ac, hp: input.hpMax, attack: input.attack, description: input.description, damageDice: input.damageDice, damageType: input.damageType, createdById: req.user!.id, updatedById: req.user!.id },
@@ -358,6 +373,7 @@ combatRouter.post('/encounters/:id/monsters', async (req, res) => {
       hpCurrent: input.hpMax,
       initiative: inits[i],
       initiativeBonus: input.initiativeBonus,
+      cr: cr.slice(0, 10),
       hideStats: input.hideStats,
       attack: input.attack,
       description: input.description,
@@ -376,7 +392,7 @@ combatRouter.patch('/combatants/:id', async (req, res) => {
   const data: Prisma.CombatantUpdateInput = {};
   if (input.initiative !== undefined) data.initiative = input.initiative;
   if (input.conditions !== undefined) data.conditions = JSON.stringify(normalizeConditions(input.conditions));
-  const monsterFields = ['name', 'ac', 'initiativeBonus', 'hpMax', 'hpCurrent', 'hideStats', 'attack', 'description', 'damageDice', 'damageType'] as const;
+  const monsterFields = ['name', 'ac', 'initiativeBonus', 'cr', 'hpMax', 'hpCurrent', 'hideStats', 'attack', 'description', 'damageDice', 'damageType'] as const;
   if (c.kind === 'character' && c.characterId && input.conditions !== undefined && !normalizeConditions(input.conditions).some((x) => x.condition === 'concentrating')) {
     // Entfernt der DM die (aus dem Bogen stammende) Konzentration, endet sie auch im Charakterbogen
     const ch = await prisma.character.findUnique({ where: { id: c.characterId }, select: { data: true } });
@@ -393,6 +409,7 @@ combatRouter.patch('/combatants/:id', async (req, res) => {
     if (input.name !== undefined) data.name = input.name;
     if (input.ac !== undefined) data.ac = input.ac;
     if (input.initiativeBonus !== undefined) data.initiativeBonus = input.initiativeBonus;
+    if (input.cr !== undefined) data.cr = input.cr;
     if (input.hideStats !== undefined) data.hideStats = input.hideStats;
     if (input.attack !== undefined) data.attack = input.attack;
     if (input.description !== undefined) data.description = input.description;

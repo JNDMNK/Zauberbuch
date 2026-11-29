@@ -959,7 +959,30 @@
     "rollInitiativeHint": "W20 + Initiativebonus für Monster und NSCs ohne Initiative – Spieler würfeln selbst",
     "rerollInitiativeHint": "Initiative aller Monster und NSCs neu würfeln (W20 + Initiativebonus)",
     "initiativeRolled": "Initiative gewürfelt",
-    "initiativeNone": "Keine Monster ohne Initiative."
+    "initiativeNone": "Keine Monster ohne Initiative.",
+    "cr": "Herausforderungsgrad",
+    "crShort": "HG",
+    "crBadge": "HG {{cr}} · {{xp}} EP",
+    "difficulty": {
+      "title": "Schwierigkeit",
+      "rating": {
+        "none": "–",
+        "trivial": "sehr leicht",
+        "low": "niedrig",
+        "moderate": "mittel",
+        "high": "hoch",
+        "beyond": "über hoch – tödlich möglich"
+      },
+      "xp_one": "{{xp}} EP aus {{count}} Monster",
+      "xp_other": "{{xp}} EP aus {{count}} Monstern",
+      "perCharacter": "{{xp}} EP je Charakter",
+      "party_one": "{{count}} Charakter (Stufe {{levels}})",
+      "party_other": "{{count}} Charaktere (Stufen {{levels}})",
+      "noParty": "Spielercharaktere hinzufügen, um die Schwierigkeit zu berechnen",
+      "budget": "EP-Budget der Gruppe: niedrig {{low}} · mittel {{moderate}} · hoch {{high}} (SRD 5.2)",
+      "unknown_one": "{{count}} Monster ohne Herausforderungsgrad zählt nicht mit",
+      "unknown_other": "{{count}} Monster ohne Herausforderungsgrad zählen nicht mit"
+    }
   },
   "notifications": {
     "title": "Benachrichtigungen",
@@ -1374,7 +1397,12 @@
     "shareHandoutHint": "Öffnet sich sofort groß bei den gewählten Spielern (keine Auswahl = alle). Das erste Bild im Text wird groß angezeigt.",
     "sharedAsHandout": "Als Handout gezeigt.",
     "sharedHandout_one": "Als Handout gezeigt ({{count}} Spieler)",
-    "sharedHandout_other": "Als Handout gezeigt ({{count}} Spieler)"
+    "sharedHandout_other": "Als Handout gezeigt ({{count}} Spieler)",
+    "difficultyLinked_one": "für {{count}} verknüpften Charakter (Stufe {{levels}})",
+    "difficultyLinked_other": "für {{count}} verknüpfte Charaktere (Stufen {{levels}})",
+    "difficultyStory_one": "für {{count}} Charakter der Geschichte (Stufe {{levels}})",
+    "difficultyStory_other": "für {{count}} Charaktere der Geschichte (Stufen {{levels}})",
+    "difficultyNoChars": "Charaktere verknüpfen oder der Geschichte zuordnen, um die Schwierigkeit zu berechnen"
   },
   "wiki": {
     "title": "Wiki",

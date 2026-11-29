@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowDownAZ, ArrowDownWideNarrow, ArrowLeft, BookMarked, ChevronLeft, ChevronRight, Dices, Flag, Handshake, Pencil, Play, RotateCcw, Skull, Trash2, UserPlus } from 'lucide-react';
+import { ArrowDownAZ, ArrowDownWideNarrow, ArrowLeft, BookMarked, ChevronLeft, ChevronRight, Dices, Flag, Gauge, Handshake, Pencil, Play, RotateCcw, Skull, Trash2, UserPlus } from 'lucide-react';
 import {
   compareByInitiative,
   compareByName,
   monsterInitiativeBonus,
+  encounterDifficulty,
+  type EncounterRating,
   type CharacterSummaryDto,
   type CombatantDto,
   type CombatantUpdate,
@@ -266,6 +268,8 @@ export function EncounterPage() {
         </div>
       )}
 
+      {manage && enc.combatants.length > 0 && <DifficultyPanel combatants={enc.combatants} />}
+
       <div className="flex flex-wrap items-center gap-3">
         <div role="group" aria-label={t('combat.sort')} className="flex overflow-hidden rounded-full border border-parchment-500/60 dark:border-night-700">
           {(
@@ -474,6 +478,7 @@ function AddMonsterDialog({ open, encId, storyId, allied = false, onClose, onDon
   const [hp, setHp] = useState('');
   const [ini, setIni] = useState('');
   const [iniBonus, setIniBonus] = useState('0');
+  const [cr, setCr] = useState('');
   const [rollMode, setRollMode] = useState<'each' | 'group' | 'none'>('each');
   const [attack, setAttack] = useState('');
   const [description, setDescription] = useState('');
@@ -491,6 +496,7 @@ function AddMonsterDialog({ open, encId, storyId, allied = false, onClose, onDon
     setHp('');
     setIni('');
     setIniBonus('0');
+    setCr('');
     setRollMode('each');
     setAttack('');
     setDescription('');
@@ -511,6 +517,7 @@ function AddMonsterDialog({ open, encId, storyId, allied = false, onClose, onDon
     setAc(tpl.ac === null ? '' : String(tpl.ac));
     setHp(String(tpl.hp));
     setIniBonus(String(monsterInitiativeBonus(tpl.stats)));
+    setCr(tpl.stats.cr ?? '');
     setAttack(tpl.attack);
     setDescription(tpl.description);
     setDamage({ dice: tpl.damageDice ?? '', type: tpl.damageType ?? '' });
@@ -530,6 +537,7 @@ function AddMonsterDialog({ open, encId, storyId, allied = false, onClose, onDon
         hpMax: Math.min(9999, Number(hp)),
         initiative: ini === '' || ini === '-' ? null : Math.max(-20, Math.min(99, Number(ini))),
         initiativeBonus: Math.max(-10, Math.min(20, Number(iniBonus) || 0)),
+        cr: cr.trim(),
         rollInitiative: rollMode,
         hideStats: hide,
         allied,
@@ -640,6 +648,12 @@ function AddMonsterDialog({ open, encId, storyId, allied = false, onClose, onDon
             </label>
             <input id="m-inibonus" className="input !w-20 text-center" inputMode="numeric" value={iniBonus} onChange={(e) => setIniBonus(num(e.target.value, true).slice(0, 3))} />
           </div>
+          <div>
+            <label htmlFor="m-cr" className="label">
+              {t('combat.cr')}
+            </label>
+            <input id="m-cr" className="input !w-20 text-center" value={cr} maxLength={10} onChange={(e) => setCr(e.target.value)} placeholder="1/4" />
+          </div>
           {ini === '' && (
             <div>
               <label htmlFor="m-roll" className="label">
@@ -726,5 +740,52 @@ function RenameDialog({ open, enc, onClose, onDone }: { open: boolean; enc: Enco
         </div>
       </form>
     </Modal>
+  );
+}
+
+const RATING_CLS: Record<EncounterRating, string> = {
+  none: 'bg-parchment-200 text-parchment-900 dark:bg-night-700 dark:text-parchment-200',
+  trivial: 'bg-sky-100 text-sky-900 dark:bg-sky-950 dark:text-sky-200',
+  low: 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200',
+  moderate: 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200',
+  high: 'bg-orange-100 text-orange-900 dark:bg-orange-950 dark:text-orange-200',
+  beyond: 'bg-red-100 text-red-900 dark:bg-red-950 dark:text-red-200',
+};
+
+/** Schwierigkeit der Begegnung (nur DM): Monster-EP gegen das EP-Budget der Spielercharaktere (SRD 5.2) */
+function DifficultyPanel({ combatants }: { combatants: CombatantDto[] }) {
+  const { t, i18n } = useTranslation();
+  const levels = combatants.filter((c) => c.kind === 'character').map((c) => c.level ?? 0).filter((l) => l > 0);
+  const monsters = combatants.filter((c) => c.kind === 'monster');
+  const d = encounterDifficulty(levels, monsters.map((m) => m.cr));
+  const num = (n: number) => n.toLocaleString(i18n.language);
+  const scale = Math.max(d.budget.high * 1.25, d.totalXp, 1);
+  return (
+    <section className="parchment space-y-2 px-4 py-3" aria-label={t('combat.difficulty.title')}>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <Gauge className="h-5 w-5" />
+        <h2 className="font-display font-bold">{t('combat.difficulty.title')}</h2>
+        <span className={`badge ${RATING_CLS[d.rating]}`}>{t(`combat.difficulty.rating.${d.rating}`)}</span>
+        <span className="text-sm">
+          {t('combat.difficulty.xp', { xp: num(d.totalXp), count: monsters.length - d.unknown })}
+          {levels.length > 0 && d.totalXp > 0 && ` · ${t('combat.difficulty.perCharacter', { xp: num(d.xpPerCharacter) })}`}
+        </span>
+        <span className="ml-auto text-xs text-parchment-700 dark:text-parchment-400">{levels.length ? t('combat.difficulty.party', { count: levels.length, levels: levels.join(', ') }) : t('combat.difficulty.noParty')}</span>
+      </div>
+      {levels.length > 0 && (
+        <div className="relative h-3 overflow-hidden rounded-full bg-parchment-200 dark:bg-night-700" aria-hidden="true">
+          {(['low', 'moderate', 'high'] as const).map((k) => (
+            <span key={k} className="absolute top-0 h-full w-px bg-parchment-700/60 dark:bg-parchment-300/60" style={{ left: `${(d.budget[k] / scale) * 100}%` }} />
+          ))}
+          <div className={`h-full rounded-full ${d.rating === 'beyond' ? 'bg-red-700' : d.rating === 'high' ? 'bg-orange-600' : d.rating === 'moderate' ? 'bg-amber-500' : 'bg-emerald-600'}`} style={{ width: `${Math.min(100, (d.totalXp / scale) * 100)}%` }} />
+        </div>
+      )}
+      {levels.length > 0 && (
+        <p className="text-xs text-parchment-700 dark:text-parchment-400">
+          {t('combat.difficulty.budget', { low: num(d.budget.low), moderate: num(d.budget.moderate), high: num(d.budget.high) })}
+          {d.unknown > 0 && ` · ${t('combat.difficulty.unknown', { count: d.unknown })}`}
+        </p>
+      )}
+    </section>
   );
 }

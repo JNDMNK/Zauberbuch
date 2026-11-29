@@ -738,6 +738,19 @@ Spieler sehen ihn – nur lesend – in derselben Ansicht.
   Spieler (ohne verdeckte Werte, ohne Verwaltung). Gibt er diese Rolle auf, erhalten die Dungeon Master der
   Geschichte eine Benachrichtigung (Glocke oben rechts).
 
+### Schwierigkeit von Begegnungen
+
+Der DM sieht in jedem Kampf oben den Kasten **„Schwierigkeit“**: die EP aller Monster (verbündete NSCs zählen nicht)
+gegen das **EP-Budget der Spielercharaktere** im Kampf (je nach Stufe, SRD 5.2) mit der Einstufung *sehr leicht,
+niedrig, mittel, hoch* oder *über hoch – tödlich möglich*, einem Balken mit den drei Budgetgrenzen und den **EP je
+Charakter** zum Verteilen nach dem Kampf. Die EP kommen aus dem **Herausforderungsgrad** der Monster: Er wird aus der
+Vorlage der DM-Monster-Datenbank übernommen (Werteblock „Herausforderungsgrad“), lässt sich beim Hinzufügen und auf der
+Karte (✎) eintragen und steht für den DM auf der Karte („HG 2 · 450 EP“). Monster ohne HG werden als „zählt nicht mit“
+ausgewiesen. Spieler sehen weder HG noch Schwierigkeit.
+
+Auch in den **DM-Notizen** zeigt eine geplante **Begegnung** die Schwierigkeit an – für die verknüpften Charaktere
+oder, wenn keine verknüpft sind, für alle Charaktere der Geschichte.
+
 ### Monster-Datenbanken
 
 Im Bereich **Kampf → Monster-Datenbank** gibt es zwei getrennte Datenbanken mit Name, RK, LP, Angriff
@@ -1143,7 +1156,7 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `GET /api/combat/encounters` · `GET /api/combat/encounters/:id` | Mitspieler, DM/Admin | Kämpfe bzw. ein Kampf (verdeckte Monsterwerte nur für DM/Admin) |
 | `POST /api/combat/encounters` · `PATCH`/`DELETE /api/combat/encounters/:id` | DM/Admin | `{ storyId, name }` bzw. `{ name?, round?, turnCombatantId?, ended? }` |
 | `POST /api/combat/encounters/:id/turn` | DM/Admin | `{ direction: 1 \| -1 }` – nächster/vorheriger Zug |
-| `POST /api/combat/encounters/:id/characters` · `/monsters` | DM/Admin | Spielercharaktere bzw. Monster/verbündete NSCs (`allied: true`) hinzufügen; `initiativeBonus`, `rollInitiative: each\|group\|none` würfelt fehlende Initiative |
+| `POST /api/combat/encounters/:id/characters` · `/monsters` | DM/Admin | Spielercharaktere bzw. Monster/verbündete NSCs (`allied: true`) hinzufügen; `cr` (leer = aus der Vorlage), `initiativeBonus`, `rollInitiative: each\|group\|none` würfelt fehlende Initiative |
 | `POST /api/combat/encounters/:id/initiative` | DM/Admin | Initiative für Monster/NSCs würfeln: `{ which: missing\|all }`; Würfe in `notices` |
 | `PATCH /api/combat/combatants/:id` · `POST …/hp` · `DELETE …` | DM/Admin | Initiative, Zustände (`conditions`: Namen oder `{ condition, rounds?, note? }`), Monster-/NSC-Werte; `{ delta }` Schaden/Heilung. Antworten von `…/hp` und `…/turn` enthalten `notices` (abgelaufene Zustände, Konzentrationswurf) |
 | `GET`/`POST /api/bestiary/dm?storyId=` · `GET`/`PUT`/`DELETE /api/bestiary/dm/:id?storyId=` | DM der angegebenen Geschichte | DM-Datenbank (Vorlagen) |
@@ -1322,5 +1335,7 @@ zauberbuch/
 
 Code unter MIT-Lizenz (siehe `LICENSE`). Die Beispielzauber sind eigene, gekürzte Zusammenfassungen
 angelehnt an das *System Reference Document 5.1* von Wizards of the Coast LLC
-(CC-BY-4.0, https://creativecommons.org/licenses/by/4.0/). Dungeons & Dragons ist eine Marke von
+(CC-BY-4.0, https://creativecommons.org/licenses/by/4.0/). Die Schwierigkeit von Begegnungen nutzt die Tabelle
+„Herausforderungsgrad → EP“ aus dem SRD 5.1 und das EP-Budget je Charakter aus dem *System Reference Document 5.2*
+von Wizards of the Coast LLC, ebenfalls unter CC-BY-4.0. Dungeons & Dragons ist eine Marke von
 Wizards of the Coast; dieses Projekt ist nicht offiziell mit Wizards of the Coast verbunden.

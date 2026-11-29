@@ -198,6 +198,21 @@ describe('Kampfhilfe', () => {
     expect((await frodo.agent.get(`/api/characters/${characterId}`)).body.character.data.spellcasting.concentration).toBeNull();
   });
 
+  it('Herausforderungsgrad: aus der Vorlage, änderbar, nur für den DM; Charaktere liefern ihre Stufe', async () => {
+    const { dm, frodo, storyId, characterId, encounterId } = await setup();
+    const tpl = (await dm.agent.post(`/api/bestiary/dm?storyId=${storyId}`).set(CSRF).send({ name: 'Goblin', ac: 15, hp: 7, stats: { cr: '1/4' } })).body.template;
+    await dm.agent.post(`/api/combat/encounters/${encounterId}/characters`).set(CSRF).send({ characterIds: [characterId] });
+    let enc = (await dm.agent.post(`/api/combat/encounters/${encounterId}/monsters`).set(CSRF).send({ name: 'Goblin', count: 2, hpMax: 7, templateId: tpl.id })).body.encounter;
+    enc = (await dm.agent.post(`/api/combat/encounters/${encounterId}/monsters`).set(CSRF).send({ name: 'Oger', hpMax: 59, cr: '2' })).body.encounter;
+    const by = (n: string) => enc.combatants.find((c: { name: string }) => c.name === n);
+    expect([by('Goblin 1').cr, by('Goblin 2').cr, by('Oger').cr]).toEqual(['1/4', '1/4', '2']);
+    expect(by('Vaelor')).toMatchObject({ level: 1, cr: null });
+    const patched = (await dm.agent.patch(`/api/combat/combatants/${by('Oger').id}`).set(CSRF).send({ cr: '3' })).body.encounter;
+    expect(patched.combatants.find((c: { name: string }) => c.name === 'Oger').cr).toBe('3');
+    const pv = (await frodo.agent.get(`/api/combat/encounters/${encounterId}`)).body.encounter;
+    expect(pv.combatants.filter((c: { kind: string }) => c.kind === 'monster').every((c: { cr: string | null }) => c.cr === null)).toBe(true);
+  });
+
   it('Kampf beenden/löschen; gelöschter Charakter verschwindet aus dem Kampf', async () => {
     const { dm, frodo, characterId, encounterId } = await setup();
     await dm.agent.post(`/api/combat/encounters/${encounterId}/characters`).set(CSRF).send({ characterIds: [characterId] });

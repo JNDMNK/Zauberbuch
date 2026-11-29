@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { BookOpen, Eye, EyeOff, Handshake, Heart, Minus, Pencil, Plus, ScrollText, Shield, Skull, Swords, Tags, Trash2, UserRound, X } from 'lucide-react';
 import { DamageInput, checkDamage, type DamageState } from '../DamageInput';
 import { DamageValue } from '../DamageValue';
-import { CONDITIONS, type CombatantDto, type CombatantUpdate, type Condition, type ConditionEntry, type HealthStatus } from '@zauberbuch/shared';
+import { CONDITIONS, crToXp, type CombatantDto, type CombatantUpdate, type Condition, type ConditionEntry, type HealthStatus } from '@zauberbuch/shared';
 import { useWikiLinks } from '../wiki/WikiLinks';
 
 const BAR_CLS: Record<HealthStatus, string> = {
@@ -72,6 +72,11 @@ export function CombatantCard({ c, active, manage, onUpdate, onHp, onRemove, onO
             </button>
           )}
           {c.owner && <p className="text-xs text-parchment-700 dark:text-parchment-400">{t('combat.playedBy', { name: c.owner })}</p>}
+          {manage && isMonster && c.cr && (
+            <p className="text-xs text-parchment-700 dark:text-parchment-400">
+              {t('combat.crBadge', { cr: c.cr, xp: crToXp(c.cr)?.toLocaleString('de') ?? '?' })}
+            </p>
+          )}
           {manage && isMonster && c.hideStats && (
             <p className="mt-0.5 inline-flex items-center gap-1 text-xs text-parchment-700 dark:text-parchment-400">
               <EyeOff className="h-3.5 w-3.5" />
@@ -286,6 +291,7 @@ function MonsterEdit({ c, onSave, onCancel }: { c: CombatantDto; onSave: (d: Com
   const [name, setName] = useState(c.name);
   const [ac, setAc] = useState(c.ac ?? '');
   const [iniBonus, setIniBonus] = useState(String(c.initiativeBonus ?? 0));
+  const [cr, setCr] = useState(c.cr ?? '');
   const [hpMax, setHpMax] = useState(String(c.hpMax ?? 0));
   const [hpCurrent, setHpCurrent] = useState(String(c.hpCurrent ?? 0));
   const [attack, setAttack] = useState(c.attack ?? '');
@@ -301,6 +307,7 @@ function MonsterEdit({ c, onSave, onCancel }: { c: CombatantDto; onSave: (d: Com
       name: name.trim() || c.name,
       ac: ac === '' ? null : Math.min(50, Number(ac)),
       initiativeBonus: Math.max(-10, Math.min(20, Number(iniBonus) || 0)),
+      cr: cr.trim(),
       hpMax: Math.min(9999, Number(hpMax) || 0),
       hpCurrent: Math.min(9999, Number(hpCurrent) || 0),
       attack: attack.trim(),
@@ -311,7 +318,11 @@ function MonsterEdit({ c, onSave, onCancel }: { c: CombatantDto; onSave: (d: Com
   return (
     <form onSubmit={submit} className="space-y-2 rounded-lg bg-parchment-100/70 p-2 dark:bg-night-900/60">
       <input className="input !py-1" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} aria-label={t('combat.monsterName')} />
-      <div className="grid grid-cols-4 gap-2">
+      <div className="grid grid-cols-5 gap-2">
+        <label className="text-xs">
+          {t('combat.crShort')}
+          <input className="input !px-1 !py-1 text-center" value={cr} maxLength={10} onChange={(e) => setCr(e.target.value)} title={t('combat.cr')} />
+        </label>
         <label className="text-xs">
           {t('combat.initiativeBonusShort')}
           <input className="input !py-1 text-center" inputMode="numeric" value={iniBonus} onChange={(e) => setIniBonus(e.target.value.replace(/[^\d-]/g, '').slice(0, 3))} title={t('combat.initiativeBonus')} />

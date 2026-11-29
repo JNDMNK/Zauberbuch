@@ -113,6 +113,8 @@ export const addMonsterSchema = z.object({
   initiative: initiative.optional().default(null),
   /** Bonus auf den Initiativewurf (GES-Modifikator) */
   initiativeBonus: z.number().int().min(-10).max(20).optional().default(0),
+  /** Herausforderungsgrad (z. B. „1/4“); leer = aus der Vorlage */
+  cr: z.string().trim().max(10).optional().default(''),
   /** Ohne feste Initiative: einzeln je Monster würfeln, einmal für die ganze Gruppe oder gar nicht */
   rollInitiative: z.enum(['each', 'group', 'none']).optional().default('none'),
   hideStats: z.boolean().optional().default(true),
@@ -142,6 +144,7 @@ export const combatantUpdateSchema = z
     name: z.string().trim().min(1).max(80).optional(),
     ac: z.number().int().min(0).max(50).nullable().optional(),
     initiativeBonus: z.number().int().min(-10).max(20).optional(),
+    cr: z.string().trim().max(10).optional(),
     hpMax: z.number().int().min(0).max(9999).optional(),
     hpCurrent: z.number().int().min(0).max(9999).optional(),
     hideStats: z.boolean().optional(),
@@ -179,6 +182,10 @@ export interface CombatantDto {
   initiative: number | null;
   /** Monster/NSC: Initiativebonus – nur für DM/Admin, sonst null */
   initiativeBonus: number | null;
+  /** Monster/NSC: Herausforderungsgrad – nur für DM/Admin, sonst null */
+  cr: string | null;
+  /** Spielercharakter: Stufe (für die Schwierigkeit der Begegnung) */
+  level: number | null;
   /** RK als Text (Charakterbogen erlaubt z. B. „16+1“); null = verborgen oder unbekannt */
   ac: string | null;
   hpCurrent: number | null;

@@ -48,6 +48,7 @@ import {
   type DmNoteStatus,
   type DmNoteVersionDto,
   type MonsterTemplateDto,
+  encounterDifficulty,
 } from '@zauberbuch/shared';
 import { api } from '../../lib/api';
 import { errorMessage } from '../../lib/errors';
@@ -684,6 +685,7 @@ function NoteView({
           ) : (
             <p className="text-sm italic">{t('dmNotes.noMonsters')}</p>
           )}
+          {note.monsters.length > 0 && <EncounterDifficultyHint storyId={storyId} monsters={note.monsters} characters={linkedChars.length ? linkedChars : characters} linked={linkedChars.length > 0} />}
           {!readOnly && (
             <button type="button" className="btn-primary !py-1 text-sm" onClick={prepareFight} disabled={busy}>
               {busy ? <Spinner className="h-4 w-4" /> : <Swords className="h-4 w-4" />}
@@ -1199,5 +1201,32 @@ function NoteForm({
         </button>
       </div>
     </form>
+  );
+}
+
+/** Begegnung planen: Schwierigkeit aus dem HG der Vorlagen und den Stufen der (verknüpften) Charaktere */
+function EncounterDifficultyHint({ storyId, monsters, characters, linked }: { storyId: string; monsters: DmNoteMonster[]; characters: CharacterSummaryDto[]; linked: boolean }) {
+  const { t, i18n } = useTranslation();
+  const [crs, setCrs] = useState<Map<string, string> | null>(null);
+  useEffect(() => {
+    api.monsterTemplates(storyId).then((r) => setCrs(new Map(r.templates.map((x) => [x.id, x.stats.cr ?? '']))), () => setCrs(new Map()));
+  }, [storyId]);
+  if (!crs) return null;
+  const levels = characters.map((c) => c.level).filter((l) => l > 0);
+  const d = encounterDifficulty(levels, monsters.flatMap((m) => Array.from({ length: m.count }, () => crs.get(m.templateId) ?? '')));
+  const num = (n: number) => n.toLocaleString(i18n.language);
+  return (
+    <p className="text-sm">
+      <strong>{t('combat.difficulty.title')}:</strong> {t(`combat.difficulty.rating.${d.rating}`)} · {t('combat.difficulty.xp', { xp: num(d.totalXp), count: monsters.reduce((n, m) => n + m.count, 0) - d.unknown })}
+      {levels.length > 0 ? (
+        <span className="text-parchment-700 dark:text-parchment-400">
+          {' '}
+          · {t(linked ? 'dmNotes.difficultyLinked' : 'dmNotes.difficultyStory', { count: levels.length, levels: levels.join(', ') })} · {t('combat.difficulty.budget', { low: num(d.budget.low), moderate: num(d.budget.moderate), high: num(d.budget.high) })}
+        </span>
+      ) : (
+        <span className="text-parchment-700 dark:text-parchment-400"> · {t('dmNotes.difficultyNoChars')}</span>
+      )}
+      {d.unknown > 0 && <span className="text-parchment-700 dark:text-parchment-400"> · {t('combat.difficulty.unknown', { count: d.unknown })}</span>}
+    </p>
   );
 }

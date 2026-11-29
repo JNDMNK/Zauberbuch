@@ -15,6 +15,7 @@ import {
   type DmNoteMonster,
   type DmNoteStatus,
   type DmNoteVersionDto,
+  monsterCr,
   monsterInitiativeBonus,
 } from '@zauberbuch/shared';
 import { z } from 'zod';
@@ -305,6 +306,7 @@ dmNotesRouter.post('/:id/encounter', async (req, res) => {
       name: m.count > 1 ? `${t.name} ${i + 1}` : t.name,
       ac: t.ac,
       initiativeBonus: monsterInitiativeBonus(t.stats),
+      cr: monsterCr(t.stats),
       hpMax: t.hp,
       hpCurrent: t.hp,
       hideStats: true,

@@ -18,3 +18,4 @@ export * from './polls';
 export * from './handouts';
 export * from './spellcasting';
 export * from './multiclass';
+export * from './encounterDifficulty';
