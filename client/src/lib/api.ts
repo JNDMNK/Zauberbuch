@@ -1,7 +1,7 @@
 import type { startAuthentication, startRegistration } from '@simplewebauthn/browser';
 type PublicKeyCredentialCreationOptionsJSON = Parameters<typeof startRegistration>[0]['optionsJSON'];
 type PublicKeyCredentialRequestOptionsJSON = Parameters<typeof startAuthentication>[0]['optionsJSON'];
-import type { PasskeyDto, TotpSetupDto, PartyStateDto, PartyCoinsInput, PartyItemInput, HandoutDto, HandoutInput, CombatNotice, AutoBackupSettings, BackupFileDto, PollAnswer, PollDto, PollInput, DiceRollDto, ServerRollInput, CharacterNoteDto, CharacterNoteInput, ChatMessageDto, ChatGroupInput, ChatMessageInput, ChatStoryDto } from '@zauberbuch/shared';
+import type { CombatLogDto, PasskeyDto, TotpSetupDto, PartyStateDto, PartyCoinsInput, PartyItemInput, HandoutDto, HandoutInput, CombatNotice, AutoBackupSettings, BackupFileDto, PollAnswer, PollDto, PollInput, DiceRollDto, ServerRollInput, CharacterNoteDto, CharacterNoteInput, ChatMessageDto, ChatGroupInput, ChatMessageInput, ChatStoryDto } from '@zauberbuch/shared';
 import type {
   SourceDto,
   SourceInput,
@@ -94,6 +94,17 @@ async function request<T>(method: string, url: string, body?: unknown, signal?: 
     throw new ApiError(res.status, e?.code ?? 'unknown', e?.message ?? res.statusText, e?.details);
   }
   return data as T;
+}
+
+export interface CombatLogRollDto {
+  id: string;
+  user: string;
+  characterName: string;
+  label: string;
+  expression: string;
+  total: number;
+  visibility: 'public' | 'dm';
+  createdAt: string;
 }
 
 export interface MailSettingsDto {
@@ -269,6 +280,10 @@ export const api = {
   addMonster: (id: string, input: AddMonsterInput) => request<{ encounter: EncounterDto; notices?: CombatNotice[] }>('POST', `/api/combat/encounters/${id}/monsters`, input),
   updateCombatant: (id: string, data: CombatantUpdate) => request<{ encounter: EncounterDto; notices?: CombatNotice[] }>('PATCH', `/api/combat/combatants/${id}`, data),
   rollInitiative: (id: string, which: 'missing' | 'all') => request<{ encounter: EncounterDto; notices?: CombatNotice[] }>('POST', `/api/combat/encounters/${id}/initiative`, { which }),
+  combatLog: (id: string) => request<{ entries: CombatLogDto[]; rolls: CombatLogRollDto[] }>('GET', `/api/combat/encounters/${id}/log`),
+  addCombatNote: (id: string, text: string) => request<{ ok: true }>('POST', `/api/combat/encounters/${id}/log`, { text }),
+  deleteCombatLogEntry: (id: string, entryId: string) => request<void>('DELETE', `/api/combat/encounters/${id}/log/${entryId}`),
+  publishCombatLog: (id: string, title: string, body: string) => request<{ postId: string }>('POST', `/api/combat/encounters/${id}/log/publish`, { title, body }),
   combatantHp: (id: string, delta: number) => request<{ encounter: EncounterDto; notices?: CombatNotice[] }>('POST', `/api/combat/combatants/${id}/hp`, { delta }),
   removeCombatant: (id: string) => request<{ encounter: EncounterDto }>('DELETE', `/api/combat/combatants/${id}`),
 

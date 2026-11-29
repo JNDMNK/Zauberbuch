@@ -1,0 +1,178 @@
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import type { TFunction } from 'i18next';
+import { useTranslation } from 'react-i18next';
+import { Dices, Megaphone, ScrollText, Send, Trash2 } from 'lucide-react';
+import type { CombatLogDto } from '@zauberbuch/shared';
+import { api, type CombatLogRollDto } from '../../lib/api';
+import { errorMessage } from '../../lib/errors';
+import { useToast } from '../../context/ToastContext';
+import { useLiveEvent } from '../../hooks/useLiveEvents';
+import { Spinner } from '../ui';
+
+/** Text eines Protokolleintrags; forPlayers = Zahlen verdeckter Monster weglassen (für die Infotafel) */
+export function logText(t: TFunction, e: CombatLogDto, forPlayers = false): string {
+  const d = e.data;
+  const hideNumbers = forPlayers && e.hidden;
+  const amount = hideNumbers ? null : (d.amount ?? null);
+  const cond = d.condition ? t(`combat.conditions.${d.condition}`) + (d.note ? ` (${d.note})` : '') : '';
+  switch (e.kind) {
+    case 'turn':
+      return t(d.back ? 'combatLog.turnBack' : 'combatLog.turn', { name: d.name });
+    case 'damage':
+    case 'heal':
+      return amount === null ? t(`combatLog.${e.kind}Hidden`, { name: d.name }) : t(`combatLog.${e.kind}`, { name: d.name, amount, from: d.from, to: d.to });
+    case 'down':
+      return t(d.character ? 'combatLog.downCharacter' : 'combatLog.down', { name: d.name });
+    case 'condition_on':
+      return t(d.rounds ? 'combatLog.conditionOnRounds' : 'combatLog.conditionOn', { name: d.name, condition: cond, count: d.rounds ?? 0 });
+    case 'condition_off':
+      return t('combatLog.conditionOff', { name: d.name, condition: cond });
+    case 'expired':
+      return t('combatLog.expired', { name: d.name, condition: cond });
+    case 'concentration_check':
+      return hideNumbers || d.dc == null ? t('combatLog.concentrationCheckHidden', { name: d.name }) : t('combatLog.concentrationCheck', { name: d.name, dc: d.dc, spell: d.note ? ` (${d.note})` : '' });
+    case 'concentration_lost':
+      return t('combatLog.concentrationLost', { name: d.name, spell: d.note ? ` (${d.note})` : '' });
+    case 'initiative':
+      return t('combatLog.initiative', { list: (d.rolls ?? []).map((r) => `${r.name} ${r.total}`).join(', ') });
+    case 'join':
+      return t('combatLog.join', { names: (d.names ?? []).join(', ') });
+    case 'leave':
+      return t('combatLog.leave', { name: d.name });
+    case 'end':
+      return t('combatLog.end');
+    case 'resume':
+      return t('combatLog.resume');
+    case 'note':
+      return d.text ?? '';
+  }
+}
+
+const rollText = (t: TFunction, r: CombatLogRollDto) => t('combatLog.roll', { who: r.characterName || r.user, label: r.label ? ` – ${r.label}` : '', expression: r.expression, total: r.total });
+
+type Item = { at: string; round: number; entry?: CombatLogDto; roll?: CombatLogRollDto };
+
+/** Kampf-Protokoll: Zeitleiste nach Runden; der DM schreibt eigene Einträge und veröffentlicht auf der Infotafel */
+export function CombatLog({ encounterId, storyId, name, manage }: { encounterId: string; storyId: string; name: string; manage: boolean }) {
+  const { t, i18n } = useTranslation();
+  const toast = useToast();
+  const [data, setData] = useState<{ entries: CombatLogDto[]; rolls: CombatLogRollDto[] } | null>(null);
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [withRolls, setWithRolls] = useState(true);
+  const load = useCallback(() => {
+    api.combatLog(encounterId).then(setData, () => setData({ entries: [], rolls: [] }));
+  }, [encounterId]);
+  useEffect(load, [load]);
+  useLiveEvent((e) => (e.type === 'combat' || e.type === 'dice') && e.storyId === storyId, load);
+
+  // Würfe der Runde zuordnen, in der sie gefallen sind
+  const items = useMemo(() => {
+    if (!data) return [];
+    const list: Item[] = data.entries.map((e) => ({ at: e.createdAt, round: e.round, entry: e }));
+    if (withRolls)
+      for (const r of data.rolls) {
+        const before = [...data.entries].reverse().find((e) => e.createdAt <= r.createdAt);
+        list.push({ at: r.createdAt, round: before?.round ?? 1, roll: r });
+      }
+    return list.sort((a, b) => a.at.localeCompare(b.at));
+  }, [data, withRolls]);
+  const rounds = [...new Set(items.map((i) => i.round))];
+
+  const addNote = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!note.trim()) return;
+    setBusy(true);
+    try {
+      await api.addCombatNote(encounterId, note.trim());
+      setNote('');
+      load();
+    } catch (err) {
+      toast.error(errorMessage(t, err));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const publish = async () => {
+    if (!data) return;
+    // nur, was Spieler sehen dürfen: keine verdeckten Würfe, keine Zahlen verdeckter Monster
+    const visible: Item[] = items.filter((i) => !i.roll || i.roll.visibility === 'public');
+    const body = [...new Set(visible.map((i) => i.round))]
+      .map((r) => `**${t('combatLog.round', { round: r })}**\n\n${visible.filter((i) => i.round === r).map((i) => `- ${i.entry ? logText(t, i.entry, true) : rollText(t, i.roll!)}`).join('\n')}`)
+      .join('\n\n');
+    setBusy(true);
+    try {
+      await api.publishCombatLog(encounterId, t('combatLog.postTitle', { name }), body.slice(0, 20000));
+      toast.success(t('combatLog.published'));
+    } catch (err) {
+      toast.error(errorMessage(t, err));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const time = (iso: string) => new Date(iso).toLocaleTimeString(i18n.language, { hour: '2-digit', minute: '2-digit' });
+
+  return (
+    <section className="parchment space-y-3 p-4" aria-label={t('combatLog.title')}>
+      <div className="flex flex-wrap items-center gap-2">
+        <h2 className="flex flex-1 items-center gap-2 font-display text-lg font-bold">
+          <ScrollText className="h-5 w-5" />
+          {t('combatLog.title')}
+        </h2>
+        <label className="flex items-center gap-1.5 text-sm">
+          <input type="checkbox" checked={withRolls} onChange={(e) => setWithRolls(e.target.checked)} />
+          <Dices className="h-4 w-4" />
+          {t('combatLog.withRolls')}
+        </label>
+        {manage && (
+          <button type="button" className="btn-secondary !py-1 text-sm" disabled={busy || !data?.entries.length} onClick={() => void publish()} title={t('combatLog.publishHint')}>
+            <Megaphone className="h-4 w-4" />
+            {t('combatLog.publish')}
+          </button>
+        )}
+      </div>
+      {manage && (
+        <form onSubmit={addNote} className="flex gap-2">
+          <input className="input flex-1 !py-1.5" value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} placeholder={t('combatLog.notePlaceholder')} aria-label={t('combatLog.note')} />
+          <button type="submit" className="btn-primary !px-3" disabled={busy || !note.trim()} aria-label={t('combatLog.addNote')} title={t('combatLog.addNote')}>
+            {busy ? <Spinner className="h-4 w-4" /> : <Send className="h-4 w-4" />}
+          </button>
+        </form>
+      )}
+      {!data ? (
+        <Spinner />
+      ) : items.length === 0 ? (
+        <p className="text-sm italic text-parchment-700 dark:text-parchment-400">{t('combatLog.empty')}</p>
+      ) : (
+        <div className="max-h-[28rem] space-y-3 overflow-y-auto pr-1">
+          {rounds.map((r) => (
+            <div key={r}>
+              <h3 className="sheet-label sticky top-0 bg-parchment-50/90 py-0.5 dark:bg-night-800/90">{t('combatLog.round', { round: r })}</h3>
+              <ul className="space-y-1 text-sm">
+                {items
+                  .filter((i) => i.round === r)
+                  .map((i) => (
+                    <li key={i.entry?.id ?? i.roll!.id} className={`group flex gap-2 ${i.roll ? 'text-parchment-700 dark:text-parchment-400' : ''}`}>
+                      <span className="w-11 shrink-0 text-xs tabular-nums opacity-70">{time(i.at)}</span>
+                      <span className={`flex-1 ${i.entry?.kind === 'note' ? 'italic' : ''} ${i.entry?.kind === 'down' ? 'font-semibold text-red-800 dark:text-red-300' : ''} ${i.entry?.kind === 'turn' ? 'font-semibold' : ''}`}>
+                        {i.roll && <Dices className="mr-1 inline h-3.5 w-3.5" />}
+                        {i.entry ? logText(t, i.entry) : rollText(t, i.roll!)}
+                        {i.entry?.kind === 'note' && i.entry.data.author && <span className="not-italic opacity-60"> – {i.entry.data.author}</span>}
+                        {manage && i.entry?.hidden && <span className="ml-1 text-xs opacity-60" title={t('combatLog.hiddenHint')}>👁</span>}
+                        {i.roll?.visibility === 'dm' && <span className="ml-1 text-xs opacity-60">({t('combatLog.hiddenRoll')})</span>}
+                      </span>
+                      {manage && i.entry?.kind === 'note' && (
+                        <button type="button" className="btn-icon h-6 w-6 opacity-0 group-hover:opacity-100 focus:opacity-100" onClick={() => void api.deleteCombatLogEntry(encounterId, i.entry!.id).then(load)} aria-label={t('common.delete')}>
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                    </li>
+                  ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}

@@ -16,6 +16,7 @@ import {
   type CombatNotice,
 } from '@zauberbuch/shared';
 import { useLiveEvent } from '../hooks/useLiveEvents';
+import { CombatLog } from '../components/combat/CombatLog';
 import { api } from '../lib/api';
 import { errorMessage } from '../lib/errors';
 import { useToast } from '../context/ToastContext';
@@ -324,6 +325,8 @@ export function EncounterPage() {
           ))}
         </div>
       )}
+
+      <CombatLog encounterId={enc.id} storyId={enc.storyId} name={enc.name} manage={manage} />
 
       <Modal open={!!card} title={card?.template?.name ?? card?.name ?? ''} onClose={() => setCard(null)} size="max-w-5xl">
         {card?.error ? <Alert>{errorMessage(t, card.error)}</Alert> : card?.template ? <StatBlock entry={card.template} /> : <PageSpinner />}

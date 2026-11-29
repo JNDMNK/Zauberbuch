@@ -240,3 +240,35 @@ export function compareByInitiative(a: Pick<CombatantDto, 'initiative' | 'name'>
 export function compareByName(a: Pick<CombatantDto, 'name'>, b: Pick<CombatantDto, 'name'>) {
   return a.name.localeCompare(b.name, 'de', { numeric: true, sensitivity: 'base' });
 }
+
+// ---------------------------------------------------------------- Kampf-Protokoll
+
+export type CombatLogKind = 'turn' | 'damage' | 'heal' | 'down' | 'condition_on' | 'condition_off' | 'expired' | 'concentration_check' | 'concentration_lost' | 'initiative' | 'join' | 'leave' | 'end' | 'resume' | 'note';
+
+export interface CombatLogDto {
+  id: string;
+  round: number;
+  kind: CombatLogKind;
+  /** Einzelheiten; bei verdeckten Monstern fehlen für Spieler die Zahlen (amount/from/to/dc = null) */
+  data: {
+    name?: string;
+    names?: string[];
+    amount?: number | null;
+    from?: number | null;
+    to?: number | null;
+    dc?: number | null;
+    condition?: Condition;
+    rounds?: number | null;
+    note?: string;
+    text?: string;
+    author?: string;
+    back?: boolean;
+    character?: boolean;
+    rolls?: InitiativeRoll[];
+  };
+  hidden: boolean;
+  createdAt: string;
+}
+
+export const combatNoteSchema = z.object({ text: z.string().trim().min(1).max(500) });
+export const combatPublishSchema = z.object({ title: z.string().trim().min(1).max(200), body: z.string().trim().min(1).max(20000) });

@@ -26,6 +26,7 @@ import {
 } from '@zauberbuch/shared';
 import { prisma } from '../lib/prisma';
 import { publishToStory } from '../lib/events';
+import { logHpChange } from '../lib/combatLog';
 import { wikiGodNames, wikiLanguageNames } from './wiki';
 import { validate } from '../lib/validate';
 import { notifyUsers } from '../lib/notifications';
@@ -313,8 +314,13 @@ charactersRouter.put('/:id', async (req, res) => {
     data: { ...summaryFields(data), data: JSON.stringify(data), ...(c.milestoneLevel !== null && data.identity.level >= c.milestoneLevel ? { milestoneLevel: null } : {}) },
   });
   // TP & Co. erscheinen live in laufenden Kämpfen
-  const fighting = await prisma.combatant.findFirst({ where: { characterId: c.id, encounter: { ended: false } }, select: { encounter: { select: { storyId: true } } } });
-  if (fighting) publishToStory(fighting.encounter.storyId, { type: 'combat', storyId: fighting.encounter.storyId });
+  const fighting = await prisma.combatant.findFirst({ where: { characterId: c.id, encounter: { ended: false } }, select: { encounterId: true, encounter: { select: { storyId: true, round: true } } } });
+  if (fighting) {
+    // Kampf-Protokoll: Schaden/Heilung aus dem Bogen
+    const before = parseSheet(c.data).combat.hpCurrent;
+    await logHpChange(fighting.encounterId, data.identity.name || c.name, before, data.combat.hpCurrent, { character: true, round: fighting.encounter.round });
+    publishToStory(fighting.encounter.storyId, { type: 'combat', storyId: fighting.encounter.storyId });
+  }
   res.json({ character: toDto(c, data, updated) });
 });
 

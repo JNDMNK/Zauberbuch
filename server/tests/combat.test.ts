@@ -313,3 +313,45 @@ describe('Kampfhilfe – verbündete NSCs', () => {
     expect([nm(t1), nm(t2), nm(t3), t3.round]).toEqual(['Ork', 'Stadtwache 1', 'Ork', 2]);
   });
 });
+
+describe('Kampf-Protokoll', () => {
+  beforeEach(async () => {
+    await resetDb();
+  });
+
+  it('protokolliert Züge, Schaden, Zustände, Notizen; verdeckte Zahlen nur für den DM; Bogen-LP zusammengefasst; Veröffentlichen', async () => {
+    const dm = await createUser('meister', 'dungeonmaster');
+    const frodo = await createUser('frodo');
+    const story = (await dm.agent.post('/api/stories').set(CSRF).send({ name: 'Moria', memberIds: [frodo.user.id] })).body.story;
+    const ch = (await frodo.agent.post('/api/characters').set(CSRF).send({ name: 'Frodo', storyId: story.id })).body.character;
+    const put = (hp: number) => frodo.agent.put(`/api/characters/${ch.id}`).set(CSRF).send({ data: { ...ch.data, identity: { ...ch.data.identity, name: 'Frodo' }, combat: { ...ch.data.combat, hpMax: 20, hpCurrent: hp } } });
+    await put(20);
+    const encId = (await dm.agent.post('/api/combat/encounters').set(CSRF).send({ storyId: story.id, name: 'Brücke' })).body.encounter.id;
+    await dm.agent.post(`/api/combat/encounters/${encId}/characters`).set(CSRF).send({ characterIds: [ch.id] });
+    let enc = (await dm.agent.post(`/api/combat/encounters/${encId}/monsters`).set(CSRF).send({ name: 'Ork', hpMax: 15, initiative: 12, hideStats: true })).body.encounter;
+    const ork = enc.combatants.find((c: { name: string }) => c.name === 'Ork');
+    await dm.agent.post(`/api/combat/encounters/${encId}/turn`).set(CSRF).send({ direction: 1 });
+    await dm.agent.post(`/api/combat/combatants/${ork.id}/hp`).set(CSRF).send({ delta: -6 });
+    await dm.agent.patch(`/api/combat/combatants/${ork.id}`).set(CSRF).send({ conditions: [{ condition: 'prone', rounds: 1 }] });
+    await dm.agent.post(`/api/combat/encounters/${encId}/log`).set(CSRF).send({ text: 'Frodo trifft den Ork mit Stich' });
+    // Bogen: 20 → 1 → 12 (Tippen) = ein Eintrag 8 Schaden
+    await put(1);
+    await put(12);
+    await dm.agent.post(`/api/combat/combatants/${ork.id}/hp`).set(CSRF).send({ delta: -20 });
+
+    const dmLog = (await dm.agent.get(`/api/combat/encounters/${encId}/log`)).body.entries;
+    const kinds = dmLog.map((l: { kind: string }) => l.kind);
+    expect(kinds).toEqual(['join', 'join', 'turn', 'damage', 'condition_on', 'note', 'damage', 'damage', 'down']);
+    expect(dmLog[3].data).toMatchObject({ name: 'Ork', amount: 6, from: 15, to: 9 });
+    expect(dmLog[6].data).toMatchObject({ name: 'Frodo', amount: 8, from: 20, to: 12, character: true });
+    const pLog = (await frodo.agent.get(`/api/combat/encounters/${encId}/log`)).body.entries;
+    expect(pLog[3].data).toMatchObject({ name: 'Ork', amount: null, from: null });
+    expect(pLog[6].data.amount).toBe(8);
+    expect((await frodo.agent.post(`/api/combat/encounters/${encId}/log`).set(CSRF).send({ text: 'x' })).status).toBe(403);
+    // Veröffentlichen
+    const pub = await dm.agent.post(`/api/combat/encounters/${encId}/log/publish`).set(CSRF).send({ title: 'Kampfprotokoll: Brücke', body: '- Runde 1 …' });
+    expect(pub.status).toBe(201);
+    const posts = (await frodo.agent.get(`/api/board/stories/${story.id}/posts`)).body;
+    expect(JSON.stringify(posts)).toContain('Kampfprotokoll: Brücke');
+  });
+});

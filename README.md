@@ -759,6 +759,18 @@ Spieler sehen ihn – nur lesend – in derselben Ansicht.
   Spieler (ohne verdeckte Werte, ohne Verwaltung). Gibt er diese Rolle auf, erhalten die Dungeon Master der
   Geschichte eine Benachrichtigung (Glocke oben rechts).
 
+### Kampf-Protokoll
+
+Unter den Karten jedes Kampfes steht das **Kampf-Protokoll** – eine Zeitleiste nach Runden, die automatisch entsteht:
+wer am Zug ist, Schaden und Heilung (mit LP vorher → nachher; bei Spielercharakteren aus dem Bogen, schnelle
+Änderungen beim Tippen werden zu einem Eintrag zusammengefasst), besiegt/bewusstlos, Zustände (gesetzt, aufgehoben,
+abgelaufen), Konzentrationswürfe, Initiative, neue und entfernte Teilnehmer, Kampfende. Die **Würfe** der Geschichte
+aus dem gemeinsamen Würfelverlauf erscheinen an der passenden Stelle (abschaltbar). Bei verdeckten Monstern sehen
+Spieler nur „wird getroffen“, keine Zahlen.
+
+Der DM ergänzt **eigene Einträge** („Frodo trifft den Ork mit Stich“) und kann das Protokoll mit einem Klick als
+**Beitrag auf der Infotafel** veröffentlichen – ohne verdeckte Würfe und ohne Zahlen verdeckter Monster.
+
 ### Schwierigkeit von Begegnungen
 
 Der DM sieht in jedem Kampf oben den Kasten **„Schwierigkeit“**: die EP aller Monster (verbündete NSCs zählen nicht)
@@ -1225,6 +1237,7 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `POST /api/combat/encounters/:id/turn` | DM/Admin | `{ direction: 1 \| -1 }` – nächster/vorheriger Zug |
 | `POST /api/combat/encounters/:id/characters` · `/monsters` | DM/Admin | Spielercharaktere bzw. Monster/verbündete NSCs (`allied: true`) hinzufügen; `cr` (leer = aus der Vorlage), `initiativeBonus`, `rollInitiative: each\|group\|none` würfelt fehlende Initiative |
 | `POST /api/combat/encounters/:id/initiative` | DM/Admin | Initiative für Monster/NSCs würfeln: `{ which: missing\|all }`; Würfe in `notices` |
+| `GET`/`POST /api/combat/encounters/:id/log` · `DELETE …/log/:entryId` · `POST …/log/publish` | Mitglied (schreiben: DM) | Kampf-Protokoll mit Würfen; eigener Eintrag `{ text }`; als Infotafel-Beitrag `{ title, body }` |
 | `PATCH /api/combat/combatants/:id` · `POST …/hp` · `DELETE …` | DM/Admin | Initiative, Zustände (`conditions`: Namen oder `{ condition, rounds?, note? }`), Monster-/NSC-Werte; `{ delta }` Schaden/Heilung. Antworten von `…/hp` und `…/turn` enthalten `notices` (abgelaufene Zustände, Konzentrationswurf) |
 | `GET`/`POST /api/bestiary/dm?storyId=` · `GET`/`PUT`/`DELETE /api/bestiary/dm/:id?storyId=` | DM der angegebenen Geschichte | DM-Datenbank (Vorlagen) |
 | `GET`/`POST /api/bestiary/stories/:storyId` · `PUT`/`DELETE /api/bestiary/entries/:id` | Mitspieler (DM/Admin nur `GET`) | Spieler-Datenbank je Geschichte |

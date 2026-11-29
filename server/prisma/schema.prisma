@@ -351,6 +351,7 @@ model Encounter {
   combatants      Combatant[]
 
   @@index([storyId])
+  logs            CombatLog[]
 }
 
 /**
@@ -684,6 +685,23 @@ model Passkey {
   lastUsedAt DateTime?
 
   @@index([userId])
+}
+
+/// Kampf-Protokoll: automatische Einträge (Züge, Schaden, Zustände …) und Notizen des DM
+model CombatLog {
+  id          String    @id @default(cuid())
+  encounterId String
+  encounter   Encounter @relation(fields: [encounterId], references: [id], onDelete: Cascade)
+  round       Int       @default(1)
+  /// turn | damage | heal | down | condition_on | condition_off | expired | concentration_check | concentration_lost | initiative | join | leave | end | resume | note
+  kind        String
+  /// JSON mit Einzelheiten
+  data        String    @default("{}")
+  /// Zahlen nur für den DM (verdeckte Monster)
+  hidden      Boolean   @default(false)
+  createdAt   DateTime  @default(now())
+
+  @@index([encounterId, createdAt])
 }
 
 /// Gruppenkasse einer Geschichte: Münzen

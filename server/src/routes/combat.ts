@@ -1,8 +1,12 @@
 import { randomInt } from 'node:crypto';
 import { Router, type Request } from 'express';
-import type { Character, Combatant, Encounter, Prisma, Story, User } from '@prisma/client';
+import type { Character, CombatLog, Combatant, Encounter, Prisma, Story, User } from '@prisma/client';
 import {
   concentrationDc,
+  boardSearchText,
+  combatNoteSchema,
+  combatPublishSchema,
+  type CombatLogDto,
   monsterStatsSchema,
   rollInitiativeSchema,
   type InitiativeRoll,
@@ -36,6 +40,8 @@ import { badRequest, forbidden, notFound } from '../lib/errors';
 import { requireAuth } from '../middleware/auth';
 import { storyRole, visibleStoryWhere } from '../lib/stories';
 import { publishToStory } from '../lib/events';
+import { logCombat, logHpChange } from '../lib/combatLog';
+import { notifyUsers } from '../lib/notifications';
 
 /**
  * Kampfhilfe je Geschichte.
@@ -253,6 +259,7 @@ combatRouter.patch('/encounters/:id', async (req, res) => {
   const input = validate(encounterUpdateSchema, req.body);
   if (input.turnCombatantId && !e.combatants.some((c) => c.id === input.turnCombatantId)) throw badRequest('invalid_combatant', 'Unknown combatant');
   await prisma.encounter.update({ where: { id: e.id }, data: input });
+  if (input.ended !== undefined && input.ended !== e.ended) await logCombat(e.id, input.ended ? 'end' : 'resume', {}, { round: e.round });
   await sendEncounter(req, res, e.id);
 });
 
@@ -305,6 +312,8 @@ combatRouter.post('/encounters/:id/turn', async (req, res) => {
     }
   }
   await prisma.encounter.update({ where: { id: e.id }, data: { turnCombatantId: next, round } });
+  for (const n of notices) if (n.type === 'expired') await logCombat(e.id, 'expired', { name: n.name, condition: n.condition, note: n.note }, { round });
+  await logCombat(e.id, 'turn', { name: order.find((o) => o.c.id === next)?.dto.name ?? '', back: direction === -1 }, { round });
   await sendEncounter(req, res, e.id, notices);
 });
 
@@ -320,7 +329,10 @@ combatRouter.post('/encounters/:id/initiative', async (req, res) => {
     await prisma.combatant.update({ where: { id: c.id }, data: { initiative: total } });
     rolls.push({ name: c.name, roll, bonus: c.initiativeBonus, total });
   }
-  if (targets.length) await touch(e.id);
+  if (targets.length) {
+    await touch(e.id);
+    await logCombat(e.id, 'initiative', { rolls }, { round: e.round });
+  }
   await sendEncounter(req, res, e.id, [{ type: 'initiative', rolls }]);
 });
 
@@ -330,10 +342,11 @@ combatRouter.post('/encounters/:id/characters', async (req, res) => {
   const e = await loadEncounter(req, String(req.params.id), { manage: true });
   const { characterIds } = validate(addCharactersSchema, req.body);
   const present = new Set(e.combatants.map((c) => c.characterId).filter(Boolean));
-  const chars = await prisma.character.findMany({ where: { id: { in: [...new Set(characterIds)] } }, select: { id: true } });
+  const chars = await prisma.character.findMany({ where: { id: { in: [...new Set(characterIds)] } }, select: { id: true, name: true } });
   const toAdd = chars.filter((c) => !present.has(c.id));
   if (e.combatants.length + toAdd.length > MAX_COMBATANTS) throw badRequest('too_many_combatants', `At most ${MAX_COMBATANTS} combatants`);
   await prisma.combatant.createMany({ data: toAdd.map((c) => ({ encounterId: e.id, kind: 'character', characterId: c.id, hideStats: false })) });
+  if (toAdd.length) await logCombat(e.id, 'join', { names: toAdd.map((c) => c.name), character: true }, { round: e.round });
   await touch(e.id);
   await sendEncounter(req, res, e.id);
 });
@@ -382,6 +395,8 @@ combatRouter.post('/encounters/:id/monsters', async (req, res) => {
       templateId,
     })),
   });
+  await logCombat(e.id, 'join', { names }, { round: e.round });
+  if (rolls.length) await logCombat(e.id, 'initiative', { rolls }, { round: e.round });
   await touch(e.id);
   await sendEncounter(req, res, e.id, rolls.length ? [{ type: 'initiative', rolls }] : []);
 });
@@ -425,6 +440,14 @@ combatRouter.patch('/combatants/:id', async (req, res) => {
     if (input.hpCurrent !== undefined || input.hpMax !== undefined) data.hpCurrent = Math.min(input.hpCurrent ?? c.hpCurrent, hpMax);
   }
   await prisma.combatant.update({ where: { id: c.id }, data });
+  if (input.conditions !== undefined) {
+    const before = parseConditions(c.conditions);
+    const after = normalizeConditions(input.conditions);
+    const name = c.kind === 'character' && c.characterId ? (await prisma.character.findUnique({ where: { id: c.characterId }, select: { name: true } }))?.name ?? '' : c.name;
+    for (const a of after) if (!before.some((b) => b.condition === a.condition)) await logCombat(c.encounterId, 'condition_on', { name, condition: a.condition, rounds: a.rounds, note: a.note });
+    for (const b of before) if (!after.some((a) => a.condition === b.condition)) await logCombat(c.encounterId, 'condition_off', { name, condition: b.condition });
+  }
+  if (c.kind !== 'character' && data.hpCurrent !== undefined) await logHpChange(c.encounterId, input.name ?? c.name, c.hpCurrent, data.hpCurrent as number, { hidden: input.hideStats ?? c.hideStats });
   await touch(c.encounterId);
   await sendEncounter(req, res, c.encounterId);
 });
@@ -447,6 +470,11 @@ combatRouter.post('/combatants/:id/hp', async (req, res) => {
     } else notices.push({ type: 'concentrationCheck', name: c.name, dc: concentrationDc(delta), note: conc.note });
   }
   await prisma.combatant.update({ where: { id: c.id }, data });
+  await logHpChange(c.encounterId, c.name, c.hpCurrent, hpCurrent, { hidden: c.hideStats });
+  for (const n of notices) {
+    if (n.type === 'concentrationCheck') await logCombat(c.encounterId, 'concentration_check', { name: n.name, dc: n.dc, note: n.note }, { hidden: c.hideStats });
+    if (n.type === 'concentrationLost') await logCombat(c.encounterId, 'concentration_lost', { name: n.name, note: n.note });
+  }
   await touch(c.encounterId);
   await sendEncounter(req, res, c.encounterId, notices);
 });
@@ -454,9 +482,70 @@ combatRouter.post('/combatants/:id/hp', async (req, res) => {
 combatRouter.delete('/combatants/:id', async (req, res) => {
   const c = await loadCombatant(req, String(req.params.id));
   await prisma.combatant.delete({ where: { id: c.id } });
+  const leftName = c.kind === 'character' && c.characterId ? (await prisma.character.findUnique({ where: { id: c.characterId }, select: { name: true } }))?.name ?? '' : c.name;
+  await logCombat(c.encounterId, 'leave', { name: leftName });
   await prisma.encounter.updateMany({ where: { id: c.encounterId, turnCombatantId: c.id }, data: { turnCombatantId: null } });
   await touch(c.encounterId);
   await sendEncounter(req, res, c.encounterId);
+});
+
+// ---------------------------------------------------------------- Protokoll
+
+const logDto = (l: CombatLog, dm: boolean): CombatLogDto => {
+  let data: CombatLogDto['data'] = {};
+  try {
+    data = JSON.parse(l.data);
+  } catch {
+    /* leer */
+  }
+  // verdeckte Monster: Spieler sehen „getroffen“, aber keine Zahlen
+  if (l.hidden && !dm) data = { ...data, amount: null, from: null, to: null, dc: null };
+  return { id: l.id, round: l.round, kind: l.kind as CombatLogDto['kind'], data, hidden: l.hidden, createdAt: l.createdAt.toISOString() };
+};
+
+/** Protokoll samt Würfen der Geschichte während des Kampfes (verdeckte Würfe nur für DMs bzw. die Würfelnden) */
+combatRouter.get('/encounters/:id/log', async (req, res) => {
+  const e = await loadEncounter(req, String(req.params.id));
+  const dm = isDm(req);
+  const [entries, rolls] = await Promise.all([
+    prisma.combatLog.findMany({ where: { encounterId: e.id }, orderBy: { createdAt: 'asc' }, take: 2000 }),
+    prisma.diceRoll.findMany({
+      where: { storyId: e.storyId, createdAt: { gte: e.createdAt, ...(e.ended ? { lte: e.updatedAt } : {}) }, ...(dm ? {} : { OR: [{ visibility: 'public' }, { userId: req.user!.id }] }) },
+      include: { user: { select: { username: true } } },
+      orderBy: { createdAt: 'asc' },
+      take: 500,
+    }),
+  ]);
+  res.json({
+    entries: entries.map((l) => logDto(l, dm)),
+    rolls: rolls.map((r) => ({ id: r.id, user: r.user.username, characterName: r.characterName, label: r.label, expression: r.expression, total: r.total, visibility: r.visibility, createdAt: r.createdAt.toISOString() })),
+  });
+});
+
+/** Eigener Eintrag des DM (z. B. „Frodo trifft den Ork mit Stich“) */
+combatRouter.post('/encounters/:id/log', async (req, res) => {
+  const e = await loadEncounter(req, String(req.params.id), { manage: true });
+  const { text } = validate(combatNoteSchema, req.body);
+  await logCombat(e.id, 'note', { text, author: req.user!.username }, { round: e.round });
+  res.status(201).json({ ok: true });
+});
+
+combatRouter.delete('/encounters/:id/log/:entryId', async (req, res) => {
+  const e = await loadEncounter(req, String(req.params.id), { manage: true });
+  await prisma.combatLog.deleteMany({ where: { id: String(req.params.entryId), encounterId: e.id } });
+  res.status(204).end();
+});
+
+/** Protokoll als Beitrag auf der Infotafel (Text wird im Browser in der Sprache des DM erstellt) */
+combatRouter.post('/encounters/:id/log/publish', async (req, res) => {
+  const e = await loadEncounter(req, String(req.params.id), { manage: true });
+  const { title, body } = validate(combatPublishSchema, req.body);
+  const story = await prisma.story.findUniqueOrThrow({ where: { id: e.storyId }, include: { members: { select: { userId: true } } } });
+  if (story.archived) throw forbidden('story_archived', 'Story is archived');
+  const post = await prisma.boardPost.create({ data: { storyId: e.storyId, authorId: req.user!.id, title, body, category: 'general', searchText: boardSearchText(title, body) } });
+  await notifyUsers(story.members.map((m) => m.userId).filter((id) => id !== req.user!.id), 'board_post', { author: req.user!.username, story: story.name, title, link: `/board/${e.storyId}` });
+  publishToStory(e.storyId, { type: 'board', storyId: e.storyId });
+  res.status(201).json({ postId: post.id });
 });
 
 /** Auswahl für „Spieler hinzufügen“: Bögen dieser Geschichte und Bögen ihrer Mitglieder (nur DM) */
