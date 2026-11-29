@@ -379,7 +379,8 @@
     "wikiClassesHint": "Weitere Namen sind eigene zaubernde Klassen aus dem Wiki (Zauberwirken im Klassenformular eingestellt) – der Zauber erscheint dann in deren Zauberliste.",
     "resetTwoFactor": "Zwei-Faktor-Anmeldung zurücksetzen",
     "resetTwoFactorConfirm": "Zwei-Faktor-Anmeldung von „{{name}}“ zurücksetzen? Danach reicht wieder das Passwort; die Person kann sie im Konto neu einrichten.",
-    "resetTwoFactorDone": "Zwei-Faktor-Anmeldung zurückgesetzt."
+    "resetTwoFactorDone": "Zwei-Faktor-Anmeldung zurückgesetzt.",
+    "mail": "E-Mail"
   },
   "errors": {
     "unknown": "Unbekannter Fehler.",
@@ -485,7 +486,10 @@
     "passkey_expired": "Zeit abgelaufen – bitte erneut versuchen.",
     "passkey_failed": "Der Passkey konnte nicht geprüft werden.",
     "passkey_unknown": "Dieser Passkey ist hier nicht (mehr) registriert.",
-    "passkey_limit": "Höchstens 20 Passkeys je Konto."
+    "passkey_limit": "Höchstens 20 Passkeys je Konto.",
+    "smtp_no_recipient": "Bitte einen Empfänger eingeben.",
+    "smtp_host_invalid": "Ungültiger Servername.",
+    "app_url_invalid": "Bitte eine Adresse mit http:// oder https:// eingeben."
   },
   "damageType": {
     "acid": "Säure",
@@ -2393,5 +2397,40 @@
     "deleteTitle": "Passkey entfernen?",
     "deleteText": "Mit „{{name}}“ kannst du dich danach nicht mehr anmelden. Entferne ihn ggf. auch im Passwort-Manager des Geräts.",
     "login": "Mit Passkey anmelden"
+  },
+  "mailSettings": {
+    "title": "E-Mail (SMTP)",
+    "hint": "Wird für „Passwort vergessen“ gebraucht. Trage die Daten deines E-Mail-Postfachs ein. Einstellungen hier gehen den Umgebungsvariablen (SMTP_…) vor; ist der Server leer, gelten diese.",
+    "source": {
+      "admin": "aktiv (Einstellungen hier)",
+      "env": "aktiv (Umgebungsvariablen)",
+      "none": "aus"
+    },
+    "envActive": "Zurzeit gelten die Umgebungsvariablen (Server {{host}}). Sobald du hier einen Server speicherst, gilt dieser.",
+    "presets": "Vorlagen",
+    "presetHint": {
+      "appPassword": "Bei diesem Anbieter brauchst du ein App-Passwort (Zwei-Faktor-Schutz im Konto des Anbieters aktivieren, dann App-Passwort erzeugen).",
+      "enableSmtp": "Bei diesem Anbieter muss der Zugriff per POP3/IMAP/SMTP in den Einstellungen des Postfachs erst erlaubt werden."
+    },
+    "host": "SMTP-Server",
+    "port": "Port",
+    "security": "Verschlüsselung",
+    "starttls": "STARTTLS (meist Port 587)",
+    "tls": "SSL/TLS (meist Port 465)",
+    "user": "Benutzername",
+    "password": "Passwort",
+    "passwordNew": "neues Passwort (leer = keins)",
+    "passwordChange": "Ändern",
+    "passwordHint": "Wird verschlüsselt gespeichert und nicht wieder angezeigt.",
+    "from": "Absender",
+    "appUrl": "Öffentliche Adresse der App",
+    "appUrlHint": "Für Links in E-Mails und für Passkeys, z. B. deine DuckDNS-Adresse. Leer = Adresse, unter der die App aufgerufen wird (gerade: {{current}}).",
+    "emptyHost": "Ohne Server ist der E-Mail-Versand aus (bzw. es gelten die Umgebungsvariablen).",
+    "saved": "Gespeichert.",
+    "testTitle": "Testmail",
+    "testTo": "Empfänger",
+    "testSend": "Testmail senden",
+    "testSent": "Testmail an {{to}} verschickt – schau ins Postfach (und in den Spam-Ordner).",
+    "testFailed": "Versand fehlgeschlagen: {{error}}"
   }
 }

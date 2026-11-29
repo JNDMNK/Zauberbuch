@@ -379,7 +379,8 @@
     "wikiClassesHint": "Further names are custom spellcasting classes from the wiki (spellcasting set in the class form) – the spell then appears in their spell list.",
     "resetTwoFactor": "Reset two-factor authentication",
     "resetTwoFactorConfirm": "Reset two-factor authentication for “{{name}}”? Afterwards the password is enough again; they can set it up again in their account.",
-    "resetTwoFactorDone": "Two-factor authentication reset."
+    "resetTwoFactorDone": "Two-factor authentication reset.",
+    "mail": "E-mail"
   },
   "errors": {
     "unknown": "Unknown error.",
@@ -485,7 +486,10 @@
     "passkey_expired": "Timed out – please try again.",
     "passkey_failed": "The passkey could not be verified.",
     "passkey_unknown": "This passkey isn't registered here (anymore).",
-    "passkey_limit": "At most 20 passkeys per account."
+    "passkey_limit": "At most 20 passkeys per account.",
+    "smtp_no_recipient": "Please enter a recipient.",
+    "smtp_host_invalid": "Invalid server name.",
+    "app_url_invalid": "Please enter an address starting with http:// or https://."
   },
   "damageType": {
     "acid": "Acid",
@@ -2393,5 +2397,40 @@
     "deleteTitle": "Remove passkey?",
     "deleteText": "You won't be able to sign in with “{{name}}” anymore. Also remove it from the device's password manager if needed.",
     "login": "Sign in with passkey"
+  },
+  "mailSettings": {
+    "title": "E-mail (SMTP)",
+    "hint": "Needed for “Forgot password”. Enter the details of your mailbox. Settings here take precedence over the environment variables (SMTP_…); if the server is empty, those apply.",
+    "source": {
+      "admin": "active (settings here)",
+      "env": "active (environment variables)",
+      "none": "off"
+    },
+    "envActive": "The environment variables currently apply (server {{host}}). As soon as you save a server here, it is used instead.",
+    "presets": "Presets",
+    "presetHint": {
+      "appPassword": "This provider requires an app password (turn on two-factor protection in your provider account, then create an app password).",
+      "enableSmtp": "With this provider you first have to allow POP3/IMAP/SMTP access in the mailbox settings."
+    },
+    "host": "SMTP server",
+    "port": "Port",
+    "security": "Encryption",
+    "starttls": "STARTTLS (usually port 587)",
+    "tls": "SSL/TLS (usually port 465)",
+    "user": "Username",
+    "password": "Password",
+    "passwordNew": "new password (empty = none)",
+    "passwordChange": "Change",
+    "passwordHint": "Stored encrypted and never shown again.",
+    "from": "Sender",
+    "appUrl": "Public address of the app",
+    "appUrlHint": "For links in e-mails and for passkeys, e.g. your DuckDNS address. Empty = the address the app is opened with (currently: {{current}}).",
+    "emptyHost": "Without a server, sending e-mail is off (or the environment variables apply).",
+    "saved": "Saved.",
+    "testTitle": "Test e-mail",
+    "testTo": "Recipient",
+    "testSend": "Send test e-mail",
+    "testSent": "Test e-mail sent to {{to}} – check your inbox (and spam folder).",
+    "testFailed": "Sending failed: {{error}}"
   }
 }

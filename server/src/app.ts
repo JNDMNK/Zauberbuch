@@ -34,6 +34,7 @@ import { pollsRouter } from './routes/polls';
 import { handoutsRouter } from './routes/handouts';
 import { partyRouter } from './routes/party';
 import { passkeysRouter } from './routes/passkeys';
+import { mailSettingsRouter } from './routes/mailSettings';
 import { mailEnabled } from './lib/mailer';
 import { pushRouter } from './routes/push';
 import { addClient } from './lib/events';
@@ -110,6 +111,7 @@ export function createApp(options: { accessLog?: boolean } = {}) {
 
   api.use('/auth', authRouter);
   api.use('/passkeys', passkeysRouter);
+  api.use('/mail-settings', mailSettingsRouter);
   api.use('/spells', spellsRouter);
   api.use('/favorites', favoritesRouter);
   api.use('/users', usersRouter);

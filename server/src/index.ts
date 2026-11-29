@@ -12,6 +12,7 @@ import { backfillEnglish } from './lib/englishSeed';
 import { startAutoBackups } from './lib/autoBackup';
 import { exportAll } from './routes/backup';
 import { startPollReminders } from './routes/polls';
+import { loadMailSettings } from './lib/mailer';
 import { initPush } from './lib/push';
 
 async function main() {
@@ -29,6 +30,7 @@ async function main() {
   startAutoBackups(exportAll);
   startPollReminders();
   initPush();
+  await loadMailSettings();
 
   // Papierkorb der Infotafel (90 Tage) und alte Benachrichtigungen bereinigen – beim Start und danach alle 12 Stunden
   const purge = () =>

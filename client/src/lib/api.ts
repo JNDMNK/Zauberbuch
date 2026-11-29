@@ -96,6 +96,13 @@ async function request<T>(method: string, url: string, body?: unknown, signal?: 
   return data as T;
 }
 
+export interface MailSettingsDto {
+  settings: { host: string; port: number; secure: boolean; user: string; from: string; appUrl: string; hasPassword: boolean };
+  source: 'admin' | 'env' | 'none';
+  env: { host: string; port: number; secure: boolean; user: string; from: string; appUrl: string };
+  enabled: boolean;
+}
+
 export interface SpellNameDto {
   slug: string;
   level: number;
@@ -152,6 +159,9 @@ export const api = {
   passkeyDelete: (id: string) => request<void>('DELETE', `/api/passkeys/${encodeURIComponent(id)}`),
   passkeyLoginOptions: () => request<{ options: PublicKeyCredentialRequestOptionsJSON; flowId: string }>('POST', '/api/passkeys/login/options'),
   passkeyLogin: (flowId: string, response: unknown) => request<{ user: UserDto }>('POST', '/api/passkeys/login', { flowId, response }),
+  mailSettings: () => request<MailSettingsDto>('GET', '/api/mail-settings'),
+  saveMailSettings: (input: { host: string; port: number; secure: boolean; user: string; pass?: string; from: string; appUrl: string }) => request<MailSettingsDto>('PUT', '/api/mail-settings', input),
+  testMail: (to?: string) => request<{ sent: string }>('POST', '/api/mail-settings/test', to ? { to } : {}),
   forgotPassword: (identifier: string) => request<void>('POST', '/api/auth/forgot', { identifier }),
   resetPassword: (token: string, password: string) => request<void>('POST', '/api/auth/reset', { token, password }),
   changeEmail: (email: string, currentPassword: string) => request<{ user: UserDto }>('PUT', '/api/auth/me/email', { email, currentPassword }),

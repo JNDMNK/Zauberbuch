@@ -830,8 +830,14 @@ Beim Öffnen gelten sie als gelesen, „Alle löschen“ leert die Liste. Gelese
 
 ### Passwort vergessen
 
-Ist ein SMTP-Server eingerichtet (`SMTP_HOST` …, siehe Umgebungsvariablen), zeigt die Anmeldeseite **„Passwort
-vergessen?“**. Nach Eingabe von Benutzername oder E-Mail kommt – falls beim Konto eine E-Mail-Adresse hinterlegt ist –
+Den E-Mail-Versand richtet der Admin unter **Verwaltung → E-Mail** ein: SMTP-Server, Port, Verschlüsselung
+(STARTTLS/SSL), Benutzer, Passwort, Absender und die öffentliche Adresse der App – mit **Vorlagen** für Gmail, GMX,
+web.de, Outlook, iCloud, Strato und IONOS und einer **Testmail**, die bei einem Fehler die Meldung des Mailservers
+anzeigt. Das Passwort wird verschlüsselt gespeichert (Schlüssel aus dem JWT-Geheimnis) und nie wieder angezeigt; nach
+dem Wiederherstellen einer Sicherung auf einer anderen Installation muss es neu eingetragen werden. Einstellungen in
+der Verwaltung gehen den Umgebungsvariablen (`SMTP_HOST` …) vor; ist dort kein Server eingetragen, gelten diese.
+
+Ist der E-Mail-Versand eingerichtet, zeigt die Anmeldeseite **„Passwort vergessen?“**. Nach Eingabe von Benutzername oder E-Mail kommt – falls beim Konto eine E-Mail-Adresse hinterlegt ist –
 ein Link, der **eine Stunde** gültig und **einmal** nutzbar ist. Die Antwort verrät nicht, ob es das Konto gibt.
 Nach dem Zurücksetzen werden alle bisherigen Anmeldungen beendet; eine eingerichtete Zwei-Faktor-Anmeldung bleibt
 bestehen. Die eigene **E-Mail-Adresse** lässt sich unter **Konto** ändern (mit dem aktuellen Passwort).
@@ -915,7 +921,7 @@ Weitere, optionale Variablen:
 | `KEEP_BACKUPS` | `5` | Anzahl der aufbewahrten automatischen DB-Sicherungen |
 | `LOG_TO_FILE` | `true` | Logs zusätzlich nach `/data/logs/zauberbuch.log` schreiben (Rotation ab 10 MB) |
 | `APP_URL` | *(leer)* | Öffentliche Adresse der App, z. B. `https://zauberbuch.example.duckdns.org` – für Links in E-Mails und für Passkeys. Leer ⇒ aus der Anfrage (Reverse Proxy mit `X-Forwarded-Proto`/`Host`) |
-| `SMTP_HOST` | *(leer)* | SMTP-Server für E-Mails („Passwort vergessen“). Leer ⇒ kein E-Mail-Versand, die Funktion wird nicht angeboten |
+| `SMTP_HOST` | *(leer)* | SMTP-Server für E-Mails („Passwort vergessen“) – einfacher über **Verwaltung → E-Mail**, das hat Vorrang. Leer (und nichts in der Verwaltung) ⇒ kein E-Mail-Versand |
 | `SMTP_PORT` | `587` | Port des SMTP-Servers |
 | `SMTP_SECURE` | `false` | `true` = TLS von Anfang an (meist Port 465), `false` = STARTTLS (Port 587) |
 | `SMTP_USER` / `SMTP_PASS` | *(leer)* | Zugangsdaten des SMTP-Kontos (z. B. App-Passwort bei Gmail/GMX/web.de) |
@@ -1173,6 +1179,7 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `POST /api/auth/forgot` · `POST /api/auth/reset` · `PUT /api/auth/me/email` | – / – / angemeldet | Link anfordern `{ identifier }` (immer 204), neues Passwort `{ token, password }`, eigene E-Mail `{ email, currentPassword }` |
 | `POST /api/auth/login/2fa` · `GET /api/auth/2fa` · `POST /api/auth/2fa/setup` · `…/enable` · `…/disable` · `…/recovery-codes` | – / angemeldet | Zwei-Faktor-Anmeldung: `/login` liefert bei aktivem 2FA `{ twoFactor: true, ticket }` statt der Anmeldung; zweiter Schritt `{ ticket, code }` (Code oder Wiederherstellungscode); einrichten (QR), bestätigen `{ code }`, ausschalten `{ currentPassword, code }`, neue Codes `{ currentPassword }`. Admin: `PATCH /api/users/:id` mit `{ resetTwoFactor: true }` |
 | `GET /api/passkeys` · `POST …/register/options` · `POST …/register` · `PATCH`/`DELETE /api/passkeys/:id` · `POST …/login/options` · `POST …/login` | angemeldet / – | Passkeys (WebAuthn): eigene auflisten, registrieren (`{ response, name? }`), umbenennen, entfernen; Anmeldung mit `{ flowId, response }` |
+| `GET`/`PUT /api/mail-settings` · `POST /api/mail-settings/test` | Admin | SMTP-Einstellungen (`{ host, port, secure, user, pass?, from, appUrl }`; ohne `pass` bleibt das Passwort), Testmail `{ to? }` |
 | `POST /api/auth/password` | User | `{ currentPassword, newPassword }` – meldet andere Sitzungen ab |
 | `GET /api/spells` | User | Suche & Filter, paginiert (siehe unten); `story=<id>` = nur Zauber aus den Quellen der Geschichte |
 | `GET /api/spells/sources` | User | Liste aller Quellen |

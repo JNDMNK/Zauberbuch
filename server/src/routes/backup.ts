@@ -5,6 +5,7 @@ import { config } from '../config';
 import { badRequest } from '../lib/errors';
 import { logger } from '../lib/logger';
 import { prisma } from '../lib/prisma';
+import { loadMailSettings } from '../lib/mailer';
 import { requireAdmin } from '../middleware/auth';
 import { ensureAdmin } from '../bootstrap';
 import { seedCatalog } from './catalog';
@@ -167,6 +168,7 @@ export async function importAll(raw: unknown, by: string) {
   await backfillEnglish();
   await backfillSubclassSources();
   await backfillBackgroundFields();
+  await loadMailSettings();
   logger.info(`Gesamt-Import durch ${by}: ${Object.values(counts).reduce((a, b) => a + b, 0)} Datensätze, Sicherung: ${safety}`);
   return { counts, ignored, safetyCopy: path.basename(safety) };
 }
