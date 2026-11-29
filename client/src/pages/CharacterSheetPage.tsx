@@ -4,7 +4,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle, ArrowLeft, Check, Eye, MessageCircle, Printer } from 'lucide-react';
 import { useChat } from '../components/chat/Chat';
-import { printPage } from '../hooks/useLiveEvents';
+import { printPage, useLiveEventRaw } from '../hooks/useLiveEvents';
 import { DEFAULT_LANGUAGES, DEFAULT_LIFESTYLES, DEFAULT_TOOLS, characterSheetSchema, type CharacterDto, type CharacterItemsDto, type CharacterSheet, type CatalogItemDto } from '@zauberbuch/shared';
 import { api, saveCharacterKeepalive } from '../lib/api';
 import { errorMessage } from '../lib/errors';
@@ -45,6 +45,16 @@ export function CharacterSheetPage() {
       })
       .catch(setError);
   }, [id]);
+
+  // Vom Server geändert (z. B. Gruppenkasse): Münzen und Inventar neu laden, eigene ungespeicherte Änderungen bleiben
+  useLiveEventRaw((e) => {
+    if (e.type !== 'character' || e.characterId !== id) return;
+    api.character(e.characterId).then(({ character: c }) => {
+      const server = characterSheetSchema.parse(c.data);
+      if (pending.current) pending.current = { ...pending.current, coins: server.coins, inventory: server.inventory };
+      setSheet((prev) => (prev ? { ...prev, coins: server.coins, inventory: server.inventory } : server));
+    }, () => undefined);
+  });
 
   const flush = useCallback(async () => {
     window.clearTimeout(timer.current);

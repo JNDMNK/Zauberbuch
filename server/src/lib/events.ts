@@ -15,7 +15,10 @@ export type LiveEvent =
   | { type: 'dice'; storyId: string }
   | { type: 'polls'; storyId: string }
   /** by = zeigender DM (bei ihm öffnet sich nichts) */
-  | { type: 'handout'; storyId: string; handoutId: string; by: string };
+  | { type: 'handout'; storyId: string; handoutId: string; by: string }
+  | { type: 'party'; storyId: string }
+  /** Bogen wurde vom Server geändert (z. B. Gruppenkasse) – offene Bögen laden neu */
+  | { type: 'character'; characterId: string };
 
 interface Client {
   userId: string;

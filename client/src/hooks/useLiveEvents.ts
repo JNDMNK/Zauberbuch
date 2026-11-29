@@ -15,6 +15,8 @@ export type LiveEvent =
   | { type: 'dice'; storyId: string }
   | { type: 'polls'; storyId: string }
   | { type: 'handout'; storyId: string; handoutId: string; by: string }
+  | { type: 'party'; storyId: string }
+  | { type: 'character'; characterId: string }
   | { type: 'resync' };
 
 type Handler = (e: LiveEvent) => void;

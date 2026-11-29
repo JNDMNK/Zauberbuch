@@ -32,6 +32,7 @@ import { chatRouter } from './routes/chat';
 import { diceRouter } from './routes/dice';
 import { pollsRouter } from './routes/polls';
 import { handoutsRouter } from './routes/handouts';
+import { partyRouter } from './routes/party';
 import { pushRouter } from './routes/push';
 import { addClient } from './lib/events';
 
@@ -124,6 +125,7 @@ export function createApp(options: { accessLog?: boolean } = {}) {
   api.use('/dice', diceRouter);
   api.use('/polls', pollsRouter);
   api.use('/handouts', handoutsRouter);
+  api.use('/party', partyRouter);
   api.use('/push', pushRouter);
   api.get('/events', requireAuth, (req, res) => addClient(req.user!, res));
   // Profilbilder (für angemeldete Benutzer; die URL trägt eine Versionsangabe, daher lange zwischenspeicherbar)

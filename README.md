@@ -614,6 +614,20 @@ Lore. Jede **Geschichte** (Kampagne) hat ihre eigene Tafel, sodass mehrere Grupp
   sich wieder öffnen, absagen oder löschen; vergangene erscheinen eingeklappt.
 - Datum in Beitrag und Benachrichtigung nach der Zeitzone `TZ` des Containers (Standard `Europe/Berlin`).
 
+### Gruppenkasse
+
+Unter **Infotafel → Gruppenkasse** verwaltet die Gruppe ihre gemeinsamen **Münzen** (PM, GM, EM, SM, KM mit
+Gesamtwert in Gold) und ein **gemeinsames Inventar**. Alle Mitglieder der Geschichte (und der DM) können:
+
+- **Einzahlen / Entnehmen** – ohne Charakter als Beute bzw. gemeinsame Ausgabe, mit einem eigenen Charakter direkt
+  aus dessen Bogen bzw. in ihn hinein (die Kasse und der Bogen gehen nie ins Minus).
+- **Gleichmäßig aufteilen** – je Münzart auf die gewählten Charaktere der Geschichte, der Rest bleibt in der Kasse.
+- **Beute eintragen**, Gegenstände **aus dem eigenen Inventar einlagern** und **in den eigenen Bogen nehmen** (ganz
+  oder teilweise; gleiche Gegenstände werden zusammengefasst), bearbeiten und entfernen.
+
+Jede Änderung steht im **Verlauf** (wer, was, wann; die letzten 200 Einträge). Die Ansicht aktualisiert sich live;
+ein gerade geöffneter Charakterbogen lädt Münzen und Inventar nach, wenn die Gruppenkasse sie geändert hat.
+
 ### Handouts
 
 Unter **Infotafel → Handouts** zeigt der DM den Spielern eine Karte, einen Brief oder ein Bild: Titel, Bild und/oder
@@ -1165,6 +1179,7 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `GET/POST /api/characters/:id/notes` · `PUT/DELETE …/notes/:noteId` | Besitzer/Mitbearbeiter (DM: freigegebene lesen) | Persönliche Notizen |
 | `PUT /api/auth/me/avatar` · `GET /api/avatars/:userId?v=` | angemeldet | Eigenes Profilbild setzen (`{ avatar: Data-URL \| null }`, PNG/JPEG/WebP, im Browser auf 256 px zugeschnitten) bzw. abrufen |
 | `GET`/`POST /api/polls/stories/:storyId` · `PUT /api/polls/:id/votes` · `POST …/decide` · `POST …/status` · `DELETE /api/polls/:id` | Mitglied (anlegen/festlegen/löschen: DM) | Terminabstimmung: `{ title, note?, options: [ISO] }`, Stimmen `{ votes: { optionId: yes\|maybe\|no\|null } }`, festlegen `{ optionId }`, Status `{ status: open\|cancelled }` |
+| `GET /api/party/stories/:storyId` · `POST …/coins` · `POST …/split` · `POST …/items` · `PATCH`/`DELETE /api/party/items/:id` · `POST …/take` | Mitglied der Geschichte | Gruppenkasse: Münzen `{ delta: { pp, gp, ep, sp, cp }, characterId?, note? }` (positiv = einzahlen), aufteilen `{ characterIds }`, Gegenstand `{ name, qty, weight, note }` oder `{ characterId, index, qty }` (aus dem Bogen), nehmen `{ characterId, qty }` |
 | `GET`/`POST /api/handouts/stories/:storyId` · `GET /api/handouts/:id` · `POST …/show` · `DELETE /api/handouts/:id` | Mitglied (anlegen/zeigen/löschen: DM) | Handouts: `{ title, body?, imageUrl? (/api/dm-notes/images/…), recipientIds? }` – leere Empfängerliste = alle |
 | `GET /api/push/key` · `POST /api/push/subscribe` · `POST /api/push/unsubscribe` · `POST /api/push/test` | Angemeldet | Push: öffentlicher VAPID-Schlüssel und Zahl der eigenen Geräte, Abo `{ endpoint, keys: { p256dh, auth } }` an-/abmelden, Testnachricht an eigene Geräte |
 | `GET`/`POST /api/dice/stories/:storyId` | Mitglied der Geschichte | Würfe der Gruppe (letzte 50, verdeckte nur für DMs/Würfelnde) bzw. auf dem Server würfeln (`{ pool, modifier?, mode?, label?, characterName?, visibility }`) |

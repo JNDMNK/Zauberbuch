@@ -59,6 +59,7 @@ model User {
   bestiaryCreated         BestiaryEntry[]    @relation("BestiaryCreator")
   bestiaryUpdated         BestiaryEntry[]    @relation("BestiaryUpdater")
   handouts          Handout[] @relation("HandoutCreator")
+  partyLogs         PartyLog[] @relation("PartyLogUser")
 }
 
 model Spell {
@@ -217,6 +218,9 @@ model Story {
   dmNoteImages DmNoteImage[]
   chatGroups   ChatGroup[]
   handouts     Handout[]
+  partyStash   PartyStash?
+  partyItems   PartyItem[]
+  partyLogs    PartyLog[]
 }
 
 /**
@@ -638,6 +642,51 @@ model DmNoteVersion {
   createdAt DateTime @default(now())
 
   @@index([noteId, createdAt])
+}
+
+/// Gruppenkasse einer Geschichte: Münzen
+model PartyStash {
+  storyId   String   @id
+  story     Story    @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  cp        Int      @default(0)
+  sp        Int      @default(0)
+  ep        Int      @default(0)
+  gp        Int      @default(0)
+  pp        Int      @default(0)
+  updatedAt DateTime @updatedAt
+}
+
+/// Gemeinsames Inventar einer Geschichte
+model PartyItem {
+  id        String   @id @default(cuid())
+  storyId   String
+  story     Story    @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  name      String
+  qty       Int      @default(1)
+  weight    Float    @default(0)
+  note      String   @default("")
+  /// Eintrag der Gegenstands-Datenbank (Karte öffnen)
+  ref       String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([storyId])
+}
+
+/// Verlauf der Gruppenkasse: wer hat was eingezahlt, entnommen, aufgeteilt
+model PartyLog {
+  id        String   @id @default(cuid())
+  storyId   String
+  story     Story    @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  userId    String?
+  user      User?    @relation("PartyLogUser", fields: [userId], references: [id], onDelete: SetNull)
+  /// coins | split | item_add | item_take | item_deposit | item_edit | item_delete
+  action    String
+  /// JSON mit Einzelheiten (Münzen, Gegenstand, Charakter, Notiz)
+  data      String   @default("{}")
+  createdAt DateTime @default(now())
+
+  @@index([storyId, createdAt])
 }
 
 /// Handout: Bild und/oder Text, das der DM den Spielern einer Geschichte sofort groß anzeigt
