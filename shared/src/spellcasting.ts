@@ -97,3 +97,34 @@ export function spellDamageRoll(o: { dice: string; level: number; slotLevel: num
   const expression = Object.entries(pool).map(([s, n]) => `${n}d${s}`).join(' + ') + (modifier ? (modifier > 0 ? ` + ${modifier}` : ` − ${Math.abs(modifier)}`) : '');
   return { pool, modifier, expression, upcast: extra };
 }
+
+// ---------------------------------------------------------------- Vorbereitete / bekannte Zauber (SRD 5.1)
+
+/** Bekannte Zauber der Klassen ohne Vorbereitung je Stufe (Index = Klassenstufe − 1) */
+const KNOWN_SPELLS: Record<string, number[]> = {
+  bard: [4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 15, 15, 16, 18, 19, 19, 20, 22, 22, 22],
+  sorcerer: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 12, 13, 13, 14, 14, 15, 15, 15, 15],
+  warlock: [2, 3, 4, 5, 6, 7, 8, 9, 10, 10, 11, 11, 12, 12, 13, 13, 14, 14, 15, 15],
+  ranger: [0, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11],
+};
+/** Vorbereitende Klassen: Anteil der Klassenstufe (1 = ganz, 0.5 = halb, abgerundet) */
+const PREPARED: Record<string, number> = { cleric: 1, druid: 1, wizard: 1, paladin: 0.5, artificer: 0.5 };
+
+export type SpellPreparation = { kind: 'prepared' | 'known'; max: number } | null;
+
+/**
+ * Höchstzahl vorbereiteter (Kleriker, Druide, Magier: Mod + Stufe; Paladin, Magieschmied: Mod + halbe Stufe; mind. 1)
+ * bzw. bekannter Zauber (Barde, Zauberer, Hexenmeister, Waldläufer) für eine SRD-Klasse auf ihrer Klassenstufe.
+ */
+export function spellPreparation(classKey: string | null, classLevel: number, abilityMod: number): SpellPreparation {
+  if (!classKey || classLevel < 1) return null;
+  const l = Math.min(20, classLevel);
+  if (classKey in KNOWN_SPELLS) return { kind: 'known', max: KNOWN_SPELLS[classKey][l - 1] };
+  if (classKey in PREPARED) {
+    const share = Math.floor(l * PREPARED[classKey]);
+    // Paladin/Magieschmied zaubern ab Stufe 2 bzw. 1
+    if (classKey === 'paladin' && l < 2) return null;
+    return { kind: 'prepared', max: Math.max(1, abilityMod + share) };
+  }
+  return null;
+}

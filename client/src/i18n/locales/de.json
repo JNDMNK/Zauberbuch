@@ -2544,5 +2544,13 @@
     "reasonPrompt": "Wofür gibt es die Inspiration? (optional, steht in der Benachrichtigung)",
     "granted": "Inspiration gegeben ⭐",
     "removed": "Inspiration entzogen."
+  },
+  "prepared": {
+    "prepared": "Vorbereitet: {{count}} von {{max}}",
+    "known": "Bekannte Zauber: {{count}} von {{max}}",
+    "cantrips": "Zaubertricks: {{count}} von {{max}}",
+    "hintPrepared": "{{cls}} {{level}}: Attributsmodifikator + Stufe (SRD). Zauber, die immer vorbereitet sind (Domäne, Schwur …), zählen nicht mit – lass ihr Häkchen frei.",
+    "hintKnown": "{{cls}} {{level}}: feste Anzahl bekannter Zauber nach SRD (alle Zauber ab Grad 1 auf dem Bogen).",
+    "over": "Mehr als nach den Regeln erlaubt – bitte prüfen (Hausregeln und Sonderfälle wie Domänenzauber ausgenommen)."
   }
 }

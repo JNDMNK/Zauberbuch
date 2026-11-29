@@ -10,6 +10,7 @@ import { useToast } from '../../context/ToastContext';
 import { useSheet } from './SheetContext';
 import { Computed, NF, TF } from './fields';
 import { CastDialog, ConcentrationBanner } from './Casting';
+import { PreparedCounter } from './PreparedCounter';
 
 function useSpellNames() {
   const [names, setNames] = useState<SpellNameDto[]>([]);
@@ -220,6 +221,7 @@ export function SpellsTab() {
   return (
     <div className="space-y-4">
       <ConcentrationBanner />
+      <PreparedCounter />
       <div className="sheet-box grid grid-cols-1 items-end gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <TF path={['spellcasting', 'className']} label={t('sheet.spellcastingClass')} inputClassName="font-display !text-xl font-bold" />
         <div>

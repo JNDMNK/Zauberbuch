@@ -2544,5 +2544,13 @@
     "reasonPrompt": "What is the inspiration for? (optional, shown in the notification)",
     "granted": "Inspiration granted ⭐",
     "removed": "Inspiration removed."
+  },
+  "prepared": {
+    "prepared": "Prepared: {{count}} of {{max}}",
+    "known": "Spells known: {{count}} of {{max}}",
+    "cantrips": "Cantrips: {{count}} of {{max}}",
+    "hintPrepared": "{{cls}} {{level}}: ability modifier + level (SRD). Always-prepared spells (domain, oath …) don't count – leave them unticked.",
+    "hintKnown": "{{cls}} {{level}}: fixed number of spells known per SRD (all spells of level 1+ on the sheet).",
+    "over": "More than the rules allow – please check (house rules and special cases like domain spells aside)."
   }
 }

@@ -62,3 +62,16 @@ describe('Zauberangriff und Schaden', () => {
     expect(spellDamageRoll({ dice: '1d4+mod', level: 1, slotLevel: 1, characterLevel: 1, abilityMod: 3 })).toMatchObject({ pool: { '4': 1 }, modifier: 3, expression: '1d4 + 3' });
   });
 });
+
+describe('Vorbereitete und bekannte Zauber', () => {
+  it('nach SRD je Klasse', async () => {
+    const { spellPreparation } = await import('@zauberbuch/shared');
+    expect(spellPreparation('cleric', 5, 3)).toEqual({ kind: 'prepared', max: 8 });
+    expect(spellPreparation('wizard', 1, -1)).toEqual({ kind: 'prepared', max: 1 });
+    expect(spellPreparation('paladin', 5, 2)).toEqual({ kind: 'prepared', max: 4 });
+    expect(spellPreparation('paladin', 1, 2)).toBeNull();
+    expect(spellPreparation('bard', 3, 4)).toEqual({ kind: 'known', max: 6 });
+    expect(spellPreparation('warlock', 20, 5)).toEqual({ kind: 'known', max: 15 });
+    expect(spellPreparation('fighter', 5, 3)).toBeNull();
+  });
+});

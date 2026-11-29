@@ -275,6 +275,13 @@ mit Vorteil/Nachteil) und bei einem Treffer den **Schaden**. Der Schaden berück
 natürlichen 20; bei einer 1 wird kein Schaden gewürfelt. Bei anderen Zaubern mit Schaden oder Heilung kann der Wurf
 optional angehakt werden. Gehört der Bogen zu einer Geschichte, landen die Würfe im **gemeinsamen Würfelverlauf**.
 
+**Vorbereitete und bekannte Zauber:** Oben im Zauber-Reiter steht nach SRD, wie viele Zauber erlaubt sind –
+„Vorbereitet: 5 von 7“ bei Kleriker, Druide, Magier (Attributsmodifikator + Stufe) sowie Paladin und Magieschmied
+(Modifikator + halbe Stufe), „Bekannte Zauber: 6 von 6“ bei Barde, Zauberer, Hexenmeister und Waldläufer, dazu die
+Zaubertricks. Sind es mehr, wird der Hinweis rot. Grundlage sind die Zauberklasse („Klasse (Zauberwirken)“ bzw. die
+Klasse in „Klasse & Stufe“), deren **Klassenstufe** (auch bei Multiclassing) und das Zauberattribut. Immer vorbereitete
+Zauber (Domäne, Schwur …) bitte ohne Häkchen lassen.
+
 Bei **Konzentrationszaubern** (laut Zauberbibliothek, markiert mit „K“) merkt sich der
 Bogen die Konzentration und zeigt sie oben im Zauber-Reiter und auf der Hauptseite – mit „Beenden“. Ein neuer
 Konzentrationszauber beendet den alten, die lange Rast ebenso. **Sinken die Lebenspunkte**, nennt der Bogen den
