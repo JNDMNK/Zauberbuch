@@ -2024,5 +2024,29 @@
     "past_other": "{{count}} past or cancelled polls",
     "deleteTitle": "Delete poll?",
     "deleteText": "“{{name}}” and all its votes will be deleted."
+  },
+  "pwa": {
+    "title": "App & notifications",
+    "hint": "Zauberbuch can be installed like an app on phone, tablet or computer. With push notifications you hear about new messages, sessions and posts even when the app is closed.",
+    "installed": "Zauberbuch is running as an installed app.",
+    "install": "Install app",
+    "iosHint": "On iPhone/iPad: tap “Share” in Safari and choose “Add to Home Screen”. Push notifications only work from the installed app there.",
+    "installMenu": "To install, use your browser's “Install app” or “Add to Dock” menu item.",
+    "push": "Push notifications on this device",
+    "enable": "Enable",
+    "disable": "Disable",
+    "test": "Test notification",
+    "enabled": "Push notifications enabled.",
+    "unavailable": "Push is not available on the server.",
+    "offline": "No connection – showing the last loaded content, changes are possible again once online.",
+    "devices_one": "Active on {{count}} device.",
+    "devices_other": "Active on {{count}} devices.",
+    "state": {
+      "unsupported": "This browser does not support push notifications (or the site is not served over HTTPS).",
+      "needs-install": "On iPhone/iPad, add to the home screen first and open the app from there.",
+      "denied": "Notifications are blocked in the browser. Please allow them in the site settings.",
+      "off": "Off on this device.",
+      "on": "Active on this device. While the app is open, notices appear directly in the app."
+    }
   }
 }

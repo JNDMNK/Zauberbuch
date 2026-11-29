@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router-dom';
 import './i18n';
 import './index.css';
 import App from './App';
+import { registerServiceWorker } from './lib/pwa';
 import { AuthProvider } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { ToastProvider } from './context/ToastContext';
@@ -26,3 +27,5 @@ createRoot(document.getElementById('root')!).render(
     </BrowserRouter>
   </StrictMode>,
 );
+
+void registerServiceWorker();

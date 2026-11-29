@@ -1,0 +1,34 @@
+/**
+ * Texte für Push-Benachrichtigungen (gleiche Vorlagen wie die Glocke in der App, {{platzhalter}} aus den Daten).
+ * Beim Hinzufügen neuer Benachrichtigungsarten hier und in den Übersetzungen des Clients ergänzen.
+ */
+export const PUSH_TEMPLATES: Record<'de' | 'en', Record<string, string>> = {
+  "de": {
+    "admin_player_mode_off": "Admin „{{admin}}“ hat den Spielermodus der Kampfhilfe ausgeschaltet und sieht wieder alle Werte (auch verdeckte Monster).",
+    "board_post": "{{author}} hat auf der Infotafel „{{story}}“ geschrieben: {{title}}",
+    "admin_story_role_changed": "Admin „{{admin}}“ ist in „{{story}}“ nicht mehr als Spieler eingetragen und sieht dort wieder alle Werte (auch verdeckte Monster).",
+    "item_received": "{{from}} hat dir den magischen Gegenstand „{{item}}“ gegeben ({{character}}, {{story}}).",
+    "item_returned": "{{from}} hat „{{item}}“ an den DM zurückgegeben ({{character}}, {{story}}).",
+    "milestone_granted": "{{dm}} hat für „{{character}}“ den Meilenstein-Aufstieg auf Stufe {{level}} freigegeben.",
+    "session_poll": "{{author}} schlägt Termine vor („{{story}}“): {{title}} – bitte abstimmen",
+    "session_scheduled": "Termin festgelegt („{{story}}“): {{title}} am {{when}}",
+    "session_reminder": "Erinnerung: {{title}} („{{story}}“) am {{when}}"
+  },
+  "en": {
+    "admin_player_mode_off": "Admin “{{admin}}” turned off combat player mode and can see all values again (including hidden monsters).",
+    "board_post": "{{author}} posted on the info board “{{story}}”: {{title}}",
+    "admin_story_role_changed": "Admin “{{admin}}” is no longer a player in “{{story}}” and can see all values there again (including hidden monsters).",
+    "item_received": "{{from}} gave you the magic item “{{item}}” ({{character}}, {{story}}).",
+    "item_returned": "{{from}} returned “{{item}}” to the DM ({{character}}, {{story}}).",
+    "milestone_granted": "{{dm}} granted “{{character}}” a milestone level up to level {{level}}.",
+    "session_poll": "{{author}} proposes dates (“{{story}}”): {{title}} – please vote",
+    "session_scheduled": "Session scheduled (“{{story}}”): {{title}} on {{when}}",
+    "session_reminder": "Reminder: {{title}} (“{{story}}”) on {{when}}"
+  }
+};
+
+export function pushText(type: string, data: Record<string, string>, lang: string): string {
+  const t = PUSH_TEMPLATES[lang === 'en' ? 'en' : 'de'][type];
+  if (!t) return data.title || data.story || type;
+  return t.replace(/\{\{(\w+)\}\}/g, (_m, k: string) => data[k] ?? '');
+}

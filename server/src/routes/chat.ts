@@ -7,6 +7,7 @@ import { badRequest, forbidden, notFound } from '../lib/errors';
 import { requireAuth } from '../middleware/auth';
 import { roleFromMembership, visibleStoryWhere } from '../lib/stories';
 import { publishToUsers } from '../lib/events';
+import { sendPush } from '../lib/push';
 
 /**
  * Chat je Geschichte: private Zweiergespräche zwischen Mitgliedern (Spieler ↔ DM, Spieler ↔ Spieler).
@@ -239,6 +240,7 @@ chatRouter.post('/stories/:storyId/with/:userId', async (req, res) => {
   if (other === me.id) throw badRequest('chat_self', 'Cannot chat with yourself');
   const m = await prisma.chatMessage.create({ data: { ...(await messageData(me.id, story.id, req.body)), recipientId: other }, include: withSender });
   publishToUsers([me.id, other], { type: 'chat', storyId: story.id });
+  void sendPush([other], { title: m.characterName ? `${m.characterName} (${me.username})` : me.username, body: pushBody(m), url: `/?chat=${story.id}`, tag: `chat-${story.id}-${me.id}` });
   res.status(201).json({ message: toDto(m) });
 });
 
@@ -263,6 +265,9 @@ async function audience(m: Pick<ChatMessage, 'senderId' | 'recipientId' | 'group
   if (m.groupId) return (await prisma.chatGroupMember.findMany({ where: { groupId: m.groupId }, select: { userId: true } })).map((x) => x.userId);
   return [m.senderId, m.recipientId].filter((x): x is string => !!x);
 }
+
+/** Kurzer Text einer Nachricht für Push-Benachrichtigungen */
+const pushBody = (m: { kind: string; body: string }) => (m.kind === 'dice' ? `🎲 ${m.body}` : m.body.length > 140 ? `${m.body.slice(0, 139)}…` : m.body);
 
 async function ownMessage(userId: string, id: string) {
   const m = await prisma.chatMessage.findUnique({ where: { id }, include: { story: { select: { archived: true } } } });
@@ -413,5 +418,9 @@ chatRouter.post('/groups/:id/messages', async (req, res) => {
   // eigene Nachricht gilt als gelesen
   await prisma.chatGroupMember.update({ where: { groupId_userId: { groupId: g.id, userId: me.id } }, data: { lastReadAt: m.createdAt } });
   publishToUsers(g.members.map((x) => x.userId), { type: 'chat', storyId: g.storyId });
+  void sendPush(
+    g.members.map((x) => x.userId).filter((id) => id !== me.id),
+    { title: g.name, body: `${m.characterName || me.username}: ${pushBody(m)}`, url: `/?chat=${g.storyId}`, tag: `chat-group-${g.id}` },
+  );
   res.status(201).json({ message: toDto(m) });
 });

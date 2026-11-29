@@ -31,6 +31,7 @@ import { backupRouter } from './routes/backup';
 import { chatRouter } from './routes/chat';
 import { diceRouter } from './routes/dice';
 import { pollsRouter } from './routes/polls';
+import { pushRouter } from './routes/push';
 import { addClient } from './lib/events';
 
 const LARGE_BODY_PATHS = new Set(['/api/characters/import', '/api/characters/import/preview', '/api/backup/import']);
@@ -121,6 +122,7 @@ export function createApp(options: { accessLog?: boolean } = {}) {
   api.use('/chat', chatRouter);
   api.use('/dice', diceRouter);
   api.use('/polls', pollsRouter);
+  api.use('/push', pushRouter);
   api.get('/events', requireAuth, (req, res) => addClient(req.user!, res));
   // Profilbilder (für angemeldete Benutzer; die URL trägt eine Versionsangabe, daher lange zwischenspeicherbar)
   api.get('/avatars/:userId', requireAuth, async (req, res, next) => {
@@ -144,7 +146,13 @@ export function createApp(options: { accessLog?: boolean } = {}) {
       '/assets',
       express.static(path.join(config.clientDist, 'assets'), { immutable: true, maxAge: '1y', index: false }),
     );
-    app.use(express.static(config.clientDist, { index: false, maxAge: '1h' }));
+    // Service Worker und Manifest nie zwischenspeichern – sonst kommen App-Updates nicht an
+    app.get(['/sw.js', '/manifest.webmanifest'], (req, res, next) => {
+      res.setHeader('Cache-Control', 'no-cache');
+      if (req.path === '/manifest.webmanifest') res.type('application/manifest+json');
+      next();
+    });
+    app.use(express.static(config.clientDist, { index: false, maxAge: '1h', setHeaders: (res, file) => (file.endsWith('sw.js') || file.endsWith('.webmanifest')) && res.setHeader('Cache-Control', 'no-cache') }));
     app.get(/^(?!\/api\/).*/, (_req, res) => {
       res.setHeader('Cache-Control', 'no-cache');
       res.sendFile(indexHtml);

@@ -10,6 +10,7 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 import { canDeleteSpells, canWriteSpells, isEditorRole, type AppConfigDto, type Locale, type UserDto } from '@zauberbuch/shared';
+import { clearOfflineData, disablePush } from '../lib/pwa';
 import { api } from '../lib/api';
 import { storedLanguage, storeLanguage } from '../i18n';
 import { asLocale } from '../lib/spellText';
@@ -104,6 +105,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const logout = useCallback(async () => {
+    // Gerät freigeben: Push-Abo entfernen und zwischengespeicherte Daten löschen
+    await disablePush().catch(() => undefined);
+    clearOfflineData();
     await api.logout().catch(() => undefined);
     applyUser(null);
   }, [applyUser]);

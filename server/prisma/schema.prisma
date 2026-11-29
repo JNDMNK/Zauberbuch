@@ -14,49 +14,50 @@ datasource db {
 }
 
 model User {
-  id                      String            @id @default(cuid())
-  username                String            @unique
-  email                   String?           @unique
+  id                      String             @id @default(cuid())
+  username                String             @unique
+  email                   String?            @unique
   passwordHash            String
-  role                    String            @default("user") // "admin" | "user"
-  language                String            @default("de") // "de" | "en"
-  tokenVersion            Int               @default(0) // erhöht sich bei Passwortänderung -> alte JWTs ungültig
-  canEditSpells           Boolean           @default(false) // Zusatzrecht: Zauber anlegen/bearbeiten/duplizieren (ohne Löschen)
-  combatAsPlayer          Boolean           @default(false) // Admin: Kampfhilfe im Spielermodus (serverseitig, damit DMs beim Ausschalten benachrichtigt werden)
+  role                    String             @default("user") // "admin" | "user"
+  language                String             @default("de") // "de" | "en"
+  tokenVersion            Int                @default(0) // erhöht sich bei Passwortänderung -> alte JWTs ungültig
+  canEditSpells           Boolean            @default(false) // Zusatzrecht: Zauber anlegen/bearbeiten/duplizieren (ohne Löschen)
+  combatAsPlayer          Boolean            @default(false) // Admin: Kampfhilfe im Spielermodus (serverseitig, damit DMs beim Ausschalten benachrichtigt werden)
   /**
    * Geschichten-Ansicht: aktive Geschichte (null = Allgemein)
    */
   activeStoryId           String?
-  activeStory             Story?            @relation("ActiveStory", fields: [activeStoryId], references: [id], onDelete: SetNull)
+  activeStory             Story?             @relation("ActiveStory", fields: [activeStoryId], references: [id], onDelete: SetNull)
   /**
    * Profilbild: Zeitpunkt der letzten Änderung (null = kein Bild); das Bild selbst liegt in UserAvatar
    */
   avatarUpdatedAt         DateTime?
   avatar                  UserAvatar?
-  createdAt               DateTime          @default(now())
-  updatedAt               DateTime          @updatedAt
+  createdAt               DateTime           @default(now())
+  updatedAt               DateTime           @updatedAt
   favorites               Favorite[]
   characters              Character[]
   storyMemberships        StoryMember[]
-  boardPosts              BoardPost[]       @relation("BoardPostAuthor")
-  boardPostsEdited        BoardPost[]       @relation("BoardPostEditor")
-  boardPostsDeleted       BoardPost[]       @relation("BoardPostDeleter")
+  boardPosts              BoardPost[]        @relation("BoardPostAuthor")
+  boardPostsEdited        BoardPost[]        @relation("BoardPostEditor")
+  boardPostsDeleted       BoardPost[]        @relation("BoardPostDeleter")
   boardComments           BoardComment[]
   boardReads              BoardRead[]
   boardReactions          BoardReaction[]
   notifications           Notification[]
-  chatSent                ChatMessage[]     @relation("ChatSender")
-  chatReceived            ChatMessage[]     @relation("ChatRecipient")
-  chatGroupsCreated       ChatGroup[]       @relation("ChatGroupCreator")
-  pollsCreated            SessionPoll[]     @relation("PollCreator")
+  chatSent                ChatMessage[]      @relation("ChatSender")
+  chatReceived            ChatMessage[]      @relation("ChatRecipient")
+  chatGroupsCreated       ChatGroup[]        @relation("ChatGroupCreator")
+  pollsCreated            SessionPoll[]      @relation("PollCreator")
+  pushSubscriptions       PushSubscription[]
   pollVotes               PollVote[]
   diceRolls               DiceRoll[]
   chatGroups              ChatGroupMember[]
   characterEdits          CharacterEditor[]
-  monsterTemplatesCreated MonsterTemplate[] @relation("MonsterTemplateCreator")
-  monsterTemplatesUpdated MonsterTemplate[] @relation("MonsterTemplateUpdater")
-  bestiaryCreated         BestiaryEntry[]   @relation("BestiaryCreator")
-  bestiaryUpdated         BestiaryEntry[]   @relation("BestiaryUpdater")
+  monsterTemplatesCreated MonsterTemplate[]  @relation("MonsterTemplateCreator")
+  monsterTemplatesUpdated MonsterTemplate[]  @relation("MonsterTemplateUpdater")
+  bestiaryCreated         BestiaryEntry[]    @relation("BestiaryCreator")
+  bestiaryUpdated         BestiaryEntry[]    @relation("BestiaryUpdater")
 }
 
 model Spell {
@@ -849,4 +850,18 @@ model PollVote {
   answer   String
 
   @@id([optionId, userId])
+}
+
+/// Web-Push-Abo eines Geräts (Push-Benachrichtigungen der installierten App)
+model PushSubscription {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  userAgent String   @default("")
+  createdAt DateTime @default(now())
+
+  @@index([userId])
 }

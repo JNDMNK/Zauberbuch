@@ -2024,5 +2024,29 @@
     "past_other": "{{count}} vergangene oder abgesagte Abstimmungen",
     "deleteTitle": "Abstimmung löschen?",
     "deleteText": "„{{name}}“ wird mit allen Stimmen gelöscht."
+  },
+  "pwa": {
+    "title": "App & Benachrichtigungen",
+    "hint": "Zauberbuch lässt sich wie eine App auf Handy, Tablet oder Computer installieren. Mit Push-Benachrichtigungen erfährst du von neuen Nachrichten, Terminen und Beiträgen, auch wenn die App geschlossen ist.",
+    "installed": "Zauberbuch läuft als installierte App.",
+    "install": "App installieren",
+    "iosHint": "Auf iPhone/iPad: in Safari auf „Teilen“ tippen und „Zum Home-Bildschirm“ wählen. Push-Benachrichtigungen funktionieren dort nur aus der installierten App.",
+    "installMenu": "Zum Installieren den Menüpunkt „App installieren“ bzw. „Zum Dock hinzufügen“ des Browsers verwenden.",
+    "push": "Push-Benachrichtigungen auf diesem Gerät",
+    "enable": "Aktivieren",
+    "disable": "Deaktivieren",
+    "test": "Testnachricht",
+    "enabled": "Push-Benachrichtigungen aktiviert.",
+    "unavailable": "Push ist auf dem Server nicht verfügbar.",
+    "offline": "Keine Verbindung – zuletzt geladene Inhalte werden angezeigt, Änderungen sind erst wieder online möglich.",
+    "devices_one": "Aktiv auf {{count}} Gerät.",
+    "devices_other": "Aktiv auf {{count}} Geräten.",
+    "state": {
+      "unsupported": "Dieser Browser unterstützt keine Push-Benachrichtigungen (oder die Seite läuft nicht über HTTPS).",
+      "needs-install": "Auf iPhone/iPad zuerst zum Home-Bildschirm hinzufügen und die App von dort öffnen.",
+      "denied": "Benachrichtigungen sind im Browser blockiert. Bitte in den Website-Einstellungen erlauben.",
+      "off": "Auf diesem Gerät aus.",
+      "on": "Auf diesem Gerät aktiv. Solange die App offen ist, erscheinen Hinweise direkt in der App."
+    }
   }
 }

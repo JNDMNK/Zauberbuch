@@ -42,6 +42,18 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   const [start, setStart] = useState<{ storyId: string | null; characterId: string | null; dice: ChatDice | null; key: number }>({ storyId: null, characterId: null, dice: null, key: 0 });
   const [unread, setUnread] = useState({ total: 0, byStory: {} as Record<string, number> });
 
+  // Aus einer Push-Nachricht geöffnet: /?chat=<Geschichte> öffnet den Chat dieser Geschichte
+  useEffect(() => {
+    if (!user) return;
+    const params = new URLSearchParams(window.location.search);
+    const storyId = params.get('chat');
+    if (!storyId) return;
+    params.delete('chat');
+    window.history.replaceState(null, '', `${window.location.pathname}${params.size ? `?${params}` : ''}`);
+    setStart((s) => ({ storyId, characterId: null, dice: null, key: s.key + 1 }));
+    setOpen(true);
+  }, [user]);
+
   const refreshUnread = useCallback(() => {
     if (!user) return;
     api.chatUnread().then(setUnread, () => undefined);

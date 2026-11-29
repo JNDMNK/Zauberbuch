@@ -737,6 +737,26 @@ Die **Glocke** in der Kopfzeile zeigt ungelesene Benachrichtigungen; neue werden
 Beim Öffnen gelten sie als gelesen, „Alle löschen“ leert die Liste. Gelesene Benachrichtigungen werden nach
 30 Tagen automatisch entfernt, ungelesene nach 180 Tagen.
 
+### App installieren & Push-Benachrichtigungen (PWA)
+
+Zauberbuch ist eine **installierbare Web-App**. Unter **Konto → App & Benachrichtigungen**:
+
+- **Installieren:** Chrome/Edge/Android zeigen den Knopf „App installieren“, Safari auf dem Mac „Ablage → Zum Dock
+  hinzufügen“. Auf **iPhone/iPad** in Safari „Teilen → Zum Home-Bildschirm“.
+- **Push-Benachrichtigungen** je Gerät ein- und ausschalten, mit „Testnachricht“ prüfen. Gepusht wird alles, was
+  auch in der Glocke landet (Beiträge, Kommentare, Erwähnungen, Termine, Erinnerungen …), dazu Chat-Nachrichten;
+  ein Tipp auf die Nachricht öffnet die passende Stelle bzw. den Chat. Solange die App geöffnet ist, kommt
+  **kein** zusätzlicher Push – die Hinweise erscheinen dann direkt in der App.
+- Voraussetzungen: Die Seite muss über **HTTPS** erreichbar sein (z. B. über den Reverse Proxy mit DuckDNS-Zertifikat).
+  Auf iPhone/iPad (ab iOS 16.4) funktioniert Push **nur aus der installierten App** vom Home-Bildschirm.
+- Beim Abmelden werden das Push-Abo dieses Geräts und die zwischengespeicherten Daten entfernt.
+- **Offline:** Die App selbst und zuletzt geöffnete Charakterbögen, Zauber, Wiki- und Infotafelseiten bleiben ohne
+  Verbindung lesbar; ein Hinweisbalken zeigt an, dass Änderungen erst wieder online möglich sind.
+
+Die nötigen VAPID-Schlüssel erzeugt der Server beim ersten Start selbst und speichert sie in `/data/vapid.json`
+(gehören daher ins Backup des Datenordners). Optional lassen sie sich über `VAPID_PUBLIC_KEY`,
+`VAPID_PRIVATE_KEY` und `VAPID_SUBJECT` vorgeben.
+
 ### Export & Import der Infotafel (Admin)
 
 Unter **Verwaltung → Import / Export → Infotafel** exportiert der Admin alle Geschichten mit Mitspielern,
@@ -773,6 +793,8 @@ Weitere, optionale Variablen:
 | `BCRYPT_ROUNDS` | `12` | bcrypt-Kostenfaktor |
 | `KEEP_BACKUPS` | `5` | Anzahl der aufbewahrten automatischen DB-Sicherungen |
 | `LOG_TO_FILE` | `true` | Logs zusätzlich nach `/data/logs/zauberbuch.log` schreiben (Rotation ab 10 MB) |
+| `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | *(leer)* | Schlüssel für Push-Benachrichtigungen; leer ⇒ werden erzeugt und in `/data/vapid.json` gespeichert |
+| `VAPID_SUBJECT` | `mailto:admin@example.com` | Kontaktangabe für Push-Dienste (`mailto:` oder `https:`) |
 | `DATABASE_URL` | `file:/data/zauberbuch.db` | SQLite-Datei (nur in Sonderfällen ändern) |
 
 ## Daten, Backup & Wiederherstellung
@@ -1072,6 +1094,7 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `GET/POST /api/characters/:id/notes` · `PUT/DELETE …/notes/:noteId` | Besitzer/Mitbearbeiter (DM: freigegebene lesen) | Persönliche Notizen |
 | `PUT /api/auth/me/avatar` · `GET /api/avatars/:userId?v=` | angemeldet | Eigenes Profilbild setzen (`{ avatar: Data-URL \| null }`, PNG/JPEG/WebP, im Browser auf 256 px zugeschnitten) bzw. abrufen |
 | `GET`/`POST /api/polls/stories/:storyId` · `PUT /api/polls/:id/votes` · `POST …/decide` · `POST …/status` · `DELETE /api/polls/:id` | Mitglied (anlegen/festlegen/löschen: DM) | Terminabstimmung: `{ title, note?, options: [ISO] }`, Stimmen `{ votes: { optionId: yes\|maybe\|no\|null } }`, festlegen `{ optionId }`, Status `{ status: open\|cancelled }` |
+| `GET /api/push/key` · `POST /api/push/subscribe` · `POST /api/push/unsubscribe` · `POST /api/push/test` | Angemeldet | Push: öffentlicher VAPID-Schlüssel und Zahl der eigenen Geräte, Abo `{ endpoint, keys: { p256dh, auth } }` an-/abmelden, Testnachricht an eigene Geräte |
 | `GET`/`POST /api/dice/stories/:storyId` | Mitglied der Geschichte | Würfe der Gruppe (letzte 50, verdeckte nur für DMs/Würfelnde) bzw. auf dem Server würfeln (`{ pool, modifier?, mode?, label?, characterName?, visibility }`) |
 | `GET /api/events` | angemeldet | Live-Aktualisierung (Server-Sent Events): Ereignis `change` mit `{ type: board \| chat \| combat, storyId }` bzw. `{ type: notifications }` |
 | `GET /api/chat/unread` | angemeldet | Ungelesene Chat-Nachrichten (`{ total, byStory }`) |

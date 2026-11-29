@@ -80,6 +80,9 @@ export function publishToStory(storyId: string, event: LiveEvent) {
     .catch((err) => logger.warn(`Live-Ereignis: Mitglieder konnten nicht geladen werden: ${String(err)}`));
 }
 
+/** Hat der Benutzer die App gerade geöffnet (Live-Verbindung)? */
+export const isUserConnected = (userId: string) => [...clients].some((c) => c.userId === userId);
+
 /** Anzahl offener Verbindungen (für Tests) */
 export const liveClientCount = () => clients.size;
 
