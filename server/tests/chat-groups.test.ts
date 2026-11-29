@@ -116,4 +116,23 @@ describe('Chatgruppen', () => {
     expect((await sam.agent.put(`/api/chat/groups/${gid}/image`).set(CSRF).send({ image: null })).body.imageUrl).toBeNull();
     expect((await merry.agent.get(img.body.imageUrl)).status).toBe(404);
   });
+
+  it('feste Reihenfolge bei gleichem Beitrittszeitpunkt: Besitzer zuerst, nachrückender Besitzer eindeutig', async () => {
+    const admin = await loginAs('admin', 'admin-password');
+    // nacheinander angelegt: Merry und Sam haben kleinere IDs als Frodo, der die Gruppe anlegt
+    const merry = await createUser('merry');
+    const sam = await createUser('sam');
+    const frodo = await createUser('frodo');
+    const s = (await admin.post('/api/stories').set(CSRF).send({ name: 'R', members: [frodo, sam, merry].map((u) => ({ userId: u.user.id, role: 'player' })) })).body.story;
+    // alle Mitglieder in einem Schritt → gleicher Beitrittszeitpunkt
+    const gid = (await frodo.agent.post(`/api/chat/stories/${s.id}/groups`).set(CSRF).send({ name: 'Z', memberIds: [sam.user.id, merry.user.id], adminIds: [sam.user.id, merry.user.id] })).body.group.id;
+    const view = async (a: typeof frodo.agent) => (await a.get(`/api/chat/stories/${s.id}`)).body.groups.find((x: { id: string }) => x.id === gid);
+    for (const a of [frodo.agent, sam.agent, merry.agent]) expect((await view(a)).members[0].username).toBe('frodo');
+    // Besitzer geht: unter gleichzeitig beigetretenen Admins entscheidet die kleinere Benutzer-ID (hier Merry)
+    expect((await frodo.agent.post(`/api/chat/groups/${gid}/leave`).set(CSRF)).status).toBe(204);
+    const next = [merry, sam].sort((a, b) => (a.user.id < b.user.id ? -1 : 1))[0];
+    const g = await view(sam.agent);
+    expect(g.ownerId).toBe(next.user.id);
+    expect(g.members[0].userId).toBe(next.user.id);
+  });
 });

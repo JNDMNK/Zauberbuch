@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import type { ChatMessage } from '@prisma/client';
+import type { ChatMessage, Prisma } from '@prisma/client';
 import { avatarUrlFor, chatDiceSchema, chatEditSchema, chatGroupImageSchema, chatGroupInputSchema, chatMessageInputSchema, chatSpeakAsSchema, type ChatContactDto, type ChatGroupDto, type ChatMessageDto, type ChatStoryDto } from '@zauberbuch/shared';
 import { prisma } from '../lib/prisma';
 import { validate } from '../lib/validate';
@@ -77,7 +77,9 @@ async function groupUnread(userId: string, storyId?: string) {
   );
 }
 
-const groupInclude = { members: { orderBy: { joinedAt: 'asc' }, include: { user: { select: { id: true, username: true, role: true } } } } } as const;
+// Gleicher Beitrittszeitpunkt (alle beim Anlegen eingetragenen Mitglieder): Benutzer-ID entscheidet – sonst wäre die
+// Reihenfolge (und damit der nachrückende Besitzer) zufällig
+const groupInclude = { members: { orderBy: [{ joinedAt: 'asc' }, { userId: 'asc' }], include: { user: { select: { id: true, username: true, role: true } } } } } satisfies Prisma.ChatGroupInclude;
 
 /**
  * Besitzer: der Ersteller; ist er nicht mehr dabei, der am längsten dabei befindliche Admin, sonst das am längsten
@@ -156,7 +158,8 @@ chatRouter.get('/stories/:storyId', async (req, res) => {
         isOwner: ownerId(g) === me.id,
         canManage: canManageGroup(g, me.id),
         imageUrl: g.imageUpdatedAt ? `/api/chat/groups/${g.id}/image?v=${g.imageUpdatedAt.getTime()}` : null,
-        members: g.members.map((m) => ({ userId: m.userId, username: m.user.username, role: roleFromMembership(m.user, roleOf.get(m.userId)), isAdmin: m.isAdmin })),
+        // Besitzer zuerst, danach in Beitrittsreihenfolge
+        members: [...g.members].sort((a, b) => Number(b.userId === ownerId(g)) - Number(a.userId === ownerId(g))).map((m) => ({ userId: m.userId, username: m.user.username, role: roleFromMembership(m.user, roleOf.get(m.userId)), isAdmin: m.isAdmin })),
         unread: gUnread.find((u) => u.groupId === g.id)?.count ?? 0,
         last: last ? { body: last.deleted ? '' : last.kind === 'dice' ? `🎲 ${last.body || ''}`.trim() : last.body.slice(0, 120), at: last.createdAt.toISOString(), mine: last.senderId === me.id, sender: last.characterName || last.sender.username } : null,
       };
