@@ -1,9 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { Dices, History, MessageCircle, Minus, Plus, RotateCcw, Trash2, UserRound } from 'lucide-react';
+import { Dices, EyeOff, History, MessageCircle, Minus, Plus, RotateCcw, Trash2, UserRound, Users } from 'lucide-react';
 import { ABILITIES, SKILLS, abilityModifier, attackBonus, formatModifier, initiative, savingThrowBonus, skillBonus, spellAttackBonus, type CharacterSheet, type CharacterSummaryDto } from '@zauberbuch/shared';
 import { api } from '../lib/api';
+import { errorMessage } from '../lib/errors';
+import { useToast } from '../context/ToastContext';
+import { useLiveEvent } from '../hooks/useLiveEvents';
+import type { DiceRollDto } from '@zauberbuch/shared';
 import { useActiveStory } from '../hooks/useActiveStory';
 import { useChat } from './chat/Chat';
 import { Modal } from './Modal';
@@ -29,6 +33,8 @@ interface RollResult {
   at: number;
   /** Wurf aus dem Charakterbogen, z. B. „Heimlichkeit (Ireena)“ */
   label?: string;
+  /** auf dem Server gewürfelt und für die Gruppe bzw. verdeckt für den DM sichtbar */
+  shared?: 'public' | 'dm';
   characterId?: string;
 }
 
@@ -261,6 +267,25 @@ function DiceDialog({ onClose }: { onClose: () => void }) {
   const chat = useChat();
   /** gewählter Wurf aus dem Charakterbogen (wird bei Handänderung verworfen) */
   const [picked, setPicked] = useState<{ key: string; label: string; characterId: string } | null>(null);
+  const toast = useToast();
+  const { story } = useActiveStory();
+  // Bei aktiver Geschichte: nur für mich (im Browser), für die Gruppe oder verdeckt für den DM (auf dem Server)
+  const [target, setTargetState] = useState<'self' | 'public' | 'dm'>(() => {
+    try {
+      return (localStorage.getItem('zauberbuch.diceTarget') as 'self' | 'public' | 'dm' | null) ?? 'public';
+    } catch {
+      return 'public';
+    }
+  });
+  const setTarget = (v: 'self' | 'public' | 'dm') => {
+    setTargetState(v);
+    try {
+      localStorage.setItem('zauberbuch.diceTarget', v);
+    } catch {
+      /* egal */
+    }
+  };
+  const shared = story && target !== 'self' ? target : null;
   useEffect(() => () => void (timer.current && window.clearInterval(timer.current)), []);
 
   const count = DICE.reduce((n, d) => n + pool[d], 0);
@@ -305,10 +330,22 @@ function DiceDialog({ onClose }: { onClose: () => void }) {
           dice.push({ sides: 20, value: keep, dropped: keep === a ? b : a });
         } else dice.push({ sides: d, value: rollDie(d) });
       }
-    const final: RollResult = { id: Date.now(), expression: describe(p, mod, m), dice, modifier: mod, total: dice.reduce((s, x) => s + x.value, 0) + mod, mode: m, at: Date.now(), label: tag.label, characterId: tag.characterId };
+    let final: RollResult = { id: Date.now(), expression: describe(p, mod, m), dice, modifier: mod, total: dice.reduce((s, x) => s + x.value, 0) + mod, mode: m, at: Date.now(), label: tag.label, characterId: tag.characterId };
+    // Für die Gruppe/verdeckt: der Server würfelt (nicht fälschbar); die Animation läuft währenddessen
+    const server = shared && story ? api.serverRoll(story.id, { pool: Object.fromEntries(DICE.filter((d) => p[d] > 0).map((d) => [String(d), p[d]])), modifier: mod, mode: m, label: tag.label ?? '', visibility: shared }) : null;
     // kurze „Roll“-Animation, dann Ergebnis (bei reduzierter Bewegung sofort)
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    const finish = () => {
+    const finish = async () => {
+      if (server) {
+        try {
+          const r = (await server).roll;
+          final = { ...final, dice: r.dice.map((x) => ({ sides: x.sides as Die, value: x.value, dropped: x.dropped })), total: r.total, shared: r.visibility };
+        } catch (err) {
+          setRolling(null);
+          toast.error(errorMessage(t, err));
+          return;
+        }
+      }
       setRolling(null);
       setResult(final);
       setHistory((h) => {
@@ -317,7 +354,7 @@ function DiceDialog({ onClose }: { onClose: () => void }) {
         return next;
       });
     };
-    if (reduced) return finish();
+    if (reduced) return void finish();
     let ticks = 0;
     setRolling(dice.map((x) => ({ sides: x.sides, value: rollDie(x.sides) })));
     timer.current = window.setInterval(() => {
@@ -326,7 +363,7 @@ function DiceDialog({ onClose }: { onClose: () => void }) {
       if (ticks >= 6) {
         window.clearInterval(timer.current!);
         timer.current = null;
-        finish();
+        void finish();
       }
     }, 60);
   };
@@ -437,6 +474,16 @@ function DiceDialog({ onClose }: { onClose: () => void }) {
             <RotateCcw className="h-4 w-4" />
           </button>
         </div>
+        {story && (
+          <div className="flex flex-wrap items-center gap-1.5 text-sm" role="radiogroup" aria-label={t('dice.target')}>
+            {(['self', 'public', 'dm'] as const).map((v) => (
+              <label key={v} className="chip-check !py-0.5">
+                <input type="radio" name="dice-target" checked={target === v} onChange={() => setTarget(v)} />
+                {t(`dice.targets.${v}`)}
+              </label>
+            ))}
+          </div>
+        )}
         <button type="button" className="btn-primary w-full !py-3 text-lg" onClick={() => roll()} disabled={count === 0 || !!rolling}>
           <Dices className={`h-5 w-5 ${rolling ? 'animate-spin' : ''}`} />
           {t('dice.roll')}
@@ -446,6 +493,12 @@ function DiceDialog({ onClose }: { onClose: () => void }) {
         {(rolling || result) && (
           <div className="rounded-xl border border-parchment-400/70 bg-parchment-50 p-4 text-center dark:border-night-700 dark:bg-night-800" aria-live="polite">
             {!rolling && result?.label && <p className="mb-1 text-sm font-semibold italic">{result.label}</p>}
+            {!rolling && result?.shared && (
+              <p className="mb-1 flex items-center justify-center gap-1 text-xs text-parchment-700 dark:text-parchment-400">
+                {result.shared === 'dm' ? <EyeOff className="h-3.5 w-3.5" /> : <Users className="h-3.5 w-3.5" />}
+                {t(result.shared === 'dm' ? 'dice.sharedDm' : 'dice.sharedPublic')}
+              </p>
+            )}
             <div className={`font-display text-5xl font-bold tabular-nums ${rolling ? 'opacity-40' : ''}`}>{rolling ? '…' : result!.total}</div>
             <div className="mt-3 flex flex-wrap justify-center gap-1.5">
               {shown.map((x, i) => {
@@ -493,6 +546,8 @@ function DiceDialog({ onClose }: { onClose: () => void }) {
           </div>
         )}
 
+        {story && <GroupRolls storyId={story.id} lastOwnId={result?.id ?? 0} />}
+
         {/* Verlauf */}
         {history.length > 0 && (
           <section className="space-y-1.5">
@@ -528,5 +583,48 @@ function DiceDialog({ onClose }: { onClose: () => void }) {
         )}
       </div>
     </Modal>
+  );
+}
+
+/** Würfe der Gruppe (gemeinsamer Verlauf der aktiven Geschichte), live aktualisiert */
+function GroupRolls({ storyId, lastOwnId }: { storyId: string; lastOwnId: number }) {
+  const { t, i18n } = useTranslation();
+  const [rolls, setRolls] = useState<DiceRollDto[] | null>(null);
+  const load = () => {
+    api.diceLog(storyId).then((r) => setRolls(r.rolls), () => setRolls([]));
+  };
+  useEffect(load, [storyId, lastOwnId]); // eslint-disable-line react-hooks/exhaustive-deps
+  useLiveEvent((e) => e.type === 'dice' && e.storyId === storyId, load);
+  if (!rolls || rolls.length === 0) return null;
+  return (
+    <section className="space-y-1.5">
+      <h3 className="flex items-center gap-1.5 font-display font-bold">
+        <Users className="h-4 w-4" />
+        {t('dice.groupRolls')}
+      </h3>
+      <ul className="max-h-56 divide-y divide-parchment-300/70 overflow-y-auto text-sm dark:divide-night-700">
+        {rolls.slice(0, 30).map((r) => {
+          const crit = r.dice.some((d) => d.sides === 20 && d.value === 20);
+          const fumble = r.dice.some((d) => d.sides === 20 && d.value === 1);
+          return (
+            <li key={r.id} className="flex items-center gap-2 py-1.5" title={r.dice.map((d) => `W${d.sides}: ${d.value}${d.dropped !== undefined ? ` (${d.dropped})` : ''}`).join(', ')}>
+              <span className={`w-10 shrink-0 text-right font-display text-lg font-bold tabular-nums ${crit ? 'text-emerald-700 dark:text-emerald-400' : fumble ? 'text-red-700 dark:text-red-400' : ''}`}>{r.total}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate">
+                  <span className="font-semibold">{r.characterName || r.user.username}</span>
+                  {r.label && <span className="italic"> · {r.label}</span>}
+                </span>
+                <span className="block truncate text-xs text-parchment-700 dark:text-parchment-400">
+                  {r.expression}
+                  {r.mode !== 'normal' && ` (${t(`dice.${r.mode}`)})`}
+                </span>
+              </span>
+              {r.visibility === 'dm' && <EyeOff className="h-3.5 w-3.5 shrink-0 text-amber-700 dark:text-amber-400" aria-label={t('dice.hiddenRoll')} />}
+              <span className="shrink-0 text-xs text-parchment-700 dark:text-parchment-400">{new Date(r.createdAt).toLocaleTimeString(i18n.language, { hour: '2-digit', minute: '2-digit' })}</span>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }

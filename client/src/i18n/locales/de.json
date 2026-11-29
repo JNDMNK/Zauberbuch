@@ -431,7 +431,9 @@
     "dm_note_parent_invalid": "Diese Einordnung ist nicht möglich.",
     "dm_note_share_empty": "Bitte mindestens einen Spieler auswählen.",
     "backup_not_found": "Sicherung nicht gefunden.",
-    "backup_not_restorable": "Nur Gesamtsicherungen lassen sich direkt wiederherstellen."
+    "backup_not_restorable": "Nur Gesamtsicherungen lassen sich direkt wiederherstellen.",
+    "dice_empty": "Bitte mindestens einen Würfel wählen.",
+    "dice_too_many": "Zu viele Würfel."
   },
   "damageType": {
     "acid": "Säure",
@@ -1774,7 +1776,17 @@
       "ability": "Attributswürfe",
       "save": "Rettungswürfe",
       "skill": "Fertigkeiten"
-    }
+    },
+    "groupRolls": "Würfe der Gruppe",
+    "target": "Wer sieht den Wurf?",
+    "targets": {
+      "self": "Nur für mich",
+      "public": "Für die Gruppe",
+      "dm": "Verdeckt (DM)"
+    },
+    "sharedPublic": "Auf dem Server gewürfelt – für die Gruppe sichtbar",
+    "sharedDm": "Auf dem Server gewürfelt – nur für den DM sichtbar",
+    "hiddenRoll": "Verdeckter Wurf"
   },
   "notes": {
     "title": "Persönliche Notizen",

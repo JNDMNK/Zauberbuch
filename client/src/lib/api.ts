@@ -1,4 +1,4 @@
-import type { AutoBackupSettings, BackupFileDto, CharacterNoteDto, CharacterNoteInput, ChatMessageDto, ChatGroupInput, ChatMessageInput, ChatStoryDto } from '@zauberbuch/shared';
+import type { AutoBackupSettings, BackupFileDto, DiceRollDto, ServerRollInput, CharacterNoteDto, CharacterNoteInput, ChatMessageDto, ChatGroupInput, ChatMessageInput, ChatStoryDto } from '@zauberbuch/shared';
 import type {
   SourceDto,
   SourceInput,
@@ -261,6 +261,8 @@ export const api = {
   createSource: (input: SourceInput) => request<{ source: SourceDto }>('POST', '/api/sources', input),
   updateSource: (id: string, input: SourceInput) => request<{ source: SourceDto }>('PUT', `/api/sources/${id}`, input),
   deleteSource: (id: string) => request<void>('DELETE', `/api/sources/${id}`),
+  serverRoll: (storyId: string, input: ServerRollInput) => request<{ roll: DiceRollDto }>('POST', `/api/dice/stories/${storyId}`, input),
+  diceLog: (storyId: string) => request<{ rolls: DiceRollDto[]; isDm: boolean }>('GET', `/api/dice/stories/${storyId}`),
   autoBackups: () => request<{ settings: AutoBackupSettings; files: BackupFileDto[]; directory: string }>('GET', '/api/backup/auto'),
   saveAutoBackupSettings: (settings: AutoBackupSettings) => request<{ settings: AutoBackupSettings; files: BackupFileDto[] }>('PUT', '/api/backup/auto/settings', settings),
   runBackup: () => request<{ file: BackupFileDto; files: BackupFileDto[] }>('POST', '/api/backup/auto/run'),

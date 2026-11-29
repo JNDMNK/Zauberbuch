@@ -29,6 +29,7 @@ import { wikiRouter } from './routes/wiki';
 import { sourcesRouter } from './routes/sources';
 import { backupRouter } from './routes/backup';
 import { chatRouter } from './routes/chat';
+import { diceRouter } from './routes/dice';
 import { addClient } from './lib/events';
 
 const LARGE_BODY_PATHS = new Set(['/api/characters/import', '/api/characters/import/preview', '/api/backup/import']);
@@ -117,6 +118,7 @@ export function createApp(options: { accessLog?: boolean } = {}) {
   api.use('/wiki', wikiRouter);
   api.use('/backup', backupRouter);
   api.use('/chat', chatRouter);
+  api.use('/dice', diceRouter);
   api.get('/events', requireAuth, (req, res) => addClient(req.user!, res));
   // Profilbilder (für angemeldete Benutzer; die URL trägt eine Versionsangabe, daher lange zwischenspeicherbar)
   api.get('/avatars/:userId', requireAuth, async (req, res, next) => {

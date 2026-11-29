@@ -431,7 +431,9 @@
     "dm_note_parent_invalid": "This placement is not possible.",
     "dm_note_share_empty": "Please choose at least one player.",
     "backup_not_found": "Backup not found.",
-    "backup_not_restorable": "Only full backups can be restored directly."
+    "backup_not_restorable": "Only full backups can be restored directly.",
+    "dice_empty": "Please choose at least one die.",
+    "dice_too_many": "Too many dice."
   },
   "damageType": {
     "acid": "Acid",
@@ -1774,7 +1776,17 @@
       "ability": "Ability checks",
       "save": "Saving throws",
       "skill": "Skills"
-    }
+    },
+    "groupRolls": "Group rolls",
+    "target": "Who sees the roll?",
+    "targets": {
+      "self": "Only me",
+      "public": "For the group",
+      "dm": "Hidden (DM)"
+    },
+    "sharedPublic": "Rolled on the server – visible to the group",
+    "sharedDm": "Rolled on the server – visible to the DM only",
+    "hiddenRoll": "Hidden roll"
   },
   "notes": {
     "title": "Personal notes",

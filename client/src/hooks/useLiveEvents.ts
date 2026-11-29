@@ -12,6 +12,7 @@ export type LiveEvent =
   | { type: 'chat'; storyId: string }
   | { type: 'notifications' }
   | { type: 'combat'; storyId: string }
+  | { type: 'dice'; storyId: string }
   | { type: 'resync' };
 
 type Handler = (e: LiveEvent) => void;

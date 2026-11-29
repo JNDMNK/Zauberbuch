@@ -13,3 +13,4 @@ export * from './wiki';
 export * from './sources';
 export * from './chat';
 export * from './rest';
+export * from './dice';

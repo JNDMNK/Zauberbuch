@@ -48,6 +48,7 @@ model User {
   chatSent                ChatMessage[]     @relation("ChatSender")
   chatReceived            ChatMessage[]     @relation("ChatRecipient")
   chatGroupsCreated       ChatGroup[]       @relation("ChatGroupCreator")
+  diceRolls               DiceRoll[]
   chatGroups              ChatGroupMember[]
   characterEdits          CharacterEditor[]
   monsterTemplatesCreated MonsterTemplate[] @relation("MonsterTemplateCreator")
@@ -207,6 +208,7 @@ model Story {
   catalogItems CatalogItem[]
   dmNotes      DmNote[]
   chatMessages ChatMessage[]
+  diceRolls    DiceRoll[]
   dmNoteImages DmNoteImage[]
   chatGroups   ChatGroup[]
 }
@@ -781,4 +783,25 @@ model AppSetting {
   key       String   @id
   value     String
   updatedAt DateTime @updatedAt
+}
+
+/// Würfelwurf in einer Geschichte – auf dem Server gewürfelt (nicht fälschbar); public = für alle, dm = verdeckt für den DM
+model DiceRoll {
+  id            String   @id @default(cuid())
+  storyId       String
+  story         Story    @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  characterName String   @default("")
+  label         String   @default("")
+  expression    String
+  mode          String   @default("normal")
+  modifier      Int      @default(0)
+  /// Einzelwürfe als JSON [{sides, value, dropped?}]
+  dice          String
+  total         Int
+  visibility    String   @default("public")
+  createdAt     DateTime @default(now())
+
+  @@index([storyId, createdAt])
 }
