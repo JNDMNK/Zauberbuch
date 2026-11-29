@@ -25,6 +25,7 @@ import {
   localized,
 } from '@zauberbuch/shared';
 import { useContentLabels } from '../wiki/WikiLinks';
+import { ResourcesBox, RestButtons } from './RestPanel';
 import { useSheet } from './SheetContext';
 import { useToast } from '../../context/ToastContext';
 import { errorMessage } from '../../lib/errors';
@@ -260,6 +261,8 @@ function CombatBlock() {
           </div>
         </Box>
       </div>
+      <RestButtons />
+      <ResourcesBox />
     </div>
   );
 }

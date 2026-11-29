@@ -226,7 +226,7 @@ Der Bogen ist wie der D&D-5e-Charakterbogen in vier Reiter gegliedert:
 
 | Reiter | Inhalt |
 |---|---|
-| **Charakter** | Klasse & Stufe, Hintergrund, Volk, EP · Attribute · Inspiration, Übungsbonus · Rettungswürfe und Fertigkeiten (Kreis anklicken: nicht geübt → geübt → Expertise) · RK, Initiative, Bewegungsrate · Trefferpunkte, Trefferwürfel, Todesrettungswürfe · Angriffe · Persönlichkeit · Übungen & Sprachen · Klassenmerkmale |
+| **Charakter** | Klasse & Stufe, Hintergrund, Volk, EP · Attribute · Inspiration, Übungsbonus · Rettungswürfe und Fertigkeiten (Kreis anklicken: nicht geübt → geübt → Expertise) · RK, Initiative, Bewegungsrate · Trefferpunkte, Trefferwürfel, Todesrettungswürfe · **Kurze/Lange Rast** · **Ressourcen** · Angriffe · Persönlichkeit · Übungen & Sprachen · Klassenmerkmale |
 | **Merkmale & Inventar** | Volksmerkmale, Sinne, Lebensstil, Hoch-/Weitsprung, Feinde, weitere Merkmale · Inventar mit Teilgewicht, eingestimmte Gegenstände, Münzen, Traglast |
 | **Hintergrund** | Alter, Glaube, Größe, Gewicht, Gesinnung, Aussehen … · Porträt und Symbol (Bild-Upload) · Verbündete, Aussehen, Hintergrundgeschichte, zusätzliche Ausrüstung, Werdegang |
 | **Notizen** | Persönliche Notizen wie auf der Infotafel: Titel, Kategorie (Allgemein, Auftrag, Person, Ort, Wissen & Geheimnisse, Beute, Erledigen), formatierter Text mit Querverweisen, anpinnen, Suche und Filter. Privat für Besitzer und Mitbearbeiter; einzelne Notizen lassen sich „für den DM sichtbar“ machen – der DM der Geschichte (und Admin/Moderator) liest dann nur diese, ohne sie ändern zu können. Nicht im Druck, in der Gesamtsicherung enthalten |
@@ -243,6 +243,19 @@ Bilder (JPG, PNG, WebP, GIF; iPhone-Fotos wandelt das Gerät beim Auswählen um)
 (Porträt max. 700 px, Symbol max. 500 px, Drehung aus den Kamera-Daten wird übernommen) und mit dem Bogen
 gespeichert – Fotos als JPEG, Bilder mit transparentem Hintergrund (z. B. Wappen) als PNG. Admin und Moderator sehen alle
 Bögen auf der Seite **Charakterbogen** unter „Charakterbögen weiterer Spieler“ – nur lesend. Der Bogen lässt sich über das Drucker-Symbol drucken.
+
+### Rast und Ressourcen
+
+- **Ressourcen** (Reiter „Charakter“ unter den Trefferwürfeln): z. B. Ki-Punkte, Kampfrausch oder eigene Zähler mit
+  Name, Maximum und „Zurücksetzen bei“ (kurze Rast, lange Rast, nie). Bis 12 Punkte als anklickbare Kreise, darüber
+  als Zähler. **„Aus der Klasse“** schlägt die Ressourcen der erkannten Klasse und Stufe nach SRD vor (Kampfrausch,
+  Bardische Inspiration, Göttliche Macht fokussieren, Tiergestalt, Zweite Luft, Tatendrang, Ki, Handauflegen,
+  Zauberpunkte, Arkane Erholung).
+- **Kurze Rast:** Trefferwürfel einzeln ausgeben (gewürfelt wird im Dialog; je Würfel Ergebnis + KON-Modifikator),
+  Ressourcen „kurze Rast“ werden wieder voll; Hexenmeister erhalten ihre Zauberplätze zurück.
+- **Lange Rast:** Trefferpunkte voll, temporäre TP und Todesrettungswürfe zurückgesetzt, die Hälfte der
+  Trefferwürfel (mindestens 1) zurück, alle Zauberplätze und alle Ressourcen mit kurzer oder langer Rast wieder voll.
+- Danach fasst ein Hinweis zusammen, was sich geändert hat.
 
 ### Lebensstil & tägliche Kosten
 

@@ -194,6 +194,12 @@ export const characterSheetSchema = z.object({
       spells: z.array(sheetSpellSchema).max(300).catch([]).default([]),
     })
     .default({}),
+  /** Ressourcen wie Ki, Kampfrausch oder eigene (zurückgesetzt bei kurzer/langer Rast oder nie) */
+  resources: z
+    .array(z.object({ name: text(60), max: int(0, 999, 1), used: int(0, 999, 0), reset: z.enum(['short', 'long', 'none']).catch('long').default('long') }))
+    .max(30)
+    .catch([])
+    .default([]),
   portrait: image(),
   symbol: image(),
   symbolName: text(100),
