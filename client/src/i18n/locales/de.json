@@ -1055,7 +1055,9 @@
       "session_reminder": "Erinnerung: {{title}} („{{story}}“) am {{when}}",
       "handout": "{{author}} zeigt euch ein Handout („{{story}}“): {{title}}",
       "chat_mention": "{{author}} hat dich in „{{group}}“ erwähnt: {{text}}",
-      "xp_awarded": "{{dm}} hat „{{character}}“ {{xp}} EP gegeben ({{encounter}}, {{story}})."
+      "xp_awarded": "{{dm}} hat „{{character}}“ {{xp}} EP gegeben ({{encounter}}, {{story}}).",
+      "inspiration_granted": "{{dm}} gibt „{{character}}“ Inspiration ⭐ {{reason}}",
+      "inspiration_removed": "{{dm}} hat die Inspiration von „{{character}}“ entfernt."
     },
     "open": "Öffnen"
   },
@@ -2533,5 +2535,14 @@
     "features": "Merkmale (Textlänge)",
     "chars": "{{n}} Zeichen",
     "hitDice": "Trefferwürfel"
+  },
+  "inspiration": {
+    "give": "Inspiration geben",
+    "remove": "Inspiration entziehen",
+    "has": "Inspiration",
+    "hint": "Inspiration für diesen Charakter (der Spieler wird benachrichtigt)",
+    "reasonPrompt": "Wofür gibt es die Inspiration? (optional, steht in der Benachrichtigung)",
+    "granted": "Inspiration gegeben ⭐",
+    "removed": "Inspiration entzogen."
   }
 }

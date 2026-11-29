@@ -282,6 +282,13 @@ Rettungswurf auf Konstitution (SG 10 oder halber Schaden); bei 0 LP endet die Ko
 **Kampfhilfe** erscheint sie als Zustand „Konzentration“ mit dem Zaubernamen; entfernt der DM sie dort, endet sie
 auch im Bogen.
 
+### Inspiration vom DM
+
+Der DM der Geschichte gibt **Inspiration** mit einem Klick: in der Kampfansicht über den ⭐-Knopf auf der Karte eines
+Spielercharakters oder oben am Bogen („Inspiration geben/entziehen“), optional mit Grund („tolles Rollenspiel“). Der
+Spieler wird benachrichtigt, sein offener Bogen zeigt das Häkchen sofort, im laufenden Kampf erscheint ein Eintrag im
+Protokoll. Alle sehen auf der Kampfkarte, wer Inspiration hat; einsetzen kann sie der Spieler wie gewohnt selbst.
+
 ### Versionen des Charakterbogens
 
 Über das Uhr-Symbol oben am Bogen (für Besitzer und Mitbearbeiter) öffnen sich die **Versionen**: Der Bogen sichert
@@ -1235,6 +1242,7 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `GET /api/characters` | User | Eigene Charaktere (Übersicht) |
 | `POST /api/characters` | User | `{ name? }` – neuen Charakterbogen anlegen |
 | `GET /api/characters/:id` | Besitzer, DM/Admin | Bogen inkl. `data` und `canEdit` |
+| `PUT /api/characters/:id/inspiration` | DM der Geschichte | Inspiration geben/entziehen `{ inspiration, reason? }` |
 | `GET`/`POST /api/characters/:id/versions` · `GET …/versions/:vid` · `POST …/versions/:vid/restore` · `DELETE …/versions/:vid` | Besitzer/Mitbearbeiter | Versionen: Liste, von Hand sichern `{ label? }`, ansehen, wiederherstellen (sichert vorher), löschen |
 | `PUT /api/characters/:id` | Besitzer | `{ data }` – kompletten Bogen speichern (wird validiert/bereinigt) |
 | `POST /api/characters/:id/duplicate` | Besitzer | Kopie anlegen |

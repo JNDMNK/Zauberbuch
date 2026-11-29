@@ -186,6 +186,8 @@ export interface CombatantDto {
   cr: string | null;
   /** Spielercharakter: Stufe (für die Schwierigkeit der Begegnung) */
   level: number | null;
+  /** Spielercharakter: hat Inspiration */
+  inspiration: boolean;
   /** RK als Text (Charakterbogen erlaubt z. B. „16+1“); null = verborgen oder unbekannt */
   ac: string | null;
   hpCurrent: number | null;

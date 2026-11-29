@@ -1055,7 +1055,9 @@
       "session_reminder": "Reminder: {{title}} (“{{story}}”) on {{when}}",
       "handout": "{{author}} shows you a handout (“{{story}}”): {{title}}",
       "chat_mention": "{{author}} mentioned you in “{{group}}”: {{text}}",
-      "xp_awarded": "{{dm}} gave “{{character}}” {{xp}} XP ({{encounter}}, {{story}})."
+      "xp_awarded": "{{dm}} gave “{{character}}” {{xp}} XP ({{encounter}}, {{story}}).",
+      "inspiration_granted": "{{dm}} grants “{{character}}” inspiration ⭐ {{reason}}",
+      "inspiration_removed": "{{dm}} removed the inspiration of “{{character}}”."
     },
     "open": "Open"
   },
@@ -2533,5 +2535,14 @@
     "features": "Features (text length)",
     "chars": "{{n}} characters",
     "hitDice": "Hit dice"
+  },
+  "inspiration": {
+    "give": "Grant inspiration",
+    "remove": "Remove inspiration",
+    "has": "Inspiration",
+    "hint": "Inspiration for this character (the player is notified)",
+    "reasonPrompt": "What is the inspiration for? (optional, shown in the notification)",
+    "granted": "Inspiration granted ⭐",
+    "removed": "Inspiration removed."
   }
 }

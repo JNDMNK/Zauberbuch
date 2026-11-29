@@ -11,7 +11,7 @@ import { api, saveCharacterKeepalive } from '../lib/api';
 import { errorMessage } from '../lib/errors';
 import { Alert, PageSpinner, Spinner } from '../components/ui';
 import { SheetContext, setIn, type Path, type SheetCtx } from '../components/sheet/SheetContext';
-import { IdentityHeader, MainTab, MilestoneControl } from '../components/sheet/MainTab';
+import { IdentityHeader, InspirationControl, MainTab, MilestoneControl } from '../components/sheet/MainTab';
 import { FeaturesTab } from '../components/sheet/FeaturesTab';
 import { BackgroundTab, PhysicalHeader } from '../components/sheet/BackgroundTab';
 import { SpellsTab } from '../components/sheet/SpellsTab';
@@ -53,7 +53,7 @@ export function CharacterSheetPage() {
     if (e.type !== 'character' || e.characterId !== id) return;
     api.character(e.characterId).then(({ character: c }) => {
       const server = characterSheetSchema.parse(c.data);
-      const merge = (s: CharacterSheet): CharacterSheet => ({ ...s, coins: server.coins, inventory: server.inventory, identity: { ...s.identity, xp: server.identity.xp } });
+      const merge = (s: CharacterSheet): CharacterSheet => ({ ...s, coins: server.coins, inventory: server.inventory, inspiration: server.inspiration, identity: { ...s.identity, xp: server.identity.xp } });
       if (pending.current) pending.current = merge(pending.current);
       setSheet((prev) => (prev ? merge(prev) : server));
     }, () => undefined);
@@ -162,6 +162,11 @@ export function CharacterSheetPage() {
         const r = await api.grantMilestone(characterId, level);
         setCharacter((c) => (c ? { ...c, milestoneLevel: r.character.milestoneLevel } : c));
       },
+      inspire: async (value: boolean, reason: string) => {
+        if (!characterId) return;
+        const r = await api.setInspiration(characterId, value, reason);
+        setSheet((s) => (s ? { ...s, inspiration: r.character.data.inspiration } : s));
+      },
     }),
     [character?.milestoneLevel, character?.isStoryDm, characterId],
   );
@@ -259,6 +264,7 @@ export function CharacterSheetPage() {
               {t('characters.readOnly', { owner: character.owner?.username ?? '' })}
             </span>
           )}
+          {!canEdit && <InspirationControl />}
           {!canEdit && <MilestoneControl />}
           {chat && character.story && (
             <button type="button" className="btn-icon" onClick={() => chat.openChat({ storyId: character.story!.id, characterId: character.isOwner ? character.id : null })} title={t('chat.openFromSheet')} aria-label={t('chat.openFromSheet')}>

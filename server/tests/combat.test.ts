@@ -385,3 +385,28 @@ describe('EP nach dem Kampf', () => {
     expect(log.at(-2).data.awards).toEqual([{ name: 'Frodo', xp: 150 }, { name: 'Sam', xp: 100 }]);
   });
 });
+
+describe('Inspiration vom DM', () => {
+  beforeEach(async () => {
+    await resetDb();
+  });
+
+  it('DM gibt und entzieht Inspiration, Besitzer benachrichtigt, Kampfkarte zeigt sie', async () => {
+    const dm = await createUser('meister', 'dungeonmaster');
+    const frodo = await createUser('frodo');
+    const story = (await dm.agent.post('/api/stories').set(CSRF).send({ name: 'Moria', memberIds: [frodo.user.id] })).body.story;
+    const ch = (await frodo.agent.post('/api/characters').set(CSRF).send({ name: 'Frodo', storyId: story.id })).body.character;
+    expect((await frodo.agent.put(`/api/characters/${ch.id}/inspiration`).set(CSRF).send({ inspiration: true })).status).toBe(403);
+    const encId = (await dm.agent.post('/api/combat/encounters').set(CSRF).send({ storyId: story.id, name: 'Brücke' })).body.encounter.id;
+    await dm.agent.post(`/api/combat/encounters/${encId}/characters`).set(CSRF).send({ characterIds: [ch.id] });
+    const r = await dm.agent.put(`/api/characters/${ch.id}/inspiration`).set(CSRF).send({ inspiration: true, reason: 'tolles Rollenspiel' });
+    expect(r.body.character.data.inspiration).toBe(true);
+    expect((await frodo.agent.get(`/api/characters/${ch.id}`)).body.character.data.inspiration).toBe(true);
+    const n = await prisma.notification.findMany({ where: { type: 'inspiration_granted' } });
+    expect(JSON.parse(n[0].data)).toMatchObject({ dm: 'meister', character: 'Frodo', reason: 'tolles Rollenspiel' });
+    expect((await dm.agent.get(`/api/combat/encounters/${encId}`)).body.encounter.combatants[0].inspiration).toBe(true);
+    expect((await dm.agent.get(`/api/combat/encounters/${encId}/log`)).body.entries.at(-1).data.text).toContain('Frodo – tolles Rollenspiel');
+    await dm.agent.put(`/api/characters/${ch.id}/inspiration`).set(CSRF).send({ inspiration: false });
+    expect((await frodo.agent.get(`/api/characters/${ch.id}`)).body.character.data.inspiration).toBe(false);
+  });
+});

@@ -27,7 +27,7 @@ import {
 } from '@zauberbuch/shared';
 import { prisma } from '../lib/prisma';
 import { publishToStory, publishToUsers } from '../lib/events';
-import { logHpChange } from '../lib/combatLog';
+import { logCombat, logHpChange } from '../lib/combatLog';
 import { wikiGodNames, wikiLanguageNames } from './wiki';
 import { validate } from '../lib/validate';
 import { notifyUsers } from '../lib/notifications';
@@ -277,6 +277,28 @@ function toDto(c: Awaited<ReturnType<typeof loadReadable>>, data: CharacterSheet
  * Meilenstein-Aufstieg freigeben (Dungeon Master der Geschichte des Bogens): { level } = Zielstufe (aktuelle Stufe + 1
  * bis 20) bzw. null zum Zurücknehmen. Der Besitzer wird benachrichtigt und führt den Aufstieg im Bogen selbst durch.
  */
+/** Inspiration geben oder entziehen (DM der Geschichte); Besitzer wird benachrichtigt, offene Bögen laden nach */
+charactersRouter.put('/:id/inspiration', async (req, res) => {
+  const c = await loadReadable(String(req.params.id), req.user!);
+  if (!c.isStoryDm) throw forbidden('not_story_dm', 'Only the Dungeon Master of the story can grant inspiration');
+  const { inspiration, reason } = validate(z.object({ inspiration: z.boolean(), reason: z.string().trim().max(200).optional().default('') }), req.body);
+  const sheet = parseSheet(c.data);
+  const changed = sheet.inspiration !== inspiration;
+  sheet.inspiration = inspiration;
+  const updated = await prisma.character.update({ where: { id: c.id }, data: { data: JSON.stringify(sheet) } });
+  if (changed) {
+    publishToUsers([c.userId, ...c.editors.map((e) => e.userId)], { type: 'character', characterId: c.id });
+    if (c.userId !== req.user!.id) await notifyUsers([c.userId], inspiration ? 'inspiration_granted' : 'inspiration_removed', { dm: req.user!.username, character: sheet.identity.name || c.name || '—', reason, link: `/characters/${c.id}` });
+    // in einem laufenden Kampf: Karte aktualisieren und ins Protokoll
+    const fighting = await prisma.combatant.findFirst({ where: { characterId: c.id, encounter: { ended: false } }, select: { encounterId: true, encounter: { select: { storyId: true } } } });
+    if (fighting) {
+      if (inspiration) await logCombat(fighting.encounterId, 'note', { text: `⭐ ${sheet.identity.name || c.name}${reason ? ` – ${reason}` : ''}`, author: req.user!.username });
+      publishToStory(fighting.encounter.storyId, { type: 'combat', storyId: fighting.encounter.storyId });
+    }
+  }
+  res.json({ character: toDto(c, sheet, updated) });
+});
+
 charactersRouter.put('/:id/milestone', async (req, res) => {
   const c = await loadReadable(String(req.params.id), req.user!);
   if (!c.isStoryDm) throw forbidden('not_story_dm', 'Only the Dungeon Master of the story can grant a milestone level');

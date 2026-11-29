@@ -360,6 +360,20 @@ export function EncounterPage() {
               onHp={(delta) => act(() => api.combatantHp(c.id, delta))}
               onRemove={() => setConfirm({ kind: 'combatant', c })}
               onRoll={manage && c.kind !== 'character' ? monsterRoll(c.name) : undefined}
+              onInspire={
+                manage && c.kind === 'character' && c.characterId
+                  ? async (value) => {
+                      const reason = value ? window.prompt(t('inspiration.reasonPrompt')) : '';
+                      if (reason === null) return;
+                      try {
+                        await api.setInspiration(c.characterId!, value, reason.trim());
+                        toast.success(t(value ? 'inspiration.granted' : 'inspiration.removed'));
+                      } catch (err) {
+                        toast.error(errorMessage(t, err));
+                      }
+                    }
+                  : undefined
+              }
               onOpenCard={
                 manage && c.templateId
                   ? () => {

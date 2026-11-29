@@ -1,7 +1,7 @@
 import { ConcentrationBanner } from './Casting';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowBigUpDash, ExternalLink, Plus, Trash2 } from 'lucide-react';
+import { ArrowBigUpDash, ExternalLink, Plus, Star, Trash2 } from 'lucide-react';
 import { OptionListField, type OptionGroup } from './OptionListField';
 import { Modal } from '../Modal';
 import { CatalogCard } from '../catalog/CatalogCard';
@@ -543,6 +543,31 @@ export function MilestoneControl() {
     <button type="button" className="btn-secondary !py-1 text-sm print:hidden" onClick={() => grant(target)} title={t('sheet.milestoneHint')}>
       <ArrowBigUpDash className="h-4 w-4" />
       {t('sheet.milestoneGrant', { level: target })}
+    </button>
+  );
+}
+
+/** DM der Geschichte: Inspiration beim Bogen eines Spielers geben oder entziehen */
+export function InspirationControl() {
+  const { t } = useTranslation();
+  const toast = useToast();
+  const { sheet, milestone } = useSheet();
+  if (!milestone.isStoryDm) return null;
+  const toggle = async () => {
+    const give = !sheet.inspiration;
+    const reason = give ? (window.prompt(t('inspiration.reasonPrompt')) ?? null) : '';
+    if (reason === null) return;
+    try {
+      await milestone.inspire(give, reason.trim());
+      toast.success(t(give ? 'inspiration.granted' : 'inspiration.removed'));
+    } catch (err) {
+      toast.error(errorMessage(t, err));
+    }
+  };
+  return (
+    <button type="button" className={`${sheet.inspiration ? 'btn-primary' : 'btn-secondary'} !py-1 text-sm print:hidden`} onClick={() => void toggle()} aria-pressed={sheet.inspiration} title={t('inspiration.hint')}>
+      <Star className={`h-4 w-4 ${sheet.inspiration ? 'fill-current' : ''}`} />
+      {sheet.inspiration ? t('inspiration.remove') : t('inspiration.give')}
     </button>
   );
 }

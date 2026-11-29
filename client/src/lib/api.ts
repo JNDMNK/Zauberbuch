@@ -173,6 +173,7 @@ export const api = {
   mailSettings: () => request<MailSettingsDto>('GET', '/api/mail-settings'),
   saveMailSettings: (input: { host: string; port: number; secure: boolean; user: string; pass?: string; from: string; appUrl: string }) => request<MailSettingsDto>('PUT', '/api/mail-settings', input),
   testMail: (to?: string) => request<{ sent: string }>('POST', '/api/mail-settings/test', to ? { to } : {}),
+  setInspiration: (id: string, inspiration: boolean, reason = '') => request<{ character: CharacterDto }>('PUT', `/api/characters/${id}/inspiration`, { inspiration, reason }),
   characterVersions: (id: string) => request<{ versions: CharacterVersionDto[] }>('GET', `/api/characters/${id}/versions`),
   characterVersion: (id: string, versionId: string) => request<{ version: CharacterVersionDto; data: CharacterSheet }>('GET', `/api/characters/${id}/versions/${versionId}`),
   saveCharacterVersion: (id: string, label: string) => request<{ version: CharacterVersionDto }>('POST', `/api/characters/${id}/versions`, { label }),
