@@ -14,6 +14,7 @@ export type LiveEvent =
   | { type: 'combat'; storyId: string }
   | { type: 'dice'; storyId: string }
   | { type: 'polls'; storyId: string }
+  | { type: 'handout'; storyId: string; handoutId: string; by: string }
   | { type: 'resync' };
 
 type Handler = (e: LiveEvent) => void;
@@ -148,6 +149,19 @@ export function LiveEventsConnection() {
  * Bei passenden Ereignissen `onChange` aufrufen (gebündelt: mehrere Signale kurz hintereinander lösen nur ein
  * Nachladen aus). `resync` passt immer.
  */
+/** Jedes Ereignis einzeln und mit Inhalt erhalten (ohne Bündelung), z. B. um ein Handout sofort zu öffnen */
+export function useLiveEventRaw(onEvent: (e: LiveEvent) => void) {
+  const ref = useRef(onEvent);
+  ref.current = onEvent;
+  useEffect(() => {
+    const h: Handler = (e) => ref.current(e);
+    handlers.add(h);
+    return () => {
+      handlers.delete(h);
+    };
+  }, []);
+}
+
 export function useLiveEvent(match: (e: LiveEvent) => boolean, onChange: () => void) {
   const ref = useRef({ match, onChange });
   ref.current = { match, onChange };

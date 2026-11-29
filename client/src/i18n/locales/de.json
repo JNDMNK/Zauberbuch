@@ -976,7 +976,8 @@
       "milestone_granted": "{{dm}} hat für „{{character}}“ den Meilenstein-Aufstieg auf Stufe {{level}} freigegeben.",
       "session_poll": "{{author}} schlägt Termine vor („{{story}}“): {{title}} – bitte abstimmen",
       "session_scheduled": "Termin festgelegt („{{story}}“): {{title}} am {{when}}",
-      "session_reminder": "Erinnerung: {{title}} („{{story}}“) am {{when}}"
+      "session_reminder": "Erinnerung: {{title}} („{{story}}“) am {{when}}",
+      "handout": "{{author}} zeigt euch ein Handout („{{story}}“): {{title}}"
     },
     "open": "Öffnen"
   },
@@ -1368,7 +1369,12 @@
     "addMonster": "Hinzufügen",
     "noTemplates": "Die Monster-Datenbank (Kampf → Monster-Datenbank) ist noch leer.",
     "insertImage": "Bild einfügen",
-    "syntaxHint": "Tipps: [[Titel]] verweist auf einen anderen Abschnitt · - [ ] erzeugt eine abhakbare Checkliste · Zeilen zwischen :::geheim und ::: bleiben beim Freigeben verborgen."
+    "syntaxHint": "Tipps: [[Titel]] verweist auf einen anderen Abschnitt · - [ ] erzeugt eine abhakbare Checkliste · Zeilen zwischen :::geheim und ::: bleiben beim Freigeben verborgen.",
+    "shareHandout": "Als Handout zeigen",
+    "shareHandoutHint": "Öffnet sich sofort groß bei den gewählten Spielern (keine Auswahl = alle). Das erste Bild im Text wird groß angezeigt.",
+    "sharedAsHandout": "Als Handout gezeigt.",
+    "sharedHandout_one": "Als Handout gezeigt ({{count}} Spieler)",
+    "sharedHandout_other": "Als Handout gezeigt ({{count}} Spieler)"
   },
   "wiki": {
     "title": "Wiki",
@@ -2076,5 +2082,35 @@
       "off": "Auf diesem Gerät aus.",
       "on": "Auf diesem Gerät aktiv. Solange die App offen ist, erscheinen Hinweise direkt in der App."
     }
+  },
+  "handouts": {
+    "tab": "Handouts",
+    "hint": "Bilder und Texte, die dir der DM gezeigt hat.",
+    "hintDm": "Zeige Karten, Briefe oder Bilder: Sie öffnen sich bei den Spielern sofort groß und bleiben hier abrufbar.",
+    "new": "Handout zeigen",
+    "empty": "Noch keine Handouts.",
+    "emptyDm": "Noch keine Handouts. Zeige ein Bild oder einen Text – oder in den DM-Notizen über „Freigeben → Als Handout zeigen“.",
+    "title": "Titel",
+    "titlePlaceholder": "z. B. Karte der Minen",
+    "image": "Bild",
+    "chooseImage": "Bild wählen",
+    "removeImage": "Bild entfernen",
+    "text": "Text",
+    "recipients": "Empfänger",
+    "recipientsHint": "Keine Auswahl = alle Mitglieder der Geschichte.",
+    "noPlayers": "Keine Mitspieler in dieser Geschichte.",
+    "showNow": "Jetzt zeigen",
+    "shown_one": "Handout wird {{count}} Spieler gezeigt.",
+    "shown_other": "Handout wird {{count}} Spielern gezeigt.",
+    "open": "Ansehen",
+    "showAgain": "Erneut zeigen",
+    "showAgainHint": "Öffnet sich bei den Empfängern noch einmal",
+    "forAll": "für alle",
+    "onlyFor": "nur für {{names}}",
+    "shownBy": "Gezeigt von {{name}} · {{date}}",
+    "zoom": "Originalgröße",
+    "fit": "Einpassen",
+    "deleteTitle": "Handout löschen?",
+    "deleteText": "„{{name}}“ wird für alle entfernt."
   }
 }

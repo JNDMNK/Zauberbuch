@@ -580,6 +580,18 @@ Lore. Jede **Geschichte** (Kampagne) hat ihre eigene Tafel, sodass mehrere Grupp
   sich wieder öffnen, absagen oder löschen; vergangene erscheinen eingeklappt.
 - Datum in Beitrag und Benachrichtigung nach der Zeitzone `TZ` des Containers (Standard `Europe/Berlin`).
 
+### Handouts
+
+Unter **Infotafel → Handouts** zeigt der DM den Spielern eine Karte, einen Brief oder ein Bild: Titel, Bild und/oder
+Text eingeben, optional einzelne Empfänger wählen (keine Auswahl = alle Mitglieder) und **„Jetzt zeigen“**. Das
+Handout öffnet sich bei allen Empfängern, die die App gerade offen haben, **sofort groß** – auf jeder Seite. Ein Klick
+aufs Bild zeigt es in Originalgröße zum Verschieben. Wer die App nicht offen hat, bekommt eine Benachrichtigung
+(Glocke bzw. Push). Alle Handouts bleiben im Reiter abrufbar; jeder sieht nur die, die ihm gezeigt wurden.
+**„Erneut zeigen“** öffnet ein Handout noch einmal bei den Empfängern.
+
+Aus den **DM-Notizen** geht es direkt über **Freigeben → Als Handout zeigen**: Das erste Bild im Abschnitt wird groß
+angezeigt, der übrige Text darunter, geheime Stellen werden wie bei jeder Freigabe entfernt.
+
 ### DM-Notizen (Kampagnenbuch)
 
 Dungeon Master einer Geschichte (und der Admin, sofern er dort nicht Spieler ist) sehen auf der Infotafel den
@@ -1106,6 +1118,7 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `GET/POST /api/characters/:id/notes` · `PUT/DELETE …/notes/:noteId` | Besitzer/Mitbearbeiter (DM: freigegebene lesen) | Persönliche Notizen |
 | `PUT /api/auth/me/avatar` · `GET /api/avatars/:userId?v=` | angemeldet | Eigenes Profilbild setzen (`{ avatar: Data-URL \| null }`, PNG/JPEG/WebP, im Browser auf 256 px zugeschnitten) bzw. abrufen |
 | `GET`/`POST /api/polls/stories/:storyId` · `PUT /api/polls/:id/votes` · `POST …/decide` · `POST …/status` · `DELETE /api/polls/:id` | Mitglied (anlegen/festlegen/löschen: DM) | Terminabstimmung: `{ title, note?, options: [ISO] }`, Stimmen `{ votes: { optionId: yes\|maybe\|no\|null } }`, festlegen `{ optionId }`, Status `{ status: open\|cancelled }` |
+| `GET`/`POST /api/handouts/stories/:storyId` · `GET /api/handouts/:id` · `POST …/show` · `DELETE /api/handouts/:id` | Mitglied (anlegen/zeigen/löschen: DM) | Handouts: `{ title, body?, imageUrl? (/api/dm-notes/images/…), recipientIds? }` – leere Empfängerliste = alle |
 | `GET /api/push/key` · `POST /api/push/subscribe` · `POST /api/push/unsubscribe` · `POST /api/push/test` | Angemeldet | Push: öffentlicher VAPID-Schlüssel und Zahl der eigenen Geräte, Abo `{ endpoint, keys: { p256dh, auth } }` an-/abmelden, Testnachricht an eigene Geräte |
 | `GET`/`POST /api/dice/stories/:storyId` | Mitglied der Geschichte | Würfe der Gruppe (letzte 50, verdeckte nur für DMs/Würfelnde) bzw. auf dem Server würfeln (`{ pool, modifier?, mode?, label?, characterName?, visibility }`) |
 | `GET /api/events` | angemeldet | Live-Aktualisierung (Server-Sent Events): Ereignis `change` mit `{ type: board \| chat \| combat, storyId }` bzw. `{ type: notifications }` |
@@ -1128,7 +1141,7 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `GET`/`POST /api/dm-notes/stories/:storyId` · `PUT …/order` | DM der Geschichte | DM-Notizen auflisten/anlegen (`{ title, body?, parentId?, kind?, status?, tags?, pinned?, gameDate?, sessionDate?, xp?, tableRows?, monsters?, characterIds? }`); Reihenfolge `{ ids, parentId? }` |
 | `PUT`/`PATCH`/`DELETE /api/dm-notes/:id` | DM der Geschichte | Abschnitt ändern (alles bzw. nur `status`/`pinned`/`body`) oder löschen |
 | `GET /api/dm-notes/:id/versions` · `POST …/versions/:versionId/restore` | DM der Geschichte | Versionen ansehen bzw. wiederherstellen |
-| `POST /api/dm-notes/:id/share` | DM der Geschichte | Freigeben: `{ to: "board" }` oder `{ to: "chat", userIds }` (ohne `:::geheim`-Stellen) |
+| `POST /api/dm-notes/:id/share` | DM der Geschichte | Freigeben: `{ to: "board" }` , `{ to: "chat", userIds }` oder `{ to: "handout", userIds? }` (ohne `:::geheim`-Stellen) |
 | `POST /api/dm-notes/:id/encounter` | DM der Geschichte | Begegnung → neuer Kampf mit den hinterlegten Monstern (`{ encounterId }`) |
 | `POST /api/dm-notes/stories/:storyId/images` · `GET /api/dm-notes/images/:id` | DM / nach Freigabe Mitglieder | Bild hochladen (`{ image: Data-URL }`) bzw. abrufen |
 | `GET /api/catalog?storyId=` | angemeldet | Wirksame Gegenstands-Datenbank (Standard bzw. Geschichte) |

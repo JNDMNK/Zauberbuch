@@ -976,7 +976,8 @@
       "milestone_granted": "{{dm}} granted “{{character}}” a milestone level up to level {{level}}.",
       "session_poll": "{{author}} proposes dates (“{{story}}”): {{title}} – please vote",
       "session_scheduled": "Session scheduled (“{{story}}”): {{title}} on {{when}}",
-      "session_reminder": "Reminder: {{title}} (“{{story}}”) on {{when}}"
+      "session_reminder": "Reminder: {{title}} (“{{story}}”) on {{when}}",
+      "handout": "{{author}} shows you a handout (“{{story}}”): {{title}}"
     },
     "open": "Open"
   },
@@ -1368,7 +1369,12 @@
     "addMonster": "Add",
     "noTemplates": "The monster database (Combat → Monster database) is still empty.",
     "insertImage": "Insert image",
-    "syntaxHint": "Tips: [[Title]] links to another section · - [ ] creates a checklist · lines between :::secret and ::: stay hidden when sharing."
+    "syntaxHint": "Tips: [[Title]] links to another section · - [ ] creates a checklist · lines between :::secret and ::: stay hidden when sharing.",
+    "shareHandout": "Show as handout",
+    "shareHandoutHint": "Opens large immediately for the selected players (no selection = everyone). The first image in the text is shown large.",
+    "sharedAsHandout": "Shown as handout.",
+    "sharedHandout_one": "Shown as handout ({{count}} player)",
+    "sharedHandout_other": "Shown as handout ({{count}} players)"
   },
   "wiki": {
     "title": "Wiki",
@@ -2076,5 +2082,35 @@
       "off": "Off on this device.",
       "on": "Active on this device. While the app is open, notices appear directly in the app."
     }
+  },
+  "handouts": {
+    "tab": "Handouts",
+    "hint": "Images and texts the DM has shown you.",
+    "hintDm": "Show maps, letters or images: they open large for the players immediately and stay available here.",
+    "new": "Show handout",
+    "empty": "No handouts yet.",
+    "emptyDm": "No handouts yet. Show an image or text – or from the DM notes via “Share → Show as handout”.",
+    "title": "Title",
+    "titlePlaceholder": "e.g. Map of the mines",
+    "image": "Image",
+    "chooseImage": "Choose image",
+    "removeImage": "Remove image",
+    "text": "Text",
+    "recipients": "Recipients",
+    "recipientsHint": "No selection = all members of the story.",
+    "noPlayers": "No players in this story.",
+    "showNow": "Show now",
+    "shown_one": "Handout is shown to {{count}} player.",
+    "shown_other": "Handout is shown to {{count}} players.",
+    "open": "View",
+    "showAgain": "Show again",
+    "showAgainHint": "Opens again for the recipients",
+    "forAll": "for everyone",
+    "onlyFor": "only for {{names}}",
+    "shownBy": "Shown by {{name}} · {{date}}",
+    "zoom": "Original size",
+    "fit": "Fit",
+    "deleteTitle": "Delete handout?",
+    "deleteText": "“{{name}}” will be removed for everyone."
   }
 }

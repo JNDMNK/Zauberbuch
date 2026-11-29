@@ -13,7 +13,9 @@ export type LiveEvent =
   | { type: 'notifications' }
   | { type: 'combat'; storyId: string; encounterId?: string }
   | { type: 'dice'; storyId: string }
-  | { type: 'polls'; storyId: string };
+  | { type: 'polls'; storyId: string }
+  /** by = zeigender DM (bei ihm öffnet sich nichts) */
+  | { type: 'handout'; storyId: string; handoutId: string; by: string };
 
 interface Client {
   userId: string;

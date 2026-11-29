@@ -3,6 +3,7 @@ import { Outlet } from 'react-router-dom';
 import { WifiOff } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Header } from './Header';
+import { HandoutPresenter } from './handouts/HandoutPresenter';
 import { useAuth } from '../context/AuthContext';
 
 export function Layout() {
@@ -15,6 +16,7 @@ export function Layout() {
       </a>
       <Header />
       <OfflineBanner />
+      <HandoutPresenter />
       <main id="main" className="mx-auto w-full max-w-[2200px] flex-1 px-4 py-6">
         <Outlet />
       </main>

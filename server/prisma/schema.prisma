@@ -58,6 +58,7 @@ model User {
   monsterTemplatesUpdated MonsterTemplate[]  @relation("MonsterTemplateUpdater")
   bestiaryCreated         BestiaryEntry[]    @relation("BestiaryCreator")
   bestiaryUpdated         BestiaryEntry[]    @relation("BestiaryUpdater")
+  handouts          Handout[] @relation("HandoutCreator")
 }
 
 model Spell {
@@ -215,6 +216,7 @@ model Story {
   diceRolls    DiceRoll[]
   dmNoteImages DmNoteImage[]
   chatGroups   ChatGroup[]
+  handouts     Handout[]
 }
 
 /**
@@ -632,6 +634,25 @@ model DmNoteVersion {
   createdAt DateTime @default(now())
 
   @@index([noteId, createdAt])
+}
+
+/// Handout: Bild und/oder Text, das der DM den Spielern einer Geschichte sofort groß anzeigt
+model Handout {
+  id           String   @id @default(cuid())
+  storyId      String
+  story        Story    @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  title        String
+  body         String   @default("")
+  /// Bild aus den DM-Notizen (/api/dm-notes/images/…), wird beim Zeigen für Mitglieder freigegeben
+  imageUrl     String?
+  /// JSON-Array der Empfänger (Benutzer-IDs); leer = alle Mitglieder
+  recipientIds String   @default("[]")
+  createdById  String?
+  createdBy    User?    @relation("HandoutCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt    DateTime @default(now())
+  shownAt      DateTime @default(now())
+
+  @@index([storyId, shownAt])
 }
 
 /// Bilder in DM-Notizen (Karten, Handouts …); public = über eine Freigabe für Mitglieder der Geschichte sichtbar

@@ -42,7 +42,12 @@ export type DmNoteInput = z.input<typeof dmNoteSchema>;
 export const dmNoteOrderSchema = z.object({ ids: z.array(z.string().min(1).max(64)).max(500), parentId: z.string().min(1).max(64).nullable().optional() });
 
 /** Freigeben: als Beitrag auf die Infotafel oder als Direktnachricht an einzelne Spieler (geheime Stellen entfernt) */
-export const dmNoteShareSchema = z.discriminatedUnion('to', [z.object({ to: z.literal('board') }), z.object({ to: z.literal('chat'), userIds: z.array(z.string().min(1).max(64)).min(1).max(50) })]);
+export const dmNoteShareSchema = z.discriminatedUnion('to', [
+  z.object({ to: z.literal('board') }),
+  z.object({ to: z.literal('chat'), userIds: z.array(z.string().min(1).max(64)).min(1).max(50) }),
+  /** Als Handout sofort anzeigen; userIds leer = alle Mitglieder */
+  z.object({ to: z.literal('handout'), userIds: z.array(z.string().min(1).max(64)).max(50).optional().default([]) }),
+]);
 export type DmNoteShareInput = z.infer<typeof dmNoteShareSchema>;
 
 export const dmNoteImageSchema = z.object({

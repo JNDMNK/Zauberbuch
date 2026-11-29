@@ -1,4 +1,4 @@
-import type { CombatNotice, AutoBackupSettings, BackupFileDto, PollAnswer, PollDto, PollInput, DiceRollDto, ServerRollInput, CharacterNoteDto, CharacterNoteInput, ChatMessageDto, ChatGroupInput, ChatMessageInput, ChatStoryDto } from '@zauberbuch/shared';
+import type { HandoutDto, HandoutInput, CombatNotice, AutoBackupSettings, BackupFileDto, PollAnswer, PollDto, PollInput, DiceRollDto, ServerRollInput, CharacterNoteDto, CharacterNoteInput, ChatMessageDto, ChatGroupInput, ChatMessageInput, ChatStoryDto } from '@zauberbuch/shared';
 import type {
   SourceDto,
   SourceInput,
@@ -292,6 +292,11 @@ export const api = {
   patchDmNote: (id: string, input: { status?: DmNoteDto['status']; pinned?: boolean; body?: string }) => request<{ note: DmNoteDto }>('PATCH', `/api/dm-notes/${id}`, input),
   dmNoteVersions: (id: string) => request<{ versions: DmNoteVersionDto[] }>('GET', `/api/dm-notes/${id}/versions`),
   restoreDmNoteVersion: (id: string, versionId: string) => request<{ note: DmNoteDto }>('POST', `/api/dm-notes/${id}/versions/${versionId}/restore`),
+  handouts: (storyId: string) => request<{ handouts: HandoutDto[]; canManage: boolean }>('GET', `/api/handouts/stories/${storyId}`),
+  handout: (id: string) => request<{ handout: HandoutDto }>('GET', `/api/handouts/${id}`),
+  createHandout: (storyId: string, input: HandoutInput) => request<{ handout: HandoutDto; shownTo: number }>('POST', `/api/handouts/stories/${storyId}`, input),
+  showHandout: (id: string) => request<{ handout: HandoutDto; shownTo: number }>('POST', `/api/handouts/${id}/show`),
+  deleteHandout: (id: string) => request<void>('DELETE', `/api/handouts/${id}`),
   uploadDmNoteImage: (storyId: string, image: string) => request<{ url: string }>('POST', `/api/dm-notes/stories/${storyId}/images`, { image }),
   shareDmNote: (id: string, input: DmNoteShareInput) => request<{ note: DmNoteDto }>('POST', `/api/dm-notes/${id}/share`, input),
   dmNoteEncounter: (id: string) => request<{ encounterId: string }>('POST', `/api/dm-notes/${id}/encounter`),

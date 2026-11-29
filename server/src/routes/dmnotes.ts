@@ -22,6 +22,7 @@ import { prisma } from '../lib/prisma';
 import { validate } from '../lib/validate';
 import { badRequest, forbidden, notFound } from '../lib/errors';
 import { requireAuth } from '../middleware/auth';
+import { createHandout } from './handouts';
 import { storyRole } from '../lib/stories';
 import { publishToStory, publishToUsers } from '../lib/events';
 import { notifyUsers } from '../lib/notifications';
@@ -265,6 +266,12 @@ dmNotesRouter.post('/:id/share', async (req, res) => {
     await notifyUsers(others, 'board_post', { author: req.user!.username, story: story.name, title: note.title, link: `/board/${story.id}` });
     publishToStory(story.id, { type: 'board', storyId: story.id });
     info = 'board';
+  } else if (input.to === 'handout') {
+    // erstes Bild im Text wird groß angezeigt, der restliche Text darunter
+    const first = body.match(/!\[[^\]]*\]\((\/api\/dm-notes\/images\/[a-z0-9]+)\)/);
+    const text = first ? body.replace(first[0], '').trim() : body;
+    const { shownTo } = await createHandout(story.id, req.user!, { title: note.title.slice(0, 120), body: text.slice(0, 20000), imageUrl: first ? first[1] : null, recipientIds: input.userIds });
+    info = `handout:${shownTo}`;
   } else {
     const members = new Set(story.members.map((m) => m.userId));
     const targets = [...new Set(input.userIds)].filter((id) => members.has(id) && id !== req.user!.id);

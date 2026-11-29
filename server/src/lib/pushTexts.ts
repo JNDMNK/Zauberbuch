@@ -10,6 +10,7 @@ export const PUSH_TEMPLATES: Record<'de' | 'en', Record<string, string>> = {
     "item_received": "{{from}} hat dir den magischen Gegenstand „{{item}}“ gegeben ({{character}}, {{story}}).",
     "item_returned": "{{from}} hat „{{item}}“ an den DM zurückgegeben ({{character}}, {{story}}).",
     "milestone_granted": "{{dm}} hat für „{{character}}“ den Meilenstein-Aufstieg auf Stufe {{level}} freigegeben.",
+    "handout": "{{author}} zeigt euch ein Handout („{{story}}“): {{title}}",
     "session_poll": "{{author}} schlägt Termine vor („{{story}}“): {{title}} – bitte abstimmen",
     "session_scheduled": "Termin festgelegt („{{story}}“): {{title}} am {{when}}",
     "session_reminder": "Erinnerung: {{title}} („{{story}}“) am {{when}}"
@@ -21,6 +22,7 @@ export const PUSH_TEMPLATES: Record<'de' | 'en', Record<string, string>> = {
     "item_received": "{{from}} gave you the magic item “{{item}}” ({{character}}, {{story}}).",
     "item_returned": "{{from}} returned “{{item}}” to the DM ({{character}}, {{story}}).",
     "milestone_granted": "{{dm}} granted “{{character}}” a milestone level up to level {{level}}.",
+    "handout": "{{author}} shows you a handout (“{{story}}”): {{title}}",
     "session_poll": "{{author}} proposes dates (“{{story}}”): {{title}} – please vote",
     "session_scheduled": "Session scheduled (“{{story}}”): {{title}} on {{when}}",
     "session_reminder": "Reminder: {{title}} (“{{story}}”) on {{when}}"
