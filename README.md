@@ -836,6 +836,16 @@ ein Link, der **eine Stunde** gültig und **einmal** nutzbar ist. Die Antwort ve
 Nach dem Zurücksetzen werden alle bisherigen Anmeldungen beendet; eine eingerichtete Zwei-Faktor-Anmeldung bleibt
 bestehen. Die eigene **E-Mail-Adresse** lässt sich unter **Konto** ändern (mit dem aktuellen Passwort).
 
+### Zwei-Faktor-Anmeldung
+
+Unter **Konto → Zwei-Faktor-Anmeldung** lässt sich zusätzlich zum Passwort ein Code aus einer **Authenticator-App**
+(Google/Microsoft Authenticator, Aegis, 1Password … – Standard TOTP, 6 Ziffern, 30 Sekunden) verlangen: QR-Code
+scannen (oder Schlüssel abtippen), mit dem ersten Code bestätigen. Danach erscheinen **10 Wiederherstellungscodes**
+(kopieren oder als Datei speichern – sie werden nur dieses eine Mal angezeigt); jeder funktioniert einmal, falls die
+App nicht greifbar ist. Neue Codes und das Ausschalten verlangen das aktuelle Passwort (Ausschalten zusätzlich einen
+Code). Ein Code lässt sich nicht zweimal verwenden. Hat jemand Handy und Codes verloren, setzt der **Admin** die
+Zwei-Faktor-Anmeldung unter **Verwaltung → Benutzer** zurück (Schild-Symbol).
+
 ### App installieren & Push-Benachrichtigungen (PWA)
 
 Zauberbuch ist eine **installierbare Web-App**. Unter **Konto → App & Benachrichtigungen**:
@@ -1149,6 +1159,7 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `GET /api/auth/me` | – | Aktueller Benutzer oder `null` |
 | `PATCH /api/auth/me` | User | `{ language: "de" \| "en" }` |
 | `POST /api/auth/forgot` · `POST /api/auth/reset` · `PUT /api/auth/me/email` | – / – / angemeldet | Link anfordern `{ identifier }` (immer 204), neues Passwort `{ token, password }`, eigene E-Mail `{ email, currentPassword }` |
+| `POST /api/auth/login/2fa` · `GET /api/auth/2fa` · `POST /api/auth/2fa/setup` · `…/enable` · `…/disable` · `…/recovery-codes` | – / angemeldet | Zwei-Faktor-Anmeldung: `/login` liefert bei aktivem 2FA `{ twoFactor: true, ticket }` statt der Anmeldung; zweiter Schritt `{ ticket, code }` (Code oder Wiederherstellungscode); einrichten (QR), bestätigen `{ code }`, ausschalten `{ currentPassword, code }`, neue Codes `{ currentPassword }`. Admin: `PATCH /api/users/:id` mit `{ resetTwoFactor: true }` |
 | `POST /api/auth/password` | User | `{ currentPassword, newPassword }` – meldet andere Sitzungen ab |
 | `GET /api/spells` | User | Suche & Filter, paginiert (siehe unten); `story=<id>` = nur Zauber aus den Quellen der Geschichte |
 | `GET /api/spells/sources` | User | Liste aller Quellen |

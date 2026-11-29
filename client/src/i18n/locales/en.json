@@ -191,6 +191,13 @@
       "submit": "Save password",
       "done": "Your password has been changed. All previous sessions have been signed out.",
       "toLogin": "Go to sign-in"
+    },
+    "twoFactor": {
+      "title": "Verification code",
+      "intro": "Enter the 6-digit code from your authenticator app.",
+      "code": "Code",
+      "submit": "Sign in",
+      "recoveryHint": "No access to the app? Enter one of your recovery codes."
     }
   },
   "account": {
@@ -369,7 +376,10 @@
     "catalog": "Items",
     "sources": "Sources",
     "wikiClassHint": "Custom class from the wiki",
-    "wikiClassesHint": "Further names are custom spellcasting classes from the wiki (spellcasting set in the class form) – the spell then appears in their spell list."
+    "wikiClassesHint": "Further names are custom spellcasting classes from the wiki (spellcasting set in the class form) – the spell then appears in their spell list.",
+    "resetTwoFactor": "Reset two-factor authentication",
+    "resetTwoFactorConfirm": "Reset two-factor authentication for “{{name}}”? Afterwards the password is enough again; they can set it up again in their account.",
+    "resetTwoFactorDone": "Two-factor authentication reset."
   },
   "errors": {
     "unknown": "Unknown error.",
@@ -467,7 +477,11 @@
     "party_inventory_full": "The character's inventory is full.",
     "chat_reply_invalid": "You can’t reply to this message here.",
     "reset_invalid": "This link is invalid or has expired. Please request a new one.",
-    "mail_disabled": "E-mail is not configured on this server."
+    "mail_disabled": "E-mail is not configured on this server.",
+    "invalid_code": "The code is wrong (or was already used).",
+    "login_expired": "Sign-in has expired – please sign in again.",
+    "two_factor_active": "Two-factor authentication is already active.",
+    "two_factor_inactive": "Two-factor authentication is not active."
   },
   "damageType": {
     "acid": "Acid",
@@ -2335,5 +2349,30 @@
       "item_edit": "edited {{item}}",
       "item_delete": "removed {{item}}"
     }
+  },
+  "twoFactor": {
+    "title": "Two-factor authentication",
+    "hint": "In addition to your password, sign-in asks for a code from an authenticator app (e.g. Google Authenticator, Microsoft Authenticator, Aegis, 1Password).",
+    "setup": "Set up",
+    "step1": "Scan the QR code with your authenticator app (or enter the key manually).",
+    "step2": "Enter the 6-digit code from the app to finish the setup.",
+    "qr": "QR code for the authenticator app",
+    "manual": "Key for manual entry:",
+    "code": "Code from the app",
+    "confirm": "Confirm",
+    "enabled": "Two-factor authentication is active.",
+    "active": "Active.",
+    "codesLeft_one": "{{count}} recovery code left",
+    "codesLeft_other": "{{count}} recovery codes left",
+    "codesTitle": "Recovery codes",
+    "codesHint": "Keep these codes safe. Each code works once if you can't access the app. They are only shown now.",
+    "copy": "Copy",
+    "copied": "Copied.",
+    "download": "Save as file",
+    "saved": "I've saved them",
+    "regenerate": "New recovery codes",
+    "disable": "Turn off",
+    "disabled": "Two-factor authentication turned off.",
+    "codeOrRecovery": "Code from the app or recovery code"
   }
 }

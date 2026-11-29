@@ -1,8 +1,10 @@
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
-import { avatarSchema, changeEmailSchema, changePasswordSchema, forgotPasswordSchema, loginSchema, resetPasswordSchema, updateMeSchema } from '@zauberbuch/shared';
+import { z } from 'zod';
+import { loginSecondFactorSchema, totpDisableSchema, totpEnableSchema, avatarSchema, changeEmailSchema, changePasswordSchema, forgotPasswordSchema, loginSchema, resetPasswordSchema, updateMeSchema } from '@zauberbuch/shared';
 import { createHash, randomBytes } from 'node:crypto';
 import { mailEnabled, publicBaseUrl, sendMail } from '../lib/mailer';
+import { newRecoveryCodes, newTotpSecret, recoveryCodesLeft, signLoginTicket, totpSetupData, useRecoveryCode, verifyLoginTicket, verifyTotp } from '../lib/twoFactor';
 import { logger } from '../lib/logger';
 import { config } from '../config';
 import { prisma } from '../lib/prisma';
@@ -35,6 +37,23 @@ authRouter.post('/login', authLimiter, async (req, res) => {
   });
   const valid = await verifyPassword(input.password, user?.passwordHash ?? (await getDummyHash()));
   if (!user || !valid) throw unauthorized('invalid_credentials', 'Invalid username or password');
+  // Zwei-Faktor-Anmeldung: erst nach dem Code anmelden
+  if (user.totpEnabled) return void res.json({ twoFactor: true, ticket: signLoginTicket(user.id, user.tokenVersion) });
+  setAuthCookie(req, res, signToken(user.id, user.tokenVersion));
+  res.json({ user: toUserDto(user) });
+});
+
+/** Zweiter Schritt: Code der App oder Wiederherstellungscode */
+authRouter.post('/login/2fa', authLimiter, async (req, res) => {
+  const { ticket, code } = validate(loginSecondFactorSchema, req.body);
+  const t = verifyLoginTicket(ticket);
+  const user = t ? await prisma.user.findUnique({ where: { id: t.sub } }) : null;
+  if (!t || !user || user.tokenVersion !== t.tv || !user.totpEnabled || !user.totpSecret) throw unauthorized('login_expired', 'Please sign in again');
+  if (!verifyTotp(user.id, user.username, user.totpSecret, code)) {
+    const rest = useRecoveryCode(user.recoveryCodes, code);
+    if (rest === null) throw unauthorized('invalid_code', 'Invalid code');
+    await prisma.user.update({ where: { id: user.id }, data: { recoveryCodes: rest } });
+  }
   setAuthCookie(req, res, signToken(user.id, user.tokenVersion));
   res.json({ user: toUserDto(user) });
 });
@@ -130,4 +149,51 @@ authRouter.put('/me/email', requireAuth, authLimiter, async (req, res) => {
   if (email && (await prisma.user.findFirst({ where: { email, id: { not: req.user!.id } } }))) throw conflict('email_taken', 'E-mail already in use');
   const user = await prisma.user.update({ where: { id: req.user!.id }, data: { email: email || null } });
   res.json({ user: toUserDto(user) });
+});
+
+// ---------------------------------------------------------------- Zwei-Faktor-Anmeldung (Authenticator-App)
+
+/** Einrichten beginnen: neues Geheimnis (noch nicht aktiv) mit QR-Code */
+authRouter.post('/2fa/setup', requireAuth, async (req, res) => {
+  if (req.user!.totpEnabled) throw conflict('two_factor_active', 'Two-factor authentication is already active');
+  const secret = newTotpSecret();
+  await prisma.user.update({ where: { id: req.user!.id }, data: { totpSecret: secret } });
+  res.json(await totpSetupData(req.user!.username, secret));
+});
+
+/** Mit dem ersten Code bestätigen → aktiv; liefert einmalig die Wiederherstellungscodes */
+authRouter.post('/2fa/enable', requireAuth, authLimiter, async (req, res) => {
+  const me = req.user!;
+  const { code } = validate(totpEnableSchema, req.body);
+  if (me.totpEnabled) throw conflict('two_factor_active', 'Two-factor authentication is already active');
+  if (!me.totpSecret || !verifyTotp(me.id, me.username, me.totpSecret, code)) throw badRequest('invalid_code', 'Invalid code');
+  const { codes, stored } = newRecoveryCodes();
+  const user = await prisma.user.update({ where: { id: me.id }, data: { totpEnabled: true, recoveryCodes: stored } });
+  res.json({ user: toUserDto(user), recoveryCodes: codes });
+});
+
+/** Ausschalten: aktuelles Passwort und ein Code (App oder Wiederherstellung) */
+authRouter.post('/2fa/disable', requireAuth, authLimiter, async (req, res) => {
+  const me = req.user!;
+  const { currentPassword, code } = validate(totpDisableSchema, req.body);
+  if (!(await verifyPassword(currentPassword, me.passwordHash))) throw badRequest('wrong_password', 'Current password is incorrect');
+  if (!me.totpEnabled || !me.totpSecret) throw badRequest('two_factor_inactive', 'Two-factor authentication is not active');
+  if (!verifyTotp(me.id, me.username, me.totpSecret, code) && useRecoveryCode(me.recoveryCodes, code) === null) throw badRequest('invalid_code', 'Invalid code');
+  const user = await prisma.user.update({ where: { id: me.id }, data: { totpEnabled: false, totpSecret: null, recoveryCodes: '[]' } });
+  res.json({ user: toUserDto(user) });
+});
+
+/** Neue Wiederherstellungscodes (alte werden ungültig); aktuelles Passwort */
+authRouter.post('/2fa/recovery-codes', requireAuth, authLimiter, async (req, res) => {
+  const me = req.user!;
+  const { currentPassword } = validate(z.object({ currentPassword: z.string().min(1).max(200) }), req.body);
+  if (!(await verifyPassword(currentPassword, me.passwordHash))) throw badRequest('wrong_password', 'Current password is incorrect');
+  if (!me.totpEnabled) throw badRequest('two_factor_inactive', 'Two-factor authentication is not active');
+  const { codes, stored } = newRecoveryCodes();
+  await prisma.user.update({ where: { id: me.id }, data: { recoveryCodes: stored } });
+  res.json({ recoveryCodes: codes });
+});
+
+authRouter.get('/2fa', requireAuth, (req, res) => {
+  res.json({ enabled: req.user!.totpEnabled, recoveryCodesLeft: req.user!.totpEnabled ? recoveryCodesLeft(req.user!.recoveryCodes) : 0 });
 });

@@ -29,8 +29,10 @@ export function AuthCard({ title, intro, children }: { title: string; intro?: st
 
 export function LoginPage() {
   const { t } = useTranslation();
-  const { user, login, config } = useAuth();
+  const { user, login, completeLogin, config } = useAuth();
   const [forgot, setForgot] = useState(false);
+  const [ticket, setTicket] = useState<string | null>(null);
+  const [code, setCode] = useState('');
   const toast = useToast();
   const navigate = useNavigate();
   const location = useLocation();
@@ -44,6 +46,44 @@ export function LoginPage() {
   if (user && !busy) return <Navigate to={from} replace />;
   if (forgot) return <ForgotPassword initial={identifier} onBack={() => setForgot(false)} />;
 
+  const submitCode = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!ticket || code.trim().length < 6) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const u = await completeLogin(ticket, code.trim());
+      toast.success(t('auth.welcome', { name: u.username }));
+      navigate(from, { replace: true });
+    } catch (err) {
+      // abgelaufenes Ticket → zurück zum Passwort
+      if (err instanceof Error && 'code' in err && (err as { code: string }).code === 'login_expired') setTicket(null);
+      setError(err);
+    } finally {
+      setBusy(false);
+    }
+  };
+  if (ticket)
+    return (
+      <AuthCard title={t('auth.twoFactor.title')}>
+        <form onSubmit={submitCode} className="space-y-4" noValidate>
+          <p className="text-sm">{t('auth.twoFactor.intro')}</p>
+          {error ? <Alert>{errorMessage(t, error)}</Alert> : null}
+          <Field label={t('auth.twoFactor.code')}>
+            {(id) => <TextInput id={id} inputMode="numeric" autoComplete="one-time-code" value={code} maxLength={20} onChange={(e) => setCode(e.target.value)} autoFocus className="text-center font-mono text-xl tracking-widest" />}
+          </Field>
+          <button type="submit" className="btn-primary w-full" disabled={busy || code.trim().length < 6}>
+            {busy && <Spinner className="h-4 w-4" />}
+            {t('auth.twoFactor.submit')}
+          </button>
+          <p className="text-center text-xs text-parchment-700 dark:text-parchment-400">{t('auth.twoFactor.recoveryHint')}</p>
+          <button type="button" className="btn-ghost w-full" onClick={() => (setTicket(null), setError(null))}>
+            {t('auth.forgot.back')}
+          </button>
+        </form>
+      </AuthCard>
+    );
+
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -55,8 +95,13 @@ export function LoginPage() {
     setErrors({});
     setBusy(true);
     try {
-      const u = await login(parsed.data.identifier, parsed.data.password);
-      toast.success(t('auth.welcome', { name: u.username }));
+      const r = await login(parsed.data.identifier, parsed.data.password);
+      if ('ticket' in r) {
+        setTicket(r.ticket);
+        setCode('');
+        return;
+      }
+      toast.success(t('auth.welcome', { name: r.username }));
       navigate(from, { replace: true });
     } catch (err) {
       setError(err);

@@ -203,8 +203,10 @@ export const updateUserSchema = z
     role: z.enum(ROLES).optional(),
     password: passwordSchema.optional(),
     canEditSpells: z.boolean().optional(),
+    /** Zwei-Faktor-Anmeldung zurücksetzen (z. B. Handy verloren) */
+    resetTwoFactor: z.literal(true).optional(),
   })
-  .refine((v) => v.role !== undefined || v.password !== undefined || v.canEditSpells !== undefined, { message: 'nothing_to_update' });
+  .refine((v) => v.role !== undefined || v.password !== undefined || v.canEditSpells !== undefined || v.resetTwoFactor !== undefined, { message: 'nothing_to_update' });
 
 export const favoriteSchema = z.object({
   spellId: z.string().min(1).max(100),

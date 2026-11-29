@@ -33,7 +33,9 @@ interface AuthApi {
   /** Prüfung „Dungeon Master einer Geschichte?“ läuft noch */
   storyDmLoading: boolean;
   language: Locale;
-  login: (identifier: string, password: string) => Promise<UserDto>;
+  /** Anmelden; mit Zwei-Faktor-Anmeldung kommt statt des Benutzers ein Ticket für den zweiten Schritt */
+  login: (identifier: string, password: string) => Promise<UserDto | { ticket: string }>;
+  completeLogin: (ticket: string, code: string) => Promise<UserDto>;
   logout: () => Promise<void>;
   setUser: (user: UserDto) => void;
   setLanguage: (lang: Locale) => void;
@@ -97,7 +99,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(
     async (identifier: string, password: string) => {
-      const { user: u } = await api.login(identifier, password);
+      const r = await api.login(identifier, password);
+      if (r.twoFactor && r.ticket) return { ticket: r.ticket };
+      applyUser(r.user!);
+      return r.user!;
+    },
+    [applyUser],
+  );
+  const completeLogin = useCallback(
+    async (ticket: string, code: string) => {
+      const { user: u } = await api.loginSecondFactor(ticket, code);
       applyUser(u);
       return u;
     },
@@ -185,6 +196,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       storyDmLoading,
       language: asLocale(i18n.language),
       login,
+      completeLogin,
       logout,
       setUser: setUserState,
       setLanguage,
@@ -192,7 +204,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isFavorite: (id) => favoriteIds.has(id),
       toggleFavorite,
     }),
-    [user, config, loading, i18n.language, login, logout, setLanguage, favoriteIds, toggleFavorite, storyDm, storyDmLoading],
+    [user, config, loading, i18n.language, login, completeLogin, logout, setLanguage, favoriteIds, toggleFavorite, storyDm, storyDmLoading],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -191,6 +191,13 @@
       "submit": "Passwort speichern",
       "done": "Dein Passwort wurde geändert. Alle bisherigen Anmeldungen wurden beendet.",
       "toLogin": "Zur Anmeldung"
+    },
+    "twoFactor": {
+      "title": "Bestätigungscode",
+      "intro": "Gib den 6-stelligen Code aus deiner Authenticator-App ein.",
+      "code": "Code",
+      "submit": "Anmelden",
+      "recoveryHint": "Kein Zugriff auf die App? Gib einen deiner Wiederherstellungscodes ein."
     }
   },
   "account": {
@@ -369,7 +376,10 @@
     "catalog": "Gegenstände",
     "sources": "Quellen",
     "wikiClassHint": "Eigene Klasse aus dem Wiki",
-    "wikiClassesHint": "Weitere Namen sind eigene zaubernde Klassen aus dem Wiki (Zauberwirken im Klassenformular eingestellt) – der Zauber erscheint dann in deren Zauberliste."
+    "wikiClassesHint": "Weitere Namen sind eigene zaubernde Klassen aus dem Wiki (Zauberwirken im Klassenformular eingestellt) – der Zauber erscheint dann in deren Zauberliste.",
+    "resetTwoFactor": "Zwei-Faktor-Anmeldung zurücksetzen",
+    "resetTwoFactorConfirm": "Zwei-Faktor-Anmeldung von „{{name}}“ zurücksetzen? Danach reicht wieder das Passwort; die Person kann sie im Konto neu einrichten.",
+    "resetTwoFactorDone": "Zwei-Faktor-Anmeldung zurückgesetzt."
   },
   "errors": {
     "unknown": "Unbekannter Fehler.",
@@ -467,7 +477,11 @@
     "party_inventory_full": "Das Inventar des Charakters ist voll.",
     "chat_reply_invalid": "Auf diese Nachricht kann hier nicht geantwortet werden.",
     "reset_invalid": "Dieser Link ist ungültig oder abgelaufen. Bitte fordere einen neuen an.",
-    "mail_disabled": "Auf diesem Server ist kein E-Mail-Versand eingerichtet."
+    "mail_disabled": "Auf diesem Server ist kein E-Mail-Versand eingerichtet.",
+    "invalid_code": "Der Code stimmt nicht (oder wurde schon benutzt).",
+    "login_expired": "Die Anmeldung ist abgelaufen – bitte melde dich erneut an.",
+    "two_factor_active": "Die Zwei-Faktor-Anmeldung ist bereits aktiv.",
+    "two_factor_inactive": "Die Zwei-Faktor-Anmeldung ist nicht aktiv."
   },
   "damageType": {
     "acid": "Säure",
@@ -2335,5 +2349,30 @@
       "item_edit": "hat {{item}} bearbeitet",
       "item_delete": "hat {{item}} entfernt"
     }
+  },
+  "twoFactor": {
+    "title": "Zwei-Faktor-Anmeldung",
+    "hint": "Zusätzlich zum Passwort fragt die Anmeldung nach einem Code aus einer Authenticator-App (z. B. Google Authenticator, Microsoft Authenticator, Aegis, 1Password).",
+    "setup": "Einrichten",
+    "step1": "Scanne den QR-Code mit deiner Authenticator-App (oder gib den Schlüssel von Hand ein).",
+    "step2": "Gib den 6-stelligen Code aus der App ein, um die Einrichtung abzuschließen.",
+    "qr": "QR-Code für die Authenticator-App",
+    "manual": "Schlüssel zum Abtippen:",
+    "code": "Code aus der App",
+    "confirm": "Bestätigen",
+    "enabled": "Zwei-Faktor-Anmeldung ist aktiv.",
+    "active": "Aktiv.",
+    "codesLeft_one": "{{count}} Wiederherstellungscode übrig",
+    "codesLeft_other": "{{count}} Wiederherstellungscodes übrig",
+    "codesTitle": "Wiederherstellungscodes",
+    "codesHint": "Bewahre diese Codes sicher auf. Jeder Code funktioniert einmal, falls du keinen Zugriff auf die App hast. Sie werden nur jetzt angezeigt.",
+    "copy": "Kopieren",
+    "copied": "Kopiert.",
+    "download": "Als Datei speichern",
+    "saved": "Ich habe sie gesichert",
+    "regenerate": "Neue Wiederherstellungscodes",
+    "disable": "Ausschalten",
+    "disabled": "Zwei-Faktor-Anmeldung ausgeschaltet.",
+    "codeOrRecovery": "Code aus der App oder Wiederherstellungscode"
   }
 }

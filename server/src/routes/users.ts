@@ -213,7 +213,7 @@ usersRouter.post('/', async (req, res) => {
 });
 
 usersRouter.patch('/:id', async (req, res) => {
-  const { role, password, canEditSpells } = validate(updateUserSchema, req.body);
+  const { role, password, canEditSpells, resetTwoFactor } = validate(updateUserSchema, req.body);
   const user = await prisma.user.findUnique({ where: { id: String(req.params.id) } });
   if (!user) throw notFound('user_not_found', 'User not found');
   if (role && user.role === 'admin' && role !== 'admin') {
@@ -225,6 +225,7 @@ usersRouter.patch('/:id', async (req, res) => {
     data: {
       ...(role ? { role } : {}),
       ...(canEditSpells !== undefined ? { canEditSpells } : {}),
+      ...(resetTwoFactor ? { totpEnabled: false, totpSecret: null, recoveryCodes: '[]' } : {}),
       // Neues Passwort meldet alle Sitzungen des Benutzers ab
       ...(password ? { passwordHash: await hashPassword(password), tokenVersion: { increment: 1 } } : {}),
     },

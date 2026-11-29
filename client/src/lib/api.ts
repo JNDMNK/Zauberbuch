@@ -1,4 +1,4 @@
-import type { PartyStateDto, PartyCoinsInput, PartyItemInput, HandoutDto, HandoutInput, CombatNotice, AutoBackupSettings, BackupFileDto, PollAnswer, PollDto, PollInput, DiceRollDto, ServerRollInput, CharacterNoteDto, CharacterNoteInput, ChatMessageDto, ChatGroupInput, ChatMessageInput, ChatStoryDto } from '@zauberbuch/shared';
+import type { TotpSetupDto, PartyStateDto, PartyCoinsInput, PartyItemInput, HandoutDto, HandoutInput, CombatNotice, AutoBackupSettings, BackupFileDto, PollAnswer, PollDto, PollInput, DiceRollDto, ServerRollInput, CharacterNoteDto, CharacterNoteInput, ChatMessageDto, ChatGroupInput, ChatMessageInput, ChatStoryDto } from '@zauberbuch/shared';
 import type {
   SourceDto,
   SourceInput,
@@ -133,7 +133,13 @@ export const api = {
   config: () => request<AppConfigDto>('GET', '/api/config'),
 
   me: () => request<{ user: UserDto | null }>('GET', '/api/auth/me'),
-  login: (identifier: string, password: string) => request<{ user: UserDto }>('POST', '/api/auth/login', { identifier, password }),
+  login: (identifier: string, password: string) => request<{ user?: UserDto; twoFactor?: boolean; ticket?: string }>('POST', '/api/auth/login', { identifier, password }),
+  loginSecondFactor: (ticket: string, code: string) => request<{ user: UserDto }>('POST', '/api/auth/login/2fa', { ticket, code }),
+  twoFactorStatus: () => request<{ enabled: boolean; recoveryCodesLeft: number }>('GET', '/api/auth/2fa'),
+  twoFactorSetup: () => request<TotpSetupDto>('POST', '/api/auth/2fa/setup'),
+  twoFactorEnable: (code: string) => request<{ user: UserDto; recoveryCodes: string[] }>('POST', '/api/auth/2fa/enable', { code }),
+  twoFactorDisable: (currentPassword: string, code: string) => request<{ user: UserDto }>('POST', '/api/auth/2fa/disable', { currentPassword, code }),
+  twoFactorRecoveryCodes: (currentPassword: string) => request<{ recoveryCodes: string[] }>('POST', '/api/auth/2fa/recovery-codes', { currentPassword }),
   logout: () => request<void>('POST', '/api/auth/logout'),
   updateMe: (language: Locale) => request<{ user: UserDto }>('PATCH', '/api/auth/me', { language }),
   forgotPassword: (identifier: string) => request<void>('POST', '/api/auth/forgot', { identifier }),
@@ -157,7 +163,7 @@ export const api = {
 
   users: () => request<{ users: AdminUserDto[] }>('GET', '/api/users'),
   createUser: (data: { username: string; email: string; password: string; role: Role; canEditSpells?: boolean }) => request<{ user: AdminUserDto }>('POST', '/api/users', data),
-  updateUser: (id: string, data: { role?: Role; password?: string; canEditSpells?: boolean }) => request<{ user: UserDto }>('PATCH', `/api/users/${id}`, data),
+  updateUser: (id: string, data: { role?: Role; password?: string; canEditSpells?: boolean; resetTwoFactor?: true }) => request<{ user: UserDto }>('PATCH', `/api/users/${id}`, data),
   deleteUser: (id: string) => request<void>('DELETE', `/api/users/${id}`),
   userImportPreview: (users: unknown[], mode: 'skip' | 'update', defaultPassword: string | null) => request<UserImportPreview>('POST', '/api/users/import/preview', { users, mode, defaultPassword }),
   importUsers: (users: unknown[], mode: 'skip' | 'update', defaultPassword: string | null) => request<UserImportResult>('POST', '/api/users/import', { users, mode, defaultPassword }),

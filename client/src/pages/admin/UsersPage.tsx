@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { BookHeart, KeyRound, Trash2, UserPlus, X } from 'lucide-react';
+import { BookHeart, KeyRound, ShieldCheck, ShieldOff, Trash2, UserPlus, X } from 'lucide-react';
 import { ROLES, createUserSchema, isEditorRole, passwordSchema, type Role } from '@zauberbuch/shared';
 import { api, type AdminUserDto } from '../../lib/api';
 import { errorMessage, fieldMessage } from '../../lib/errors';
@@ -254,6 +254,7 @@ export function UsersPage() {
                 <td className="font-semibold">
                   {u.username}
                   {u.id === me?.id && <span className="ml-2 text-xs italic text-parchment-600">({t('admin.you')})</span>}
+                  {u.twoFactorEnabled && <ShieldCheck className="ml-1.5 inline h-4 w-4 text-emerald-700 dark:text-emerald-400" aria-label={t('twoFactor.title')} />}
                 </td>
                 <td className="hidden md:table-cell">{u.email ?? '–'}</td>
                 <td>
@@ -299,6 +300,26 @@ export function UsersPage() {
                     >
                       <KeyRound className="h-4 w-4" />
                     </button>
+                    {u.twoFactorEnabled && (
+                      <button
+                        type="button"
+                        className="btn-icon"
+                        onClick={async () => {
+                          if (!window.confirm(t('admin.resetTwoFactorConfirm', { name: u.username }))) return;
+                          try {
+                            await api.updateUser(u.id, { resetTwoFactor: true });
+                            setUsers((list) => list?.map((x) => (x.id === u.id ? { ...x, twoFactorEnabled: false } : x)) ?? null);
+                            toast.success(t('admin.resetTwoFactorDone'));
+                          } catch (err) {
+                            toast.error(errorMessage(t, err));
+                          }
+                        }}
+                        title={t('admin.resetTwoFactor')}
+                        aria-label={`${t('admin.resetTwoFactor')}: ${u.username}`}
+                      >
+                        <ShieldOff className="h-4 w-4" />
+                      </button>
+                    )}
                     <button
                       type="button"
                       className="btn-icon text-red-700 disabled:opacity-30 dark:text-red-400"
