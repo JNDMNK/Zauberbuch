@@ -1160,7 +1160,8 @@
       "source": "Quelle",
       "sourcePlaceholder": "z. B. Monsterhandbuch"
     },
-    "playerDatabase": "Spieler-Datenbank"
+    "playerDatabase": "Spieler-Datenbank",
+    "damage": "Schaden"
   },
   "storyView": {
     "title": "Ansicht",
@@ -2488,5 +2489,15 @@
     "submit": "{{xp}} EP verteilen",
     "done_one": "{{xp}} EP an {{count}} Charakter verteilt.",
     "done_other": "{{xp}} EP an {{count}} Charaktere verteilt."
+  },
+  "monsterRoll": {
+    "attack": "Angriff",
+    "damage": "Schaden",
+    "crit": "kritisch!",
+    "fumble": "natürliche 1",
+    "rollDamage": "Schaden würfeln",
+    "hint": "Angriffe und Schaden anklicken zum Würfeln – Umschalt = Vorteil, Alt = Nachteil, Strg/⌘ beim Schaden = kritischer Treffer (doppelte Würfel).",
+    "public": "Monsterwürfe offen zeigen",
+    "publicHint": "Aus: Würfe nur für dich (verdeckt) im Würfelverlauf. An: für alle sichtbar."
   }
 }

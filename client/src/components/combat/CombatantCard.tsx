@@ -6,6 +6,7 @@ import { DamageInput, checkDamage, type DamageState } from '../DamageInput';
 import { DamageValue } from '../DamageValue';
 import { CONDITIONS, crToXp, type CombatantDto, type CombatantUpdate, type Condition, type ConditionEntry, type HealthStatus } from '@zauberbuch/shared';
 import { useWikiLinks } from '../wiki/WikiLinks';
+import { splitRolls } from '../../lib/monsterRolls';
 
 const BAR_CLS: Record<HealthStatus, string> = {
   unharmed: 'bg-emerald-600',
@@ -29,9 +30,11 @@ interface Props {
   onRemove: () => void;
   /** Monster aus der DM-Datenbank: Werteblock öffnen (nur DM) */
   onOpenCard?: () => void;
+  /** Würfel-Verweise (Angriff/Schaden) würfeln – nur DM */
+  onRoll?: (href: string, label: string, e: React.MouseEvent) => void;
 }
 
-export function CombatantCard({ c, active, manage, onUpdate, onHp, onRemove, onOpenCard }: Props) {
+export function CombatantCard({ c, active, manage, onUpdate, onHp, onRemove, onOpenCard, onRoll }: Props) {
   const { t } = useTranslation();
   const [editing, setEditing] = useState(false);
   const [condOpen, setCondOpen] = useState(false);
@@ -123,7 +126,7 @@ export function CombatantCard({ c, active, manage, onUpdate, onHp, onRemove, onO
       )}
 
       {manage && isMonster && !editing && <HpControls onHp={onHp} />}
-      {manage && isMonster && !editing && (c.attack || c.description || c.damage) && <DmNotes attack={c.attack} description={c.description} damage={c.damage} />}
+      {manage && isMonster && !editing && (c.attack || c.description || c.damage) && <DmNotes attack={c.attack} description={c.description} damage={c.damage} onRoll={onRoll} />}
       {manage && isMonster && editing && <MonsterEdit c={c} onCancel={() => setEditing(false)} onSave={async (d) => (await onUpdate(d), setEditing(false))} />}
 
       {/* Zustände */}
@@ -453,7 +456,7 @@ function ConditionPicker({ selected, onChange: send, onClose }: { selected: Cond
 }
 
 /** Angriff und Beschreibung (nur für den DM sichtbar) */
-function DmNotes({ attack, description, damage }: { attack: string | null; description: string | null; damage: CombatantDto['damage'] }) {
+function DmNotes({ attack, description, damage, onRoll }: { attack: string | null; description: string | null; damage: CombatantDto['damage']; onRoll?: (href: string, label: string, e: React.MouseEvent) => void }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   return (
@@ -461,12 +464,29 @@ function DmNotes({ attack, description, damage }: { attack: string | null; descr
       {attack && (
         <p className="flex items-start gap-1.5">
           <Swords className="mt-0.5 h-4 w-4 shrink-0 text-parchment-700 dark:text-parchment-400" aria-label={t('bestiary.attack')} />
-          <span className="whitespace-pre-wrap break-words">{attack}</span>
+          <span className="whitespace-pre-wrap break-words">
+            {onRoll
+              ? splitRolls(attack).map((p, i) =>
+                  typeof p === 'string' ? (
+                    <span key={i}>{p}</span>
+                  ) : (
+                    <button key={i} type="button" className="roll-link" onClick={(e) => onRoll(p.href, '', e)}>
+                      🎲 {p.label}
+                    </button>
+                  ),
+                )
+              : attack}
+          </span>
         </p>
       )}
       {damage && (
-        <p className={attack ? 'mt-1' : ''}>
+        <p className={`flex flex-wrap items-center gap-2 ${attack ? 'mt-1' : ''}`}>
           <DamageValue damage={damage} />
+          {onRoll && /^\d{1,2}[dDwW]\d{1,3}([+-]\d{1,3})?$/.test(damage.dice.replace(/\s/g, '')) && (
+            <button type="button" className="roll-link" onClick={(e) => onRoll(`#roll:dmg:${damage.dice.replace(/\s/g, '').replace(/[wW]/, 'd').toLowerCase()}`, '', e)} aria-label={t('monsterRoll.rollDamage')}>
+              🎲 {t('monsterRoll.rollDamage')}
+            </button>
+          )}
         </p>
       )}
       {description && (

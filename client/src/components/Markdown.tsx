@@ -43,6 +43,7 @@ export function Markdown({
   selfKey,
   onTaskToggle,
   onInternalLink,
+  onRoll,
 }: {
   children: string;
   className?: string;
@@ -52,6 +53,8 @@ export function Markdown({
   onTaskToggle?: (index: number) => void;
   /** Interne Verweise (`#dm:…`) statt in neuem Tab öffnen */
   onInternalLink?: (href: string) => void;
+  /** Würfel-Verweise (`#roll:…`, z. B. in Werteblöcken) anklickbar machen */
+  onRoll?: (href: string, label: string, e: React.MouseEvent) => void;
 }) {
   let taskIndex = 0;
   const linker = useWikiLinks(links);
@@ -69,6 +72,14 @@ export function Markdown({
           },
           img: ({ node: _node, src, alt }) => <img src={typeof src === 'string' ? src : undefined} alt={alt ?? ''} loading="lazy" className="my-2 max-h-[32rem] max-w-full rounded-lg border border-parchment-300 dark:border-night-700" />,
           a: ({ node: _node, href, children: content, ...props }) => {
+            if (href?.startsWith('#roll:'))
+              return onRoll ? (
+                <button type="button" className="roll-link" onClick={(e) => onRoll(href, String(Array.isArray(content) ? content.join('') : content), e)} title={href.includes(':atk:') ? 'W20' : undefined}>
+                  🎲 {content}
+                </button>
+              ) : (
+                <>{content}</>
+              );
             if (href?.startsWith('#dm:') && onInternalLink)
               return (
                 <button type="button" className="wiki-link" onClick={() => onInternalLink(href)}>

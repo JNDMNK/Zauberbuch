@@ -18,6 +18,7 @@ import {
 } from '@zauberbuch/shared';
 import { useLiveEvent } from '../hooks/useLiveEvents';
 import { CombatLog } from '../components/combat/CombatLog';
+import { parseRollHref, rollMonster, rollToast } from '../lib/monsterRolls';
 import { api } from '../lib/api';
 import { errorMessage } from '../lib/errors';
 import { useToast } from '../context/ToastContext';
@@ -100,6 +101,28 @@ export function EncounterPage() {
       localStorage.setItem(SORT_KEY, m);
     } catch {
       /* egal */
+    }
+  };
+
+  // Monsterwürfe: verdeckt (nur DM) oder offen; Umschalt = Vorteil, Alt = Nachteil, Strg/⌘ beim Schaden = kritisch
+  const [rollsPublic, setRollsPublic] = useState(() => {
+    try {
+      return localStorage.getItem('zb-monster-rolls-public') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const monsterRoll = (monster: string) => async (href: string, label: string, e: React.MouseEvent) => {
+    const mode = e.shiftKey ? 'advantage' : e.altKey ? 'disadvantage' : 'normal';
+    const roll = parseRollHref(href, e.ctrlKey || e.metaKey);
+    if (!roll || !enc) return;
+    try {
+      const kind = roll.kind === 'atk' ? `${t('monsterRoll.attack')}${mode !== 'normal' ? `, ${t(`cast.modes.${mode}`)}` : ''}` : `${t('monsterRoll.damage')}${e.ctrlKey || e.metaKey ? `, ${t('monsterRoll.crit')}` : ''}`;
+      const kindLabel = label ? `${label} (${kind})` : kind;
+      const r = await rollMonster(enc.storyId, roll, mode, kindLabel, monster, rollsPublic ? 'public' : 'dm');
+      toast.show(rollToast(t, monster, kindLabel, r));
+    } catch (err) {
+      toast.error(errorMessage(t, err));
     }
   };
 
@@ -300,6 +323,23 @@ export function EncounterPage() {
             </button>
           ))}
         </div>
+        {manage && enc.combatants.some((c) => c.kind !== 'character') && (
+          <label className="flex items-center gap-1.5 text-sm" title={t('monsterRoll.publicHint')}>
+            <input
+              type="checkbox"
+              checked={rollsPublic}
+              onChange={(e) => {
+                setRollsPublic(e.target.checked);
+                try {
+                  localStorage.setItem('zb-monster-rolls-public', e.target.checked ? '1' : '0');
+                } catch {
+                  /* egal */
+                }
+              }}
+            />
+            {t('monsterRoll.public')}
+          </label>
+        )}
         {manage && missingInitiative > 0 && <span className="text-sm text-amber-800 dark:text-amber-300">{t('combat.missingInitiative', { count: missingInitiative })}</span>}
         <span className="ml-auto text-xs text-parchment-700 dark:text-parchment-400">{t('combat.liveHint')}</span>
       </div>
@@ -317,6 +357,7 @@ export function EncounterPage() {
               onUpdate={(data: CombatantUpdate) => act(() => api.updateCombatant(c.id, data))}
               onHp={(delta) => act(() => api.combatantHp(c.id, delta))}
               onRemove={() => setConfirm({ kind: 'combatant', c })}
+              onRoll={manage && c.kind !== 'character' ? monsterRoll(c.name) : undefined}
               onOpenCard={
                 manage && c.templateId
                   ? () => {
@@ -336,7 +377,14 @@ export function EncounterPage() {
       <CombatLog encounterId={enc.id} storyId={enc.storyId} name={enc.name} manage={manage} />
 
       <Modal open={!!card} title={card?.template?.name ?? card?.name ?? ''} onClose={() => setCard(null)} size="max-w-5xl">
-        {card?.error ? <Alert>{errorMessage(t, card.error)}</Alert> : card?.template ? <StatBlock entry={card.template} /> : <PageSpinner />}
+        {card?.error ? <Alert>{errorMessage(t, card.error)}</Alert> : card?.template ? (
+          <>
+            <p className="mb-2 text-xs text-parchment-700 dark:text-parchment-400">{t('monsterRoll.hint')}</p>
+            <StatBlock entry={card.template} onRoll={monsterRoll(card.name)} />
+          </>
+        ) : (
+          <PageSpinner />
+        )}
       </Modal>
 
       {manage && (

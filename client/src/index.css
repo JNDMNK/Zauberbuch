@@ -329,3 +329,8 @@
 .wiki-link {
   @apply inline cursor-pointer rounded-sm p-0 text-left [font:inherit] text-[#7a200d] underline decoration-dotted decoration-1 underline-offset-2 hover:decoration-solid focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 dark:text-[#f0a08c];
 }
+
+/* Würfelbare Angabe im Werteblock („+4 zum Treffen“, „(1W6 + 2)“) */
+.roll-link {
+  @apply inline cursor-pointer whitespace-nowrap rounded bg-[#7a200d]/10 px-1 text-left [font:inherit] font-semibold text-[#7a200d] hover:bg-[#7a200d]/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 dark:bg-[#f0a08c]/15 dark:text-[#f0a08c] dark:hover:bg-[#f0a08c]/25;
+}

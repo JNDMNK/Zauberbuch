@@ -1160,7 +1160,8 @@
       "source": "Source",
       "sourcePlaceholder": "e.g. Monster Manual"
     },
-    "playerDatabase": "Player database"
+    "playerDatabase": "Player database",
+    "damage": "Damage"
   },
   "storyView": {
     "title": "View",
@@ -2488,5 +2489,15 @@
     "submit": "Award {{xp}} XP",
     "done_one": "{{xp}} XP awarded to {{count}} character.",
     "done_other": "{{xp}} XP awarded to {{count}} characters."
+  },
+  "monsterRoll": {
+    "attack": "Attack",
+    "damage": "Damage",
+    "crit": "critical!",
+    "fumble": "natural 1",
+    "rollDamage": "Roll damage",
+    "hint": "Click attacks and damage to roll – Shift = advantage, Alt = disadvantage, Ctrl/⌘ on damage = critical hit (double dice).",
+    "public": "Show monster rolls openly",
+    "publicHint": "Off: rolls only for you (hidden) in the dice log. On: visible to everyone."
   }
 }

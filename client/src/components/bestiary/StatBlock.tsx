@@ -4,6 +4,7 @@ import { SourceNameBadge } from '../sources/SourceFields';
 import { MONSTER_ABILITIES, abilityModifier, challengeInfo, type DamageType, type MonsterFeature, type MonsterStats } from '@zauberbuch/shared';
 import { Markdown } from '../Markdown';
 import { DamageValue } from '../DamageValue';
+import { markRolls } from '../../lib/monsterRolls';
 
 export interface StatBlockEntry {
   name: string;
@@ -40,15 +41,20 @@ function Line({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-function Features({ title, list }: { title: string; list: MonsterFeature[] }) {
+export type StatBlockRoll = (href: string, label: string, e: React.MouseEvent) => void;
+
+function Features({ title, list, onRoll }: { title: string; list: MonsterFeature[]; onRoll?: StatBlockRoll }) {
   if (list.length === 0) return null;
   return (
     <section className="mt-3">
       <h4 className="border-b border-[#922610]/60 pb-0.5 font-display text-xl text-[#7a200d] dark:border-[#e0735a]/60 dark:text-[#f0a08c]">{title}</h4>
       <div className="mt-2 space-y-2">
         {list.map((f, i) => (
-          <Markdown links key={i} className="!space-y-1 break-words">
-            {f.name ? `***${f.name.replace(/\*/g, '')}.*** ${f.text}` : f.text}
+          <Markdown links key={i} className="!space-y-1 break-words" onRoll={onRoll ? (href, _label, e) => onRoll(href, f.name.replace(/\*/g, ''), e) : undefined}>
+            {(() => {
+              const text = onRoll ? markRolls(f.text) : f.text;
+              return f.name ? `***${f.name.replace(/\*/g, '')}.*** ${text}` : text;
+            })()}
           </Markdown>
         ))}
       </div>
@@ -57,7 +63,8 @@ function Features({ title, list }: { title: string; list: MonsterFeature[] }) {
 }
 
 /** Vollständiger Werteblock eines Monsters (Anzeige) */
-export function StatBlock({ entry }: { entry: StatBlockEntry }) {
+/** onRoll: Angriffe und Schaden anklickbar (Kampfhilfe) */
+export function StatBlock({ entry, onRoll }: { entry: StatBlockEntry; onRoll?: StatBlockRoll }) {
   const { t, i18n } = useTranslation();
   const subtitle = useMonsterSubtitle();
   const s = entry.stats;
@@ -137,11 +144,11 @@ export function StatBlock({ entry }: { entry: StatBlockEntry }) {
                   <Rule />
                 </>
               )}
-              <Features title={t('bestiary.stats.traits')} list={s.traits} />
-              <Features title={t('bestiary.stats.actions')} list={s.actions} />
-              <Features title={t('bestiary.stats.bonusActions')} list={s.bonusActions} />
-              <Features title={t('bestiary.stats.reactions')} list={s.reactions} />
-              <Features title={t('bestiary.stats.legendaryActions')} list={s.legendaryActions} />
+              <Features title={t('bestiary.stats.traits')} list={s.traits} onRoll={onRoll} />
+              <Features title={t('bestiary.stats.actions')} list={s.actions} onRoll={onRoll} />
+              <Features title={t('bestiary.stats.bonusActions')} list={s.bonusActions} onRoll={onRoll} />
+              <Features title={t('bestiary.stats.reactions')} list={s.reactions} onRoll={onRoll} />
+              <Features title={t('bestiary.stats.legendaryActions')} list={s.legendaryActions} onRoll={onRoll} />
               {(entry.attack || (entry.damageDice && entry.damageType)) && (
                 <section className="mt-3">
                   <h4 className="border-b border-[#922610]/60 pb-0.5 font-display text-xl text-[#7a200d] dark:border-[#e0735a]/60 dark:text-[#f0a08c]">{t('bestiary.combatAttack')}</h4>
