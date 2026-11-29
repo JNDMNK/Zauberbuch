@@ -775,3 +775,10 @@ model ChatGroupImage {
   data      String
   updatedAt DateTime  @updatedAt
 }
+
+/// Einstellungen der App (Schlüssel/Wert, Wert als JSON), z. B. automatische Sicherungen
+model AppSetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}

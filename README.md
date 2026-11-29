@@ -40,6 +40,7 @@ Verwaltungsoberfläche gepflegt. Die App ist nur nach Anmeldung nutzbar; Benutze
 - 🇬🇧 **Zweisprachige Inhalte**: Wiki, Gegenstands-Datenbank, magische Gegenstände, Quellen und Lebensstile haben wie die
   Zauber einen DE/EN-Umschalter; die mitgelieferte Grundausstattung (SRD) ist bereits ins Englische übersetzt
 - 🌙 Dark-/Light-Mode
+- 💾 **Automatische Sicherungen** nach Zeitplan mit Aufbewahrung, Download und Wiederherstellen per Klick
 - 🛠️ Verwaltung: Zauber anlegen/bearbeiten/duplizieren/löschen, Markdown-Editor mit Vorschau, DE/EN-Tabs,
   Zauberbücher aller Benutzer ansehen, JSON-Import (Vorschau + Dublettenprüfung) und -Export, Benutzerverwaltung
 - 🔐 bcrypt, JWT im httpOnly-Cookie (SameSite=Lax) + CSRF-Header, Rate-Limiting, helmet
@@ -773,6 +774,15 @@ Alternativ den Container stoppen und den kompletten Ordner `/mnt/user/appdata/za
 (z. B. mit dem Unraid-Plugin „Appdata Backup“). Zusätzlich lässt sich unter
 **Verwaltung → Import / Export** jederzeit ein JSON-Export aller Zauber herunterladen.
 
+**Automatische Sicherungen:** Unter **Verwaltung → Import / Export → Automatische Sicherungen** legt die App
+regelmäßig eine vollständige Gesamtsicherung (gzip-komprimiertes JSON, gleiches Format wie der Gesamt-Export) in
+`/data/backups` an – Standard: **täglich**, die **letzten 14** automatischen Sicherungen bleiben erhalten. Abstand
+(6 h bis wöchentlich), Aufbewahrung und Ein/Aus sind dort einstellbar. **„Jetzt sichern“** legt eine manuelle
+Sicherung an, die beim Aufräumen nicht gelöscht wird. Jede Sicherung lässt sich **herunterladen**, **direkt
+wiederherstellen** (mit Sicherheitskopie der aktuellen Datenbank vorher) oder löschen; heruntergeladene `.json.gz`-
+Dateien lassen sich auch über „Gesamtsicherung importieren“ einspielen. Auf Unraid liegen die Dateien im gemappten
+Datenordner (z. B. `/mnt/user/appdata/zauberbuch/backups`) und werden so auch von der Unraid-Sicherung erfasst.
+
 **Gesamtsicherung (empfohlen für Umzug und Wiederherstellung):** Unter **Verwaltung → Import / Export →
 Gesamtsicherung** lädt der Admin **alle Daten in einer JSON-Datei** herunter (`zauberbuch-gesamt-JJJJ-MM-TT.json`):
 Benutzer (mit Passwort-Hashes – Datei sicher aufbewahren), Zauber und Zauberbücher, Charakterbögen mit Bildern,
@@ -1044,6 +1054,8 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `GET`/`POST /api/chat/groups/:id/messages` | Gruppenmitglied | Verlauf (`?since=ISO`, markiert als gelesen) bzw. senden (`{ body, characterId?, dice? }`) |
 | `PUT`/`DELETE /api/chat/messages/:id` | Absender | Eigene Nachricht bearbeiten (`{ body }`) bzw. löschen |
 | `PUT /api/characters/:id/milestone` | DM der Geschichte | Meilenstein-Aufstieg freigeben (`{ level }` bzw. `{ level: null }`) |
+| `GET /api/backup/auto` · `PUT …/auto/settings` · `POST …/auto/run` | Admin | Automatische Sicherungen: Einstellungen (`{ enabled, intervalHours, keep }`) und Liste, jetzt sichern |
+| `GET`/`DELETE /api/backup/files/:name` · `POST …/restore` | Admin | Sicherung herunterladen, löschen bzw. wiederherstellen (`{ confirm: true }`) |
 | `GET /api/backup/export` · `POST /api/backup/import` | Admin | Gesamtsicherung (`{ backup, confirm: true }`) |
 | `GET /api/sources` · `POST /api/sources` · `PUT`/`DELETE /api/sources/:id` | lesen: angemeldet; schreiben: Moderator/Admin | Quellen (`{ name, abbreviation? }`) |
 | `GET /api/wiki` · `POST /api/wiki` · `PUT`/`DELETE /api/wiki/:id` | lesen: angemeldet; schreiben: Moderator/Admin | Wiki (`{ kind: 'race' \| 'class' \| 'feat' \| 'background' \| 'language' \| 'god', name, summary?, description?, data }`) |

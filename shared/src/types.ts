@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import type { CastingTime, DamageType, Locale, Role, School, SpellClass } from './enums';
 
 export interface SpellTranslationDto {
@@ -161,3 +162,23 @@ export interface NotificationDto {
  * Gespeicherte Verweise (z. B. Sprachen im Charakterbogen) nutzen weiterhin den deutschen Namen.
  */
 export const localized = (de: string, en: string | null | undefined, lang: string) => (lang === 'en' && en?.trim() ? en : de);
+
+/** Automatische Sicherungen (Verwaltung → Import / Export) */
+export const autoBackupSettingsSchema = z.object({
+  enabled: z.boolean(),
+  /** Abstand in Stunden */
+  intervalHours: z.number().int().min(1).max(24 * 30),
+  /** so viele automatische Sicherungen aufbewahren */
+  keep: z.number().int().min(1).max(365),
+});
+export type AutoBackupSettings = z.infer<typeof autoBackupSettingsSchema>;
+
+export interface BackupFileDto {
+  name: string;
+  /** auto = Zeitplan, manual = „Jetzt sichern“, safety = Sicherheitskopie vor einem Import (.db) */
+  kind: 'auto' | 'manual' | 'safety';
+  size: number;
+  createdAt: string;
+  /** direkt wiederherstellbar (Gesamtsicherung); .db-Kopien nur zum Herunterladen */
+  restorable: boolean;
+}

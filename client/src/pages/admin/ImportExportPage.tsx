@@ -10,6 +10,7 @@ import { CharacterImportExport } from './CharacterImportExport';
 import { UserImportExport } from './UserImportExport';
 import { BoardImportExport } from './BoardImportExport';
 import { FullBackup } from './FullBackup';
+import { AutoBackups } from './AutoBackups';
 
 /** Akzeptiert ein Array von Zaubern oder ein Export-Objekt { spells: [...] }. */
 function extractSpells(raw: unknown): unknown[] | null {
@@ -102,6 +103,9 @@ export function ImportExportPage() {
         <h2 className="mb-1 text-xl font-bold">{t('backup.section')}</h2>
         <p className="mb-4 text-sm text-parchment-700 dark:text-parchment-400">{t('backup.sectionHint')}</p>
         <FullBackup />
+        <div className="mt-6">
+          <AutoBackups />
+        </div>
       </section>
       <section>
         <h2 className="mb-4 text-xl font-bold">{t('admin.spellsSection')}</h2>

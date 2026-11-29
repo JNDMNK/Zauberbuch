@@ -1,4 +1,4 @@
-import type { CharacterNoteDto, CharacterNoteInput, ChatMessageDto, ChatGroupInput, ChatMessageInput, ChatStoryDto } from '@zauberbuch/shared';
+import type { AutoBackupSettings, BackupFileDto, CharacterNoteDto, CharacterNoteInput, ChatMessageDto, ChatGroupInput, ChatMessageInput, ChatStoryDto } from '@zauberbuch/shared';
 import type {
   SourceDto,
   SourceInput,
@@ -261,6 +261,11 @@ export const api = {
   createSource: (input: SourceInput) => request<{ source: SourceDto }>('POST', '/api/sources', input),
   updateSource: (id: string, input: SourceInput) => request<{ source: SourceDto }>('PUT', `/api/sources/${id}`, input),
   deleteSource: (id: string) => request<void>('DELETE', `/api/sources/${id}`),
+  autoBackups: () => request<{ settings: AutoBackupSettings; files: BackupFileDto[]; directory: string }>('GET', '/api/backup/auto'),
+  saveAutoBackupSettings: (settings: AutoBackupSettings) => request<{ settings: AutoBackupSettings; files: BackupFileDto[] }>('PUT', '/api/backup/auto/settings', settings),
+  runBackup: () => request<{ file: BackupFileDto; files: BackupFileDto[] }>('POST', '/api/backup/auto/run'),
+  deleteBackupFile: (name: string) => request<{ files: BackupFileDto[] }>('DELETE', `/api/backup/files/${encodeURIComponent(name)}`),
+  restoreBackupFile: (name: string) => request<{ counts: Record<string, number>; safetyCopy: string; files: BackupFileDto[] }>('POST', `/api/backup/files/${encodeURIComponent(name)}/restore`, { confirm: true }),
   importBackup: (backup: unknown) => request<{ counts: Record<string, number>; ignored: string[]; safetyCopy: string }>('POST', '/api/backup/import', { backup, confirm: true }),
   wiki: () => request<{ entries: WikiEntryDto[] }>('GET', '/api/wiki'),
   createWiki: (input: WikiEntryInput) => request<{ entry: WikiEntryDto }>('POST', '/api/wiki', input),

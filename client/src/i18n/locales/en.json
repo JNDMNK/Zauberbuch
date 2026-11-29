@@ -429,7 +429,9 @@
     "chat_group_not_member": "Only story members can create groups.",
     "avatar_invalid": "Invalid image (allowed: PNG, JPEG, WebP).",
     "dm_note_parent_invalid": "This placement is not possible.",
-    "dm_note_share_empty": "Please choose at least one player."
+    "dm_note_share_empty": "Please choose at least one player.",
+    "backup_not_found": "Backup not found.",
+    "backup_not_restorable": "Only full backups can be restored directly."
   },
   "damageType": {
     "acid": "Acid",
@@ -1870,5 +1872,45 @@
   "content": {
     "enHint": "Empty English fields show the German version.",
     "wikiDetailsDe": "The detail fields (traits, subclasses, equipment …) apply to both languages."
+  },
+  "autoBackup": {
+    "title": "Automatic backups",
+    "runNow": "Back up now",
+    "created": "Backup created",
+    "hint": "Complete full backups (compressed) in the folder {{dir}} – on Unraid in the mapped data folder. Older automatic backups beyond the retention limit are deleted; manual ones are kept.",
+    "enabled": "Back up automatically",
+    "interval": "Interval",
+    "keep": "Keep (number)",
+    "saved": "Settings saved",
+    "every": {
+      "6": "every 6 hours",
+      "12": "every 12 hours",
+      "24": "daily",
+      "48": "every 2 days",
+      "168": "weekly"
+    },
+    "everyHours_one": "every hour",
+    "everyHours_other": "every {{count}} hours",
+    "lastNext": "Last automatic backup: {{last}} · next approx.: {{next}}",
+    "firstSoon": "The first automatic backup will be created shortly.",
+    "disabled": "Automatic backups are switched off.",
+    "none": "No backups yet.",
+    "date": "Date",
+    "kind": "Type",
+    "size": "Size",
+    "kinds": {
+      "auto": "Automatic",
+      "manual": "Manual",
+      "safety": "Before an import"
+    },
+    "download": "Download",
+    "restore": "Restore",
+    "restoreHint": "Restoring replaces all data with the state of the backup. A safety copy of the current database is created first (“Before an import”). Downloaded backups can be imported again above under “Import full backup”.",
+    "restoreTitle": "Restore backup?",
+    "restoreText": "All current data will be replaced with the state of {{date}}. A safety copy is created first.",
+    "deleteTitle": "Delete backup?",
+    "deleteText": "The backup from {{date}} will be deleted permanently.",
+    "deleted": "Backup deleted",
+    "restored": "Restored. Safety copy: {{safety}} – the page will reload."
   }
 }

@@ -34,7 +34,9 @@ export function FullBackup() {
     setDone(null);
     if (!f) return;
     try {
-      const parsed = JSON.parse(await f.text()) as BackupFile;
+      // heruntergeladene automatische Sicherungen sind gzip-komprimiert (.json.gz)
+      const text = f.name.endsWith('.gz') && typeof DecompressionStream !== 'undefined' ? await new Response(f.stream().pipeThrough(new DecompressionStream('gzip'))).text() : await f.text();
+      const parsed = JSON.parse(text) as BackupFile;
       if (parsed?.format !== 'zauberbuch-backup' || !parsed.tables || typeof parsed.tables !== 'object') {
         setError(t('backup.notABackup'));
         return;
@@ -89,7 +91,7 @@ export function FullBackup() {
         <label className="btn-secondary mt-4 cursor-pointer">
           <FileUp className="h-4 w-4" />
           {t('backup.chooseFile')}
-          <input type="file" accept="application/json,.json" className="sr-only" onChange={onFile} />
+          <input type="file" accept="application/json,.json,.gz,application/gzip" className="sr-only" onChange={onFile} />
         </label>
         {error && (
           <div className="mt-4">

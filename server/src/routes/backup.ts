@@ -10,6 +10,10 @@ import { ensureAdmin } from '../bootstrap';
 import { seedCatalog } from './catalog';
 import { backfillEnglish } from '../lib/englishSeed';
 import { backfillBackgroundFields, backfillSubclassSources, seedWiki } from './wiki';
+import { autoBackupSettingsSchema } from '@zauberbuch/shared';
+import { validate } from '../lib/validate';
+import { notFound } from '../lib/errors';
+import { backupPath, createBackup, getAutoBackupSettings, isBackupFileName, listBackups, pruneBackups, readBackup, setAutoBackupSettings } from '../lib/autoBackup';
 
 /**
  * Gesamt-Export / -Import (nur Admin): alle Tabellen der Datenbank als eine JSON-Datei – Zauber, Benutzer (inkl.
@@ -51,7 +55,17 @@ async function currentMigration(): Promise<string | null> {
   }
 }
 
-backupRouter.get('/export', requireAdmin, async (req, res) => {
+export interface BackupFile {
+  format: string;
+  version: number;
+  appVersion: string;
+  migration: string | null;
+  exportedAt: string;
+  tables: Record<string, unknown[]>;
+}
+
+/** Alle Tabellen als Sicherungsobjekt (für Download und automatische Sicherungen) */
+export async function exportAll(): Promise<BackupFile> {
   const out: Record<string, unknown[]> = {};
   for (const table of await tables()) {
     const cols = await columns(table);
@@ -60,16 +74,28 @@ backupRouter.get('/export', requireAdmin, async (req, res) => {
     const rows = await prisma.$queryRawUnsafe<{ j: string | null }[]>(`SELECT json_group_array(json_object(${obj})) AS j FROM ${ident(table)}`);
     out[table] = JSON.parse(rows[0]?.j ?? '[]');
   }
-  const now = new Date();
+  return { format: BACKUP_FORMAT, version: 1, appVersion: config.version, migration: await currentMigration(), exportedAt: new Date().toISOString(), tables: out };
+}
+
+backupRouter.get('/export', requireAdmin, async (req, res) => {
+  const file = await exportAll();
   logger.info(`Gesamt-Export durch ${req.user!.username}`);
-  res.setHeader('Content-Disposition', `attachment; filename="zauberbuch-gesamt-${now.toISOString().slice(0, 10)}.json"`);
-  res.json({ format: BACKUP_FORMAT, version: 1, appVersion: config.version, migration: await currentMigration(), exportedAt: now.toISOString(), tables: out });
+  res.setHeader('Content-Disposition', `attachment; filename="zauberbuch-gesamt-${file.exportedAt.slice(0, 10)}.json"`);
+  res.json(file);
 });
 
 backupRouter.post('/import', requireAdmin, largeJson, async (req, res) => {
   const body = req.body as { backup?: unknown; confirm?: unknown };
   if (body?.confirm !== true) throw badRequest('confirm_required', 'Import must be confirmed');
-  const backup = body.backup as { format?: unknown; version?: unknown; migration?: unknown; tables?: unknown } | undefined;
+  res.json(await importAll(body.backup, req.user!.username));
+});
+
+/**
+ * Sicherung einspielen: ersetzt alle Daten in einer Transaktion; vorher wird eine Sicherheitskopie der Datenbank
+ * angelegt. Danach wie beim Start Admin und Grundausstattung sicherstellen.
+ */
+export async function importAll(raw: unknown, by: string) {
+  const backup = raw as { format?: unknown; version?: unknown; migration?: unknown; tables?: unknown } | undefined;
   if (!backup || backup.format !== BACKUP_FORMAT || backup.version !== 1 || !backup.tables || typeof backup.tables !== 'object' || Array.isArray(backup.tables)) {
     throw badRequest('backup_invalid', 'Not a Zauberbuch backup file');
   }
@@ -131,6 +157,51 @@ backupRouter.post('/import', requireAdmin, largeJson, async (req, res) => {
   await backfillEnglish();
   await backfillSubclassSources();
   await backfillBackgroundFields();
-  logger.info(`Gesamt-Import durch ${req.user!.username}: ${Object.values(counts).reduce((a, b) => a + b, 0)} Datensätze, Sicherung: ${safety}`);
-  res.json({ counts, ignored, safetyCopy: path.basename(safety) });
+  logger.info(`Gesamt-Import durch ${by}: ${Object.values(counts).reduce((a, b) => a + b, 0)} Datensätze, Sicherung: ${safety}`);
+  return { counts, ignored, safetyCopy: path.basename(safety) };
+}
+
+// ---------------------------------------------------------------- Automatische Sicherungen
+
+backupRouter.get('/auto', requireAdmin, async (_req, res) => {
+  res.json({ settings: await getAutoBackupSettings(), files: listBackups(), directory: config.backupDir });
+});
+
+backupRouter.put('/auto/settings', requireAdmin, async (req, res) => {
+  const settings = validate(autoBackupSettingsSchema, req.body);
+  await setAutoBackupSettings(settings);
+  await pruneBackups();
+  res.json({ settings, files: listBackups() });
+});
+
+/** Jetzt sichern (manuell – wird beim Aufräumen nicht gelöscht) */
+backupRouter.post('/auto/run', requireAdmin, async (req, res) => {
+  const file = await createBackup('manual', exportAll);
+  logger.info(`Manuelle Sicherung durch ${req.user!.username}: ${file.name}`);
+  res.status(201).json({ file, files: listBackups() });
+});
+
+function backupFile(name: string) {
+  if (!isBackupFileName(name) || !fs.existsSync(backupPath(name))) throw notFound('backup_not_found', 'Backup not found');
+  return backupPath(name);
+}
+
+backupRouter.get('/files/:name', requireAdmin, (req, res) => {
+  const file = backupFile(String(req.params.name));
+  res.download(file, path.basename(file), { dotfiles: 'allow' });
+});
+
+backupRouter.delete('/files/:name', requireAdmin, (req, res) => {
+  fs.unlinkSync(backupFile(String(req.params.name)));
+  res.json({ files: listBackups() });
+});
+
+/** Sicherung vom Server wiederherstellen (wie ein Gesamt-Import, mit Sicherheitskopie vorher) */
+backupRouter.post('/files/:name/restore', requireAdmin, async (req, res) => {
+  if ((req.body as { confirm?: unknown })?.confirm !== true) throw badRequest('confirm_required', 'Restore must be confirmed');
+  const name = String(req.params.name);
+  backupFile(name);
+  if (!name.endsWith('.json.gz')) throw badRequest('backup_not_restorable', 'Only full backups can be restored');
+  const result = await importAll(await readBackup(name), req.user!.username);
+  res.json({ ...result, files: listBackups() });
 });

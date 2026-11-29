@@ -9,6 +9,8 @@ import { backfillBackgroundFields, backfillSubclassSources, seedWiki } from './r
 import { purgeNotifications } from './lib/notifications';
 import { closeAllClients } from './lib/events';
 import { backfillEnglish } from './lib/englishSeed';
+import { startAutoBackups } from './lib/autoBackup';
+import { exportAll } from './routes/backup';
 
 async function main() {
   ensureDataDirs();
@@ -22,6 +24,7 @@ async function main() {
   await backfillSubclassSources();
   await backfillBackgroundFields();
   await backfillEnglish();
+  startAutoBackups(exportAll);
 
   // Papierkorb der Infotafel (90 Tage) und alte Benachrichtigungen bereinigen – beim Start und danach alle 12 Stunden
   const purge = () =>

@@ -429,7 +429,9 @@
     "chat_group_not_member": "Nur Mitglieder der Geschichte können Gruppen erstellen.",
     "avatar_invalid": "Ungültiges Bild (erlaubt: PNG, JPEG, WebP).",
     "dm_note_parent_invalid": "Diese Einordnung ist nicht möglich.",
-    "dm_note_share_empty": "Bitte mindestens einen Spieler auswählen."
+    "dm_note_share_empty": "Bitte mindestens einen Spieler auswählen.",
+    "backup_not_found": "Sicherung nicht gefunden.",
+    "backup_not_restorable": "Nur Gesamtsicherungen lassen sich direkt wiederherstellen."
   },
   "damageType": {
     "acid": "Säure",
@@ -1870,5 +1872,45 @@
   "content": {
     "enHint": "Leere englische Felder zeigen die deutsche Fassung.",
     "wikiDetailsDe": "Die Detailfelder (Merkmale, Unterklassen, Ausrüstung …) gelten für beide Sprachen."
+  },
+  "autoBackup": {
+    "title": "Automatische Sicherungen",
+    "runNow": "Jetzt sichern",
+    "created": "Sicherung angelegt",
+    "hint": "Vollständige Gesamtsicherungen (komprimiert) im Ordner {{dir}} – in Unraid also im gemappten Datenordner. Ältere automatische Sicherungen werden nach der Aufbewahrungsgrenze gelöscht; manuell angelegte bleiben.",
+    "enabled": "Automatisch sichern",
+    "interval": "Abstand",
+    "keep": "Aufbewahren (Anzahl)",
+    "saved": "Einstellungen gespeichert",
+    "every": {
+      "6": "alle 6 Stunden",
+      "12": "alle 12 Stunden",
+      "24": "täglich",
+      "48": "alle 2 Tage",
+      "168": "wöchentlich"
+    },
+    "everyHours_one": "jede Stunde",
+    "everyHours_other": "alle {{count}} Stunden",
+    "lastNext": "Letzte automatische Sicherung: {{last}} · nächste etwa: {{next}}",
+    "firstSoon": "Die erste automatische Sicherung wird in Kürze angelegt.",
+    "disabled": "Automatische Sicherungen sind ausgeschaltet.",
+    "none": "Noch keine Sicherungen vorhanden.",
+    "date": "Datum",
+    "kind": "Art",
+    "size": "Größe",
+    "kinds": {
+      "auto": "Automatisch",
+      "manual": "Manuell",
+      "safety": "Vor einem Import"
+    },
+    "download": "Herunterladen",
+    "restore": "Wiederherstellen",
+    "restoreHint": "Wiederherstellen ersetzt sämtliche Daten durch den Stand der Sicherung. Vorher wird automatisch eine Sicherheitskopie der aktuellen Datenbank angelegt („Vor einem Import“). Heruntergeladene Sicherungen lassen sich oben bei „Gesamtsicherung importieren“ wieder einspielen.",
+    "restoreTitle": "Sicherung wiederherstellen?",
+    "restoreText": "Alle aktuellen Daten werden durch den Stand vom {{date}} ersetzt. Vorher wird eine Sicherheitskopie angelegt.",
+    "deleteTitle": "Sicherung löschen?",
+    "deleteText": "Die Sicherung vom {{date}} wird endgültig gelöscht.",
+    "deleted": "Sicherung gelöscht",
+    "restored": "Wiederhergestellt. Sicherheitskopie: {{safety}} – die Seite wird neu geladen."
   }
 }
