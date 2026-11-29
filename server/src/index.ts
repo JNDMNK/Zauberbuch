@@ -11,6 +11,7 @@ import { closeAllClients } from './lib/events';
 import { backfillEnglish } from './lib/englishSeed';
 import { startAutoBackups } from './lib/autoBackup';
 import { exportAll } from './routes/backup';
+import { startPollReminders } from './routes/polls';
 
 async function main() {
   ensureDataDirs();
@@ -25,6 +26,7 @@ async function main() {
   await backfillBackgroundFields();
   await backfillEnglish();
   startAutoBackups(exportAll);
+  startPollReminders();
 
   // Papierkorb der Infotafel (90 Tage) und alte Benachrichtigungen bereinigen – beim Start und danach alle 12 Stunden
   const purge = () =>

@@ -48,6 +48,8 @@ model User {
   chatSent                ChatMessage[]     @relation("ChatSender")
   chatReceived            ChatMessage[]     @relation("ChatRecipient")
   chatGroupsCreated       ChatGroup[]       @relation("ChatGroupCreator")
+  pollsCreated            SessionPoll[]     @relation("PollCreator")
+  pollVotes               PollVote[]
   diceRolls               DiceRoll[]
   chatGroups              ChatGroupMember[]
   characterEdits          CharacterEditor[]
@@ -208,6 +210,7 @@ model Story {
   catalogItems CatalogItem[]
   dmNotes      DmNote[]
   chatMessages ChatMessage[]
+  polls        SessionPoll[]
   diceRolls    DiceRoll[]
   dmNoteImages DmNoteImage[]
   chatGroups   ChatGroup[]
@@ -804,4 +807,46 @@ model DiceRoll {
   createdAt     DateTime @default(now())
 
   @@index([storyId, createdAt])
+}
+
+/// Terminabstimmung einer Geschichte (Infotafel → Termine)
+model SessionPoll {
+  id              String       @id @default(cuid())
+  storyId         String
+  story           Story        @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  title           String
+  note            String       @default("")
+  createdById     String?
+  createdBy       User?        @relation("PollCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  /// open | decided | cancelled
+  status          String       @default("open")
+  decidedOptionId String?
+  /// Erinnerung (24 h vorher) verschickt
+  remindedAt      DateTime?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+  options         PollOption[]
+
+  @@index([storyId, status])
+}
+
+model PollOption {
+  id       String      @id @default(cuid())
+  pollId   String
+  poll     SessionPoll @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  startsAt DateTime
+  votes    PollVote[]
+
+  @@index([pollId, startsAt])
+}
+
+model PollVote {
+  optionId String
+  option   PollOption @relation(fields: [optionId], references: [id], onDelete: Cascade)
+  userId   String
+  user     User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// yes | maybe | no
+  answer   String
+
+  @@id([optionId, userId])
 }

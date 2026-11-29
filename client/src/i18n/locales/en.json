@@ -433,7 +433,10 @@
     "backup_not_found": "Backup not found.",
     "backup_not_restorable": "Only full backups can be restored directly.",
     "dice_empty": "Please choose at least one die.",
-    "dice_too_many": "Too many dice."
+    "dice_too_many": "Too many dice.",
+    "poll_not_found": "Poll not found.",
+    "poll_closed": "The poll is closed.",
+    "poll_option_invalid": "This date does not belong to the poll."
   },
   "damageType": {
     "acid": "Acid",
@@ -942,7 +945,10 @@
       "admin_story_role_changed": "Admin “{{admin}}” is no longer a player in “{{story}}” and can see all values there again (including hidden monsters).",
       "item_received": "{{from}} gave you the magic item “{{item}}” ({{character}}, {{story}}).",
       "item_returned": "{{from}} returned “{{item}}” to the DM ({{character}}, {{story}}).",
-      "milestone_granted": "{{dm}} granted “{{character}}” a milestone level up to level {{level}}."
+      "milestone_granted": "{{dm}} granted “{{character}}” a milestone level up to level {{level}}.",
+      "session_poll": "{{author}} proposes dates (“{{story}}”): {{title}} – please vote",
+      "session_scheduled": "Session scheduled (“{{story}}”): {{title}} on {{when}}",
+      "session_reminder": "Reminder: {{title}} (“{{story}}”) on {{when}}"
     },
     "open": "Open"
   },
@@ -1976,5 +1982,47 @@
       "sorceryPoints": "Sorcery points",
       "arcaneRecovery": "Arcane Recovery"
     }
+  },
+  "polls": {
+    "tab": "Sessions",
+    "hint": "Scheduling for upcoming game nights: the DM proposes dates, everyone votes, the DM decides. The bell sends a reminder one day before.",
+    "new": "New poll",
+    "created": "Poll created – all players have been notified",
+    "empty": "No scheduling poll yet. The DM can propose dates.",
+    "emptyDm": "No scheduling poll yet. Propose dates for the next game night.",
+    "title": "Title",
+    "titlePlaceholder": "e.g. Session 5",
+    "note": "Note",
+    "notePlaceholder": "e.g. place, duration, what to bring",
+    "options": "Proposed dates",
+    "option": "Date",
+    "addOption": "Add date",
+    "addWeek": "+1 week",
+    "create": "Start poll",
+    "by": "proposed by {{name}}",
+    "status": {
+      "open": "Voting",
+      "decided": "Scheduled",
+      "cancelled": "Cancelled"
+    },
+    "answer": {
+      "yes": "Yes",
+      "maybe": "Maybe",
+      "no": "No"
+    },
+    "myVote": "My answer",
+    "best": "Favourite",
+    "decide": "Choose",
+    "decided": "Date scheduled – post created on the board",
+    "today": "today",
+    "inDays_one": "tomorrow",
+    "inDays_other": "in {{count}} days",
+    "attending": "Attending: {{list}}",
+    "reopen": "Reopen",
+    "cancel": "Cancel",
+    "past_one": "{{count}} past or cancelled poll",
+    "past_other": "{{count}} past or cancelled polls",
+    "deleteTitle": "Delete poll?",
+    "deleteText": "“{{name}}” and all its votes will be deleted."
   }
 }

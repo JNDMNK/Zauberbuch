@@ -15,6 +15,7 @@ Verwaltungsoberfläche gepflegt. Die App ist nur nach Anmeldung nutzbar; Benutze
 - 📜 **Charakterbogen**: beliebig viele Charaktere pro Benutzer im Aufbau des D&D-5e-Bogens (Charakter,
   Merkmale & Inventar, Hintergrund, Zauber) mit automatischer Berechnung, Autospeichern, Porträt/Symbol
   und Verknüpfung der Zauber mit der Bibliothek
+- 📅 **Terminabstimmung** je Geschichte mit Festlegen, Infotafel-Beitrag und Erinnerung
 - 🗒️ **Infotafel** pro Geschichte: Mitspieler halten wichtige Infos fest – mit Kategorien, Suche, Kommentaren,
   angehefteten Beiträgen, Ungelesen-Zähler und Papierkorb (siehe [Infotafel](#infotafel))
 - ⚔️ **Kampfhilfe**: Initiative-Reihenfolge mit Runden und aktivem Zug, Spielercharaktere live aus den
@@ -567,6 +568,18 @@ Lore. Jede **Geschichte** (Kampagne) hat ihre eigene Tafel, sodass mehrere Grupp
   wiederherstellen; danach werden sie automatisch endgültig entfernt. Gelöschte Kommentare sind sofort weg.
 - Wird ein Benutzer gelöscht, bleiben seine Beiträge erhalten („gelöschter Benutzer“).
 
+### Termine (Terminabstimmung)
+
+- Reiter **„Termine“** auf der Infotafel (für alle Mitglieder der Geschichte).
+- Die **DMs** legen eine Abstimmung mit Titel, Hinweis (z. B. Ort) und mehreren Terminvorschlägen an („+1 Woche“
+  füllt schnell Folgetermine). Alle Mitspieler werden über die Glocke benachrichtigt.
+- Jeder stimmt je Termin mit **Ja / Vielleicht / Nein** ab (erneuter Klick nimmt die Antwort zurück); Zähler und Namen
+  sind für alle sichtbar, der beste Termin ist als „Favorit“ markiert. Alles aktualisiert sich live.
+- Ein DM **legt den Termin fest**: Dann entsteht automatisch ein Beitrag (Kategorie „Termine“) mit Datum und Zusagen
+  auf der Infotafel, alle werden benachrichtigt, und **24 Stunden vorher** erinnert die Glocke. Abstimmungen lassen
+  sich wieder öffnen, absagen oder löschen; vergangene erscheinen eingeklappt.
+- Datum in Beitrag und Benachrichtigung nach der Zeitzone `TZ` des Containers (Standard `Europe/Berlin`).
+
 ### DM-Notizen (Kampagnenbuch)
 
 Dungeon Master einer Geschichte (und der Admin, sofern er dort nicht Spieler ist) sehen auf der Infotafel den
@@ -1058,6 +1071,7 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `GET /api/combat/encounters/:id/candidates` | DM der Geschichte | Charakterbögen für „Spieler hinzufügen“ |
 | `GET/POST /api/characters/:id/notes` · `PUT/DELETE …/notes/:noteId` | Besitzer/Mitbearbeiter (DM: freigegebene lesen) | Persönliche Notizen |
 | `PUT /api/auth/me/avatar` · `GET /api/avatars/:userId?v=` | angemeldet | Eigenes Profilbild setzen (`{ avatar: Data-URL \| null }`, PNG/JPEG/WebP, im Browser auf 256 px zugeschnitten) bzw. abrufen |
+| `GET`/`POST /api/polls/stories/:storyId` · `PUT /api/polls/:id/votes` · `POST …/decide` · `POST …/status` · `DELETE /api/polls/:id` | Mitglied (anlegen/festlegen/löschen: DM) | Terminabstimmung: `{ title, note?, options: [ISO] }`, Stimmen `{ votes: { optionId: yes\|maybe\|no\|null } }`, festlegen `{ optionId }`, Status `{ status: open\|cancelled }` |
 | `GET`/`POST /api/dice/stories/:storyId` | Mitglied der Geschichte | Würfe der Gruppe (letzte 50, verdeckte nur für DMs/Würfelnde) bzw. auf dem Server würfeln (`{ pool, modifier?, mode?, label?, characterName?, visibility }`) |
 | `GET /api/events` | angemeldet | Live-Aktualisierung (Server-Sent Events): Ereignis `change` mit `{ type: board \| chat \| combat, storyId }` bzw. `{ type: notifications }` |
 | `GET /api/chat/unread` | angemeldet | Ungelesene Chat-Nachrichten (`{ total, byStory }`) |

@@ -14,3 +14,4 @@ export * from './sources';
 export * from './chat';
 export * from './rest';
 export * from './dice';
+export * from './polls';

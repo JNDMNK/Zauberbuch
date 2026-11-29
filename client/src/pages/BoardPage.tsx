@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Archive, MessagesSquare, NotebookPen, Plus, Search, Settings2, Trash, Users, X } from 'lucide-react';
+import { Archive, CalendarDays, MessagesSquare, NotebookPen, Plus, Search, Settings2, Trash, Users, X } from 'lucide-react';
 import { BOARD_CATEGORIES, type BoardCategory, type BoardPostDto, type StoryDto } from '@zauberbuch/shared';
 import { useLiveEvent } from '../hooks/useLiveEvents';
 import { api } from '../lib/api';
@@ -14,6 +14,7 @@ import { Alert, PageSpinner, Spinner } from '../components/ui';
 import { PostCard } from '../components/board/PostCard';
 import { PostForm } from '../components/board/PostForm';
 import { DmNotesPanel } from '../components/board/DmNotesPanel';
+import { PollsPanel } from '../components/board/PollsPanel';
 
 /** Sicherheitsnetz; neue Beiträge kommen normalerweise sofort per Live-Ereignis */
 const REFRESH_MS = 120_000;
@@ -161,7 +162,7 @@ function StoryBoard({ story, onRead }: { story: StoryDto; onRead: (id: string) =
   const readOnly = story.archived;
   const isDm = story.myRole === 'dm';
   const [params_, setParams] = useSearchParams();
-  const tab = isDm && params_.get('tab') === 'dm' ? 'dm' : 'posts';
+  const tab = isDm && params_.get('tab') === 'dm' ? 'dm' : params_.get('tab') === 'dates' ? 'dates' : 'posts';
   const pagesRef = useRef(pages);
   pagesRef.current = pages;
 
@@ -257,18 +258,19 @@ function StoryBoard({ story, onRead }: { story: StoryDto; onRead: (id: string) =
         )}
       </section>
 
-      {isDm && (
+      {(
         <nav className="flex gap-1 overflow-x-auto border-b border-parchment-400/60 dark:border-night-700" aria-label={t('board.heading')}>
           {(
             [
               ['posts', MessagesSquare, t('dmNotes.tabPosts')],
-              ['dm', NotebookPen, t('dmNotes.tab')],
+              ['dates', CalendarDays, t('polls.tab')],
+              ...(isDm ? ([['dm', NotebookPen, t('dmNotes.tab')]] as const) : []),
             ] as const
           ).map(([key, Icon, label]) => (
             <button
               key={key}
               type="button"
-              onClick={() => setParams(key === 'dm' ? { tab: 'dm' } : {}, { replace: true })}
+              onClick={() => setParams(key === 'posts' ? {} : { tab: key }, { replace: true })}
               aria-pressed={tab === key}
               className={`flex items-center gap-2 whitespace-nowrap border-b-2 px-4 py-2 font-display text-sm font-semibold ${
                 tab === key
@@ -285,6 +287,8 @@ function StoryBoard({ story, onRead }: { story: StoryDto; onRead: (id: string) =
 
       {tab === 'dm' ? (
         <DmNotesPanel storyId={story.id} readOnly={readOnly} />
+      ) : tab === 'dates' ? (
+        <PollsPanel storyId={story.id} readOnly={readOnly} />
       ) : (
         <>
           <div className="flex flex-wrap items-center gap-2">

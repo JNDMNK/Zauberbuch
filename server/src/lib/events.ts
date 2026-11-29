@@ -12,7 +12,8 @@ export type LiveEvent =
   | { type: 'chat'; storyId: string }
   | { type: 'notifications' }
   | { type: 'combat'; storyId: string; encounterId?: string }
-  | { type: 'dice'; storyId: string };
+  | { type: 'dice'; storyId: string }
+  | { type: 'polls'; storyId: string };
 
 interface Client {
   userId: string;
