@@ -334,3 +334,71 @@
 .roll-link {
   @apply inline cursor-pointer whitespace-nowrap rounded bg-[#7a200d]/10 px-1 text-left [font:inherit] font-semibold text-[#7a200d] hover:bg-[#7a200d]/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 dark:bg-[#f0a08c]/15 dark:text-[#f0a08c] dark:hover:bg-[#f0a08c]/25;
 }
+
+/* Zauberkarten zum Ausdrucken: Spielkartenformat 63 × 88 mm, 3 × 3 je A4-Seite */
+.spell-print-sheet {
+  display: grid;
+  grid-template-columns: repeat(3, 63mm);
+  grid-auto-rows: 88mm;
+  gap: 2mm;
+  justify-content: center;
+}
+.spell-print-card {
+  width: 63mm;
+  height: 88mm;
+  overflow: hidden;
+  background: #fffdf8;
+  color: #1b1209;
+  border: 0.3mm solid #b8a07a;
+  border-radius: 2.5mm;
+  break-inside: avoid;
+  font-family: 'EB Garamond', Georgia, serif;
+}
+.spell-print-card.wide {
+  grid-column: span 2;
+  width: 128mm;
+}
+.spell-print-card.too-long {
+  outline: 1mm solid #dc2626;
+}
+.spell-print-card .spell-print-text p {
+  margin: 0 0 0.6mm;
+}
+.spell-print-card .spell-print-text.inline,
+.spell-print-card .spell-print-text.inline p {
+  display: inline;
+}
+.spell-print-card .spell-print-text ul {
+  margin: 0 0 0.6mm 3mm;
+  list-style: disc;
+}
+.spell-print-card .spell-print-text table {
+  font-size: 0.9em;
+}
+@media print {
+  html:has(.spell-print-sheet) {
+    font-size: 10px;
+  }
+  .spell-print-card:not(.cut) {
+    border-color: transparent;
+  }
+  .spell-print-card.too-long {
+    outline: none;
+  }
+  .spell-print-sheet {
+    gap: 0;
+  }
+}
+@page {
+  margin: 10mm;
+}
+/* Beschreibung auf Karten: kompakt, Schriftgröße von der Karte (automatisch verkleinert) */
+.spell-print-card .prose-spell,
+.spell-print-card .prose-spell * {
+  font-size: inherit !important;
+  line-height: 1.22 !important;
+}
+.spell-print-card .prose-spell > * {
+  margin-top: 0 !important;
+  margin-bottom: 0.7mm !important;
+}

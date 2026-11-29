@@ -5,6 +5,7 @@ import { RequireAuth } from './components/RequireAuth';
 import { SpellModal } from './components/SpellModal';
 import { SpellsPage } from './pages/SpellsPage';
 import { SpellPage } from './pages/SpellPage';
+import { SpellCardsPage } from './pages/SpellCardsPage';
 import { ResetPasswordPage } from './pages/ResetPasswordPage';
 import { LoginPage } from './pages/LoginPage';
 import { AccountPage } from './pages/AccountPage';
@@ -56,6 +57,7 @@ export default function App() {
             <Route path="favorites" element={<Navigate to="/spellbook" replace />} />
             <Route path="register" element={<Navigate to="/" replace />} />
             <Route path="spells/:slug" element={<SpellPage />} />
+            <Route path="spell-cards" element={<SpellCardsPage />} />
             <Route path="characters" element={<CharactersPage />} />
             <Route path="characters/:id" element={<CharacterSheetPage />} />
             <Route path="board" element={<BoardPage />} />

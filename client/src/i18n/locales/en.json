@@ -2552,5 +2552,21 @@
     "hintPrepared": "{{cls}} {{level}}: ability modifier + level (SRD). Always-prepared spells (domain, oath …) don't count – leave them unticked.",
     "hintKnown": "{{cls}} {{level}}: fixed number of spells known per SRD (all spells of level 1+ on the sheet).",
     "over": "More than the rules allow – please check (house rules and special cases like domain spells aside)."
+  },
+  "spellCards": {
+    "title": "Spell cards – {{name}}",
+    "language": "Language",
+    "cutLines": "Cut lines",
+    "print_one": "Print {{count}} card",
+    "print_other": "Print {{count}} cards",
+    "hint": "Playing-card size 63 × 88 mm, 9 cards per A4 page. Long spells get a smaller font or a double-wide card; cards outlined in red are still too long (text is cut). When printing, choose “Margins: default” and 100 % scale.",
+    "empty": "No spells – add spells to the sheet or mark spells as favorites.",
+    "notLinked": "Not linked to the spell library – see the Player's Handbook for the text.",
+    "level": "Level {{level}}",
+    "c": "C",
+    "r": "R",
+    "button": "Print spell cards",
+    "buttonPrepared": "prepared only",
+    "favorites": "Print as cards"
   }
 }

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowDownAZ, ArrowUpAZ, BookHeart, Plus, Search, SlidersHorizontal, Sparkles, X } from 'lucide-react';
+import { ArrowDownAZ, ArrowUpAZ, BookHeart, Plus, Search, SlidersHorizontal, Sparkles, X , Printer } from 'lucide-react';
 import type { SortField, SpellDto } from '@zauberbuch/shared';
 import { api } from '../lib/api';
 import { countActiveFilters, filtersToParams, parseFilters, type SpellFilters } from '../lib/filters';
@@ -110,6 +110,12 @@ export function SpellsPage({ favoritesPage = false, owner, header }: SpellsPageP
             {owner ? t('admin.spellbookOf', { name: owner.username }) : favoritesPage ? t('nav.favorites') : t('nav.spells')}
           </Heading>
           {/* Wie im Wiki und bei Charakteren: neuen Eintrag direkt auf der Seite anlegen */}
+          {favoritesPage && !owner && (
+            <Link to="/spell-cards" className="btn-secondary">
+              <Printer className="h-4 w-4" />
+              {t('spellCards.favorites')}
+            </Link>
+          )}
           {canWriteSpells && !owner && !favoritesPage && (
             <Link to="/admin/spells/new" className="btn-primary">
               <Plus className="h-4 w-4" />

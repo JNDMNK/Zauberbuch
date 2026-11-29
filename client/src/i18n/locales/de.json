@@ -2552,5 +2552,21 @@
     "hintPrepared": "{{cls}} {{level}}: Attributsmodifikator + Stufe (SRD). Zauber, die immer vorbereitet sind (Domäne, Schwur …), zählen nicht mit – lass ihr Häkchen frei.",
     "hintKnown": "{{cls}} {{level}}: feste Anzahl bekannter Zauber nach SRD (alle Zauber ab Grad 1 auf dem Bogen).",
     "over": "Mehr als nach den Regeln erlaubt – bitte prüfen (Hausregeln und Sonderfälle wie Domänenzauber ausgenommen)."
+  },
+  "spellCards": {
+    "title": "Zauberkarten – {{name}}",
+    "language": "Sprache",
+    "cutLines": "Schnittlinien",
+    "print_one": "{{count}} Karte drucken",
+    "print_other": "{{count}} Karten drucken",
+    "hint": "Spielkartenformat 63 × 88 mm, 9 Karten je A4-Seite. Lange Zauber bekommen kleinere Schrift oder eine doppelt breite Karte; rot umrandete Karten sind auch dann zu lang (Text wird abgeschnitten). Beim Drucken „Ränder: Standard“ und 100 % Skalierung wählen.",
+    "empty": "Keine Zauber – füge im Bogen Zauber hinzu bzw. markiere Zauber als Favoriten.",
+    "notLinked": "Nicht mit der Zauberbibliothek verknüpft – Text siehe Spielerhandbuch.",
+    "level": "{{level}}. Grad",
+    "c": "K",
+    "r": "R",
+    "button": "Zauberkarten drucken",
+    "buttonPrepared": "nur vorbereitete",
+    "favorites": "Als Karten drucken"
   }
 }

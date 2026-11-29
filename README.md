@@ -282,6 +282,14 @@ Zaubertricks. Sind es mehr, wird der Hinweis rot. Grundlage sind die Zauberklass
 Klasse in „Klasse & Stufe“), deren **Klassenstufe** (auch bei Multiclassing) und das Zauberattribut. Immer vorbereitete
 Zauber (Domäne, Schwur …) bitte ohne Häkchen lassen.
 
+**Zauberkarten drucken:** Im Zauber-Reiter („Zauberkarten drucken“, wahlweise „nur vorbereitete“) und in **Mein
+Zauberbuch** („Als Karten drucken“) entstehen Karten im **Spielkartenformat 63 × 88 mm**, 9 je A4-Seite: Name, Grad und
+Schule, K/R für Konzentration und Ritual, Zeitaufwand, Reichweite, Komponenten (mit Material), Wirkungsdauer,
+Beschreibung und „Auf höheren Graden“. Die Schrift wird automatisch kleiner, bis der Text passt; sehr lange Zauber
+bekommen eine doppelt breite Karte, was dann immer noch nicht passt, wird am Bildschirm rot markiert. Sprache (DE/EN)
+und Schnittlinien sind wählbar; Zauber ohne Verknüpfung zur Zauberbibliothek erscheinen nur mit Name und Grad. Beim
+Drucken 100 % Skalierung wählen.
+
 Bei **Konzentrationszaubern** (laut Zauberbibliothek, markiert mit „K“) merkt sich der
 Bogen die Konzentration und zeigt sie oben im Zauber-Reiter und auf der Hauptseite – mit „Beenden“. Ein neuer
 Konzentrationszauber beendet den alten, die lange Rast ebenso. **Sinken die Lebenspunkte**, nennt der Bogen den

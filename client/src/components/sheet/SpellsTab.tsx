@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { BookHeart, Brain, ExternalLink, Plus, RotateCcw, Sparkles, Trash2 } from 'lucide-react';
+import { BookHeart, Brain, ExternalLink, Plus, Printer, RotateCcw, Sparkles, Trash2 } from 'lucide-react';
 import { ABILITIES, formatModifier, spellAttackBonus, spellSaveDc, type SheetSpell, type SpellDto } from '@zauberbuch/shared';
 import { api, type SpellNameDto } from '../../lib/api';
 import { asLocale, resolveText } from '../../lib/spellText';
@@ -190,6 +190,7 @@ async function loadFavoriteSpells(): Promise<SpellDto[]> {
 }
 
 export function SpellsTab() {
+  const { id: characterId } = useParams();
   const { t, i18n } = useTranslation();
   const { sheet, set, readOnly } = useSheet();
   const toast = useToast();
@@ -250,6 +251,13 @@ export function SpellsTab() {
       </div>
       {!readOnly && (
         <div className="flex flex-wrap gap-2 print:hidden">
+          <Link to={`/spell-cards?character=${characterId}`} className="btn-secondary">
+            <Printer className="h-4 w-4" />
+            {t('spellCards.button')}
+          </Link>
+          <Link to={`/spell-cards?character=${characterId}&prepared=1`} className="btn-ghost">
+            {t('spellCards.buttonPrepared')}
+          </Link>
           <button type="button" className="btn-secondary" onClick={importFavorites} disabled={busy}>
             <BookHeart className="h-4 w-4" />
             {t('sheet.fromSpellbook')}
