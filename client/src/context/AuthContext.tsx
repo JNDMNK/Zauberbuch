@@ -36,6 +36,8 @@ interface AuthApi {
   /** Anmelden; mit Zwei-Faktor-Anmeldung kommt statt des Benutzers ein Ticket für den zweiten Schritt */
   login: (identifier: string, password: string) => Promise<UserDto | { ticket: string }>;
   completeLogin: (ticket: string, code: string) => Promise<UserDto>;
+  /** Anmeldung mit Passkey (Browser-Dialog) */
+  loginWithPasskey: () => Promise<UserDto>;
   logout: () => Promise<void>;
   setUser: (user: UserDto) => void;
   setLanguage: (lang: Locale) => void;
@@ -106,6 +108,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
     [applyUser],
   );
+  const loginWithPasskey = useCallback(async () => {
+    const { startAuthentication } = await import('@simplewebauthn/browser');
+    const { options, flowId } = await api.passkeyLoginOptions();
+    const response = await startAuthentication({ optionsJSON: options });
+    const { user: u } = await api.passkeyLogin(flowId, response);
+    applyUser(u);
+    return u;
+  }, [applyUser]);
   const completeLogin = useCallback(
     async (ticket: string, code: string) => {
       const { user: u } = await api.loginSecondFactor(ticket, code);
@@ -197,6 +207,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       language: asLocale(i18n.language),
       login,
       completeLogin,
+      loginWithPasskey,
       logout,
       setUser: setUserState,
       setLanguage,
@@ -204,7 +215,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isFavorite: (id) => favoriteIds.has(id),
       toggleFavorite,
     }),
-    [user, config, loading, i18n.language, login, completeLogin, logout, setLanguage, favoriteIds, toggleFavorite, storyDm, storyDmLoading],
+    [user, config, loading, i18n.language, login, completeLogin, loginWithPasskey, logout, setLanguage, favoriteIds, toggleFavorite, storyDm, storyDmLoading],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

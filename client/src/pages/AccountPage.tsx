@@ -3,6 +3,7 @@ import { ImagePlus, Trash2 } from 'lucide-react';
 import { Avatar, avatarFromFile } from '../components/Avatar';
 import { PushSettings } from '../components/PushSettings';
 import { TwoFactorSettings } from '../components/TwoFactorSettings';
+import { PasskeySettings } from '../components/PasskeySettings';
 import { useTranslation } from 'react-i18next';
 import { LOCALES, changePasswordSchema } from '@zauberbuch/shared';
 import { useAuth } from '../context/AuthContext';
@@ -123,6 +124,8 @@ export function AccountPage() {
           <p className="mt-1 text-xs text-parchment-700 dark:text-parchment-400">{t('account.languageHint')}</p>
         </div>
       </section>
+
+      <PasskeySettings />
 
       <TwoFactorSettings />
 

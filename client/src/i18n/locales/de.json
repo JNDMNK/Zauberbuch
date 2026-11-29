@@ -481,7 +481,11 @@
     "invalid_code": "Der Code stimmt nicht (oder wurde schon benutzt).",
     "login_expired": "Die Anmeldung ist abgelaufen – bitte melde dich erneut an.",
     "two_factor_active": "Die Zwei-Faktor-Anmeldung ist bereits aktiv.",
-    "two_factor_inactive": "Die Zwei-Faktor-Anmeldung ist nicht aktiv."
+    "two_factor_inactive": "Die Zwei-Faktor-Anmeldung ist nicht aktiv.",
+    "passkey_expired": "Zeit abgelaufen – bitte erneut versuchen.",
+    "passkey_failed": "Der Passkey konnte nicht geprüft werden.",
+    "passkey_unknown": "Dieser Passkey ist hier nicht (mehr) registriert.",
+    "passkey_limit": "Höchstens 20 Passkeys je Konto."
   },
   "damageType": {
     "acid": "Säure",
@@ -2374,5 +2378,20 @@
     "disable": "Ausschalten",
     "disabled": "Zwei-Faktor-Anmeldung ausgeschaltet.",
     "codeOrRecovery": "Code aus der App oder Wiederherstellungscode"
+  },
+  "passkeys": {
+    "title": "Passkeys",
+    "hint": "Anmelden ohne Passwort – mit Fingerabdruck, Gesichtserkennung, der Geräte-PIN oder einem Sicherheitsschlüssel. Ein Passkey ersetzt Passwort und Zwei-Faktor-Code. Funktioniert nur über HTTPS.",
+    "unsupported": "Dieser Browser unterstützt keine Passkeys.",
+    "add": "Passkey hinzufügen",
+    "added": "Passkey gespeichert.",
+    "alreadyRegistered": "Auf diesem Gerät ist schon ein Passkey für dein Konto gespeichert.",
+    "rename": "Umbenennen",
+    "renamePrompt": "Name des Passkeys (z. B. „Laptop“ oder „Handy“):",
+    "created": "angelegt {{date}}",
+    "lastUsed": "zuletzt benutzt {{date}}",
+    "deleteTitle": "Passkey entfernen?",
+    "deleteText": "Mit „{{name}}“ kannst du dich danach nicht mehr anmelden. Entferne ihn ggf. auch im Passwort-Manager des Geräts.",
+    "login": "Mit Passkey anmelden"
   }
 }

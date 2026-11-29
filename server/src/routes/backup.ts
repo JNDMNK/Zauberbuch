@@ -29,6 +29,7 @@ const ident = (name: string) => `"${name.replace(/"/g, '""')}"`;
 
 interface Column {
   name: string;
+  type: string;
   notnull: number;
   dflt_value: string | null;
   pk: number;
@@ -38,6 +39,8 @@ async function tables(): Promise<string[]> {
   const rows = await prisma.$queryRawUnsafe<{ name: string }[]>("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name");
   return rows.map((r) => r.name).filter((n) => !SKIP_TABLES.has(n));
 }
+
+const isBlob = (c: Column) => /blob/i.test(c.type ?? '');
 
 async function columns(table: string): Promise<Column[]> {
   return prisma.$queryRawUnsafe<Column[]>(`PRAGMA table_info(${ident(table)})`);
@@ -70,7 +73,8 @@ export async function exportAll(): Promise<BackupFile> {
   for (const table of await tables()) {
     const cols = await columns(table);
     if (cols.length === 0) continue;
-    const obj = cols.map((c) => `'${c.name.replace(/'/g, "''")}', ${ident(c.name)}`).join(', ');
+    // Binärspalten (z. B. Passkey-Schlüssel) kann JSON nicht enthalten → als Hex-Text („hex:…“)
+    const obj = cols.map((c) => `'${c.name.replace(/'/g, "''")}', ${isBlob(c) ? `CASE WHEN ${ident(c.name)} IS NULL THEN NULL ELSE 'hex:' || hex(${ident(c.name)}) END` : ident(c.name)}`).join(', ');
     const rows = await prisma.$queryRawUnsafe<{ j: string | null }[]>(`SELECT json_group_array(json_object(${obj})) AS j FROM ${ident(table)}`);
     out[table] = JSON.parse(rows[0]?.j ?? '[]');
   }
@@ -135,9 +139,15 @@ export async function importAll(raw: unknown, by: string) {
           if (rows.length === 0) continue;
           // Nur Spalten, die es (noch) gibt; fehlende Spalten älterer Sicherungen erhalten ihren Standardwert
           const present = new Set(rows.flatMap((r) => Object.keys(r)));
-          const cols = (await columns(table)).map((c) => c.name).filter((c) => present.has(c));
+          const colInfo = (await columns(table)).filter((c) => present.has(c.name));
+          const cols = colInfo.map((c) => c.name);
           if (cols.length === 0) continue;
-          const select = cols.map((c) => `json_extract(value, '$."${c.replace(/'/g, "''").replace(/"/g, '\\"')}"')`).join(', ');
+          const select = colInfo
+            .map((c) => {
+              const v = `json_extract(value, '$."${c.name.replace(/'/g, "''").replace(/"/g, '\\"')}"')`;
+              return isBlob(c) ? `CASE WHEN ${v} LIKE 'hex:%' THEN unhex(substr(${v}, 5)) ELSE ${v} END` : v;
+            })
+            .join(', ');
           for (let i = 0; i < rows.length; i += 500) {
             await tx.$executeRawUnsafe(`INSERT INTO ${ident(table)} (${cols.map(ident).join(', ')}) SELECT ${select} FROM json_each(?)`, JSON.stringify(rows.slice(i, i + 500)));
           }

@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { Fingerprint } from 'lucide-react';
 import { loginSchema } from '@zauberbuch/shared';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -29,7 +30,8 @@ export function AuthCard({ title, intro, children }: { title: string; intro?: st
 
 export function LoginPage() {
   const { t } = useTranslation();
-  const { user, login, completeLogin, config } = useAuth();
+  const { user, login, completeLogin, loginWithPasskey, config } = useAuth();
+  const passkeysSupported = typeof window !== 'undefined' && 'PublicKeyCredential' in window;
   const [forgot, setForgot] = useState(false);
   const [ticket, setTicket] = useState<string | null>(null);
   const [code, setCode] = useState('');
@@ -128,6 +130,30 @@ export function LoginPage() {
           {busy && <Spinner className="h-4 w-4" />}
           {t('auth.loginSubmit')}
         </button>
+        {passkeysSupported && (
+          <button
+            type="button"
+            className="btn-secondary w-full"
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              setError(null);
+              try {
+                const u = await loginWithPasskey();
+                toast.success(t('auth.welcome', { name: u.username }));
+                navigate(from, { replace: true });
+              } catch (err) {
+                // abgebrochen → keine Fehlermeldung
+                if (!(err instanceof Error && /NotAllowedError|AbortError|cancel/i.test(`${err.name} ${err.message}`))) setError(err);
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            <Fingerprint className="h-4 w-4" />
+            {t('passkeys.login')}
+          </button>
+        )}
         {config?.mailEnabled && (
           <p className="text-center text-sm">
             <button type="button" className="underline decoration-dotted underline-offset-2 hover:decoration-solid" onClick={() => setForgot(true)}>

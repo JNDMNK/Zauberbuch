@@ -846,6 +846,18 @@ App nicht greifbar ist. Neue Codes und das Ausschalten verlangen das aktuelle Pa
 Code). Ein Code lässt sich nicht zweimal verwenden. Hat jemand Handy und Codes verloren, setzt der **Admin** die
 Zwei-Faktor-Anmeldung unter **Verwaltung → Benutzer** zurück (Schild-Symbol).
 
+### Passkeys
+
+Unter **Konto → Passkeys** lässt sich ein **Passkey** anlegen – Anmeldung ohne Passwort mit Fingerabdruck,
+Gesichtserkennung, Geräte-PIN oder Sicherheitsschlüssel (Windows Hello, Touch ID/Face ID, Android, iCloud-/Google-
+Schlüsselbund, 1Password, YubiKey …). Danach genügt auf der Anmeldeseite **„Mit Passkey anmelden“**; ein Passkey
+ersetzt Passwort **und** Zwei-Faktor-Code. Passkeys lassen sich umbenennen und entfernen; angezeigt wird, wann sie
+zuletzt benutzt wurden.
+
+Passkeys funktionieren nur über **HTTPS** (bzw. `localhost`) und sind an die Domain gebunden: Sie gelten für die
+Adresse aus `APP_URL` bzw. die aufgerufene Adresse (z. B. `zauberbuch.example.duckdns.org`). Wer die Domain wechselt,
+muss Passkeys neu anlegen. In der Gesamtsicherung sind sie enthalten.
+
 ### App installieren & Push-Benachrichtigungen (PWA)
 
 Zauberbuch ist eine **installierbare Web-App**. Unter **Konto → App & Benachrichtigungen**:
@@ -1160,6 +1172,7 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `PATCH /api/auth/me` | User | `{ language: "de" \| "en" }` |
 | `POST /api/auth/forgot` · `POST /api/auth/reset` · `PUT /api/auth/me/email` | – / – / angemeldet | Link anfordern `{ identifier }` (immer 204), neues Passwort `{ token, password }`, eigene E-Mail `{ email, currentPassword }` |
 | `POST /api/auth/login/2fa` · `GET /api/auth/2fa` · `POST /api/auth/2fa/setup` · `…/enable` · `…/disable` · `…/recovery-codes` | – / angemeldet | Zwei-Faktor-Anmeldung: `/login` liefert bei aktivem 2FA `{ twoFactor: true, ticket }` statt der Anmeldung; zweiter Schritt `{ ticket, code }` (Code oder Wiederherstellungscode); einrichten (QR), bestätigen `{ code }`, ausschalten `{ currentPassword, code }`, neue Codes `{ currentPassword }`. Admin: `PATCH /api/users/:id` mit `{ resetTwoFactor: true }` |
+| `GET /api/passkeys` · `POST …/register/options` · `POST …/register` · `PATCH`/`DELETE /api/passkeys/:id` · `POST …/login/options` · `POST …/login` | angemeldet / – | Passkeys (WebAuthn): eigene auflisten, registrieren (`{ response, name? }`), umbenennen, entfernen; Anmeldung mit `{ flowId, response }` |
 | `POST /api/auth/password` | User | `{ currentPassword, newPassword }` – meldet andere Sitzungen ab |
 | `GET /api/spells` | User | Suche & Filter, paginiert (siehe unten); `story=<id>` = nur Zauber aus den Quellen der Geschichte |
 | `GET /api/spells/sources` | User | Liste aller Quellen |

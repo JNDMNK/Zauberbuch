@@ -481,7 +481,11 @@
     "invalid_code": "The code is wrong (or was already used).",
     "login_expired": "Sign-in has expired – please sign in again.",
     "two_factor_active": "Two-factor authentication is already active.",
-    "two_factor_inactive": "Two-factor authentication is not active."
+    "two_factor_inactive": "Two-factor authentication is not active.",
+    "passkey_expired": "Timed out – please try again.",
+    "passkey_failed": "The passkey could not be verified.",
+    "passkey_unknown": "This passkey isn't registered here (anymore).",
+    "passkey_limit": "At most 20 passkeys per account."
   },
   "damageType": {
     "acid": "Acid",
@@ -2374,5 +2378,20 @@
     "disable": "Turn off",
     "disabled": "Two-factor authentication turned off.",
     "codeOrRecovery": "Code from the app or recovery code"
+  },
+  "passkeys": {
+    "title": "Passkeys",
+    "hint": "Sign in without a password – with fingerprint, face recognition, your device PIN or a security key. A passkey replaces password and two-factor code. Only works over HTTPS.",
+    "unsupported": "This browser doesn't support passkeys.",
+    "add": "Add passkey",
+    "added": "Passkey saved.",
+    "alreadyRegistered": "A passkey for your account is already stored on this device.",
+    "rename": "Rename",
+    "renamePrompt": "Name of the passkey (e.g. “Laptop” or “Phone”):",
+    "created": "created {{date}}",
+    "lastUsed": "last used {{date}}",
+    "deleteTitle": "Remove passkey?",
+    "deleteText": "You won't be able to sign in with “{{name}}” anymore. Also remove it from the device's password manager if needed.",
+    "login": "Sign in with passkey"
   }
 }

@@ -1,4 +1,7 @@
-import type { TotpSetupDto, PartyStateDto, PartyCoinsInput, PartyItemInput, HandoutDto, HandoutInput, CombatNotice, AutoBackupSettings, BackupFileDto, PollAnswer, PollDto, PollInput, DiceRollDto, ServerRollInput, CharacterNoteDto, CharacterNoteInput, ChatMessageDto, ChatGroupInput, ChatMessageInput, ChatStoryDto } from '@zauberbuch/shared';
+import type { startAuthentication, startRegistration } from '@simplewebauthn/browser';
+type PublicKeyCredentialCreationOptionsJSON = Parameters<typeof startRegistration>[0]['optionsJSON'];
+type PublicKeyCredentialRequestOptionsJSON = Parameters<typeof startAuthentication>[0]['optionsJSON'];
+import type { PasskeyDto, TotpSetupDto, PartyStateDto, PartyCoinsInput, PartyItemInput, HandoutDto, HandoutInput, CombatNotice, AutoBackupSettings, BackupFileDto, PollAnswer, PollDto, PollInput, DiceRollDto, ServerRollInput, CharacterNoteDto, CharacterNoteInput, ChatMessageDto, ChatGroupInput, ChatMessageInput, ChatStoryDto } from '@zauberbuch/shared';
 import type {
   SourceDto,
   SourceInput,
@@ -142,6 +145,13 @@ export const api = {
   twoFactorRecoveryCodes: (currentPassword: string) => request<{ recoveryCodes: string[] }>('POST', '/api/auth/2fa/recovery-codes', { currentPassword }),
   logout: () => request<void>('POST', '/api/auth/logout'),
   updateMe: (language: Locale) => request<{ user: UserDto }>('PATCH', '/api/auth/me', { language }),
+  passkeys: () => request<{ passkeys: PasskeyDto[] }>('GET', '/api/passkeys'),
+  passkeyRegisterOptions: () => request<PublicKeyCredentialCreationOptionsJSON>('POST', '/api/passkeys/register/options'),
+  passkeyRegister: (response: unknown, name: string) => request<{ passkey: PasskeyDto }>('POST', '/api/passkeys/register', { response, name }),
+  passkeyRename: (id: string, name: string) => request<{ passkey: PasskeyDto }>('PATCH', `/api/passkeys/${encodeURIComponent(id)}`, { name }),
+  passkeyDelete: (id: string) => request<void>('DELETE', `/api/passkeys/${encodeURIComponent(id)}`),
+  passkeyLoginOptions: () => request<{ options: PublicKeyCredentialRequestOptionsJSON; flowId: string }>('POST', '/api/passkeys/login/options'),
+  passkeyLogin: (flowId: string, response: unknown) => request<{ user: UserDto }>('POST', '/api/passkeys/login', { flowId, response }),
   forgotPassword: (identifier: string) => request<void>('POST', '/api/auth/forgot', { identifier }),
   resetPassword: (token: string, password: string) => request<void>('POST', '/api/auth/reset', { token, password }),
   changeEmail: (email: string, currentPassword: string) => request<{ user: UserDto }>('PUT', '/api/auth/me/email', { email, currentPassword }),
