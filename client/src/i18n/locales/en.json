@@ -2549,9 +2549,14 @@
     "prepared": "Prepared: {{count}} of {{max}}",
     "known": "Spells known: {{count}} of {{max}}",
     "cantrips": "Cantrips: {{count}} of {{max}}",
-    "hintPrepared": "{{cls}} {{level}}: ability modifier + level (SRD). Always-prepared spells (domain, oath …) don't count – leave them unticked.",
+    "hintPrepared": "{{cls}} {{level}}: ability modifier + level (SRD). Bonus spells (⊕: race, domain, oath …) don't count.",
     "hintKnown": "{{cls}} {{level}}: fixed number of spells known per SRD (all spells of level 1+ on the sheet).",
-    "over": "More than the rules allow – please check (house rules and special cases like domain spells aside)."
+    "over": "More than the rules allow – please check (house rules and special cases like domain spells aside).",
+    "extras_one": "+ {{count}} bonus spell",
+    "extras_other": "+ {{count}} bonus spells",
+    "extraBadge": "Bonus",
+    "extraToggle": "Doesn't count (race, domain, oath, feat …)",
+    "extraHint": "Bonus spell: doesn't count against known/prepared spells and is always prepared"
   },
   "spellCards": {
     "title": "Spell cards – {{name}}",

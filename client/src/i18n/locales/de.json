@@ -2549,9 +2549,14 @@
     "prepared": "Vorbereitet: {{count}} von {{max}}",
     "known": "Bekannte Zauber: {{count}} von {{max}}",
     "cantrips": "Zaubertricks: {{count}} von {{max}}",
-    "hintPrepared": "{{cls}} {{level}}: Attributsmodifikator + Stufe (SRD). Zauber, die immer vorbereitet sind (Domäne, Schwur …), zählen nicht mit – lass ihr Häkchen frei.",
+    "hintPrepared": "{{cls}} {{level}}: Attributsmodifikator + Stufe (SRD). Bonuszauber (⊕: Volk, Domäne, Schwur …) zählen nicht mit.",
     "hintKnown": "{{cls}} {{level}}: feste Anzahl bekannter Zauber nach SRD (alle Zauber ab Grad 1 auf dem Bogen).",
-    "over": "Mehr als nach den Regeln erlaubt – bitte prüfen (Hausregeln und Sonderfälle wie Domänenzauber ausgenommen)."
+    "over": "Mehr als nach den Regeln erlaubt – bitte prüfen (Hausregeln und Sonderfälle wie Domänenzauber ausgenommen).",
+    "extras_one": "+ {{count}} Bonuszauber",
+    "extras_other": "+ {{count}} Bonuszauber",
+    "extraBadge": "Bonus",
+    "extraToggle": "Zählt nicht mit (Volk, Domäne, Schwur, Talent …)",
+    "extraHint": "Bonuszauber: zählt nicht gegen bekannte/vorbereitete Zauber und gilt als immer vorbereitet"
   },
   "spellCards": {
     "title": "Zauberkarten – {{name}}",

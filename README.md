@@ -279,8 +279,9 @@ optional angehakt werden. Gehört der Bogen zu einer Geschichte, landen die Wür
 „Vorbereitet: 5 von 7“ bei Kleriker, Druide, Magier (Attributsmodifikator + Stufe) sowie Paladin und Magieschmied
 (Modifikator + halbe Stufe), „Bekannte Zauber: 6 von 6“ bei Barde, Zauberer, Hexenmeister und Waldläufer, dazu die
 Zaubertricks. Sind es mehr, wird der Hinweis rot. Grundlage sind die Zauberklasse („Klasse (Zauberwirken)“ bzw. die
-Klasse in „Klasse & Stufe“), deren **Klassenstufe** (auch bei Multiclassing) und das Zauberattribut. Immer vorbereitete
-Zauber (Domäne, Schwur …) bitte ohne Häkchen lassen.
+Klasse in „Klasse & Stufe“), deren **Klassenstufe** (auch bei Multiclassing) und das Zauberattribut – das Volk spielt
+keine Rolle. Zauber aus anderen Quellen (Volk, Domäne, Schwur, Talent …) markiert man mit ⊕ als **Bonuszauber**: Sie
+zählen nicht mit, gelten als immer vorbereitet und stehen gesondert im Zähler („+ 2 Bonuszauber“).
 
 **Zauberkarten drucken:** Im Zauber-Reiter („Zauberkarten drucken“, wahlweise „nur vorbereitete“) und in **Mein
 Zauberbuch** („Als Karten drucken“) entstehen Karten im **Spielkartenformat 63 × 88 mm**, 9 je A4-Seite: Name, Grad und

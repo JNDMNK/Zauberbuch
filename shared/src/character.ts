@@ -95,6 +95,8 @@ export const sheetSpellSchema = z.object({
   prepared: bool(),
   /** Verknüpfung zur Zauberbibliothek (slug), falls vorhanden */
   slug: z.string().max(120).nullable().catch(null).default(null),
+  /** Zählt nicht gegen bekannte/vorbereitete Zauber und Zaubertricks (Volk, Domäne, Schwur, Talent …); immer vorbereitet */
+  extra: bool(),
 });
 
 export const characterSheetSchema = z.object({

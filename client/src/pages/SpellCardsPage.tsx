@@ -117,7 +117,7 @@ export function SpellCardsPage() {
         if (characterId) {
           const { character } = await api.character(characterId);
           setTitle(character.data.identity.name || character.name);
-          const list = character.data.spellcasting.spells.filter((s) => s.name.trim() && (!onlyPrepared || s.level === 0 || s.prepared)).sort((a, b) => a.level - b.level || a.name.localeCompare(b.name));
+          const list = character.data.spellcasting.spells.filter((s) => s.name.trim() && (!onlyPrepared || s.level === 0 || s.prepared || s.extra)).sort((a, b) => a.level - b.level || a.name.localeCompare(b.name));
           const loaded = await Promise.all(list.map(async (s) => (s.slug ? api.spell(s.slug).then((r) => ({ spell: r.spell }), () => ({ name: s.name, level: s.level })) : { name: s.name, level: s.level })));
           setItems(loaded);
         } else {

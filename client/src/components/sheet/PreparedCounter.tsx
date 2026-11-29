@@ -20,9 +20,12 @@ export function PreparedCounter() {
   const prep = spellPreparation(key, classLevel, abilityModifier(sheet.abilities[sc.ability]));
   const cantripMax = autoCantrips(key, classLevel);
   if (!prep && cantripMax === null) return null;
-  const leveled = sc.spells.filter((s) => s.level >= 1 && s.name.trim());
+  // Bonuszauber (Volk, Domäne, Schwur …) zählen nicht mit
+  const counted = sc.spells.filter((s) => s.name.trim() && !s.extra);
+  const leveled = counted.filter((s) => s.level >= 1);
   const count = prep?.kind === 'prepared' ? leveled.filter((s) => s.prepared).length : leveled.length;
-  const cantrips = sc.spells.filter((s) => s.level === 0 && s.name.trim()).length;
+  const cantrips = counted.filter((s) => s.level === 0).length;
+  const extras = sc.spells.filter((s) => s.name.trim() && s.extra).length;
   const over = (prep && count > prep.max) || (cantripMax !== null && cantrips > cantripMax);
   return (
     <div className={`flex flex-wrap items-center gap-x-5 gap-y-1 rounded-lg border px-3 py-2 text-sm print:hidden ${over ? 'border-red-400 bg-red-50 text-red-900 dark:border-red-800 dark:bg-red-950/50 dark:text-red-200' : 'border-parchment-400/60 dark:border-night-700'}`} role="status">
@@ -33,6 +36,7 @@ export function PreparedCounter() {
         </span>
       )}
       {cantripMax !== null && <span className="tabular-nums">{t('prepared.cantrips', { count: cantrips, max: cantripMax })}</span>}
+      {extras > 0 && <span className="tabular-nums">{t('prepared.extras', { count: extras })}</span>}
       <span className="flex-1 text-xs opacity-80">
         {over ? t('prepared.over') : prep?.kind === 'prepared' ? t('prepared.hintPrepared', { cls: t(`class.${key}`), level: classLevel }) : t('prepared.hintKnown', { cls: t(`class.${key}`), level: classLevel })}
       </span>

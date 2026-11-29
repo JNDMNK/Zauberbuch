@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { BookHeart, Brain, ExternalLink, Plus, Printer, RotateCcw, Sparkles, Trash2 } from 'lucide-react';
+import { BookHeart, Brain, CirclePlus, ExternalLink, Plus, Printer, RotateCcw, Sparkles, Trash2 } from 'lucide-react';
 import { ABILITIES, formatModifier, spellAttackBonus, spellSaveDc, type SheetSpell, type SpellDto } from '@zauberbuch/shared';
 import { api, type SpellNameDto } from '../../lib/api';
 import { asLocale, resolveText } from '../../lib/spellText';
@@ -79,10 +79,10 @@ function SpellRow({ spell, index, names }: { spell: SheetSpell; index: number; n
       {spell.level > 0 ? (
         <button
           type="button"
-          disabled={readOnly}
+          disabled={readOnly || spell.extra}
           onClick={() => update({ prepared: !spell.prepared })}
-          className={`h-4 w-4 shrink-0 rounded-full border-2 border-parchment-700 dark:border-parchment-400 ${spell.prepared ? 'bg-parchment-700 dark:bg-parchment-400' : ''}`}
-          aria-pressed={spell.prepared}
+          className={`h-4 w-4 shrink-0 rounded-full border-2 border-parchment-700 dark:border-parchment-400 ${spell.prepared || spell.extra ? 'bg-parchment-700 dark:bg-parchment-400' : ''} ${spell.extra ? 'opacity-60' : ''}`}
+          aria-pressed={spell.prepared || spell.extra}
           aria-label={`${spell.name}: ${t('sheet.prepared')}`}
           title={t('sheet.prepared')}
         />
@@ -97,6 +97,23 @@ function SpellRow({ spell, index, names }: { spell: SheetSpell; index: number; n
         onChange={(e) => onName(e.target.value)}
         aria-label={t('sheet.spellName')}
       />
+      {spell.extra && (
+        <span className="shrink-0 rounded bg-emerald-100 px-1 text-[0.65rem] font-bold uppercase text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200" title={t('prepared.extraHint')}>
+          {t('prepared.extraBadge')}
+        </span>
+      )}
+      {!readOnly && spell.name.trim() && (
+        <button
+          type="button"
+          className={`btn-icon h-7 w-7 shrink-0 print:hidden ${spell.extra ? 'text-emerald-700 dark:text-emerald-400' : 'opacity-60 hover:opacity-100'}`}
+          onClick={() => update({ extra: !spell.extra })}
+          aria-pressed={spell.extra}
+          title={t('prepared.extraToggle')}
+          aria-label={`${t('prepared.extraToggle')}: ${spell.name}`}
+        >
+          <CirclePlus className="h-3.5 w-3.5" />
+        </button>
+      )}
       {info?.concentration && (
         <span title={t('cast.concentrationSpell')} aria-label={t('cast.concentrationSpell')} className={`shrink-0 font-display text-xs font-bold ${concentrating ? 'rounded bg-sky-600 px-1 text-white' : 'text-sky-800 dark:text-sky-300'}`}>
           {t('cast.concentrationShort')}
@@ -168,7 +185,7 @@ function LevelBox({ level, names, lang }: { level: number; names: SpellNameDto[]
         <button
           type="button"
           className="btn-ghost mt-1 !px-2 !py-1 text-xs print:hidden"
-          onClick={() => set(['spellcasting', 'spells'], [...sheet.spellcasting.spells, { level, name: '', prepared: false, slug: null }])}
+          onClick={() => set(['spellcasting', 'spells'], [...sheet.spellcasting.spells, { level, name: '', prepared: false, slug: null, extra: false }])}
         >
           <Plus className="h-4 w-4" />
           {t('sheet.addSpell')}
@@ -205,7 +222,7 @@ export function SpellsTab() {
     try {
       const favs = await loadFavoriteSpells();
       const have = new Set(sheet.spellcasting.spells.map((s) => s.slug).filter(Boolean));
-      const add = favs.filter((f) => !have.has(f.slug)).map<SheetSpell>((f) => ({ level: f.level, name: resolveText(f, lang).t.name, slug: f.slug, prepared: false }));
+      const add = favs.filter((f) => !have.has(f.slug)).map<SheetSpell>((f) => ({ level: f.level, name: resolveText(f, lang).t.name, slug: f.slug, prepared: false, extra: false }));
       if (add.length === 0) {
         toast.show(t('sheet.fromSpellbookNone'));
       } else {
