@@ -192,6 +192,8 @@ export const characterSheetSchema = z.object({
         .catch(Array.from({ length: 9 }, () => ({ total: 0, used: 0 })))
         .default(Array.from({ length: 9 }, () => ({ total: 0, used: 0 }))),
       spells: z.array(sheetSpellSchema).max(300).catch([]).default([]),
+      /** Zauber, auf den sich der Charakter gerade konzentriert (null = keiner) */
+      concentration: z.object({ name: text(150), slug: z.string().max(120).nullable().catch(null).default(null) }).nullable().catch(null).default(null),
     })
     .default({}),
   /** Ressourcen wie Ki, Kampfrausch oder eigene (zurückgesetzt bei kurzer/langer Rast oder nie) */

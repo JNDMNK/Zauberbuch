@@ -186,6 +186,18 @@ describe('Kampfhilfe', () => {
     expect((await frodo.agent.post(`/api/combat/encounters/${encounterId}/initiative`).set(CSRF).send({ which: 'all' })).status).toBe(403);
   });
 
+  it('Konzentration aus dem Charakterbogen erscheint im Kampf; DM kann sie beenden', async () => {
+    const { dm, frodo, characterId, encounterId } = await setup();
+    const ch = (await frodo.agent.get(`/api/characters/${characterId}`)).body.character;
+    await frodo.agent.put(`/api/characters/${characterId}`).set(CSRF).send({ data: { ...ch.data, spellcasting: { ...ch.data.spellcasting, concentration: { name: 'Segnen', slug: null } } } });
+    const enc = (await dm.agent.post(`/api/combat/encounters/${encounterId}/characters`).set(CSRF).send({ characterIds: [characterId] })).body.encounter;
+    const pc = enc.combatants[0];
+    expect(pc.conditionDetails).toEqual([{ condition: 'concentrating', rounds: null, note: 'Segnen' }]);
+    const after = await dm.agent.patch(`/api/combat/combatants/${pc.id}`).set(CSRF).send({ conditions: [] });
+    expect(after.body.encounter.combatants[0].conditions).toEqual([]);
+    expect((await frodo.agent.get(`/api/characters/${characterId}`)).body.character.data.spellcasting.concentration).toBeNull();
+  });
+
   it('Kampf beenden/löschen; gelöschter Charakter verschwindet aus dem Kampf', async () => {
     const { dm, frodo, characterId, encounterId } = await setup();
     await dm.agent.post(`/api/combat/encounters/${encounterId}/characters`).set(CSRF).send({ characterIds: [characterId] });

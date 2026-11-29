@@ -75,13 +75,15 @@ spellsRouter.get('/names', async (req, res) => {
   const storyWhere = await storySpellWhere(typeof req.query.story === 'string' && req.query.story ? req.query.story.slice(0, 64) : undefined);
   const spells = await prisma.spell.findMany({
     where: storyWhere ?? {},
-    select: { slug: true, level: true, translations: { select: { locale: true, name: true } } },
+    select: { slug: true, level: true, concentration: true, ritual: true, translations: { select: { locale: true, name: true } } },
     orderBy: { sortNameDe: 'asc' },
   });
   res.json({
     spells: spells.map((s) => ({
       slug: s.slug,
       level: s.level,
+      concentration: s.concentration,
+      ritual: s.ritual,
       de: s.translations.find((t) => t.locale === 'de')?.name ?? null,
       en: s.translations.find((t) => t.locale === 'en')?.name ?? null,
     })),

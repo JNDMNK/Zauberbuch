@@ -2112,5 +2112,37 @@
     "fit": "Einpassen",
     "deleteTitle": "Handout löschen?",
     "deleteText": "„{{name}}“ wird für alle entfernt."
+  },
+  "cast": {
+    "cast": "Wirken",
+    "title": "{{name}} wirken",
+    "slot": "Zauberplatz",
+    "slotLevel": "Grad {{level}}",
+    "free": "{{count}} frei",
+    "noSlots": "Keine freien Zauberplätze für diesen Grad.",
+    "upcast": "Auf höherem Grad gewirkt (Grad {{level}}) – siehe „Auf höheren Graden“ in der Zauberbeschreibung.",
+    "ritual": "Als Ritual wirken",
+    "ritualHint": "Dauert 10 Minuten länger, verbraucht keinen Zauberplatz.",
+    "concentration": "Konzentration",
+    "concentrationKnown": "Laut Zauberbibliothek ein Konzentrationszauber.",
+    "concentrationNo": "Laut Zauberbibliothek keine Konzentration nötig.",
+    "concentrationUnknown": "Nicht mit der Zauberbibliothek verknüpft – bitte selbst angeben.",
+    "replaces": "Die Konzentration auf „{{name}}“ endet dadurch.",
+    "done": "{{name}} gewirkt",
+    "usedSlot": "Platz Grad {{level}} verbraucht",
+    "asRitual": "als Ritual",
+    "concentrating": "Konzentration",
+    "endedOther": "„{{name}}“ endet",
+    "concentratingOn": "Konzentration: {{name}}",
+    "concentrationRule": "Bei Schaden: Rettungswurf auf Konstitution, SG 10 oder halber Schaden. Endet bei 0 LP, bei einem neuen Konzentrationszauber und mit der langen Rast.",
+    "end": "Beenden",
+    "checkNeeded": "Konzentration auf „{{name}}“ halten: Rettungswurf auf Konstitution, SG {{dc}} ({{damage}} Schaden).",
+    "lostAtZero": "Konzentration auf „{{name}}“ endet (0 LP).",
+    "concentrationSpell": "Konzentrationszauber",
+    "concentrationShort": "K",
+    "error": {
+      "slot_too_low": "Dieser Platz ist zu niedrig für den Zauber.",
+      "no_slot_left": "Kein freier Platz dieses Grads mehr."
+    }
   }
 }

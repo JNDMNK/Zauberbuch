@@ -16,3 +16,4 @@ export * from './rest';
 export * from './dice';
 export * from './polls';
 export * from './handouts';
+export * from './spellcasting';

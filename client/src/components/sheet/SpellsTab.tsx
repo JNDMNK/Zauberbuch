@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { BookHeart, ExternalLink, Plus, RotateCcw, Trash2 } from 'lucide-react';
+import { BookHeart, Brain, ExternalLink, Plus, RotateCcw, Sparkles, Trash2 } from 'lucide-react';
 import { ABILITIES, formatModifier, spellAttackBonus, spellSaveDc, type SheetSpell, type SpellDto } from '@zauberbuch/shared';
 import { api, type SpellNameDto } from '../../lib/api';
 import { asLocale, resolveText } from '../../lib/spellText';
@@ -9,6 +9,7 @@ import { errorMessage } from '../../lib/errors';
 import { useToast } from '../../context/ToastContext';
 import { useSheet } from './SheetContext';
 import { Computed, NF, TF } from './fields';
+import { CastDialog, ConcentrationBanner } from './Casting';
 
 function useSpellNames() {
   const [names, setNames] = useState<SpellNameDto[]>([]);
@@ -57,6 +58,9 @@ function SpellRow({ spell, index, names }: { spell: SheetSpell; index: number; n
   const { sheet, set, readOnly } = useSheet();
   const location = useLocation();
   const listId = `spell-names-${spell.level}`;
+  const [casting, setCasting] = useState(false);
+  const info = (spell.slug && names.find((n) => n.slug === spell.slug)) || null;
+  const concentrating = !!spell.name && sheet.spellcasting.concentration?.name === spell.name;
   const update = (patch: Partial<SheetSpell>) =>
     set(
       ['spellcasting', 'spells'],
@@ -92,6 +96,17 @@ function SpellRow({ spell, index, names }: { spell: SheetSpell; index: number; n
         onChange={(e) => onName(e.target.value)}
         aria-label={t('sheet.spellName')}
       />
+      {info?.concentration && (
+        <span title={t('cast.concentrationSpell')} aria-label={t('cast.concentrationSpell')} className={`shrink-0 font-display text-xs font-bold ${concentrating ? 'rounded bg-sky-600 px-1 text-white' : 'text-sky-800 dark:text-sky-300'}`}>
+          {t('cast.concentrationShort')}
+        </span>
+      )}
+      {!readOnly && spell.name.trim() && (
+        <button type="button" className="btn-icon h-7 w-7 shrink-0 print:hidden" onClick={() => setCasting(true)} title={t('cast.cast')} aria-label={`${t('cast.cast')}: ${spell.name}`}>
+          {concentrating ? <Brain className="h-3.5 w-3.5 text-sky-700 dark:text-sky-300" /> : <Sparkles className="h-3.5 w-3.5" />}
+        </button>
+      )}
+      {casting && <CastDialog spell={spell} info={info} onClose={() => setCasting(false)} />}
       {spell.slug && (
         <Link to={`/spells/${spell.slug}`} state={{ background: location }} className="btn-icon h-7 w-7 shrink-0" title={t('sheet.openSpell')} aria-label={t('sheet.openSpell')}>
           <ExternalLink className="h-3.5 w-3.5" />
@@ -204,6 +219,7 @@ export function SpellsTab() {
 
   return (
     <div className="space-y-4">
+      <ConcentrationBanner />
       <div className="sheet-box grid grid-cols-1 items-end gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <TF path={['spellcasting', 'className']} label={t('sheet.spellcastingClass')} inputClassName="font-display !text-xl font-bold" />
         <div>

@@ -1,3 +1,4 @@
+import { ConcentrationWatch } from '../components/sheet/Casting';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -201,6 +202,7 @@ export function CharacterSheetPage() {
 
   return (
     <SheetContext.Provider value={ctx}>
+      <ConcentrationWatch />
       <div className="mb-3 flex flex-wrap items-center gap-2 print:hidden">
         <Link to={backTo} className="btn-ghost !px-2">
           <ArrowLeft className="h-4 w-4" />

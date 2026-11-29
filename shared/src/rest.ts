@@ -67,6 +67,8 @@ export function longRest(sheet: CharacterSheet): RestResult {
   next.resources = next.resources.map((r) => (r.reset !== 'none' && r.used > 0 ? (resourcesReset.push(r.name), { ...r, used: 0 }) : r));
   const slotsRestored = next.spellcasting.slots.some((s) => s.used > 0);
   next.spellcasting.slots = next.spellcasting.slots.map((s) => ({ ...s, used: 0 }));
+  // Schlaf beendet die Konzentration
+  next.spellcasting.concentration = null;
   return { sheet: next, hpGained: next.combat.hpCurrent - before, hitDiceSpent: 0, hitDiceRegained: Math.max(0, regained), resourcesReset, slotsRestored };
 }
 

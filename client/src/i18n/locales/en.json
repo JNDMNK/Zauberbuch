@@ -2112,5 +2112,37 @@
     "fit": "Fit",
     "deleteTitle": "Delete handout?",
     "deleteText": "“{{name}}” will be removed for everyone."
+  },
+  "cast": {
+    "cast": "Cast",
+    "title": "Cast {{name}}",
+    "slot": "Spell slot",
+    "slotLevel": "Level {{level}}",
+    "free": "{{count}} free",
+    "noSlots": "No free spell slots for this level.",
+    "upcast": "Cast at a higher level (level {{level}}) – see “At Higher Levels” in the spell description.",
+    "ritual": "Cast as a ritual",
+    "ritualHint": "Takes 10 minutes longer, uses no spell slot.",
+    "concentration": "Concentration",
+    "concentrationKnown": "According to the spell library a concentration spell.",
+    "concentrationNo": "According to the spell library no concentration needed.",
+    "concentrationUnknown": "Not linked to the spell library – please decide yourself.",
+    "replaces": "Concentration on “{{name}}” ends.",
+    "done": "{{name}} cast",
+    "usedSlot": "level {{level}} slot used",
+    "asRitual": "as a ritual",
+    "concentrating": "concentrating",
+    "endedOther": "“{{name}}” ends",
+    "concentratingOn": "Concentrating: {{name}}",
+    "concentrationRule": "On damage: Constitution save, DC 10 or half the damage. Ends at 0 HP, with a new concentration spell and on a long rest.",
+    "end": "End",
+    "checkNeeded": "Maintain concentration on “{{name}}”: Constitution saving throw, DC {{dc}} ({{damage}} damage).",
+    "lostAtZero": "Concentration on “{{name}}” ends (0 HP).",
+    "concentrationSpell": "Concentration spell",
+    "concentrationShort": "C",
+    "error": {
+      "slot_too_low": "This slot is too low for the spell.",
+      "no_slot_left": "No free slot of this level left."
+    }
   }
 }

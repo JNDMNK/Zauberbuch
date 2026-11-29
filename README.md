@@ -248,6 +248,19 @@ Bilder (JPG, PNG, WebP, GIF; iPhone-Fotos wandelt das Gerät beim Auswählen um)
 gespeichert – Fotos als JPEG, Bilder mit transparentem Hintergrund (z. B. Wappen) als PNG. Admin und Moderator sehen alle
 Bögen auf der Seite **Charakterbogen** unter „Charakterbögen weiterer Spieler“ – nur lesend. Der Bogen lässt sich über das Drucker-Symbol drucken.
 
+### Zauber wirken und Konzentration
+
+Im Reiter **Zauber** hat jeder Zauber einen Knopf **„Wirken“** (✨). Der Dialog schlägt den niedrigsten freien
+Zauberplatz vor; höhere Grade lassen sich wählen (Hochstufen), Grade ohne freie Plätze sind gesperrt. Rituale (laut
+Zauberbibliothek) lassen sich **ohne Platz** als Ritual wirken, Zaubertricks verbrauchen nie einen Platz.
+
+Bei **Konzentrationszaubern** (mit der Zauberbibliothek verknüpft, markiert mit „K“; sonst per Häkchen) merkt sich der
+Bogen die Konzentration und zeigt sie oben im Zauber-Reiter und auf der Hauptseite – mit „Beenden“. Ein neuer
+Konzentrationszauber beendet den alten, die lange Rast ebenso. **Sinken die Lebenspunkte**, nennt der Bogen den
+Rettungswurf auf Konstitution (SG 10 oder halber Schaden); bei 0 LP endet die Konzentration automatisch. In der
+**Kampfhilfe** erscheint sie als Zustand „Konzentration“ mit dem Zaubernamen; entfernt der DM sie dort, endet sie
+auch im Bogen.
+
 ### Rast und Ressourcen
 
 - **Ressourcen** (Reiter „Charakter“ unter den Trefferwürfeln): z. B. Ki-Punkte, Kampfrausch oder eigene Zähler mit

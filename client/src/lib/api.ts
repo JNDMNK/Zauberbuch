@@ -96,6 +96,8 @@ async function request<T>(method: string, url: string, body?: unknown, signal?: 
 export interface SpellNameDto {
   slug: string;
   level: number;
+  concentration: boolean;
+  ritual: boolean;
   de: string | null;
   en: string | null;
 }

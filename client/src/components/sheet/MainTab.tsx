@@ -1,3 +1,4 @@
+import { ConcentrationBanner } from './Casting';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ArrowBigUpDash, ExternalLink, Plus, Trash2 } from 'lucide-react';
@@ -261,6 +262,7 @@ function CombatBlock() {
           </div>
         </Box>
       </div>
+      <ConcentrationBanner />
       <RestButtons />
       <ResourcesBox />
     </div>

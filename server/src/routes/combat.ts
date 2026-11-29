@@ -91,6 +91,12 @@ function toCombatantDto(req: Request, c: CombatantWithCharacter): CombatantDto {
   const conditions = conditionDetails.map((x) => x.condition);
   if (c.kind === 'character' && c.character) {
     const sheet = parseSheet(c.character.data);
+    // Konzentration aus dem Charakterbogen (dort beim Wirken gesetzt) wie einen Zustand zeigen
+    const conc = sheet.spellcasting.concentration;
+    if (conc?.name && !conditions.includes('concentrating')) {
+      conditionDetails.push({ condition: 'concentrating', rounds: null, note: conc.name.slice(0, 80) });
+      conditions.push('concentrating');
+    }
     const own = c.character.userId === req.user!.id;
     return {
       id: c.id,
@@ -371,6 +377,15 @@ combatRouter.patch('/combatants/:id', async (req, res) => {
   if (input.initiative !== undefined) data.initiative = input.initiative;
   if (input.conditions !== undefined) data.conditions = JSON.stringify(normalizeConditions(input.conditions));
   const monsterFields = ['name', 'ac', 'initiativeBonus', 'hpMax', 'hpCurrent', 'hideStats', 'attack', 'description', 'damageDice', 'damageType'] as const;
+  if (c.kind === 'character' && c.characterId && input.conditions !== undefined && !normalizeConditions(input.conditions).some((x) => x.condition === 'concentrating')) {
+    // Entfernt der DM die (aus dem Bogen stammende) Konzentration, endet sie auch im Charakterbogen
+    const ch = await prisma.character.findUnique({ where: { id: c.characterId }, select: { data: true } });
+    const sheet = ch ? parseSheet(ch.data) : null;
+    if (sheet?.spellcasting.concentration) {
+      sheet.spellcasting.concentration = null;
+      await prisma.character.update({ where: { id: c.characterId }, data: { data: JSON.stringify(sheet) } });
+    }
+  }
   if (c.kind === 'character') {
     // Werte aus dem Charakterbogen sind hier nur lesbar
     if (monsterFields.some((k) => input[k] !== undefined)) throw badRequest('character_read_only', 'Character values come from the character sheet');
