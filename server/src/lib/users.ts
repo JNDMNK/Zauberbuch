@@ -13,5 +13,6 @@ export function toUserDto(user: User): UserDto {
     language: user.language as Locale,
     createdAt: user.createdAt.toISOString(),
     avatarUrl: avatarUrlFor(user.id, user.avatarUpdatedAt),
+    twoFactorEnabled: user.totpEnabled,
   };
 }

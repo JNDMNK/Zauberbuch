@@ -134,6 +134,6 @@ describe('Auth & Benutzerverwaltung', () => {
     expect(res.status).toBe(200);
     expect(res.body.status).toBe('ok');
     const cfg = await request(app).get('/api/config');
-    expect(cfg.body).toEqual({ defaultLanguage: 'de', version: expect.any(String) });
+    expect(cfg.body).toEqual({ defaultLanguage: 'de', version: expect.any(String), mailEnabled: false });
   });
 });

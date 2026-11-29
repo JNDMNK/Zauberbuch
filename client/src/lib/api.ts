@@ -136,6 +136,9 @@ export const api = {
   login: (identifier: string, password: string) => request<{ user: UserDto }>('POST', '/api/auth/login', { identifier, password }),
   logout: () => request<void>('POST', '/api/auth/logout'),
   updateMe: (language: Locale) => request<{ user: UserDto }>('PATCH', '/api/auth/me', { language }),
+  forgotPassword: (identifier: string) => request<void>('POST', '/api/auth/forgot', { identifier }),
+  resetPassword: (token: string, password: string) => request<void>('POST', '/api/auth/reset', { token, password }),
+  changeEmail: (email: string, currentPassword: string) => request<{ user: UserDto }>('PUT', '/api/auth/me/email', { email, currentPassword }),
   changePassword: (currentPassword: string, newPassword: string) => request<{ user: UserDto }>('POST', '/api/auth/password', { currentPassword, newPassword }),
 
   spells: (params: URLSearchParams, signal?: AbortSignal) => request<PaginatedSpells>('GET', `/api/spells?${params.toString()}`, undefined, signal),

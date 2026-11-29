@@ -174,7 +174,24 @@
     "welcome": "Welcome, {{name}}!",
     "loggedOut": "You have been logged out.",
     "noSelfRegistration": "Accounts are created by the administrator.",
-    "loginIntro": "Log in to open the spell library."
+    "loginIntro": "Log in to open the spell library.",
+    "forgot": {
+      "link": "Forgot password?",
+      "title": "Forgot password",
+      "intro": "Enter your username or e-mail address. If an e-mail address is stored, you'll get a link to reset your password (valid for one hour).",
+      "submit": "Send link",
+      "sent": "If there's an account with an e-mail address, an e-mail is on its way. Check your spam folder too.",
+      "back": "Back to sign-in"
+    },
+    "reset": {
+      "title": "New password",
+      "password": "New password (at least 8 characters)",
+      "repeat": "Repeat password",
+      "mismatch": "The passwords don't match.",
+      "submit": "Save password",
+      "done": "Your password has been changed. All previous sessions have been signed out.",
+      "toLogin": "Go to sign-in"
+    }
   },
   "account": {
     "title": "My Account",
@@ -192,7 +209,10 @@
     "avatarRemove": "Remove",
     "avatarHint": "Cropped to a square and resized. Shown e.g. in the chat – in the story view, character pictures take precedence.",
     "avatarSaved": "Profile picture saved.",
-    "avatarRemoved": "Profile picture removed."
+    "avatarRemoved": "Profile picture removed.",
+    "emailChange": "Change",
+    "emailHint": "Without an e-mail address “Forgot password” won't work.",
+    "emailSaved": "E-mail address saved."
   },
   "role": {
     "admin": "Admin",
@@ -445,7 +465,9 @@
     "party_nothing_to_split": "Not enough coins to split.",
     "party_item_invalid": "Item not found.",
     "party_inventory_full": "The character's inventory is full.",
-    "chat_reply_invalid": "You can’t reply to this message here."
+    "chat_reply_invalid": "You can’t reply to this message here.",
+    "reset_invalid": "This link is invalid or has expired. Please request a new one.",
+    "mail_disabled": "E-mail is not configured on this server."
   },
   "damageType": {
     "acid": "Acid",

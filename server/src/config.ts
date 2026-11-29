@@ -39,6 +39,17 @@ export const config = {
     ? path.resolve(process.env.CLIENT_DIST)
     : path.resolve(import.meta.dirname ?? path.dirname(new URL(import.meta.url).pathname), '../../client/dist'),
   jwtSecret: process.env.JWT_SECRET?.trim() || '',
+  /** Öffentliche Adresse der App für Links in E-Mails und Passkeys (z. B. https://zauberbuch.example.duckdns.org) */
+  appUrl: (process.env.APP_URL?.trim() || '').replace(/\/+$/, ''),
+  smtp: {
+    host: process.env.SMTP_HOST?.trim() || '',
+    port: int(process.env.SMTP_PORT, 587),
+    /** true = TLS von Anfang an (Port 465); false = STARTTLS */
+    secure: bool(process.env.SMTP_SECURE, false),
+    user: process.env.SMTP_USER?.trim() || '',
+    pass: process.env.SMTP_PASS || '',
+    from: process.env.SMTP_FROM?.trim() || '',
+  },
 };
 
 export function ensureDataDirs(): void {

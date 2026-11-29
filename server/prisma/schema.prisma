@@ -33,6 +33,17 @@ model User {
    */
   avatarUpdatedAt         DateTime?
   avatar                  UserAvatar?
+  /**
+   * Zwei-Faktor-Anmeldung (TOTP): Geheimnis (Base32), aktiv erst nach Bestätigung mit einem Code
+   */
+  totpSecret              String?
+  totpEnabled             Boolean            @default(false)
+  /**
+   * Wiederherstellungscodes (JSON-Liste von SHA-256-Werten; benutzte werden entfernt)
+   */
+  recoveryCodes           String             @default("[]")
+  passwordResets          PasswordReset[]
+  passkeys                Passkey[]
   createdAt               DateTime           @default(now())
   updatedAt               DateTime           @updatedAt
   favorites               Favorite[]
@@ -643,6 +654,36 @@ model DmNoteVersion {
   createdAt DateTime @default(now())
 
   @@index([noteId, createdAt])
+}
+
+/// Link „Passwort vergessen“: nur der SHA-256-Wert des Tokens wird gespeichert, gültig 1 Stunde, einmal nutzbar
+model PasswordReset {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+}
+
+/// Passkey (WebAuthn-Anmeldedaten) eines Benutzers
+model Passkey {
+  /// Credential-ID (Base64URL)
+  id         String    @id
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  publicKey  Bytes
+  counter    Int       @default(0)
+  /// JSON-Liste (usb, nfc, ble, internal, hybrid)
+  transports String    @default("[]")
+  name       String    @default("Passkey")
+  createdAt  DateTime  @default(now())
+  lastUsedAt DateTime?
+
+  @@index([userId])
 }
 
 /// Gruppenkasse einer Geschichte: Münzen

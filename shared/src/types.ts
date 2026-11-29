@@ -58,6 +58,8 @@ export interface UserDto {
   createdAt: string;
   /** Profilbild (Bild-URL mit Versionsangabe) oder null */
   avatarUrl: string | null;
+  /** Zwei-Faktor-Anmeldung (Authenticator-App) aktiv */
+  twoFactorEnabled: boolean;
 }
 
 /** URL des Profilbilds; die Versionsangabe sorgt dafür, dass Browser ein neues Bild sofort laden */
@@ -75,6 +77,8 @@ export interface ApiErrorBody {
 export interface AppConfigDto {
   defaultLanguage: Locale;
   version: string;
+  /** E-Mail-Versand eingerichtet („Passwort vergessen“ verfügbar) */
+  mailEnabled: boolean;
 }
 
 export interface ImportPreviewItem {

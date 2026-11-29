@@ -100,7 +100,9 @@ export function AccountPage() {
           <dt className="label !mb-0 self-center">{t('auth.username')}</dt>
           <dd>{user.username}</dd>
           <dt className="label !mb-0 self-center">{t('auth.email')}</dt>
-          <dd>{user.email ?? '–'}</dd>
+          <dd>
+            <EmailEditor />
+          </dd>
           <dt className="label !mb-0 self-center">{t('account.role')}</dt>
           <dd>{t(`role.${user.role}`)}</dd>
           <dt className="label !mb-0 self-center">{t('account.memberSince')}</dt>
@@ -143,5 +145,54 @@ export function AccountPage() {
         </form>
       </section>
     </div>
+  );
+}
+
+/** Eigene E-Mail-Adresse ändern (für „Passwort vergessen“), mit aktuellem Passwort */
+function EmailEditor() {
+  const { t } = useTranslation();
+  const { user, config, setUser } = useAuth();
+  const toast = useToast();
+  const [open, setOpen] = useState(false);
+  const [email, setEmail] = useState(user?.email ?? '');
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  if (!user) return null;
+  if (!open)
+    return (
+      <span className="flex flex-wrap items-center gap-2">
+        {user.email ?? '–'}
+        <button type="button" className="btn-ghost !px-2 !py-0.5 text-xs" onClick={() => (setEmail(user.email ?? ''), setPassword(''), setOpen(true))}>
+          {t('account.emailChange')}
+        </button>
+        {!user.email && config?.mailEnabled && <span className="text-xs text-amber-800 dark:text-amber-300">{t('account.emailHint')}</span>}
+      </span>
+    );
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      setUser((await api.changeEmail(email.trim(), password)).user);
+      toast.success(t('account.emailSaved'));
+      setOpen(false);
+    } catch (err) {
+      toast.error(errorMessage(t, err));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <form onSubmit={save} className="flex max-w-md flex-col gap-2">
+      <input className="input" type="email" value={email} maxLength={200} onChange={(e) => setEmail(e.target.value)} aria-label={t('auth.email')} placeholder="name@example.com" autoFocus />
+      <input className="input" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} aria-label={t('account.currentPassword')} placeholder={t('account.currentPassword')} />
+      <div className="flex gap-2">
+        <button type="submit" className="btn-primary !py-1 text-sm" disabled={busy || !password}>
+          {t('common.save')}
+        </button>
+        <button type="button" className="btn-secondary !py-1 text-sm" onClick={() => setOpen(false)}>
+          {t('common.cancel')}
+        </button>
+      </div>
+    </form>
   );
 }

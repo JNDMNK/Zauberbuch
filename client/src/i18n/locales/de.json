@@ -174,7 +174,24 @@
     "welcome": "Willkommen, {{name}}!",
     "loggedOut": "Du wurdest abgemeldet.",
     "noSelfRegistration": "Zugänge werden vom Administrator vergeben.",
-    "loginIntro": "Melde dich an, um die Zauberbibliothek zu öffnen."
+    "loginIntro": "Melde dich an, um die Zauberbibliothek zu öffnen.",
+    "forgot": {
+      "link": "Passwort vergessen?",
+      "title": "Passwort vergessen",
+      "intro": "Gib deinen Benutzernamen oder deine E-Mail-Adresse ein. Ist eine E-Mail-Adresse hinterlegt, bekommst du einen Link zum Zurücksetzen (eine Stunde gültig).",
+      "submit": "Link anfordern",
+      "sent": "Wenn es ein Konto mit hinterlegter E-Mail-Adresse gibt, ist eine E-Mail unterwegs. Schau auch im Spam-Ordner nach.",
+      "back": "Zurück zur Anmeldung"
+    },
+    "reset": {
+      "title": "Neues Passwort",
+      "password": "Neues Passwort (mind. 8 Zeichen)",
+      "repeat": "Passwort wiederholen",
+      "mismatch": "Die Passwörter stimmen nicht überein.",
+      "submit": "Passwort speichern",
+      "done": "Dein Passwort wurde geändert. Alle bisherigen Anmeldungen wurden beendet.",
+      "toLogin": "Zur Anmeldung"
+    }
   },
   "account": {
     "title": "Mein Konto",
@@ -192,7 +209,10 @@
     "avatarRemove": "Entfernen",
     "avatarHint": "Wird quadratisch zugeschnitten und verkleinert. Erscheint u. a. im Chat – in der Geschichten-Ansicht haben Charakterbilder Vorrang.",
     "avatarSaved": "Profilbild gespeichert.",
-    "avatarRemoved": "Profilbild entfernt."
+    "avatarRemoved": "Profilbild entfernt.",
+    "emailChange": "Ändern",
+    "emailHint": "Ohne E-Mail-Adresse funktioniert „Passwort vergessen“ nicht.",
+    "emailSaved": "E-Mail-Adresse gespeichert."
   },
   "role": {
     "admin": "Admin",
@@ -445,7 +465,9 @@
     "party_nothing_to_split": "Zu wenig Münzen zum Aufteilen.",
     "party_item_invalid": "Gegenstand nicht gefunden.",
     "party_inventory_full": "Das Inventar des Charakters ist voll.",
-    "chat_reply_invalid": "Auf diese Nachricht kann hier nicht geantwortet werden."
+    "chat_reply_invalid": "Auf diese Nachricht kann hier nicht geantwortet werden.",
+    "reset_invalid": "Dieser Link ist ungültig oder abgelaufen. Bitte fordere einen neuen an.",
+    "mail_disabled": "Auf diesem Server ist kein E-Mail-Versand eingerichtet."
   },
   "damageType": {
     "acid": "Säure",

@@ -5,6 +5,7 @@ import { loginSchema } from '@zauberbuch/shared';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { errorMessage, fieldMessage } from '../lib/errors';
+import { api } from '../lib/api';
 import { Alert, Field, Spinner, TextInput } from '../components/ui';
 
 export function AuthCard({ title, intro, children }: { title: string; intro?: string; children: React.ReactNode }) {
@@ -28,7 +29,8 @@ export function AuthCard({ title, intro, children }: { title: string; intro?: st
 
 export function LoginPage() {
   const { t } = useTranslation();
-  const { user, login } = useAuth();
+  const { user, login, config } = useAuth();
+  const [forgot, setForgot] = useState(false);
   const toast = useToast();
   const navigate = useNavigate();
   const location = useLocation();
@@ -40,6 +42,7 @@ export function LoginPage() {
   const [busy, setBusy] = useState(false);
 
   if (user && !busy) return <Navigate to={from} replace />;
+  if (forgot) return <ForgotPassword initial={identifier} onBack={() => setForgot(false)} />;
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -80,8 +83,63 @@ export function LoginPage() {
           {busy && <Spinner className="h-4 w-4" />}
           {t('auth.loginSubmit')}
         </button>
+        {config?.mailEnabled && (
+          <p className="text-center text-sm">
+            <button type="button" className="underline decoration-dotted underline-offset-2 hover:decoration-solid" onClick={() => setForgot(true)}>
+              {t('auth.forgot.link')}
+            </button>
+          </p>
+        )}
         <p className="text-center text-sm italic text-parchment-700 dark:text-parchment-400">{t('auth.noSelfRegistration')}</p>
       </form>
+    </AuthCard>
+  );
+}
+
+/** „Passwort vergessen“: Link per E-Mail anfordern (Antwort verrät nicht, ob es das Konto gibt) */
+function ForgotPassword({ initial, onBack }: { initial: string; onBack: () => void }) {
+  const { t } = useTranslation();
+  const [identifier, setIdentifier] = useState(initial);
+  const [sent, setSent] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+  const [busy, setBusy] = useState(false);
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!identifier.trim()) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await api.forgotPassword(identifier.trim());
+      setSent(true);
+    } catch (err) {
+      setError(err);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <AuthCard title={t('auth.forgot.title')}>
+      {sent ? (
+        <div className="space-y-4">
+          <Alert kind="success">{t('auth.forgot.sent')}</Alert>
+          <button type="button" className="btn-secondary w-full" onClick={onBack}>
+            {t('auth.forgot.back')}
+          </button>
+        </div>
+      ) : (
+        <form onSubmit={submit} className="space-y-4" noValidate>
+          <p className="text-sm">{t('auth.forgot.intro')}</p>
+          {error ? <Alert>{errorMessage(t, error)}</Alert> : null}
+          <Field label={t('auth.identifier')}>{(id) => <TextInput id={id} autoComplete="username" value={identifier} onChange={(e) => setIdentifier(e.target.value)} autoFocus />}</Field>
+          <button type="submit" className="btn-primary w-full" disabled={busy || !identifier.trim()}>
+            {busy && <Spinner className="h-4 w-4" />}
+            {t('auth.forgot.submit')}
+          </button>
+          <button type="button" className="btn-ghost w-full" onClick={onBack}>
+            {t('auth.forgot.back')}
+          </button>
+        </form>
+      )}
     </AuthCard>
   );
 }

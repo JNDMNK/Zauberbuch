@@ -5,6 +5,7 @@ import { RequireAuth } from './components/RequireAuth';
 import { SpellModal } from './components/SpellModal';
 import { SpellsPage } from './pages/SpellsPage';
 import { SpellPage } from './pages/SpellPage';
+import { ResetPasswordPage } from './pages/ResetPasswordPage';
 import { LoginPage } from './pages/LoginPage';
 import { AccountPage } from './pages/AccountPage';
 import { NotFoundPage } from './pages/NotFoundPage';
@@ -41,6 +42,7 @@ export default function App() {
         <Route element={<Layout />}>
           {/* Einzige öffentliche Seite: ohne Anmeldung landet man immer hier */}
           <Route path="login" element={<LoginPage />} />
+          <Route path="reset-password" element={<ResetPasswordPage />} />
           <Route
             element={
               <RequireAuth>

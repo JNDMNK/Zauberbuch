@@ -33,6 +33,7 @@ import { diceRouter } from './routes/dice';
 import { pollsRouter } from './routes/polls';
 import { handoutsRouter } from './routes/handouts';
 import { partyRouter } from './routes/party';
+import { mailEnabled } from './lib/mailer';
 import { pushRouter } from './routes/push';
 import { addClient } from './lib/events';
 
@@ -101,6 +102,7 @@ export function createApp(options: { accessLog?: boolean } = {}) {
     const body: AppConfigDto = {
       defaultLanguage: config.defaultLanguage,
       version: config.version,
+      mailEnabled: mailEnabled(),
     };
     res.json(body);
   });

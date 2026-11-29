@@ -828,6 +828,14 @@ Die **Glocke** in der Kopfzeile zeigt ungelesene Benachrichtigungen; neue werden
 Beim Öffnen gelten sie als gelesen, „Alle löschen“ leert die Liste. Gelesene Benachrichtigungen werden nach
 30 Tagen automatisch entfernt, ungelesene nach 180 Tagen.
 
+### Passwort vergessen
+
+Ist ein SMTP-Server eingerichtet (`SMTP_HOST` …, siehe Umgebungsvariablen), zeigt die Anmeldeseite **„Passwort
+vergessen?“**. Nach Eingabe von Benutzername oder E-Mail kommt – falls beim Konto eine E-Mail-Adresse hinterlegt ist –
+ein Link, der **eine Stunde** gültig und **einmal** nutzbar ist. Die Antwort verrät nicht, ob es das Konto gibt.
+Nach dem Zurücksetzen werden alle bisherigen Anmeldungen beendet; eine eingerichtete Zwei-Faktor-Anmeldung bleibt
+bestehen. Die eigene **E-Mail-Adresse** lässt sich unter **Konto** ändern (mit dem aktuellen Passwort).
+
 ### App installieren & Push-Benachrichtigungen (PWA)
 
 Zauberbuch ist eine **installierbare Web-App**. Unter **Konto → App & Benachrichtigungen**:
@@ -884,6 +892,12 @@ Weitere, optionale Variablen:
 | `BCRYPT_ROUNDS` | `12` | bcrypt-Kostenfaktor |
 | `KEEP_BACKUPS` | `5` | Anzahl der aufbewahrten automatischen DB-Sicherungen |
 | `LOG_TO_FILE` | `true` | Logs zusätzlich nach `/data/logs/zauberbuch.log` schreiben (Rotation ab 10 MB) |
+| `APP_URL` | *(leer)* | Öffentliche Adresse der App, z. B. `https://zauberbuch.example.duckdns.org` – für Links in E-Mails und für Passkeys. Leer ⇒ aus der Anfrage (Reverse Proxy mit `X-Forwarded-Proto`/`Host`) |
+| `SMTP_HOST` | *(leer)* | SMTP-Server für E-Mails („Passwort vergessen“). Leer ⇒ kein E-Mail-Versand, die Funktion wird nicht angeboten |
+| `SMTP_PORT` | `587` | Port des SMTP-Servers |
+| `SMTP_SECURE` | `false` | `true` = TLS von Anfang an (meist Port 465), `false` = STARTTLS (Port 587) |
+| `SMTP_USER` / `SMTP_PASS` | *(leer)* | Zugangsdaten des SMTP-Kontos (z. B. App-Passwort bei Gmail/GMX/web.de) |
+| `SMTP_FROM` | *(SMTP_USER)* | Absenderadresse |
 | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | *(leer)* | Schlüssel für Push-Benachrichtigungen; leer ⇒ werden erzeugt und in `/data/vapid.json` gespeichert |
 | `VAPID_SUBJECT` | `mailto:admin@example.com` | Kontaktangabe für Push-Dienste (`mailto:` oder `https:`) |
 | `DATABASE_URL` | `file:/data/zauberbuch.db` | SQLite-Datei (nur in Sonderfällen ändern) |
@@ -1134,6 +1148,7 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `POST /api/auth/logout` | – | Cookie löschen |
 | `GET /api/auth/me` | – | Aktueller Benutzer oder `null` |
 | `PATCH /api/auth/me` | User | `{ language: "de" \| "en" }` |
+| `POST /api/auth/forgot` · `POST /api/auth/reset` · `PUT /api/auth/me/email` | – / – / angemeldet | Link anfordern `{ identifier }` (immer 204), neues Passwort `{ token, password }`, eigene E-Mail `{ email, currentPassword }` |
 | `POST /api/auth/password` | User | `{ currentPassword, newPassword }` – meldet andere Sitzungen ab |
 | `GET /api/spells` | User | Suche & Filter, paginiert (siehe unten); `story=<id>` = nur Zauber aus den Quellen der Geschichte |
 | `GET /api/spells/sources` | User | Liste aller Quellen |

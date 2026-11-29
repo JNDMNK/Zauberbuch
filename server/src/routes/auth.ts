@@ -1,11 +1,14 @@
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
-import { avatarSchema, changePasswordSchema, loginSchema, updateMeSchema } from '@zauberbuch/shared';
+import { avatarSchema, changeEmailSchema, changePasswordSchema, forgotPasswordSchema, loginSchema, resetPasswordSchema, updateMeSchema } from '@zauberbuch/shared';
+import { createHash, randomBytes } from 'node:crypto';
+import { mailEnabled, publicBaseUrl, sendMail } from '../lib/mailer';
+import { logger } from '../lib/logger';
 import { config } from '../config';
 import { prisma } from '../lib/prisma';
 import { validate } from '../lib/validate';
 import { clearAuthCookie, hashPassword, setAuthCookie, signToken, verifyPassword } from '../lib/auth';
-import { badRequest, HttpError, unauthorized } from '../lib/errors';
+import { badRequest, conflict, HttpError, unauthorized } from '../lib/errors';
 import { toUserDto } from '../lib/users';
 import { requireAuth } from '../middleware/auth';
 
@@ -76,5 +79,55 @@ authRouter.post('/password', requireAuth, authLimiter, async (req, res) => {
   });
   // Neues Token ausstellen – alle anderen Sitzungen werden ungültig
   setAuthCookie(req, res, signToken(user.id, user.tokenVersion));
+  res.json({ user: toUserDto(user) });
+});
+
+// ---------------------------------------------------------------- Passwort vergessen (E-Mail)
+
+const sha256 = (v: string) => createHash('sha256').update(v).digest('hex');
+const RESET_TTL_MS = 60 * 60 * 1000;
+
+/**
+ * Link zum Zurücksetzen per E-Mail anfordern. Antwortet immer gleich (204), damit nicht erkennbar ist, ob es den
+ * Benutzer gibt oder ob eine E-Mail-Adresse hinterlegt ist.
+ */
+authRouter.post('/forgot', authLimiter, async (req, res) => {
+  if (!mailEnabled()) throw badRequest('mail_disabled', 'E-mail is not configured on this server');
+  const { identifier } = validate(forgotPasswordSchema, req.body);
+  const user = await prisma.user.findFirst({ where: { OR: [{ username: identifier }, { email: identifier.toLowerCase() }] } });
+  if (user?.email) {
+    const token = randomBytes(32).toString('base64url');
+    await prisma.passwordReset.deleteMany({ where: { userId: user.id, OR: [{ usedAt: { not: null } }, { expiresAt: { lt: new Date() } }] } });
+    await prisma.passwordReset.create({ data: { userId: user.id, tokenHash: sha256(token), expiresAt: new Date(Date.now() + RESET_TTL_MS) } });
+    const link = `${publicBaseUrl(req)}/reset-password?token=${token}`;
+    const en = user.language === 'en';
+    const text = en
+      ? `Hello ${user.username},\n\nsomeone (hopefully you) asked to reset your Zauberbuch password. Use this link within one hour:\n\n${link}\n\nIf you didn't ask for this, just ignore this e-mail – your password stays the same.`
+      : `Hallo ${user.username},\n\njemand (hoffentlich du) möchte dein Zauberbuch-Passwort zurücksetzen. Der Link ist eine Stunde gültig:\n\n${link}\n\nWenn du das nicht warst, ignoriere diese E-Mail einfach – dein Passwort bleibt unverändert.`;
+    // Versand im Hintergrund: gleiche Antwortzeit, egal ob es den Benutzer gibt
+    void sendMail(user.email, en ? 'Reset your Zauberbuch password' : 'Zauberbuch-Passwort zurücksetzen', text).catch((err) => logger.error(`E-Mail konnte nicht verschickt werden: ${(err as Error).message}`));
+  }
+  res.status(204).end();
+});
+
+/** Neues Passwort mit dem Link aus der E-Mail setzen; alle Sitzungen werden abgemeldet */
+authRouter.post('/reset', authLimiter, async (req, res) => {
+  const { token, password } = validate(resetPasswordSchema, req.body);
+  const reset = await prisma.passwordReset.findUnique({ where: { tokenHash: sha256(token) } });
+  if (!reset || reset.usedAt || reset.expiresAt < new Date()) throw badRequest('reset_invalid', 'This link is invalid or has expired');
+  await prisma.$transaction([
+    prisma.user.update({ where: { id: reset.userId }, data: { passwordHash: await hashPassword(password), tokenVersion: { increment: 1 } } }),
+    prisma.passwordReset.update({ where: { id: reset.id }, data: { usedAt: new Date() } }),
+    prisma.passwordReset.deleteMany({ where: { userId: reset.userId, id: { not: reset.id } } }),
+  ]);
+  res.status(204).end();
+});
+
+/** Eigene E-Mail-Adresse ändern (für „Passwort vergessen“); aktuelles Passwort zur Bestätigung */
+authRouter.put('/me/email', requireAuth, authLimiter, async (req, res) => {
+  const { email, currentPassword } = validate(changeEmailSchema, req.body);
+  if (!(await verifyPassword(currentPassword, req.user!.passwordHash))) throw badRequest('wrong_password', 'Current password is incorrect');
+  if (email && (await prisma.user.findFirst({ where: { email, id: { not: req.user!.id } } }))) throw conflict('email_taken', 'E-mail already in use');
+  const user = await prisma.user.update({ where: { id: req.user!.id }, data: { email: email || null } });
   res.json({ user: toUserDto(user) });
 });
