@@ -15,6 +15,7 @@ import {
 } from '@zauberbuch/shared';
 import { config } from '../config';
 import { prisma } from '../lib/prisma';
+import { endSessions } from '../lib/sessions';
 import { validate } from '../lib/validate';
 import { badRequest, conflict, notFound } from '../lib/errors';
 import { hashPassword } from '../lib/auth';
@@ -172,6 +173,7 @@ usersRouter.post('/import', async (req, res) => {
               ...(e.passwordHash ? { passwordHash: e.passwordHash, tokenVersion: { increment: 1 } } : {}),
             },
           });
+          if (e.passwordHash) await tx.authSession.deleteMany({ where: { userId } });
           result.updated++;
         }
         // „Mein Zauberbuch“: fehlende Einträge ergänzen (vorhandene bleiben)
@@ -230,6 +232,7 @@ usersRouter.patch('/:id', async (req, res) => {
       ...(password ? { passwordHash: await hashPassword(password), tokenVersion: { increment: 1 } } : {}),
     },
   });
+  if (password) await endSessions(user.id);
   res.json({ user: toUserDto(updated) });
 });
 

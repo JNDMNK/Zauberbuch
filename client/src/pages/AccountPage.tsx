@@ -3,6 +3,7 @@ import { ImagePlus, Trash2 } from 'lucide-react';
 import { Avatar, avatarFromFile } from '../components/Avatar';
 import { PushSettings } from '../components/PushSettings';
 import { TwoFactorSettings } from '../components/TwoFactorSettings';
+import { SessionSettings } from '../components/SessionSettings';
 import { PasskeySettings } from '../components/PasskeySettings';
 import { useTranslation } from 'react-i18next';
 import { LOCALES, changePasswordSchema } from '@zauberbuch/shared';
@@ -130,6 +131,8 @@ export function AccountPage() {
       <TwoFactorSettings />
 
       <PushSettings />
+
+      <SessionSettings />
 
       <section className="parchment p-6">
         <h2 className="text-lg font-bold">{t('account.changePassword')}</h2>

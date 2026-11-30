@@ -28,6 +28,7 @@ export type LiveEvent =
 interface Client {
   userId: string;
   role: string;
+  sessionId?: string;
   res: Response;
 }
 
@@ -35,7 +36,7 @@ const HEARTBEAT_MS = 25_000;
 const clients = new Set<Client>();
 
 /** Neue SSE-Verbindung registrieren (bleibt offen, bis der Browser sie schließt) */
-export function addClient(user: { id: string; role: string }, res: Response) {
+export function addClient(user: { id: string; role: string }, res: Response, sessionId?: string) {
   res.status(200);
   res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
   res.setHeader('Cache-Control', 'no-cache, no-transform');
@@ -46,7 +47,7 @@ export function addClient(user: { id: string; role: string }, res: Response) {
   res.write('retry: 5000\n\n');
   res.write('event: ready\ndata: {}\n\n');
 
-  const client: Client = { userId: user.id, role: user.role, res };
+  const client: Client = { userId: user.id, role: user.role, sessionId, res };
   clients.add(client);
   // Kommentarzeile hält Proxys (Standard-Timeout 60 s) und Router wach
   const beat = setInterval(() => res.write(': ping\n\n'), HEARTBEAT_MS);
@@ -57,6 +58,17 @@ export function addClient(user: { id: string; role: string }, res: Response) {
   };
   res.on('close', close);
   res.on('error', close);
+}
+
+/** Live-Verbindungen abgemeldeter Geräte schließen (keep = dieses Gerät behalten) */
+export function closeClients(userId: string, opts: { sessionId?: string; keep?: string } = {}) {
+  for (const c of [...clients]) {
+    if (c.userId !== userId) continue;
+    if (opts.sessionId && c.sessionId !== opts.sessionId) continue;
+    if (opts.keep && c.sessionId === opts.keep) continue;
+    clients.delete(c);
+    c.res.end();
+  }
 }
 
 function send(filter: (c: Client) => boolean, event: LiveEvent) {

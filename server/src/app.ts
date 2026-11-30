@@ -139,7 +139,7 @@ export function createApp(options: { accessLog?: boolean } = {}) {
   api.use('/maps', mapsRouter);
   api.use('/npcs', npcsRouter);
   api.use('/push', pushRouter);
-  api.get('/events', requireAuth, (req, res) => addClient(req.user!, res));
+  api.get('/events', requireAuth, (req, res) => addClient(req.user!, res, req.sessionId));
   // Profilbilder (für angemeldete Benutzer; die URL trägt eine Versionsangabe, daher lange zwischenspeicherbar)
   api.get('/avatars/:userId', requireAuth, async (req, res, next) => {
     const row = await prisma.userAvatar.findUnique({ where: { userId: String(req.params.userId) } });

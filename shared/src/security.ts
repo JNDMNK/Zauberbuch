@@ -40,3 +40,15 @@ export interface PasskeyDto {
 }
 
 export const passkeyNameSchema = z.object({ name: z.string().trim().min(1).max(60) });
+
+/** Angemeldetes Gerät (Konto → Angemeldete Geräte) */
+export interface AuthSessionDto {
+  id: string;
+  browser: string;
+  os: string;
+  mobile: boolean;
+  ip: string;
+  createdAt: string;
+  lastSeenAt: string;
+  current: boolean;
+}

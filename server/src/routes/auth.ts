@@ -9,8 +9,10 @@ import { logger } from '../lib/logger';
 import { config } from '../config';
 import { prisma } from '../lib/prisma';
 import { validate } from '../lib/validate';
-import { clearAuthCookie, hashPassword, setAuthCookie, signToken, verifyPassword } from '../lib/auth';
-import { badRequest, conflict, HttpError, unauthorized } from '../lib/errors';
+import { clearAuthCookie, hashPassword, verifyPassword } from '../lib/auth';
+import { closeClients } from '../lib/events';
+import { endSessions, pruneSessions, startSession, toSessionDto } from '../lib/sessions';
+import { badRequest, conflict, HttpError, notFound, unauthorized } from '../lib/errors';
 import { toUserDto } from '../lib/users';
 import { requireAuth } from '../middleware/auth';
 
@@ -39,7 +41,7 @@ authRouter.post('/login', authLimiter, async (req, res) => {
   if (!user || !valid) throw unauthorized('invalid_credentials', 'Invalid username or password');
   // Zwei-Faktor-Anmeldung: erst nach dem Code anmelden
   if (user.totpEnabled) return void res.json({ twoFactor: true, ticket: signLoginTicket(user.id, user.tokenVersion) });
-  setAuthCookie(req, res, signToken(user.id, user.tokenVersion));
+  await startSession(req, res, user);
   res.json({ user: toUserDto(user) });
 });
 
@@ -54,11 +56,12 @@ authRouter.post('/login/2fa', authLimiter, async (req, res) => {
     if (rest === null) throw unauthorized('invalid_code', 'Invalid code');
     await prisma.user.update({ where: { id: user.id }, data: { recoveryCodes: rest } });
   }
-  setAuthCookie(req, res, signToken(user.id, user.tokenVersion));
+  await startSession(req, res, user);
   res.json({ user: toUserDto(user) });
 });
 
-authRouter.post('/logout', (req, res) => {
+authRouter.post('/logout', async (req, res) => {
+  if (req.sessionId) await prisma.authSession.deleteMany({ where: { id: req.sessionId } });
   clearAuthCookie(req, res);
   res.status(204).end();
 });
@@ -96,9 +99,33 @@ authRouter.post('/password', requireAuth, authLimiter, async (req, res) => {
     where: { id: current.id },
     data: { passwordHash: await hashPassword(input.newPassword), tokenVersion: { increment: 1 } },
   });
-  // Neues Token ausstellen – alle anderen Sitzungen werden ungültig
-  setAuthCookie(req, res, signToken(user.id, user.tokenVersion));
+  // Neues Token ausstellen – alle anderen Geräte werden abgemeldet
+  await endSessions(user.id);
+  await startSession(req, res, user);
   res.json({ user: toUserDto(user) });
+});
+
+// ---------------------------------------------------------------- Angemeldete Geräte
+
+authRouter.get('/sessions', requireAuth, async (req, res) => {
+  await pruneSessions(req.user!.id);
+  const sessions = await prisma.authSession.findMany({ where: { userId: req.user!.id }, orderBy: { lastSeenAt: 'desc' } });
+  res.json({ sessions: sessions.map((s) => toSessionDto(s, req.sessionId)) });
+});
+
+/** Einzelnes Gerät abmelden (auch das eigene) */
+authRouter.delete('/sessions/:id', requireAuth, async (req, res) => {
+  const { count } = await prisma.authSession.deleteMany({ where: { id: String(req.params.id), userId: req.user!.id } });
+  if (!count) throw notFound();
+  closeClients(req.user!.id, { sessionId: String(req.params.id) });
+  if (req.params.id === req.sessionId) clearAuthCookie(req, res);
+  res.status(204).end();
+});
+
+/** Überall abmelden – außer auf diesem Gerät */
+authRouter.post('/sessions/revoke-others', requireAuth, async (req, res) => {
+  const { count } = await endSessions(req.user!.id, req.sessionId);
+  res.json({ ended: count });
 });
 
 // ---------------------------------------------------------------- Passwort vergessen (E-Mail)
@@ -136,6 +163,7 @@ authRouter.post('/reset', authLimiter, async (req, res) => {
   if (!reset || reset.usedAt || reset.expiresAt < new Date()) throw badRequest('reset_invalid', 'This link is invalid or has expired');
   await prisma.$transaction([
     prisma.user.update({ where: { id: reset.userId }, data: { passwordHash: await hashPassword(password), tokenVersion: { increment: 1 } } }),
+    prisma.authSession.deleteMany({ where: { userId: reset.userId } }),
     prisma.passwordReset.update({ where: { id: reset.id }, data: { usedAt: new Date() } }),
     prisma.passwordReset.deleteMany({ where: { userId: reset.userId, id: { not: reset.id } } }),
   ]);

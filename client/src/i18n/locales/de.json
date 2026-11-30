@@ -2767,5 +2767,29 @@
     "saved": "NSC gespeichert.",
     "deleteTitle": "NSC löschen?",
     "deleteText": "„{{name}}“ wird samt allen Notizen gelöscht."
+  },
+  "sessions": {
+    "title": "Angemeldete Geräte",
+    "hint": "Hier siehst du, wo dein Konto angemeldet ist. Ein unbekanntes Gerät? Melde es ab und ändere dein Passwort.",
+    "on": " auf ",
+    "unknown": "Unbekanntes Gerät",
+    "current": "dieses Gerät",
+    "now": "jetzt",
+    "justNow": "gerade eben",
+    "lastSeen": "Zuletzt aktiv: {{when}}",
+    "since": "angemeldet seit {{date}}",
+    "signOut": "Abmelden",
+    "signOutOthers_one": "Überall sonst abmelden ({{count}} Gerät)",
+    "signOutOthers_other": "Überall sonst abmelden ({{count}} Geräte)",
+    "othersTitle": "Überall sonst abmelden?",
+    "othersText_one": "{{count}} anderes Gerät wird abgemeldet. Dieses Gerät bleibt angemeldet.",
+    "othersText_other": "{{count}} andere Geräte werden abgemeldet. Dieses Gerät bleibt angemeldet.",
+    "othersDone_one": "{{count}} Gerät abgemeldet.",
+    "othersDone_other": "{{count}} Geräte abgemeldet.",
+    "oneTitle": "Gerät abmelden?",
+    "oneText": "Auf diesem Gerät muss man sich danach neu anmelden.",
+    "oneDone": "Gerät abgemeldet.",
+    "selfTitle": "Hier abmelden?",
+    "selfText": "Du wirst auf diesem Gerät abgemeldet."
   }
 }

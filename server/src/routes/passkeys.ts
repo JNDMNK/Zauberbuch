@@ -9,7 +9,7 @@ import { config } from '../config';
 import { prisma } from '../lib/prisma';
 import { validate } from '../lib/validate';
 import { badRequest, HttpError, notFound, unauthorized } from '../lib/errors';
-import { setAuthCookie, signToken } from '../lib/auth';
+import { startSession } from '../lib/sessions';
 import { toUserDto } from '../lib/users';
 import { publicBaseUrl } from '../lib/mailer';
 import { requireAuth } from '../middleware/auth';
@@ -152,6 +152,6 @@ passkeysRouter.post('/login', limiter, async (req, res) => {
   }
   if (!verification.verified) throw unauthorized('passkey_failed', 'Passkey could not be verified');
   await prisma.passkey.update({ where: { id: passkey.id }, data: { counter: verification.authenticationInfo.newCounter, lastUsedAt: new Date() } });
-  setAuthCookie(req, res, signToken(passkey.user.id, passkey.user.tokenVersion));
+  await startSession(req, res, passkey.user);
   res.json({ user: toUserDto(passkey.user) });
 });

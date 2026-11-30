@@ -72,6 +72,7 @@ model User {
   handouts                Handout[]          @relation("HandoutCreator")
   partyLogs               PartyLog[]         @relation("PartyLogUser")
   chatReactions           ChatReaction[]     @relation("ChatReactionUser")
+  authSessions            AuthSession[]
   ownNpcs                 StoryNpc[]         @relation("NpcOwner")
   npcNotes                NpcNote[]          @relation("NpcNoteUser")
 }
@@ -1138,4 +1139,17 @@ model NpcNote {
   updatedAt DateTime @updatedAt
 
   @@id([npcId, userId])
+}
+
+/// Angemeldetes Gerät: jedes Anmelde-Token verweist auf einen Eintrag; Löschen meldet das Gerät ab
+model AuthSession {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userAgent  String   @default("")
+  ip         String   @default("")
+  createdAt  DateTime @default(now())
+  lastSeenAt DateTime @default(now())
+
+  @@index([userId])
 }

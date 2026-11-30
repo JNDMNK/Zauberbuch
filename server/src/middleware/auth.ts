@@ -4,6 +4,7 @@ import { canWriteSpells, isEditorRole } from '@zauberbuch/shared';
 import { prisma } from '../lib/prisma';
 import { AUTH_COOKIE, verifyToken } from '../lib/auth';
 import { forbidden, unauthorized } from '../lib/errors';
+import { startSession, touchSession } from '../lib/sessions';
 
 declare global {
   // eslint-disable-next-line @typescript-eslint/no-namespace
@@ -15,16 +16,32 @@ declare global {
 }
 
 /** Lädt den Benutzer aus dem JWT-Cookie (falls vorhanden und gültig). */
-export async function loadUser(req: Request, _res: Response, next: NextFunction) {
-  const token = req.cookies?.[AUTH_COOKIE];
-  if (typeof token === 'string' && token) {
-    const payload = verifyToken(token);
-    if (payload) {
-      const user = await prisma.user.findUnique({ where: { id: payload.sub } });
-      if (user && user.tokenVersion === payload.tv) req.user = user;
+export async function loadUser(req: Request, res: Response, next: NextFunction) {
+  try {
+    const token = req.cookies?.[AUTH_COOKIE];
+    if (typeof token === 'string' && token) {
+      const payload = verifyToken(token);
+      if (payload?.sid) {
+        // Gerät abgemeldet (Eintrag gelöscht) → nicht mehr angemeldet
+        const session = await prisma.authSession.findUnique({ where: { id: payload.sid }, include: { user: true } });
+        if (session && session.userId === payload.sub && session.user.tokenVersion === payload.tv) {
+          req.user = session.user;
+          req.sessionId = session.id;
+          touchSession(req, session);
+        }
+      } else if (payload) {
+        const user = await prisma.user.findUnique({ where: { id: payload.sub } });
+        if (user && user.tokenVersion === payload.tv) {
+          req.user = user;
+          // Anmeldung von vor der Geräteliste: als Gerät übernehmen
+          await startSession(req, res, user);
+        }
+      }
     }
+    next();
+  } catch (err) {
+    next(err);
   }
-  next();
 }
 
 export function requireAuth(req: Request, _res: Response, next: NextFunction) {

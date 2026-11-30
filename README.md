@@ -978,6 +978,18 @@ Passkeys funktionieren nur über **HTTPS** (bzw. `localhost`) und sind an die Do
 Adresse aus `APP_URL` bzw. die aufgerufene Adresse (z. B. `zauberbuch.example.duckdns.org`). Wer die Domain wechselt,
 muss Passkeys neu anlegen. In der Gesamtsicherung sind sie enthalten.
 
+### Angemeldete Geräte
+
+Unter **Konto → Angemeldete Geräte** steht jede aktive Anmeldung mit Browser und Betriebssystem (z. B. „Safari auf
+iPhone“), letzter Aktivität, Anmeldedatum und IP-Adresse; das aktuelle Gerät ist markiert. Jedes Gerät lässt sich
+einzeln **abmelden**, **„Überall sonst abmelden“** beendet alle anderen Anmeldungen auf einen Schlag. Abgemeldete
+Geräte landen beim nächsten Aufruf auf der Anmeldeseite, ihre Live-Verbindung wird sofort getrennt.
+
+Eine Passwortänderung (selbst, per „Passwort vergessen“ oder durch den Admin) meldet ebenfalls alle anderen Geräte ab.
+Anmeldungen aus älteren Versionen werden beim nächsten Aufruf automatisch in die Liste übernommen; Einträge, die
+länger als die Cookie-Laufzeit nicht benutzt wurden, verschwinden. Damit hinter dem Reverse Proxy die echte IP
+erscheint, muss der Proxy `X-Forwarded-For` setzen (Nginx Proxy Manager tut das).
+
 ### App installieren & Push-Benachrichtigungen (PWA)
 
 Zauberbuch ist eine **installierbare Web-App**. Unter **Konto → App & Benachrichtigungen**:
@@ -1295,6 +1307,7 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `GET /api/passkeys` · `POST …/register/options` · `POST …/register` · `PATCH`/`DELETE /api/passkeys/:id` · `POST …/login/options` · `POST …/login` | angemeldet / – | Passkeys (WebAuthn): eigene auflisten, registrieren (`{ response, name? }`), umbenennen, entfernen; Anmeldung mit `{ flowId, response }` |
 | `GET`/`PUT /api/mail-settings` · `POST /api/mail-settings/test` | Admin | SMTP-Einstellungen (`{ host, port, secure, user, pass?, from, appUrl }`; ohne `pass` bleibt das Passwort), Testmail `{ to? }` |
 | `POST /api/auth/password` | User | `{ currentPassword, newPassword }` – meldet andere Sitzungen ab |
+| `GET /api/auth/sessions` · `DELETE /api/auth/sessions/:id` · `POST /api/auth/sessions/revoke-others` | User | Angemeldete Geräte `{ id, browser, os, mobile, ip, createdAt, lastSeenAt, current }`; einzelnes Gerät bzw. alle anderen abmelden |
 | `GET /api/spells` | User | Suche & Filter, paginiert (siehe unten); `story=<id>` = nur Zauber aus den Quellen der Geschichte |
 | `GET /api/spells/sources` | User | Liste aller Quellen |
 | `GET /api/spells/:slug` | User | Zauber mit vollständigen Texten |

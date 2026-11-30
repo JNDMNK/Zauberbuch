@@ -2767,5 +2767,29 @@
     "saved": "NPC saved.",
     "deleteTitle": "Delete NPC?",
     "deleteText": "“{{name}}” and all notes on it will be deleted."
+  },
+  "sessions": {
+    "title": "Signed-in devices",
+    "hint": "See where your account is signed in. An unknown device? Sign it out and change your password.",
+    "on": " on ",
+    "unknown": "Unknown device",
+    "current": "this device",
+    "now": "now",
+    "justNow": "just now",
+    "lastSeen": "Last active: {{when}}",
+    "since": "signed in since {{date}}",
+    "signOut": "Sign out",
+    "signOutOthers_one": "Sign out everywhere else ({{count}} device)",
+    "signOutOthers_other": "Sign out everywhere else ({{count}} devices)",
+    "othersTitle": "Sign out everywhere else?",
+    "othersText_one": "{{count}} other device will be signed out. This device stays signed in.",
+    "othersText_other": "{{count}} other devices will be signed out. This device stays signed in.",
+    "othersDone_one": "{{count}} device signed out.",
+    "othersDone_other": "{{count}} devices signed out.",
+    "oneTitle": "Sign out device?",
+    "oneText": "That device will have to sign in again.",
+    "oneDone": "Device signed out.",
+    "selfTitle": "Sign out here?",
+    "selfText": "You will be signed out on this device."
   }
 }

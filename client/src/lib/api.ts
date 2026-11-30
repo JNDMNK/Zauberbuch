@@ -1,7 +1,7 @@
 import type { startAuthentication, startRegistration } from '@simplewebauthn/browser';
 type PublicKeyCredentialCreationOptionsJSON = Parameters<typeof startRegistration>[0]['optionsJSON'];
 type PublicKeyCredentialRequestOptionsJSON = Parameters<typeof startAuthentication>[0]['optionsJSON'];
-import type { NpcDto, NpcInput, SessionRecapDto, SessionRecapSessionDto, StoryMapDto, CalendarConfig, CalendarDto, CalendarEventInput, GameDate, CharacterVersionDto, CombatLogDto, PasskeyDto, TotpSetupDto, PartyStateDto, PartyCoinsInput, PartyItemInput, HandoutDto, HandoutInput, CombatNotice, AutoBackupSettings, BackupFileDto, PollAnswer, PollDto, PollInput, DiceRollDto, ServerRollInput, CharacterNoteDto, CharacterNoteInput, ChatMessageDto, ChatGroupInput, ChatMessageInput, ChatStoryDto } from '@zauberbuch/shared';
+import type { AuthSessionDto, NpcDto, NpcInput, SessionRecapDto, SessionRecapSessionDto, StoryMapDto, CalendarConfig, CalendarDto, CalendarEventInput, GameDate, CharacterVersionDto, CombatLogDto, PasskeyDto, TotpSetupDto, PartyStateDto, PartyCoinsInput, PartyItemInput, HandoutDto, HandoutInput, CombatNotice, AutoBackupSettings, BackupFileDto, PollAnswer, PollDto, PollInput, DiceRollDto, ServerRollInput, CharacterNoteDto, CharacterNoteInput, ChatMessageDto, ChatGroupInput, ChatMessageInput, ChatStoryDto } from '@zauberbuch/shared';
 import type {
   SourceDto,
   SourceInput,
@@ -163,6 +163,9 @@ export const api = {
   twoFactorRecoveryCodes: (currentPassword: string) => request<{ recoveryCodes: string[] }>('POST', '/api/auth/2fa/recovery-codes', { currentPassword }),
   logout: () => request<void>('POST', '/api/auth/logout'),
   updateMe: (language: Locale) => request<{ user: UserDto }>('PATCH', '/api/auth/me', { language }),
+  authSessions: () => request<{ sessions: AuthSessionDto[] }>('GET', '/api/auth/sessions'),
+  revokeSession: (id: string) => request<void>('DELETE', `/api/auth/sessions/${id}`),
+  revokeOtherSessions: () => request<{ ended: number }>('POST', '/api/auth/sessions/revoke-others'),
   passkeys: () => request<{ passkeys: PasskeyDto[] }>('GET', '/api/passkeys'),
   passkeyRegisterOptions: () => request<PublicKeyCredentialCreationOptionsJSON>('POST', '/api/passkeys/register/options'),
   passkeyRegister: (response: unknown, name: string) => request<{ passkey: PasskeyDto }>('POST', '/api/passkeys/register', { response, name }),
