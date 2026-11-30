@@ -1,6 +1,8 @@
 import { Router, type Request } from 'express';
 import type { StoryMap } from '@prisma/client';
-import { mapCreateSchema, mapMarkerSchema, mapUpdateSchema, type MapMarker, type StoryMapDto } from '@zauberbuch/shared';
+import { decodeFog, mapCreateSchema, mapMarkerSchema, mapUpdateSchema, type MapMarker, type StoryMapDto } from '@zauberbuch/shared';
+import { createHash } from 'node:crypto';
+import sharp from 'sharp';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma';
 import { validate } from '../lib/validate';
@@ -33,25 +35,34 @@ const markersOf = (m: StoryMap): MapMarker[] => {
   }
 };
 
+/** Ist das Feld unter einem Punkt (0–1) aufgedeckt? */
+const revealedAt = (m: StoryMap, cells: boolean[], x: number, y: number) => cells[Math.min(m.rows - 1, Math.floor(y * m.rows)) * m.cols + Math.min(m.cols - 1, Math.floor(x * m.cols))] === true;
+
+/** Spielerbild: eingebrannter Nebel, versioniert nach Stand */
+const playerImageUrl = (m: StoryMap) => `/api/maps/${m.id}/image?v=${createHash('sha1').update(`${m.updatedAt.getTime()}:${m.fogEnabled}:${m.fog}`).digest('hex').slice(0, 12)}`;
+
+function playerMarkers(m: StoryMap) {
+  const cells = decodeFog(m.fog, m.cols * m.rows);
+  return markersOf(m)
+    .filter((x) => x.visible && (!m.fogEnabled || revealedAt(m, cells, x.x, x.y)))
+    .map((x) => ({ ...x, note: '' }));
+}
+
 const toDto = (m: StoryMap, dm: boolean): StoryMapDto => ({
   id: m.id,
   name: m.name,
-  imageUrl: m.imageUrl,
+  // DMs sehen das Original, Spieler ein Bild mit eingebranntem Nebel (das Original bleibt verborgen)
+  imageUrl: dm ? m.imageUrl : playerImageUrl(m),
   cols: m.cols,
   rows: m.rows,
   shown: m.shown,
   fogEnabled: m.fogEnabled,
   fog: m.fog,
-  // Spieler: nur sichtbare Markierungen, ohne DM-Notiz
-  markers: dm ? markersOf(m) : markersOf(m).filter((x) => x.visible).map((x) => ({ ...x, note: '' })),
+  // Spieler: nur sichtbare Markierungen in aufgedeckten Bereichen, ohne DM-Notiz
+  markers: dm ? markersOf(m) : playerMarkers(m),
   updatedAt: m.updatedAt.toISOString(),
 });
 
-/** Bild für Mitglieder freigeben, sobald die Karte gezeigt wird */
-async function publishImage(m: Pick<StoryMap, 'storyId' | 'imageUrl'>) {
-  const id = /\/api\/dm-notes\/images\/([a-z0-9]+)/.exec(m.imageUrl)?.[1];
-  if (id) await prisma.dmNoteImage.updateMany({ where: { id, storyId: m.storyId }, data: { public: true } });
-}
 
 mapsRouter.get('/stories/:storyId', async (req, res) => {
   const storyId = String(req.params.storyId);
@@ -89,7 +100,6 @@ mapsRouter.put('/:id', async (req, res) => {
       ...(input.markers !== undefined ? { markers: JSON.stringify(input.markers) } : {}),
     },
   });
-  if (updated.shown) await publishImage(updated);
   publishToStory(m.storyId, { type: 'maps', storyId: m.storyId });
   res.json({ map: toDto(updated, true) });
 });
@@ -98,10 +108,74 @@ mapsRouter.put('/:id', async (req, res) => {
 mapsRouter.post('/:id/present', async (req, res) => {
   const m = await loadMap(req);
   const updated = m.shown ? m : await prisma.storyMap.update({ where: { id: m.id }, data: { shown: true } });
-  await publishImage(updated);
   publishToStory(m.storyId, { type: 'maps', storyId: m.storyId });
   publishToStory(m.storyId, { type: 'map_show', storyId: m.storyId, mapId: m.id, by: req.user!.id });
   res.json({ map: toDto(updated, true) });
+});
+
+// ---------------------------------------------------------------- Kartenbild mit eingebranntem Nebel
+
+const cache = new Map<string, Buffer>();
+const CACHE_MAX = 30;
+
+/** Originalbild (Data-URL aus den DM-Notizen) laden */
+async function originalImage(m: StoryMap): Promise<{ type: string; data: Buffer } | null> {
+  const id = /\/api\/dm-notes\/images\/([a-z0-9]+)/.exec(m.imageUrl)?.[1];
+  const img = id ? await prisma.dmNoteImage.findFirst({ where: { id, storyId: m.storyId } }) : null;
+  const match = img?.data.match(/^data:(image\/(?:png|jpeg|webp));base64,(.+)$/);
+  return match ? { type: match[1], data: Buffer.from(match[2], 'base64') } : null;
+}
+
+/** Verdeckte Felder schwarz einbrennen (benachbarte Felder einer Zeile als ein Rechteck) */
+export async function bakeFog(image: Buffer, cols: number, rows: number, fog: string): Promise<Buffer> {
+  const meta = await sharp(image).metadata();
+  const w = meta.width ?? 0;
+  const h = meta.height ?? 0;
+  const cells = decodeFog(fog, cols * rows);
+  const rects: string[] = [];
+  for (let y = 0; y < rows; y++) {
+    let x = 0;
+    while (x < cols) {
+      if (cells[y * cols + x]) {
+        x++;
+        continue;
+      }
+      const start = x;
+      while (x < cols && !cells[y * cols + x]) x++;
+      // Kanten aufrunden, damit keine hellen Haarlinien zwischen Feldern bleiben
+      const x0 = Math.floor((start * w) / cols);
+      const x1 = Math.ceil((x * w) / cols);
+      const y0 = Math.floor((y * h) / rows);
+      const y1 = Math.ceil(((y + 1) * h) / rows);
+      rects.push(`<rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}"/>`);
+    }
+  }
+  const svg = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" shape-rendering="crispEdges"><g fill="#0b0806">${rects.join('')}</g></svg>`);
+  return sharp(image).composite([{ input: svg, top: 0, left: 0 }]).flatten({ background: '#0b0806' }).jpeg({ quality: 82, mozjpeg: true }).toBuffer();
+}
+
+mapsRouter.get('/:id/image', async (req, res) => {
+  const m = await prisma.storyMap.findUnique({ where: { id: String(req.params.id) } });
+  if (!m) throw notFound();
+  const dm = await access(req, m.storyId);
+  if (!dm && !m.shown) throw notFound();
+  const original = await originalImage(m);
+  if (!original) throw notFound();
+  res.setHeader('Cache-Control', 'private, max-age=31536000, immutable');
+  if (dm || !m.fogEnabled) {
+    res.setHeader('Content-Type', original.type);
+    return void res.send(original.data);
+  }
+  const key = `${m.id}:${m.updatedAt.getTime()}:${m.fog}`;
+  let baked = cache.get(key);
+  if (!baked) {
+    baked = await bakeFog(original.data, m.cols, m.rows, m.fog);
+    for (const k of cache.keys()) if (k.startsWith(`${m.id}:`)) cache.delete(k);
+    cache.set(key, baked);
+    while (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value!);
+  }
+  res.setHeader('Content-Type', 'image/jpeg');
+  res.send(baked);
 });
 
 mapsRouter.delete('/:id', async (req, res) => {

@@ -711,8 +711,9 @@ den DM. Spieler sehen eine Markierung erst, wenn ihr Bereich aufgedeckt ist. Kar
 **„Für Spieler freigegeben“** macht sie im Reiter sichtbar, **„Den Spielern zeigen“** öffnet sie zusätzlich bei allen
 Mitgliedern sofort groß. Aufdecken und Markierungen aktualisieren sich bei allen live, mit Zoom bis 400 %.
 
-Hinweis: Der Nebel wird im Browser über das Bild gelegt. Wer die Bildadresse einer freigegebenen Karte direkt öffnet,
-sieht das ganze Bild – für echte Geheimnisse (z. B. Geheimräume) eine eigene Karte ohne diese Bereiche hochladen.
+Der Nebel ist **serverseitig eingebrannt**: Spieler bekommen nie das Originalbild, sondern ein vom Server erzeugtes
+Bild, in dem verdeckte Bereiche schwarz sind (auch über die direkte Bildadresse lässt sich nichts aufdecken).
+Markierungen in verdeckten Bereichen schickt der Server gar nicht erst an Spieler. Nur der DM sieht das Original.
 
 ### Handouts
 
@@ -1425,7 +1426,7 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `PUT /api/auth/me/avatar` · `GET /api/avatars/:userId?v=` | angemeldet | Eigenes Profilbild setzen (`{ avatar: Data-URL \| null }`, PNG/JPEG/WebP, im Browser auf 256 px zugeschnitten) bzw. abrufen |
 | `GET`/`POST /api/polls/stories/:storyId` · `PUT /api/polls/:id/votes` · `POST …/decide` · `POST …/status` · `DELETE /api/polls/:id` | Mitglied (anlegen/festlegen/löschen: DM) | Terminabstimmung: `{ title, note?, options: [ISO] }`, Stimmen `{ votes: { optionId: yes\|maybe\|no\|null } }`, festlegen `{ optionId }`, Status `{ status: open\|cancelled }` |
 | `GET`/`POST /api/npcs/stories/:storyId` · `PUT`/`DELETE /api/npcs/:id` · `PUT /api/npcs/:id/note` | Mitglied | NSC-Verzeichnis: `{ name, role?, location?, attitude?, description?, imageUrl?, revealed? }`. DM: Einträge für alle (sichtbar wenn `revealed`); Spieler: private eigene Einträge (ohne Bild/Freigabe). Notiz `{ body }` privat je Mitglied. DM-Notizen: `POST /api/dm-notes/:id/share` mit `{ to: "npc" }` |
-| `GET`/`POST /api/maps/stories/:storyId` · `PUT`/`DELETE /api/maps/:id` · `POST /api/maps/:id/present` | Mitglied (ändern: DM) | Karten: anlegen `{ name, imageUrl, cols, rows }` (Bild aus dem DM-Notizen-Upload), ändern `{ name?, shown?, fogEnabled?, fog?, markers? }` (Nebel als Base64-Bitfeld, Markierungen `{ id, x, y, label, color, visible, note }`). Spieler erhalten nur freigegebene Karten und sichtbare Markierungen ohne Notizen |
+| `GET`/`POST /api/maps/stories/:storyId` · `PUT`/`DELETE /api/maps/:id` · `POST /api/maps/:id/present` | Mitglied (ändern: DM) | Karten: anlegen `{ name, imageUrl, cols, rows }` (Bild aus dem DM-Notizen-Upload), ändern `{ name?, shown?, fogEnabled?, fog?, markers? }` (Nebel als Base64-Bitfeld, Markierungen `{ id, x, y, label, color, visible, note }`). Spieler erhalten nur freigegebene Karten und sichtbare Markierungen in aufgedeckten Bereichen ohne Notizen; `GET /api/maps/:id/image` liefert Spielern das Bild mit eingebranntem Nebel (JPEG), DMs das Original |
 | `GET /api/calendar/stories/:storyId` · `PUT …/config` · `PUT …/date` · `POST …/advance` · `POST …/events` · `PUT`/`DELETE /api/calendar/events/:id` | Mitglied (ändern: DM) | Kampagnenkalender: Monate/Wochentage `{ months: [{ name, days }], weekdays, yearSuffix }`, Datum `{ year, month, day, hour }`, Zeit vergehen `{ hours }`, Ereignis `{ title, description?, year, month, day, yearly?, public?, kind? }` |
 | `GET /api/party/stories/:storyId` · `POST …/coins` · `POST …/split` · `POST …/items` · `PATCH`/`DELETE /api/party/items/:id` · `POST …/take` | Mitglied der Geschichte | Gruppenkasse: Münzen `{ delta: { pp, gp, ep, sp, cp }, characterId?, note? }` (positiv = einzahlen), aufteilen `{ characterIds }`, Gegenstand `{ name, qty, weight, note }` oder `{ characterId, index, qty }` (aus dem Bogen), nehmen `{ characterId, qty }` |
 | `GET`/`POST /api/handouts/stories/:storyId` · `GET /api/handouts/:id` · `POST …/show` · `DELETE /api/handouts/:id` | Mitglied (anlegen/zeigen/löschen: DM) | Handouts: `{ title, body?, imageUrl? (/api/dm-notes/images/…), recipientIds? }` – leere Empfängerliste = alle |

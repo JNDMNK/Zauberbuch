@@ -15,7 +15,7 @@ describe('Karten', () => {
     expect(decodeFog('', 5)).toEqual([false, false, false, false, false]);
   });
 
-  it('DM legt Karte an; Spieler sehen nur freigegebene mit sichtbaren Markierungen; Bild wird freigegeben', async () => {
+  it('DM legt Karte an; Spieler sehen nur freigegebene mit sichtbaren Markierungen; Original bleibt verborgen', async () => {
     const dm = await createUser('meister', 'dungeonmaster');
     const frodo = await createUser('frodo');
     const story = (await dm.agent.post('/api/stories').set(CSRF).send({ name: 'Moria', memberIds: [frodo.user.id] })).body.story;
@@ -25,7 +25,7 @@ describe('Karten', () => {
     const map = (await dm.agent.post(base).set(CSRF).send({ name: 'Minen', imageUrl: url, cols: 10, rows: 8 })).body.map;
     expect((await frodo.agent.get(base)).body.maps).toEqual([]);
     expect((await frodo.agent.get(url)).status).toBe(404);
-    const fog = encodeFog(Array.from({ length: 80 }, (_, i) => i < 10));
+    const fog = encodeFog(Array.from({ length: 80 }, (_, i) => i < 30));
     await dm.agent.put(`/api/maps/${map.id}`).set(CSRF).send({
       shown: true,
       fog,
@@ -37,9 +37,31 @@ describe('Karten', () => {
     const pv = (await frodo.agent.get(base)).body.maps[0];
     expect(pv).toMatchObject({ name: 'Minen', shown: true, fog });
     expect(pv.markers).toEqual([expect.objectContaining({ label: 'Eingang', note: '' })]);
-    expect((await frodo.agent.get(url)).status).toBe(200);
+    // Spieler bekommen nur das Bild mit eingebranntem Nebel, das Original bleibt verborgen
+    expect(pv.imageUrl).toMatch(new RegExp(`^/api/maps/${map.id}/image\\?v=`));
+    expect((await frodo.agent.get(url)).status).toBe(404);
+    const img = await frodo.agent.get(pv.imageUrl);
+    expect(img.status).toBe(200);
+    expect(img.headers['content-type']).toBe('image/jpeg');
+    // Markierung unter dem Nebel wird gar nicht erst ausgeliefert
+    await dm.agent.put(`/api/maps/${map.id}`).set(CSRF).send({ fog: encodeFog(Array.from({ length: 80 }, (_, i) => i < 10)) });
+    expect((await frodo.agent.get(base)).body.maps[0].markers).toEqual([]);
     expect((await dm.agent.post(`/api/maps/${map.id}/present`).set(CSRF)).status).toBe(200);
     expect((await frodo.agent.delete(`/api/maps/${map.id}`).set(CSRF)).status).toBe(403);
     expect((await dm.agent.delete(`/api/maps/${map.id}`).set(CSRF)).status).toBe(204);
+  });
+
+  it('brennt verdeckte Felder ins Bild ein', async () => {
+    const sharp = (await import('sharp')).default;
+    const { bakeFog } = await import('../src/routes/maps');
+    const white = await sharp({ create: { width: 100, height: 80, channels: 3, background: '#ffffff' } }).png().toBuffer();
+    // 10 × 8 Felder, nur die obere Zeile aufgedeckt
+    const baked = await bakeFog(white, 10, 8, encodeFog(Array.from({ length: 80 }, (_, i) => i < 10)));
+    const { data, info } = await sharp(baked).raw().toBuffer({ resolveWithObject: true });
+    const px = (x: number, y: number) => data[(y * info.width + x) * info.channels];
+    expect(info.width).toBe(100);
+    expect(px(50, 4)).toBeGreaterThan(200); // aufgedeckt: weiß
+    expect(px(50, 60)).toBeLessThan(30); // verdeckt: dunkel
+    expect(px(99, 79)).toBeLessThan(30);
   });
 });
