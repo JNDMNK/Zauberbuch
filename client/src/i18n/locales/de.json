@@ -399,7 +399,10 @@
     "invitePending": "eingeladen",
     "resendInvite": "Einladung erneut senden",
     "sendPasswordLink": "Link zum Passwort-Setzen schicken",
-    "inviteResent": "E-Mail an {{email}} verschickt."
+    "inviteResent": "E-Mail an {{email}} verschickt.",
+    "inviteStories": "Gleich in Geschichten aufnehmen (optional)",
+    "inviteStoryRole": "Rolle",
+    "inviteNotMember": "nicht dabei"
   },
   "errors": {
     "unknown": "Unbekannter Fehler.",

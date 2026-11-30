@@ -19,6 +19,7 @@ import { randomBytes } from 'node:crypto';
 import { sendInvite } from '../lib/invites';
 import { mailEnabled } from '../lib/mailer';
 import { logger } from '../lib/logger';
+import { publishToStory } from '../lib/events';
 import { endSessions } from '../lib/sessions';
 import { validate } from '../lib/validate';
 import { badRequest, conflict, notFound } from '../lib/errors';
@@ -206,6 +207,9 @@ usersRouter.post('/', async (req, res) => {
     throw conflict(existing.username === input.username ? 'username_taken' : 'email_taken', 'User already exists');
   }
   if (input.invite && !mailEnabled()) throw badRequest('mail_disabled', 'E-mail is not configured on this server');
+  const storyIds = [...new Set(input.stories.map((s) => s.storyId))];
+  const stories = storyIds.length ? await prisma.story.findMany({ where: { id: { in: storyIds } }, select: { id: true, name: true } }) : [];
+  if (stories.length !== storyIds.length) throw badRequest('story_not_found', 'Story not found');
   const user = await prisma.user.create({
     data: {
       username: input.username,
@@ -216,12 +220,14 @@ usersRouter.post('/', async (req, res) => {
       role: input.role,
       canEditSpells: input.canEditSpells,
       language: input.language ?? config.defaultLanguage,
+      storyMemberships: { create: storyIds.map((storyId) => ({ storyId, role: input.stories.find((s) => s.storyId === storyId)!.role })) },
     },
   });
+  for (const id of storyIds) publishToStory(id, { type: 'board', storyId: id });
   let inviteError: string | undefined;
   if (input.invite) {
     try {
-      await sendInvite(req, user, req.user!.username);
+      await sendInvite(req, user, req.user!.username, stories.map((s) => s.name));
     } catch (err) {
       // Benutzer bleibt angelegt; die Einladung lässt sich erneut senden
       inviteError = (err as Error).message;
@@ -237,8 +243,9 @@ usersRouter.post('/:id/invite', async (req, res) => {
   if (!user) throw notFound('user_not_found', 'User not found');
   if (!user.email) throw badRequest('invite_email_required', 'User has no e-mail address');
   if (!mailEnabled()) throw badRequest('mail_disabled', 'E-mail is not configured on this server');
+  const memberships = await prisma.storyMember.findMany({ where: { userId: user.id }, select: { story: { select: { name: true } } } });
   try {
-    await sendInvite(req, user, req.user!.username);
+    await sendInvite(req, user, req.user!.username, memberships.map((m) => m.story.name));
   } catch (err) {
     throw badRequest('mail_failed', (err as Error).message);
   }

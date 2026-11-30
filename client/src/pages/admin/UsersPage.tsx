@@ -10,7 +10,7 @@ import { useToast } from '../../context/ToastContext';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { Alert, Field, PageSpinner, Spinner, TextInput } from '../../components/ui';
 
-const emptyForm = { username: '', email: '', password: '', role: 'user' as Role, canEditSpells: false, invite: false };
+const emptyForm = { username: '', email: '', password: '', role: 'user' as Role, canEditSpells: false, invite: false, stories: [] as { storyId: string; role: 'player' | 'dm' }[] };
 
 /** Formular „Neuer Benutzer“ – Benutzer werden nur durch den Admin angelegt. */
 function CreateUserForm({ onCreated, onCancel }: { onCreated: (u: AdminUserDto) => void; onCancel: () => void }) {
@@ -19,6 +19,13 @@ function CreateUserForm({ onCreated, onCancel }: { onCreated: (u: AdminUserDto) 
   const { config } = useAuth();
   const mail = !!config?.mailEnabled;
   const [form, setForm] = useState({ ...emptyForm, invite: mail });
+  const [allStories, setAllStories] = useState<{ id: string; name: string; archived: boolean }[]>([]);
+  useEffect(() => {
+    api.manageStories().then((r) => setAllStories(r.stories.filter((x) => !x.archived)), () => setAllStories([]));
+  }, []);
+  const storyRole = (id: string) => form.stories.find((x) => x.storyId === id)?.role ?? '';
+  const setStoryRole = (id: string, role: '' | 'player' | 'dm') =>
+    setForm((f) => ({ ...f, stories: role ? [...f.stories.filter((x) => x.storyId !== id), { storyId: id, role }] : f.stories.filter((x) => x.storyId !== id) }));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
@@ -85,6 +92,23 @@ function CreateUserForm({ onCreated, onCancel }: { onCreated: (u: AdminUserDto) 
           )}
         </Field>
       </div>
+      {allStories.length > 0 && (
+        <fieldset>
+          <legend className="label">{t('admin.inviteStories')}</legend>
+          <div className="flex flex-wrap gap-2">
+            {allStories.map((st) => (
+              <label key={st.id} className={`flex items-center gap-2 rounded-full border px-3 py-1 text-sm ${storyRole(st.id) ? 'border-parchment-800 bg-parchment-200/70 dark:border-parchment-300 dark:bg-night-700' : 'border-parchment-400/70 dark:border-night-700'}`}>
+                <span className="font-semibold">{st.name}</span>
+                <select className="bg-transparent text-sm" value={storyRole(st.id)} onChange={(e) => setStoryRole(st.id, e.target.value as '' | 'player' | 'dm')} aria-label={`${t('admin.inviteStoryRole')}: ${st.name}`}>
+                  <option value="">{t('admin.inviteNotMember')}</option>
+                  <option value="player">{t('storyRole.player')}</option>
+                  <option value="dm">{t('storyRole.dmShort')}</option>
+                </select>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
       <label className={`chip-check chip-check-block ${mail ? '' : 'opacity-60'}`}>
         <input type="checkbox" checked={form.invite} disabled={!mail} onChange={(e) => setForm((f) => ({ ...f, invite: e.target.checked }))} />
         <span>

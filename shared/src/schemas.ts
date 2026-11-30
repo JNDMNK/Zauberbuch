@@ -180,6 +180,8 @@ export const createUserSchema = z
     canEditSpells: z.boolean().optional().default(false),
     language: z.enum(LOCALES).optional(),
     invite: z.boolean().optional().default(false),
+    /** gleich in Geschichten aufnehmen */
+    stories: z.array(z.object({ storyId: z.string().min(1).max(64), role: z.enum(['player', 'dm']) })).max(50).optional().default([]),
   })
   .superRefine((v, ctx) => {
     if (v.invite && !v.email) ctx.addIssue({ code: 'custom', path: ['email'], message: 'invite_email_required' });

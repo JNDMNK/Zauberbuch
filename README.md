@@ -975,6 +975,9 @@ und ist danach **direkt angemeldet**. Bis dahin steht in der Benutzerliste „ei
 sich die Einladung erneut senden (der alte Link wird ungültig). Bei Benutzern, die schon ein Passwort haben, schickt
 derselbe Knopf einen Link zum Neusetzen. Ohne E-Mail-Versand bleibt es beim Anlegen mit Passwort.
 
+Unter **„Gleich in Geschichten aufnehmen“** wählt der Admin beim Anlegen für jede Geschichte die Rolle (Spieler oder
+DM). Die Person ist dann nach dem ersten Anmelden sofort in der Runde; die Einladungs-Mail nennt die Geschichten.
+
 ### Passwort vergessen
 
 Den E-Mail-Versand richtet der Admin unter **Verwaltung → E-Mail** ein: SMTP-Server, Port, Verschlüsselung
@@ -1472,7 +1475,7 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `GET /api/items/character/:characterId` · `POST /api/items/:id/transfer` | Besitzer/Mitbearbeiter (lesen auch DM) | Gegenstände eines Bogens; `{ fromCharacterId, toCharacterId \| null }` |
 | `GET /api/notifications` · `POST /api/notifications/read` · `DELETE /api/notifications` | User | Eigene Benachrichtigungen |
 | `GET /api/users` | Admin | Benutzerliste |
-| `POST /api/users` | Admin | `{ username, email?, password, role? }` – Benutzer anlegen; mit `{ invite: true, email }` ohne Passwort, Einladungs-Mail (Antwort `inviteSent`) |
+| `POST /api/users` | Admin | `{ username, email?, password, role? }` – Benutzer anlegen; mit `{ invite: true, email }` ohne Passwort, Einladungs-Mail (Antwort `inviteSent`); `stories: [{ storyId, role: player\|dm }]` nimmt gleich in Geschichten auf |
 | `POST /api/users/:id/invite` | Admin | Einladung bzw. Link zum Passwort-Setzen erneut per E-Mail senden |
 | `GET /api/auth/reset-info?token=` | – | Link prüfen: `{ kind: "reset" \| "invite", username }`; `POST /api/auth/reset` meldet bei Einladungen direkt an (`{ user }`) |
 | `GET /api/users/export?passwords=true\|false` | Admin | Alle Benutzer als JSON-Datei |

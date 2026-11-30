@@ -51,4 +51,19 @@ describe('Einladung per E-Mail', () => {
     const list = (await admin.get('/api/users')).body.users;
     expect(list.find((u: { username: string }) => u.username === 'sam').invitePending).toBe(false);
   });
+
+  it('legt Benutzer gleich als Mitglied in Geschichten an und nennt sie in der Einladung', async () => {
+    const admin = await loginAs('admin', 'admin-password');
+    config.smtp.host = 'json';
+    resetMailer();
+    const a = (await admin.post('/api/stories').set(CSRF).send({ name: 'Moria' })).body.story;
+    const b = (await admin.post('/api/stories').set(CSRF).send({ name: 'Bree' })).body.story;
+    expect((await admin.post('/api/users').set(CSRF).send({ username: 'merry', email: 'merry@auenland.example', invite: true, stories: [{ storyId: 'gibtsnicht', role: 'player' }] })).body.error.code).toBe('story_not_found');
+    const r = await admin.post('/api/users').set(CSRF).send({ username: 'merry', email: 'merry@auenland.example', invite: true, language: 'de', stories: [{ storyId: a.id, role: 'player' }, { storyId: b.id, role: 'dm' }] });
+    expect(r.status).toBe(201);
+    expect(sentMails.at(-1)!.text).toContain('Du bist schon dabei in: „Moria“, „Bree“.');
+    const stories = (await admin.get('/api/stories')).body.stories as { id: string; members: { username: string; role: string }[] }[];
+    expect(stories.find((s) => s.id === a.id)!.members).toEqual(expect.arrayContaining([expect.objectContaining({ username: 'merry', role: 'player' })]));
+    expect(stories.find((s) => s.id === b.id)!.members).toEqual(expect.arrayContaining([expect.objectContaining({ username: 'merry', role: 'dm' })]));
+  });
 });

@@ -399,7 +399,10 @@
     "invitePending": "invited",
     "resendInvite": "Resend invitation",
     "sendPasswordLink": "Send link to set a password",
-    "inviteResent": "E-mail sent to {{email}}."
+    "inviteResent": "E-mail sent to {{email}}.",
+    "inviteStories": "Add to stories right away (optional)",
+    "inviteStoryRole": "Role",
+    "inviteNotMember": "not a member"
   },
   "errors": {
     "unknown": "Unknown error.",
