@@ -520,8 +520,8 @@ combatRouter.post('/combatants/:id/death-save', async (req, res) => {
     sheet.combat.deathSuccesses = input.successes;
     sheet.combat.deathFailures = input.failures;
   } else {
-    if (sheet.combat.hpCurrent > 0) throw badRequest('death_save_not_down', 'Only at 0 hit points');
     if (sheet.combat.deathFailures >= 3) throw badRequest('death_save_dead', 'The character is dead');
+    if (sheet.combat.hpCurrent > 0) throw badRequest('death_save_not_down', 'Only at 0 hit points');
     const roll = randomInt(1, 21);
     const r = applyDeathSave(roll, sheet.combat.deathSuccesses, sheet.combat.deathFailures);
     sheet.combat.deathSuccesses = r.successes;
