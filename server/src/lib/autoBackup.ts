@@ -92,6 +92,9 @@ export async function readBackup(name: string): Promise<unknown> {
 }
 
 /** Zeitplan: alle 10 Minuten prüfen, ob die letzte automatische Sicherung älter als das Intervall ist */
+/** Ergebnis der letzten automatischen Sicherung (für die Status-Seite) */
+export const autoBackupState: { lastError: string | null; lastErrorAt: string | null } = { lastError: null, lastErrorAt: null };
+
 export function startAutoBackups(exportAll: () => Promise<unknown>) {
   let running = false;
   const check = async () => {
@@ -103,7 +106,10 @@ export function startAutoBackups(exportAll: () => Promise<unknown>) {
       const last = listBackups().find((b) => b.kind === 'auto');
       if (last && Date.now() - new Date(last.createdAt).getTime() < s.intervalHours * 3600_000) return;
       await createBackup('auto', exportAll);
+      autoBackupState.lastError = null;
     } catch (err) {
+      autoBackupState.lastError = (err as Error).message;
+      autoBackupState.lastErrorAt = new Date().toISOString();
       logger.error(`Automatische Sicherung fehlgeschlagen: ${(err as Error).message}`);
     } finally {
       running = false;

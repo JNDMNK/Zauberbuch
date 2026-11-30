@@ -38,6 +38,7 @@ import { mapsRouter } from './routes/maps';
 import { npcsRouter } from './routes/npcs';
 import { passkeysRouter } from './routes/passkeys';
 import { mailSettingsRouter } from './routes/mailSettings';
+import { statusRouter } from './routes/status';
 import { mailEnabled } from './lib/mailer';
 import { pushRouter } from './routes/push';
 import { addClient } from './lib/events';
@@ -115,6 +116,7 @@ export function createApp(options: { accessLog?: boolean } = {}) {
   api.use('/auth', authRouter);
   api.use('/passkeys', passkeysRouter);
   api.use('/mail-settings', mailSettingsRouter);
+  api.use('/admin/status', statusRouter);
   api.use('/spells', spellsRouter);
   api.use('/favorites', favoritesRouter);
   api.use('/users', usersRouter);

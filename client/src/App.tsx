@@ -15,6 +15,7 @@ import { AdminSpellsPage } from './pages/admin/AdminSpellsPage';
 import { SpellFormPage } from './pages/admin/SpellFormPage';
 import { ImportExportPage } from './pages/admin/ImportExportPage';
 import { MailSettingsPage } from './pages/admin/MailSettingsPage';
+import { StatusPage } from './pages/admin/StatusPage';
 import { UsersPage } from './pages/admin/UsersPage';
 import { StoriesAdminPage } from './pages/admin/StoriesAdminPage';
 import { ItemsAdminPage } from './pages/admin/ItemsAdminPage';
@@ -166,6 +167,14 @@ export default function App() {
                 element={
                   <RequireAuth roles={['admin']}>
                     <MailSettingsPage />
+                  </RequireAuth>
+                }
+              />
+              <Route
+                path="status"
+                element={
+                  <RequireAuth roles={['admin']}>
+                    <StatusPage />
                   </RequireAuth>
                 }
               />

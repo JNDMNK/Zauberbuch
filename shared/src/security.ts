@@ -52,3 +52,22 @@ export interface AuthSessionDto {
   lastSeenAt: string;
   current: boolean;
 }
+
+/** Verwaltung → Status */
+export interface ServerStatusDto {
+  version: string;
+  node: string;
+  startedAt: string;
+  uptimeSec: number;
+  memoryMb: number;
+  disk: { total: number; free: number; path: string } | null;
+  database: { size: number; path: string };
+  dataSize: { uploads: number; backups: number; logs: number };
+  backups: { enabled: boolean; intervalHours: number; keep: number; count: number; lastAuto: string | null; lastAny: string | null; lastError: string | null; lastErrorAt: string | null };
+  mail: { enabled: boolean; source: 'admin' | 'env' | 'none' };
+  push: { enabled: boolean; subscriptions: number };
+  appUrl: string;
+  counts: { users: number; stories: number; characters: number; spells: number; sessions: number; live: number };
+  /** Hinweise: Schlüssel für die Übersetzung, ggf. mit Werten */
+  warnings: { key: string; values?: Record<string, string | number> }[];
+}

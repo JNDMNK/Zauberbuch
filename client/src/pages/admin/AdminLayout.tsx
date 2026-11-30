@@ -1,6 +1,6 @@
 import { NavLink, Outlet } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { BookOpen, FileJson, Gem, Mail, ScrollText, Users, BookMarked } from 'lucide-react';
+import { Activity, BookOpen, FileJson, Gem, Mail, ScrollText, Users, BookMarked } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
 export function AdminLayout() {
@@ -51,6 +51,10 @@ export function AdminLayout() {
             <NavLink to="/admin/mail" className={cls}>
               <Mail className="h-4 w-4" />
               {t('admin.mail')}
+            </NavLink>
+            <NavLink to="/admin/status" className={cls}>
+              <Activity className="h-4 w-4" />
+              {t('admin.status')}
             </NavLink>
           </>
         )}

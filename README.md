@@ -1087,6 +1087,15 @@ Weitere, optionale Variablen:
 
 ## Daten, Backup & Wiederherstellung
 
+### Status-Seite
+
+Unter **Verwaltung → Status** (nur Admin) steht der Zustand des Servers auf einen Blick: Version, Laufzeit,
+Arbeitsspeicher, freier Speicherplatz im Datenordner (mit Balken), Größe von Datenbank, Uploads, Sicherungen und
+Protokollen, letzte automatische Sicherung, E-Mail- und Push-Status sowie angemeldete Geräte und offene Verbindungen.
+Oben erscheinen **Hinweise**, wenn etwas zu tun ist: weniger als 10 % Speicher frei, Sicherung aus, überfällig oder
+fehlgeschlagen, kein E-Mail-Versand, `APP_URL` fehlt oder ohne HTTPS, Admin-Konten ohne Zwei-Faktor-Anmeldung bzw.
+Passkey.
+
 Alle persistenten Daten liegen **ausschließlich unter `/data`** (Unraid: `/mnt/user/appdata/zauberbuch`):
 
 ```
@@ -1334,6 +1343,7 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `POST /api/auth/forgot` · `POST /api/auth/reset` · `PUT /api/auth/me/email` | – / – / angemeldet | Link anfordern `{ identifier }` (immer 204), neues Passwort `{ token, password }`, eigene E-Mail `{ email, currentPassword }` |
 | `POST /api/auth/login/2fa` · `GET /api/auth/2fa` · `POST /api/auth/2fa/setup` · `…/enable` · `…/disable` · `…/recovery-codes` | – / angemeldet | Zwei-Faktor-Anmeldung: `/login` liefert bei aktivem 2FA `{ twoFactor: true, ticket }` statt der Anmeldung; zweiter Schritt `{ ticket, code }` (Code oder Wiederherstellungscode); einrichten (QR), bestätigen `{ code }`, ausschalten `{ currentPassword, code }`, neue Codes `{ currentPassword }`. Admin: `PATCH /api/users/:id` mit `{ resetTwoFactor: true }` |
 | `GET /api/passkeys` · `POST …/register/options` · `POST …/register` · `PATCH`/`DELETE /api/passkeys/:id` · `POST …/login/options` · `POST …/login` | angemeldet / – | Passkeys (WebAuthn): eigene auflisten, registrieren (`{ response, name? }`), umbenennen, entfernen; Anmeldung mit `{ flowId, response }` |
+| `GET /api/admin/status` | Admin | Status-Seite: Version, Speicher, Datenbank, Sicherungen, Mail/Push, Zähler und Hinweise (`warnings: [{ key, values? }]`) |
 | `GET`/`PUT /api/mail-settings` · `POST /api/mail-settings/test` | Admin | SMTP-Einstellungen (`{ host, port, secure, user, pass?, from, appUrl }`; ohne `pass` bleibt das Passwort), Testmail `{ to? }` |
 | `POST /api/auth/password` | User | `{ currentPassword, newPassword }` – meldet andere Sitzungen ab |
 | `GET /api/auth/sessions` · `DELETE /api/auth/sessions/:id` · `POST /api/auth/sessions/revoke-others` | User | Angemeldete Geräte `{ id, browser, os, mobile, ip, createdAt, lastSeenAt, current }`; einzelnes Gerät bzw. alle anderen abmelden |
