@@ -38,7 +38,7 @@ import {
   deathSaveSchema,
   lootSchema,
 } from '@zauberbuch/shared';
-import { addLoot } from './party';
+import { distributeLoot } from './party';
 import { syncEncounterTokens } from '../lib/mapCombat';
 import { prisma } from '../lib/prisma';
 import { validate } from '../lib/validate';
@@ -502,9 +502,10 @@ combatRouter.post('/encounters/:id/loot', async (req, res) => {
   const loot = validate(lootSchema, req.body);
   const story = await prisma.story.findUniqueOrThrow({ where: { id: e.storyId }, select: { archived: true } });
   if (story.archived) throw badRequest('story_archived', 'Story is archived');
-  await addLoot(e.storyId, req.user!.id, loot, e.name.slice(0, 200));
+  const chars = e.combatants.filter((c) => c.kind === 'character' && c.characterId).map((c) => c.characterId!);
+  const result = await distributeLoot(e.storyId, req.user!, loot, e.name.slice(0, 200), chars);
   const coins = Object.fromEntries(Object.entries(loot.coins).filter(([, v]) => v > 0));
-  await logCombat(e.id, 'loot', { coins, items: loot.items }, { round: e.round });
+  await logCombat(e.id, 'loot', { coins, coinsTo: result.coinsTo, items: result.items }, { round: e.round });
   await touch(e.id);
   await sendEncounter(req, res, e.id);
 });

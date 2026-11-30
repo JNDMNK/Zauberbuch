@@ -295,7 +295,8 @@ export interface CombatLogDto {
     awards?: { name: string; xp: number }[];
     roll?: number;
     coins?: Record<string, number>;
-    items?: { name: string; qty: number }[];
+    items?: { name: string; qty: number; to?: string }[];
+    coinsTo?: string;
     result?: DeathSaveResult;
     successes?: number;
     failures?: number;

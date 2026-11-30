@@ -46,8 +46,10 @@ export function logText(t: TFunction, e: CombatLogDto, forPlayers = false): stri
     case 'note':
       return d.text ?? '';
     case 'loot': {
-      const parts = [...Object.entries(d.coins ?? {}).map(([k, v]) => `${v} ${t(`party.coinShort.${k}`)}`), ...(d.items ?? []).map((i) => `${i.qty > 1 ? `${i.qty}× ` : ''}${i.name}`)];
-      return t('loot.log', { list: parts.join(', ') });
+      const to = (x?: string) => (!x || x === 'party' ? t('loot.toPartyShort') : x.startsWith('split:') ? t('loot.splitShort', { names: x.slice(6) }) : x);
+      const coinPart = Object.entries(d.coins ?? {}).map(([k, v]) => `${v} ${t(`party.coinShort.${k}`)}`).join(', ');
+      const parts = [...(coinPart ? [`${coinPart} → ${to(d.coinsTo)}`] : []), ...(d.items ?? []).map((i) => `${i.qty > 1 ? `${i.qty}× ` : ''}${i.name} → ${to(i.to)}`)];
+      return t('loot.log', { list: parts.join(' · ') });
     }
     case 'death_save':
       return t(`deathSaves.log.${d.result ?? 'success'}`, { name: d.name, roll: d.roll, successes: d.successes ?? 0, failures: d.failures ?? 0 });

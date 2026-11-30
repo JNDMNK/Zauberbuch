@@ -524,7 +524,8 @@
     "death_save_dead": "The character is dead.",
     "death_save_character_only": "Only player characters make death saves.",
     "loot_empty": "Please enter coins or items.",
-    "npc_not_found": "NPC not found."
+    "npc_not_found": "NPC not found.",
+    "loot_no_characters": "No characters to split among."
   },
   "damageType": {
     "acid": "Acid",
@@ -1096,7 +1097,8 @@
       "inspiration_removed": "{{dm}} removed the inspiration of “{{character}}”.",
       "npc_revealed": "New NPC in the directory of “{{story}}”: {{npc}}",
       "new_login": "New sign-in: {{device}} ({{time}}, IP {{ip}}). Not you? Sign out the device under “Signed-in devices”.",
-      "quest_new": "New quest in “{{story}}”: {{quest}}"
+      "quest_new": "New quest in “{{story}}”: {{quest}}",
+      "loot_received": "{{dm}} gave “{{character}}” loot: {{list}}"
     },
     "open": "Open"
   },
@@ -3068,16 +3070,24 @@
   "loot": {
     "button": "Loot",
     "title": "Loot: {{name}}",
-    "hint": "Coins and items go straight into the story's party fund (items with the fight as a note). They also appear in the combat log and the session recap.",
+    "hint": "Coins and items go into the party fund or straight to a character (coins can also be split evenly). While typing, the search suggests magic items and the story's wiki equipment – linked items land in the sheet with their card.",
     "coins": "Coins",
     "items": "Items",
     "qty": "Quantity",
     "itemName": "Item",
     "itemPlaceholder": "e.g. potion of healing",
     "addItem": "Item",
-    "submit": "Into the party fund",
-    "done": "Loot added to the party fund.",
-    "log": "💰 Loot into the party fund: {{list}}"
+    "submit": "Distribute loot",
+    "done": "Loot distributed.",
+    "log": "💰 Loot: {{list}}",
+    "target": "Target",
+    "toParty": "Party fund",
+    "split_one": "split evenly ({{count}} character)",
+    "split_other": "split evenly ({{count}} characters)",
+    "magic": "magic",
+    "linked": "linked",
+    "toPartyShort": "party fund",
+    "splitShort": "split ({{names}})"
   },
   "quests": {
     "tab": "Quests",

@@ -524,7 +524,8 @@
     "death_save_dead": "Der Charakter ist tot.",
     "death_save_character_only": "Nur Spielercharaktere machen Todesrettungswürfe.",
     "loot_empty": "Bitte Münzen oder Gegenstände eintragen.",
-    "npc_not_found": "NSC nicht gefunden."
+    "npc_not_found": "NSC nicht gefunden.",
+    "loot_no_characters": "Keine Charaktere zum Aufteilen."
   },
   "damageType": {
     "acid": "Säure",
@@ -1096,7 +1097,8 @@
       "inspiration_removed": "{{dm}} hat die Inspiration von „{{character}}“ entfernt.",
       "npc_revealed": "Neuer NSC im Verzeichnis von „{{story}}“: {{npc}}",
       "new_login": "Neue Anmeldung: {{device}} ({{time}}, IP {{ip}}). Warst du das nicht? Gerät unter „Angemeldete Geräte“ abmelden.",
-      "quest_new": "Neue Quest in „{{story}}“: {{quest}}"
+      "quest_new": "Neue Quest in „{{story}}“: {{quest}}",
+      "loot_received": "{{dm}} hat „{{character}}“ Beute gegeben: {{list}}"
     },
     "open": "Öffnen"
   },
@@ -3068,16 +3070,24 @@
   "loot": {
     "button": "Beute",
     "title": "Beute: {{name}}",
-    "hint": "Münzen und Gegenstände kommen direkt in die Gruppenkasse der Geschichte (Gegenstände mit dem Kampf als Notiz). Sie stehen auch im Kampf-Protokoll und im Sitzungsbericht.",
+    "hint": "Münzen und Gegenstände gehen in die Gruppenkasse oder direkt an einen Charakter (Münzen auch gleichmäßig aufgeteilt). Beim Tippen schlägt die Suche magische Gegenstände und die Wiki-Ausrüstung der Geschichte vor – verknüpfte Gegenstände landen mit ihrer Karte im Bogen.",
     "coins": "Münzen",
     "items": "Gegenstände",
     "qty": "Anzahl",
     "itemName": "Gegenstand",
     "itemPlaceholder": "z. B. Heiltrank",
     "addItem": "Gegenstand",
-    "submit": "In die Gruppenkasse",
-    "done": "Beute in die Gruppenkasse gelegt.",
-    "log": "💰 Beute in die Gruppenkasse: {{list}}"
+    "submit": "Beute verteilen",
+    "done": "Beute verteilt.",
+    "log": "💰 Beute: {{list}}",
+    "target": "Ziel",
+    "toParty": "Gruppenkasse",
+    "split_one": "gleichmäßig aufteilen ({{count}} Charakter)",
+    "split_other": "gleichmäßig aufteilen ({{count}} Charaktere)",
+    "magic": "magisch",
+    "linked": "verknüpft",
+    "toPartyShort": "Gruppenkasse",
+    "splitShort": "aufgeteilt ({{names}})"
   },
   "quests": {
     "tab": "Quests",

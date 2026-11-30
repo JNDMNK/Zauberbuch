@@ -16,6 +16,8 @@ import {
   type PartyStateDto,
 } from '@zauberbuch/shared';
 import { prisma } from '../lib/prisma';
+import { effectiveCatalog } from './catalog';
+import { notifyUsers } from '../lib/notifications';
 import { validate } from '../lib/validate';
 import { badRequest, conflict, forbidden, notFound } from '../lib/errors';
 import { requireAuth } from '../middleware/auth';
@@ -223,19 +225,99 @@ partyRouter.delete('/items/:id', async (req, res) => {
   res.json(await state(req, item.storyId, false));
 });
 
-/** Beute (z. B. aus einem Kampf) in die Gruppenkasse legen: Münzen und neue Gegenstände */
-export async function addLoot(storyId: string, userId: string, loot: { coins: Record<(typeof COIN_KEYS)[number], number>; items: { name: string; qty: number }[] }, note: string) {
-  const current = await stash(storyId);
-  const next = { ...current };
-  for (const k of COIN_KEYS) next[k] = Math.min(100_000_000, next[k] + (loot.coins[k] ?? 0));
-  if (COIN_KEYS.some((k) => (loot.coins[k] ?? 0) > 0)) {
-    await prisma.partyStash.upsert({ where: { storyId }, create: { storyId, ...next }, update: next });
-    await log(storyId, userId, 'coins', { coins: nonZero(loot.coins), note });
+/**
+ * Beute verteilen (z. B. nach einem Kampf): Münzen in die Gruppenkasse, gleichmäßig aufgeteilt oder an einen
+ * Charakter; Gegenstände in die Gruppenkasse oder direkt an Charaktere (magische Gegenstände als Besitz,
+ * Ausrüstung ins Inventar). Empfänger werden benachrichtigt. Gibt eine Zusammenfassung für das Protokoll zurück.
+ */
+export async function distributeLoot(
+  storyId: string,
+  by: { id: string; username: string },
+  loot: LootData,
+  note: string,
+  defaultSplit: string[],
+): Promise<{ coinsTo: string; items: { name: string; qty: number; to: string }[] }> {
+  const charIds = new Set<string>([...loot.items.map((i) => i.target), loot.coinsTarget].filter((t) => t !== 'party' && t !== 'split'));
+  const splitIds = loot.coinsTarget === 'split' ? (loot.splitAmong.length ? loot.splitAmong : defaultSplit) : [];
+  splitIds.forEach((id) => charIds.add(id));
+  const chars = await prisma.character.findMany({ where: { id: { in: [...charIds] } }, include: { editors: { select: { userId: true } } } });
+  if (chars.length !== charIds.size || chars.some((c) => c.storyId !== storyId)) throw badRequest('party_character_invalid', 'Character is not part of this story');
+  if (loot.coinsTarget === 'split' && splitIds.length === 0 && COIN_KEYS.some((k) => loot.coins[k] > 0)) throw badRequest('loot_no_characters', 'No characters to split among');
+  const sheets = new Map(chars.map((c) => [c.id, { c, sheet: parseSheet(c.data), gained: [] as string[] }]));
+  const nameOf = (id: string) => {
+    const e = sheets.get(id);
+    return e ? e.sheet.identity.name || e.c.name || '—' : '';
+  };
+  const coinText = (c: Partial<Coins>) => COIN_KEYS.filter((k) => (c[k] ?? 0) > 0).map((k) => `${c[k]} ${k.toUpperCase()}`).join(', ');
+  // Münzen
+  const hasCoins = COIN_KEYS.some((k) => loot.coins[k] > 0);
+  let partyCoins: Coins = { pp: 0, gp: 0, ep: 0, sp: 0, cp: 0 };
+  let coinsTo = 'party';
+  if (hasCoins) {
+    if (loot.coinsTarget === 'party') partyCoins = { ...loot.coins };
+    else if (loot.coinsTarget === 'split') {
+      const { each, rest } = splitCoins({ ...loot.coins }, splitIds.length);
+      partyCoins = rest;
+      for (const id of splitIds) {
+        const e = sheets.get(id)!;
+        for (const k of COIN_KEYS) e.sheet.coins[k] = Math.min(10_000_000, e.sheet.coins[k] + each[k]);
+        if (COIN_KEYS.some((k) => each[k] > 0)) e.gained.push(coinText(each));
+      }
+      coinsTo = `split:${splitIds.map(nameOf).join(', ')}`;
+    } else {
+      const e = sheets.get(loot.coinsTarget)!;
+      for (const k of COIN_KEYS) e.sheet.coins[k] = Math.min(10_000_000, e.sheet.coins[k] + loot.coins[k]);
+      e.gained.push(coinText(loot.coins));
+      coinsTo = nameOf(loot.coinsTarget);
+    }
+    if (COIN_KEYS.some((k) => partyCoins[k] > 0)) {
+      const current = await stash(storyId);
+      const next = { ...current };
+      for (const k of COIN_KEYS) next[k] = Math.min(100_000_000, next[k] + partyCoins[k]);
+      await prisma.partyStash.upsert({ where: { storyId }, create: { storyId, ...next }, update: next });
+      await log(storyId, by.id, 'coins', { coins: nonZero(partyCoins), note });
+    }
   }
+  // Gegenstände
+  const catalogIds = loot.items.map((i) => i.catalogId).filter((x): x is string => !!x);
+  const catalog = catalogIds.length ? new Map((await effectiveCatalog(storyId)).map((c) => [c.id, c])) : new Map();
+  const magicIds = loot.items.map((i) => i.magicItemId).filter((x): x is string => !!x);
+  const magic = new Map((await prisma.magicItem.findMany({ where: { id: { in: magicIds } }, select: { id: true, name: true, weight: true } })).map((m) => [m.id, m]));
+  const summary: { name: string; qty: number; to: string }[] = [];
   for (const item of loot.items) {
-    const same = await prisma.partyItem.findFirst({ where: { storyId, name: item.name, ref: null, note } });
-    if (same) await prisma.partyItem.update({ where: { id: same.id }, data: { qty: Math.min(100000, same.qty + item.qty) } });
-    else await prisma.partyItem.create({ data: { storyId, name: item.name, qty: item.qty, note } });
-    await log(storyId, userId, 'item_add', { item: item.name, qty: item.qty, note });
+    const cat = item.catalogId ? catalog.get(item.catalogId) : undefined;
+    const mag = item.magicItemId ? magic.get(item.magicItemId) : undefined;
+    if (item.target === 'party') {
+      const ref = cat ? cat.id : null;
+      const itemNote = mag ? `${note} · magisch` : note;
+      const same = await prisma.partyItem.findFirst({ where: { storyId, name: item.name, ref, note: itemNote } });
+      if (same) await prisma.partyItem.update({ where: { id: same.id }, data: { qty: Math.min(100000, same.qty + item.qty) } });
+      else await prisma.partyItem.create({ data: { storyId, name: item.name, qty: item.qty, weight: cat?.weight ?? mag?.weight ?? 0, ref, note: itemNote } });
+      await log(storyId, by.id, 'item_add', { item: item.name, qty: item.qty, note: itemNote });
+      summary.push({ name: item.name, qty: item.qty, to: 'party' });
+      continue;
+    }
+    const e = sheets.get(item.target)!;
+    if (mag) {
+      // magischer Gegenstand: Besitz (erscheint unter „Magische Gegenstände“ im Bogen)
+      await prisma.magicItemHolder.upsert({ where: { itemId_characterId: { itemId: mag.id, characterId: e.c.id } }, create: { itemId: mag.id, characterId: e.c.id }, update: {} });
+    } else {
+      const inv = e.sheet.inventory;
+      const same = inv.find((x) => x.name === item.name && (x.ref ?? null) === (cat?.id ?? null));
+      if (same) same.qty = Math.min(100000, same.qty + item.qty);
+      else inv.push({ name: item.name, qty: item.qty, weight: cat?.weight ?? 0, ref: cat?.id ?? null });
+    }
+    e.gained.push(`${item.qty > 1 ? `${item.qty}× ` : ''}${item.name}`);
+    summary.push({ name: item.name, qty: item.qty, to: nameOf(item.target) });
   }
+  // Bögen speichern und Empfänger benachrichtigen
+  const story = await prisma.story.findUnique({ where: { id: storyId }, select: { name: true } });
+  for (const { c, sheet, gained } of sheets.values()) {
+    if (!gained.length) continue;
+    await saveSheet(c, sheet);
+    if (c.userId !== by.id) await notifyUsers([c.userId], 'loot_received', { dm: by.username, character: sheet.identity.name || c.name || '—', list: gained.join(', '), story: story?.name ?? '', link: `/characters/${c.id}` });
+  }
+  return { coinsTo, items: summary };
 }
+
+type LootData = { coins: Coins; coinsTarget: string; splitAmong: string[]; items: { name: string; qty: number; target: string; magicItemId: string | null; catalogId: string | null }[] };
