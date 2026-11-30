@@ -523,7 +523,8 @@
     "death_save_not_down": "Todesrettungswürfe gibt es erst bei 0 Trefferpunkten.",
     "death_save_dead": "Der Charakter ist tot.",
     "death_save_character_only": "Nur Spielercharaktere machen Todesrettungswürfe.",
-    "loot_empty": "Bitte Münzen oder Gegenstände eintragen."
+    "loot_empty": "Bitte Münzen oder Gegenstände eintragen.",
+    "npc_not_found": "NSC nicht gefunden."
   },
   "damageType": {
     "acid": "Säure",
@@ -1094,7 +1095,8 @@
       "inspiration_granted": "{{dm}} gibt „{{character}}“ Inspiration ⭐ {{reason}}",
       "inspiration_removed": "{{dm}} hat die Inspiration von „{{character}}“ entfernt.",
       "npc_revealed": "Neuer NSC im Verzeichnis von „{{story}}“: {{npc}}",
-      "new_login": "Neue Anmeldung: {{device}} ({{time}}, IP {{ip}}). Warst du das nicht? Gerät unter „Angemeldete Geräte“ abmelden."
+      "new_login": "Neue Anmeldung: {{device}} ({{time}}, IP {{ip}}). Warst du das nicht? Gerät unter „Angemeldete Geräte“ abmelden.",
+      "quest_new": "Neue Quest in „{{story}}“: {{quest}}"
     },
     "open": "Öffnen"
   },
@@ -3054,5 +3056,52 @@
     "submit": "In die Gruppenkasse",
     "done": "Beute in die Gruppenkasse gelegt.",
     "log": "💰 Beute in die Gruppenkasse: {{list}}"
+  },
+  "quests": {
+    "tab": "Quests",
+    "filter": "Filter",
+    "filters": {
+      "current": "Offen",
+      "finished": "Abgeschlossen",
+      "all": "Alle"
+    },
+    "hint": "Aufträge der Gruppe – mit Auftraggeber, Belohnung und Frist.",
+    "hintDm": "Aufträge anlegen, Status ändern und Fristen setzen – Fristen erscheinen im Kalender.",
+    "add": "Neue Quest",
+    "empty": "Noch keine Quests.",
+    "emptyDm": "Noch keine Quests angelegt.",
+    "noneInFilter": "Keine Quests in dieser Ansicht.",
+    "hidden": "nur DM",
+    "status": "Status",
+    "statuses": {
+      "open": "offen",
+      "active": "aktiv",
+      "done": "erledigt",
+      "failed": "gescheitert"
+    },
+    "overdue_one": "{{count}} Tag überfällig",
+    "overdue_other": "{{count}} Tage überfällig",
+    "today": "heute",
+    "daysLeft_one": "noch {{count}} Tag",
+    "daysLeft_other": "noch {{count}} Tage",
+    "saved": "Quest gespeichert.",
+    "deleteTitle": "Quest löschen?",
+    "deleteText": "„{{name}}“ wird gelöscht.",
+    "editTitle": "„{{name}}“ bearbeiten",
+    "title": "Titel",
+    "giver": "Auftraggeber",
+    "giverFree": "freier Text …",
+    "giverName": "Name",
+    "giverPlaceholder": "z. B. der Bürgermeister",
+    "reward": "Belohnung",
+    "rewardPlaceholder": "z. B. 50 GM und ein Pferd",
+    "hasDue": "Frist in der Spielwelt",
+    "dueDay": "Tag",
+    "dueMonth": "Monat",
+    "dueYear": "Jahr",
+    "dueHint": "erscheint im Kampagnenkalender",
+    "description": "Beschreibung",
+    "descriptionPlaceholder": "Worum geht es? (Markdown, @[Name] verweist auf NSCs)",
+    "public": "Für Spieler sichtbar"
   }
 }

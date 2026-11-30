@@ -694,6 +694,15 @@ Jeder Abschnitt lässt sich abwählen. „Entwurf erstellen“ öffnet einen nor
 **Sitzungsberichte**) mit diesen Fakten und einem Platz für „Was geschah“ – der Text wird vor dem Veröffentlichen
 frei ergänzt. Spieler sehen dabei nur, was sie auch sonst sehen dürfen (keine verdeckten Würfe und DM-Einträge).
 
+### Quest-Übersicht
+
+Unter **Infotafel → Quests** führt der DM die Aufträge der Gruppe: Titel, **Auftraggeber** (ein NSC aus dem
+Verzeichnis – anklickbar – oder freier Text), **Belohnung**, Beschreibung (Markdown, `@[Name]` verweist auf NSCs),
+**Status** (offen, aktiv, erledigt, gescheitert – direkt an der Karte umschaltbar) und optional eine **Frist** als
+Datum der Spielwelt. Fristen offener Quests erscheinen im **Kampagnenkalender** (ein Klick führt zur Quest) und
+zeigen „noch 8 Tage“ bzw. „überfällig“. Quests lassen sich vor Spielern verbergen; wird eine neue freigegeben,
+bekommen die Mitglieder eine Benachrichtigung. Filter: offen, abgeschlossen, alle.
+
 ### NSC-Verzeichnis
 
 Unter **Infotafel → NSCs** steht, wen die Gruppe kennengelernt hat: Karten mit **Porträt**, Rolle, Ort und **Haltung**
@@ -1474,6 +1483,7 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `GET/POST /api/characters/:id/notes` · `PUT/DELETE …/notes/:noteId` | Besitzer/Mitbearbeiter (DM: freigegebene lesen) | Persönliche Notizen |
 | `PUT /api/auth/me/avatar` · `GET /api/avatars/:userId?v=` | angemeldet | Eigenes Profilbild setzen (`{ avatar: Data-URL \| null }`, PNG/JPEG/WebP, im Browser auf 256 px zugeschnitten) bzw. abrufen |
 | `GET`/`POST /api/polls/stories/:storyId` · `PUT /api/polls/:id/votes` · `POST …/decide` · `POST …/status` · `DELETE /api/polls/:id` | Mitglied (anlegen/festlegen/löschen: DM) | Terminabstimmung: `{ title, note?, options: [ISO] }`, Stimmen `{ votes: { optionId: yes\|maybe\|no\|null } }`, festlegen `{ optionId }`, Status `{ status: open\|cancelled }` |
+| `GET`/`POST /api/quests/stories/:storyId` · `PUT`/`DELETE /api/quests/:id` | Mitglied (ändern: DM) | Quests `{ title, description?, giverNpcId?, giver?, reward?, status: open\|active\|done\|failed, due?: { year, month, day }, public? }`; Fristen erscheinen im Kalender (`events[].questId`) |
 | `GET`/`POST /api/npcs/stories/:storyId` · `PUT`/`DELETE /api/npcs/:id` · `PUT /api/npcs/:id/note` | Mitglied | NSC-Verzeichnis: `{ name, role?, location?, attitude?, description?, imageUrl?, revealed? }`. DM: Einträge für alle (sichtbar wenn `revealed`); Spieler: private eigene Einträge (ohne Bild/Freigabe). Notiz `{ body }` privat je Mitglied. DM-Notizen: `POST /api/dm-notes/:id/share` mit `{ to: "npc" }`; `GET /api/npcs/:id/mentions` listet Beiträge/DM-Notizen mit `@[Name]` |
 | `POST /api/combat/encounters/:id/loot` | DM | Beute in die Gruppenkasse `{ coins: { pp, gp, ep, sp, cp }, items: [{ name, qty }] }` |
 | `POST /api/combat/combatants/:id/death-save` | Besitzer/DM | Todesrettungswurf `{ action: "roll" }` (bei 0 TP; Besitzer oder DM) bzw. Stand setzen `{ action: "set", successes, failures }` (DM) |

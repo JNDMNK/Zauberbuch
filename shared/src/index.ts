@@ -24,3 +24,4 @@ export * from './security';
 export * from './calendar';
 export * from './maps';
 export * from './npcs';
+export * from './quests';

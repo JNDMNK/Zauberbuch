@@ -107,6 +107,8 @@ export interface CalendarEventDto {
   yearly: boolean;
   public: boolean;
   kind: 'holiday' | 'quest' | 'deadline' | 'other';
+  /** Frist aus der Quest-Übersicht (nur lesbar, öffnet die Quest) */
+  questId?: string;
 }
 
 export interface CalendarDto {

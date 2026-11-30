@@ -1,3 +1,4 @@
+import { useNavigate } from 'react-router-dom';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BedDouble, ChevronLeft, ChevronRight, Clock, Eye, EyeOff, Hourglass, Pencil, Plus, Repeat, Settings, Trash2 } from 'lucide-react';
@@ -31,6 +32,7 @@ const KIND_CLS: Record<CalendarEventDto['kind'], string> = {
 
 /** Infotafel → Kalender: Spielwelt-Datum, Zeit vergehen lassen (DM), Monatsansicht, Ereignisse */
 export function CalendarPanel({ storyId, readOnly }: { storyId: string; readOnly: boolean }) {
+  const navigate = useNavigate();
   const { t } = useTranslation();
   const toast = useToast();
   const [cal, setCal] = useState<CalendarDto | null>(null);
@@ -169,7 +171,7 @@ export function CalendarPanel({ storyId, readOnly }: { storyId: string; readOnly
                   key={i}
                   type="button"
                   disabled={!manage && evs.length === 0}
-                  onClick={() => setDialog({ event: evs[0] ?? null, day: d })}
+                  onClick={() => (evs[0]?.questId ? navigate(`/board/${storyId}?tab=quests`) : setDialog({ event: evs[0] ?? null, day: d }))}
                   className={`flex min-h-[3.5rem] flex-col items-stretch rounded-md border p-1 text-left text-xs transition ${isToday ? 'border-red-700 ring-2 ring-red-700/40 dark:border-red-400' : 'border-parchment-300/70 dark:border-night-700'} ${manage || evs.length ? 'hover:bg-parchment-200/60 dark:hover:bg-night-700/60' : ''}`}
                   aria-label={`${i + 1}. ${c.months[view.month]?.name}${evs.length ? `: ${evs.map((e) => e.title).join(', ')}` : ''}`}
                 >
@@ -204,7 +206,7 @@ export function CalendarPanel({ storyId, readOnly }: { storyId: string; readOnly
           <ul className="space-y-2">
             {upcoming.map(({ e, at }) => (
               <li key={e.id}>
-                <button type="button" className="w-full rounded-lg border border-parchment-300/70 p-2 text-left hover:bg-parchment-200/50 dark:border-night-700 dark:hover:bg-night-700/50" onClick={() => setDialog({ event: e })}>
+                <button type="button" className="w-full rounded-lg border border-parchment-300/70 p-2 text-left hover:bg-parchment-200/50 dark:border-night-700 dark:hover:bg-night-700/50" onClick={() => (e.questId ? navigate(`/board/${storyId}?tab=quests`) : setDialog({ event: e }))}>
                   <span className="flex items-center gap-2">
                     <span className={`badge ${KIND_CLS[e.kind]}`}>{t(`calendar.kinds.${e.kind}`)}</span>
                     <span className="flex-1 truncate font-semibold">{e.title}</span>

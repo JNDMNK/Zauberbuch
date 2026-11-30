@@ -245,6 +245,7 @@ model Story {
   calendarEvents CalendarEvent[]
   npcs           StoryNpc[]
   maps           StoryMap[]
+  quests         Quest[]
 }
 
 /**
@@ -1160,4 +1161,26 @@ model AuthSession {
   lastSeenAt DateTime @default(now())
 
   @@index([userId])
+}
+
+/// Quest-Übersicht einer Geschichte (Infotafel → Quests)
+model Quest {
+  id          String   @id @default(cuid())
+  storyId     String
+  story       Story    @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  title       String
+  description String   @default("")
+  giverNpcId  String?
+  giver       String   @default("")
+  reward      String   @default("")
+  /// open | active | done | failed
+  status      String   @default("open")
+  dueYear     Int?
+  dueMonth    Int?
+  dueDay      Int?
+  public      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([storyId])
 }

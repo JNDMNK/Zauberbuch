@@ -523,7 +523,8 @@
     "death_save_not_down": "Death saves only at 0 hit points.",
     "death_save_dead": "The character is dead.",
     "death_save_character_only": "Only player characters make death saves.",
-    "loot_empty": "Please enter coins or items."
+    "loot_empty": "Please enter coins or items.",
+    "npc_not_found": "NPC not found."
   },
   "damageType": {
     "acid": "Acid",
@@ -1094,7 +1095,8 @@
       "inspiration_granted": "{{dm}} grants “{{character}}” inspiration ⭐ {{reason}}",
       "inspiration_removed": "{{dm}} removed the inspiration of “{{character}}”.",
       "npc_revealed": "New NPC in the directory of “{{story}}”: {{npc}}",
-      "new_login": "New sign-in: {{device}} ({{time}}, IP {{ip}}). Not you? Sign out the device under “Signed-in devices”."
+      "new_login": "New sign-in: {{device}} ({{time}}, IP {{ip}}). Not you? Sign out the device under “Signed-in devices”.",
+      "quest_new": "New quest in “{{story}}”: {{quest}}"
     },
     "open": "Open"
   },
@@ -3054,5 +3056,52 @@
     "submit": "Into the party fund",
     "done": "Loot added to the party fund.",
     "log": "💰 Loot into the party fund: {{list}}"
+  },
+  "quests": {
+    "tab": "Quests",
+    "filter": "Filter",
+    "filters": {
+      "current": "Open",
+      "finished": "Finished",
+      "all": "All"
+    },
+    "hint": "The party's quests – with quest giver, reward and deadline.",
+    "hintDm": "Create quests, change their status and set deadlines – deadlines appear in the calendar.",
+    "add": "New quest",
+    "empty": "No quests yet.",
+    "emptyDm": "No quests created yet.",
+    "noneInFilter": "No quests in this view.",
+    "hidden": "DM only",
+    "status": "Status",
+    "statuses": {
+      "open": "open",
+      "active": "active",
+      "done": "done",
+      "failed": "failed"
+    },
+    "overdue_one": "{{count}} day overdue",
+    "overdue_other": "{{count}} days overdue",
+    "today": "today",
+    "daysLeft_one": "{{count}} day left",
+    "daysLeft_other": "{{count}} days left",
+    "saved": "Quest saved.",
+    "deleteTitle": "Delete quest?",
+    "deleteText": "“{{name}}” will be deleted.",
+    "editTitle": "Edit “{{name}}”",
+    "title": "Title",
+    "giver": "Quest giver",
+    "giverFree": "free text …",
+    "giverName": "Name",
+    "giverPlaceholder": "e.g. the mayor",
+    "reward": "Reward",
+    "rewardPlaceholder": "e.g. 50 gp and a horse",
+    "hasDue": "Deadline in the game world",
+    "dueDay": "Day",
+    "dueMonth": "Month",
+    "dueYear": "Year",
+    "dueHint": "appears in the campaign calendar",
+    "description": "Description",
+    "descriptionPlaceholder": "What is it about? (Markdown, @[Name] links NPCs)",
+    "public": "Visible to players"
   }
 }
