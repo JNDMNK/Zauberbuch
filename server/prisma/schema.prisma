@@ -234,6 +234,8 @@ model Story {
   partyStash   PartyStash?
   partyItems   PartyItem[]
   partyLogs    PartyLog[]
+  calendar     StoryCalendar?
+  calendarEvents CalendarEvent[]
 }
 
 /**
@@ -701,6 +703,36 @@ model CharacterVersion {
   createdAt   DateTime  @default(now())
 
   @@index([characterId, createdAt])
+}
+
+/// Kampagnenkalender einer Geschichte: eigene Monate/Wochentage (JSON) und aktuelles Spielwelt-Datum
+model StoryCalendar {
+  storyId   String   @id
+  story     Story    @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  config    String
+  year      Int      @default(1)
+  month     Int      @default(0)
+  day       Int      @default(1)
+  hour      Int      @default(8)
+  updatedAt DateTime @updatedAt
+}
+
+/// Ereignis im Kampagnenkalender (einmalig oder jährlich; für Spieler sichtbar oder nur DM)
+model CalendarEvent {
+  id          String   @id @default(cuid())
+  storyId     String
+  story       Story    @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  title       String
+  description String   @default("")
+  year        Int
+  month       Int
+  day         Int
+  yearly      Boolean  @default(false)
+  public      Boolean  @default(true)
+  kind        String   @default("other")
+  createdAt   DateTime @default(now())
+
+  @@index([storyId])
 }
 
 /// Kampf-Protokoll: automatische Einträge (Züge, Schaden, Zustände …) und Notizen des DM

@@ -16,6 +16,7 @@ export type LiveEvent =
   | { type: 'polls'; storyId: string }
   | { type: 'handout'; storyId: string; handoutId: string; by: string }
   | { type: 'party'; storyId: string }
+  | { type: 'calendar'; storyId: string }
   | { type: 'character'; characterId: string }
   | { type: 'resync' };
 

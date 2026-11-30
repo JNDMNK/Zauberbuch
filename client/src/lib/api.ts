@@ -1,7 +1,7 @@
 import type { startAuthentication, startRegistration } from '@simplewebauthn/browser';
 type PublicKeyCredentialCreationOptionsJSON = Parameters<typeof startRegistration>[0]['optionsJSON'];
 type PublicKeyCredentialRequestOptionsJSON = Parameters<typeof startAuthentication>[0]['optionsJSON'];
-import type { CharacterVersionDto, CombatLogDto, PasskeyDto, TotpSetupDto, PartyStateDto, PartyCoinsInput, PartyItemInput, HandoutDto, HandoutInput, CombatNotice, AutoBackupSettings, BackupFileDto, PollAnswer, PollDto, PollInput, DiceRollDto, ServerRollInput, CharacterNoteDto, CharacterNoteInput, ChatMessageDto, ChatGroupInput, ChatMessageInput, ChatStoryDto } from '@zauberbuch/shared';
+import type { CalendarConfig, CalendarDto, CalendarEventInput, GameDate, CharacterVersionDto, CombatLogDto, PasskeyDto, TotpSetupDto, PartyStateDto, PartyCoinsInput, PartyItemInput, HandoutDto, HandoutInput, CombatNotice, AutoBackupSettings, BackupFileDto, PollAnswer, PollDto, PollInput, DiceRollDto, ServerRollInput, CharacterNoteDto, CharacterNoteInput, ChatMessageDto, ChatGroupInput, ChatMessageInput, ChatStoryDto } from '@zauberbuch/shared';
 import type {
   SourceDto,
   SourceInput,
@@ -346,6 +346,13 @@ export const api = {
   patchDmNote: (id: string, input: { status?: DmNoteDto['status']; pinned?: boolean; body?: string }) => request<{ note: DmNoteDto }>('PATCH', `/api/dm-notes/${id}`, input),
   dmNoteVersions: (id: string) => request<{ versions: DmNoteVersionDto[] }>('GET', `/api/dm-notes/${id}/versions`),
   restoreDmNoteVersion: (id: string, versionId: string) => request<{ note: DmNoteDto }>('POST', `/api/dm-notes/${id}/versions/${versionId}/restore`),
+  calendar: (storyId: string) => request<CalendarDto>('GET', `/api/calendar/stories/${storyId}`),
+  saveCalendarConfig: (storyId: string, config: CalendarConfig) => request<CalendarDto>('PUT', `/api/calendar/stories/${storyId}/config`, config),
+  setCalendarDate: (storyId: string, date: GameDate) => request<CalendarDto>('PUT', `/api/calendar/stories/${storyId}/date`, date),
+  advanceCalendar: (storyId: string, hours: number) => request<CalendarDto>('POST', `/api/calendar/stories/${storyId}/advance`, { hours }),
+  addCalendarEvent: (storyId: string, input: CalendarEventInput) => request<CalendarDto>('POST', `/api/calendar/stories/${storyId}/events`, input),
+  updateCalendarEvent: (id: string, input: CalendarEventInput) => request<CalendarDto>('PUT', `/api/calendar/events/${id}`, input),
+  deleteCalendarEvent: (id: string) => request<CalendarDto>('DELETE', `/api/calendar/events/${id}`),
   party: (storyId: string) => request<PartyStateDto>('GET', `/api/party/stories/${storyId}`),
   partyCoins: (storyId: string, input: PartyCoinsInput) => request<PartyStateDto>('POST', `/api/party/stories/${storyId}/coins`, input),
   partySplit: (storyId: string, characterIds: string[]) => request<PartyStateDto>('POST', `/api/party/stories/${storyId}/split`, { characterIds }),

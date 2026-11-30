@@ -1,0 +1,118 @@
+import { Router, type Request } from 'express';
+import type { CalendarEvent } from '@prisma/client';
+import { z } from 'zod';
+import { CALENDAR_PRESETS, addHours, calendarConfigSchema, calendarEventSchema, clampDate, gameDateSchema, type CalendarConfig, type CalendarDto, type CalendarEventDto, type GameDate } from '@zauberbuch/shared';
+import { prisma } from '../lib/prisma';
+import { validate } from '../lib/validate';
+import { conflict, forbidden, notFound } from '../lib/errors';
+import { requireAuth } from '../middleware/auth';
+import { storyRole } from '../lib/stories';
+import { publishToStory } from '../lib/events';
+
+/** Kampagnenkalender je Geschichte: Mitglieder lesen, DMs stellen Datum, Monate und Ereignisse ein */
+export const calendarRouter = Router();
+calendarRouter.use(requireAuth);
+
+async function access(req: Request, storyId: string, manage = false) {
+  const story = await prisma.story.findUnique({ where: { id: storyId }, select: { id: true, archived: true } });
+  const role = story ? await storyRole(req.user!, storyId) : null;
+  if (!story || !role) throw notFound('story_not_found', 'Story not found');
+  if (manage && role !== 'dm') throw forbidden();
+  if (manage && story.archived) throw conflict('story_archived', 'Story is archived');
+  return role === 'dm';
+}
+
+function parseConfig(raw: string): CalendarConfig {
+  try {
+    return calendarConfigSchema.parse(JSON.parse(raw));
+  } catch {
+    return CALENDAR_PRESETS.simple;
+  }
+}
+
+async function load(storyId: string) {
+  const row = await prisma.storyCalendar.findUnique({ where: { storyId } });
+  const config = row ? parseConfig(row.config) : CALENDAR_PRESETS.simple;
+  const now: GameDate = row ? clampDate(config, { year: row.year, month: row.month, day: row.day, hour: row.hour }) : { year: 1, month: 0, day: 1, hour: 8 };
+  return { config, now };
+}
+
+async function save(storyId: string, config: CalendarConfig, now: GameDate) {
+  const data = { config: JSON.stringify(config), ...clampDate(config, now) };
+  await prisma.storyCalendar.upsert({ where: { storyId }, create: { storyId, ...data }, update: data });
+  publishToStory(storyId, { type: 'calendar', storyId });
+}
+
+const eventDto = (e: CalendarEvent): CalendarEventDto => ({ id: e.id, title: e.title, description: e.description, year: e.year, month: e.month, day: e.day, yearly: e.yearly, public: e.public, kind: e.kind as CalendarEventDto['kind'] });
+
+async function dto(storyId: string, dm: boolean): Promise<CalendarDto> {
+  const { config, now } = await load(storyId);
+  const events = await prisma.calendarEvent.findMany({ where: { storyId, ...(dm ? {} : { public: true }) }, orderBy: [{ year: 'asc' }, { month: 'asc' }, { day: 'asc' }] });
+  return { config, now, events: events.map(eventDto), canManage: dm };
+}
+
+calendarRouter.get('/stories/:storyId', async (req, res) => {
+  const storyId = String(req.params.storyId);
+  res.json(await dto(storyId, await access(req, storyId)));
+});
+
+/** Monate, Wochentage, Jahreszusatz */
+calendarRouter.put('/stories/:storyId/config', async (req, res) => {
+  const storyId = String(req.params.storyId);
+  await access(req, storyId, true);
+  const config = validate(calendarConfigSchema, req.body);
+  const { now } = await load(storyId);
+  await save(storyId, config, now);
+  res.json(await dto(storyId, true));
+});
+
+/** Datum setzen */
+calendarRouter.put('/stories/:storyId/date', async (req, res) => {
+  const storyId = String(req.params.storyId);
+  await access(req, storyId, true);
+  const date = validate(gameDateSchema, req.body);
+  const { config } = await load(storyId);
+  await save(storyId, config, date);
+  res.json(await dto(storyId, true));
+});
+
+/** Zeit vergehen lassen (Stunden, auch negativ zum Korrigieren) */
+calendarRouter.post('/stories/:storyId/advance', async (req, res) => {
+  const storyId = String(req.params.storyId);
+  await access(req, storyId, true);
+  const { hours } = validate(z.object({ hours: z.number().int().min(-24 * 3650).max(24 * 3650) }), req.body);
+  const { config, now } = await load(storyId);
+  await save(storyId, config, addHours(config, now, hours));
+  res.json(await dto(storyId, true));
+});
+
+calendarRouter.post('/stories/:storyId/events', async (req, res) => {
+  const storyId = String(req.params.storyId);
+  await access(req, storyId, true);
+  const input = validate(calendarEventSchema, req.body);
+  await prisma.calendarEvent.create({ data: { storyId, ...input } });
+  publishToStory(storyId, { type: 'calendar', storyId });
+  res.status(201).json(await dto(storyId, true));
+});
+
+async function loadEvent(req: Request) {
+  const e = await prisma.calendarEvent.findUnique({ where: { id: String(req.params.id) } });
+  if (!e) throw notFound();
+  await access(req, e.storyId, true);
+  return e;
+}
+
+calendarRouter.put('/events/:id', async (req, res) => {
+  const e = await loadEvent(req);
+  const input = validate(calendarEventSchema, req.body);
+  await prisma.calendarEvent.update({ where: { id: e.id }, data: input });
+  publishToStory(e.storyId, { type: 'calendar', storyId: e.storyId });
+  res.json(await dto(e.storyId, true));
+});
+
+calendarRouter.delete('/events/:id', async (req, res) => {
+  const e = await loadEvent(req);
+  await prisma.calendarEvent.delete({ where: { id: e.id } });
+  publishToStory(e.storyId, { type: 'calendar', storyId: e.storyId });
+  res.json(await dto(e.storyId, true));
+});
