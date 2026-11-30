@@ -155,11 +155,30 @@ export function EncounterPage() {
     }
   };
 
-  // Tastenkürzel (DM): Leertaste = nächster Zug, Zahl + Enter/− = Schaden, Zahl + + = Heilung (Karte am Zug)
-  const hkCurrent = enc?.combatants.find((c) => c.id === enc.turnCombatantId) ?? null;
+  // Tastenkürzel (DM): Leertaste = nächster Zug, Zahl + Enter/− = Schaden, Zahl + + = Heilung, Pfeile = Ziel wählen
+  const [targetId, setTargetId] = useState<string | null>(null);
+  const [condSignal, setCondSignal] = useState<{ id: string; n: number } | null>(null);
+  useEffect(() => setTargetId(null), [enc?.turnCombatantId]);
+  const hkTarget = (targetId && enc?.combatants.find((c) => c.id === targetId)) || enc?.combatants.find((c) => c.id === enc.turnCombatantId) || null;
+  const hkCurrent = hkTarget;
   const hotkeys = useCombatHotkeys({
     enabled: !!enc?.canManage && !enc.ended && enc.combatants.length > 0,
-    target: hkCurrent?.name ?? null,
+    target: hkTarget?.name ?? null,
+    onMoveTarget: (dir) => {
+      if (!sorted.length) return;
+      const idx = hkTarget ? sorted.findIndex((c) => c.id === hkTarget.id) : -1;
+      const next = sorted[(idx + dir + sorted.length) % sorted.length];
+      setTargetId(next.id);
+    },
+    onResetTarget: () => setTargetId(null),
+    onConcentration: () => {
+      if (!hkTarget) return;
+      const has = hkTarget.conditionDetails.some((d) => d.condition === 'concentrating');
+      const conditions = has ? hkTarget.conditionDetails.filter((d) => d.condition !== 'concentrating') : [...hkTarget.conditionDetails, { condition: 'concentrating' as const, rounds: null, note: '' }];
+      toast.show(t(has ? 'hotkeys.concentrationOff' : 'hotkeys.concentrationOn', { name: hkTarget.name }));
+      void act(() => api.updateCombatant(hkTarget.id, { conditions }));
+    },
+    onConditions: () => hkTarget && setCondSignal((s) => ({ id: hkTarget.id, n: (s?.n ?? 0) + 1 })),
     onNext: () => enc && void act(() => api.encounterTurn(enc.id, 1)),
     onPrev: () => enc && hkCurrent && void act(() => api.encounterTurn(enc.id, -1)),
     onHp: (delta) => {
@@ -373,6 +392,8 @@ export function EncounterPage() {
               key={c.id}
               c={c}
               active={c.id === enc.turnCombatantId}
+              targeted={manage && !!targetId && c.id === targetId}
+              openConditions={condSignal?.id === c.id ? condSignal.n : 0}
               manage={manage}
               onUpdate={(data: CombatantUpdate) => act(() => api.updateCombatant(c.id, data))}
               onHp={(delta) => act(() => api.combatantHp(c.id, delta))}

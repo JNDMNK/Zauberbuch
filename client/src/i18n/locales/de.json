@@ -2841,8 +2841,8 @@
     "then": "dann",
     "next": "Nächster Zug",
     "prev": "Vorheriger Zug",
-    "damage": "Schaden für die Karte am Zug",
-    "heal": "Heilung für die Karte am Zug",
+    "damage": "Schaden für das Ziel (Karte am Zug oder gewählt)",
+    "heal": "Heilung für das Ziel",
     "backspace": "Letzte Ziffer löschen",
     "cancel": "Eingabe verwerfen",
     "help": "Diese Übersicht",
@@ -2850,7 +2850,14 @@
     "bufferHint": "Enter/− Schaden · + Heilung · Esc",
     "noTarget": "Erst die Zugreihenfolge starten (Leertaste).",
     "damageDone": "{{name}}: {{amount}} Schaden",
-    "healDone": "{{name}}: {{amount}} geheilt"
+    "healDone": "{{name}}: {{amount}} geheilt",
+    "target": "Ziel",
+    "moveTarget": "Andere Karte als Ziel wählen",
+    "concentration": "Konzentration des Ziels an/aus",
+    "conditions": "Zustände des Ziels öffnen",
+    "cancelTarget": "Eingabe verwerfen bzw. Ziel zurück auf die Karte am Zug",
+    "concentrationOn": "{{name}} konzentriert sich",
+    "concentrationOff": "{{name}}: Konzentration beendet"
   },
   "offline": {
     "bar": "Keine Verbindung – zuletzt geladene Inhalte werden angezeigt. Änderungen am Charakterbogen werden auf dem Gerät gespeichert und später hochgeladen.",

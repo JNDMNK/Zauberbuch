@@ -862,11 +862,14 @@ Der DM steuert den Kampf auch per Tastatur (Übersicht über das Tastatur-Symbol
 |---|---|
 | `Leertaste` | nächster Zug (startet auch die Zugreihenfolge) |
 | `Umschalt` + `Leertaste` | vorheriger Zug |
-| Zahl, dann `Enter` oder `−` | Schaden für die Karte am Zug |
-| Zahl, dann `+` | Heilung für die Karte am Zug |
-| `⌫` / `Esc` | letzte Ziffer löschen / Eingabe verwerfen |
+| Zahl, dann `Enter` oder `−` | Schaden für das Ziel |
+| Zahl, dann `+` | Heilung für das Ziel |
+| `←` `→` (bzw. `↑` `↓`) | andere Karte als Ziel wählen (gestrichelt markiert) |
+| `K` | Konzentration des Ziels an/aus |
+| `Z` | Zustände des Ziels öffnen |
+| `⌫` / `Esc` | letzte Ziffer löschen / Eingabe verwerfen, ohne Eingabe: Ziel zurück auf die Karte am Zug |
 
-Die getippte Zahl erscheint unten mit dem Namen des Ziels und verfällt nach 5 Sekunden. Solange ein Eingabefeld
+Ziel ist die Karte am Zug, bis mit den Pfeiltasten eine andere gewählt wird; beim nächsten Zug springt es zurück. Die getippte Zahl erscheint unten mit dem Namen des Ziels und verfällt nach 5 Sekunden. Solange ein Eingabefeld
 oder ein Dialog aktiv ist, sind die Kürzel aus.
 
 ### Kampf-Protokoll

@@ -2841,8 +2841,8 @@
     "then": "then",
     "next": "Next turn",
     "prev": "Previous turn",
-    "damage": "Damage the active card",
-    "heal": "Heal the active card",
+    "damage": "Damage the target (active or chosen card)",
+    "heal": "Heal the target",
     "backspace": "Delete last digit",
     "cancel": "Discard input",
     "help": "This overview",
@@ -2850,7 +2850,14 @@
     "bufferHint": "Enter/− damage · + heal · Esc",
     "noTarget": "Start the turn order first (Space).",
     "damageDone": "{{name}}: {{amount}} damage",
-    "healDone": "{{name}}: healed {{amount}}"
+    "healDone": "{{name}}: healed {{amount}}",
+    "target": "Target",
+    "moveTarget": "Choose another card as target",
+    "concentration": "Toggle the target's concentration",
+    "conditions": "Open the target's conditions",
+    "cancelTarget": "Discard input or reset target to the active card",
+    "concentrationOn": "{{name}} is concentrating",
+    "concentrationOff": "{{name}}: concentration ended"
   },
   "offline": {
     "bar": "No connection – showing the last loaded content. Changes to character sheets are stored on this device and uploaded later.",

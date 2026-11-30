@@ -11,6 +11,12 @@ interface Options {
   onPrev: () => void;
   /** negativ = Schaden, positiv = Heilung */
   onHp: (delta: number) => void;
+  /** Ziel wechseln (Pfeiltasten), zurück auf die Karte am Zug (Esc) */
+  onMoveTarget: (dir: 1 | -1) => void;
+  onResetTarget: () => void;
+  /** Konzentration umschalten (K), Zustände öffnen (Z) */
+  onConcentration: () => void;
+  onConditions: () => void;
 }
 
 /** Tastatureingaben ignorieren, solange in ein Feld getippt wird oder ein Dialog offen ist */
@@ -25,11 +31,11 @@ const blocked = (e: KeyboardEvent) => {
  * Kampfhilfe per Tastatur (DM): Leertaste = nächster Zug, Umschalt+Leertaste = zurück,
  * Zahl tippen und Enter/− = Schaden bzw. + = Heilung für die Karte am Zug, Esc = verwerfen, ? = Hilfe.
  */
-export function useCombatHotkeys({ enabled, target, onNext, onPrev, onHp }: Options) {
+export function useCombatHotkeys({ enabled, target, onNext, onPrev, onHp, onMoveTarget, onResetTarget, onConcentration, onConditions }: Options) {
   const [buffer, setBuffer] = useState('');
   const [help, setHelp] = useState(false);
-  const latest = useRef({ target, onNext, onPrev, onHp, buffer });
-  latest.current = { target, onNext, onPrev, onHp, buffer };
+  const latest = useRef({ target, onNext, onPrev, onHp, buffer, onMoveTarget, onResetTarget, onConcentration, onConditions });
+  latest.current = { target, onNext, onPrev, onHp, buffer, onMoveTarget, onResetTarget, onConcentration, onConditions };
   const idle = useRef<number | undefined>(undefined);
 
   useEffect(() => {
@@ -53,8 +59,18 @@ export function useCombatHotkeys({ enabled, target, onNext, onPrev, onHp }: Opti
       } else if (e.key === 'Backspace' && buf) {
         e.preventDefault();
         bump(buf.slice(0, -1));
-      } else if (e.key === 'Escape' && buf) {
-        bump('');
+      } else if (e.key === 'Escape') {
+        if (buf) bump('');
+        else latest.current.onResetTarget();
+      } else if (['ArrowLeft', 'ArrowUp', 'ArrowRight', 'ArrowDown'].includes(e.key)) {
+        e.preventDefault();
+        latest.current.onMoveTarget(e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 1);
+      } else if ((e.key === 'k' || e.key === 'K') && tgt) {
+        e.preventDefault();
+        latest.current.onConcentration();
+      } else if ((e.key === 'z' || e.key === 'Z') && tgt) {
+        e.preventDefault();
+        latest.current.onConditions();
       } else if ((e.key === 'Enter' || e.key === '-' || e.key === '+') && buf) {
         e.preventDefault();
         bump('');
@@ -106,8 +122,11 @@ export function HotkeyHelp({ open, onClose }: { open: boolean; onClose: () => vo
     [['7', 'Enter'], t('hotkeys.damage')],
     [['7', '−'], t('hotkeys.damage')],
     [['7', '+'], t('hotkeys.heal')],
+    [['←', '→'], t('hotkeys.moveTarget')],
+    [['K'], t('hotkeys.concentration')],
+    [['Z'], t('hotkeys.conditions')],
     [['⌫'], t('hotkeys.backspace')],
-    [['Esc'], t('hotkeys.cancel')],
+    [['Esc'], t('hotkeys.cancelTarget')],
     [['?'], t('hotkeys.help')],
   ];
   const keyName = (k: string) => (k === 'Leertaste' ? t('hotkeys.space') : k);
@@ -121,7 +140,7 @@ export function HotkeyHelp({ open, onClose }: { open: boolean; onClose: () => vo
               <td className="whitespace-nowrap py-1.5 pr-4">
                 {keys.map((k, j) => (
                   <span key={j}>
-                    {j > 0 && <span className="mx-1 opacity-60">{k === 'Enter' || k === '−' || k === '+' ? t('hotkeys.then') : '+'}</span>}
+                    {j > 0 && <span className="mx-1 opacity-60">{k === 'Enter' || k === '−' || k === '+' ? t('hotkeys.then') : k === '→' ? '/' : '+'}</span>}
                     <kbd className="rounded border border-parchment-500 bg-white px-1.5 py-0.5 font-mono text-xs shadow-sm dark:border-night-600 dark:bg-night-900">{keyName(k)}</kbd>
                   </span>
                 ))}

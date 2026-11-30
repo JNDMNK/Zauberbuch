@@ -34,12 +34,23 @@ interface Props {
   onRoll?: (href: string, label: string, e: React.MouseEvent) => void;
   /** DM: Inspiration geben/entziehen (Spielercharaktere) */
   onInspire?: (value: boolean) => void;
+  /** Ziel der Tastenkürzel (Pfeiltasten) */
+  targeted?: boolean;
+  /** Zähler: bei Änderung Zustandsauswahl öffnen (Taste Z) */
+  openConditions?: number;
 }
 
-export function CombatantCard({ c, active, manage, onUpdate, onHp, onRemove, onOpenCard, onRoll, onInspire }: Props) {
+export function CombatantCard({ c, active, manage, onUpdate, onHp, onRemove, onOpenCard, onRoll, onInspire, targeted, openConditions }: Props) {
   const { t } = useTranslation();
   const [editing, setEditing] = useState(false);
   const [condOpen, setCondOpen] = useState(false);
+  const cardRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (openConditions) setCondOpen(true);
+  }, [openConditions]);
+  useEffect(() => {
+    if (targeted) cardRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, [targeted]);
   // Monster und verbündete NSCs pflegt der DM selbst; Spielercharaktere kommen aus dem Bogen
   const isMonster = c.kind !== 'character';
   const isAlly = c.kind === 'ally';
@@ -49,10 +60,12 @@ export function CombatantCard({ c, active, manage, onUpdate, onHp, onRemove, onO
 
   return (
     <article
-      className={`parchment relative flex flex-col gap-3 p-4 transition ${isAlly ? 'border-l-4 !border-l-sky-600 dark:!border-l-sky-400' : !isMonster ? 'border-l-4 !border-l-emerald-600 dark:!border-l-emerald-400' : ''} ${active ? 'ring-4 ring-red-700/70 dark:ring-red-500/70' : ''} ${down ? 'opacity-70' : ''}`}
+      ref={cardRef}
+      className={`parchment relative flex flex-col gap-3 p-4 transition ${targeted ? 'outline-dashed outline-4 outline-offset-4 outline-amber-500' : ''} ${isAlly ? 'border-l-4 !border-l-sky-600 dark:!border-l-sky-400' : !isMonster ? 'border-l-4 !border-l-emerald-600 dark:!border-l-emerald-400' : ''} ${active ? 'ring-4 ring-red-700/70 dark:ring-red-500/70' : ''} ${down ? 'opacity-70' : ''}`}
       aria-current={active ? 'step' : undefined}
       aria-label={c.name}
     >
+      {targeted && <span className="absolute -top-3 right-4 rounded-full bg-amber-500 px-2.5 py-0.5 font-display text-xs font-bold uppercase tracking-wider text-neutral-900 shadow">{t('hotkeys.target')}</span>}
       {active && (
         <span className="absolute -top-3 left-4 rounded-full bg-red-700 px-2.5 py-0.5 font-display text-xs font-bold uppercase tracking-wider text-white shadow">{t('combat.yourTurn')}</span>
       )}
