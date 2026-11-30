@@ -411,3 +411,8 @@
 }
 .map-ping { animation: map-ping 0.85s ease-out 3; }
 @media (prefers-reduced-motion: reduce) { .map-ping { animation: none; } }
+
+/* NSC-Verweis @[Name] */
+.npc-link {
+  @apply inline rounded bg-violet-100 px-1 font-semibold text-violet-900 underline decoration-dotted underline-offset-2 hover:bg-violet-200 dark:bg-violet-950 dark:text-violet-200 dark:hover:bg-violet-900;
+}

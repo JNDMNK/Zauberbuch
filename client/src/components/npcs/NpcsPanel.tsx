@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Eye, EyeOff, ImagePlus, MapPin, Pencil, Plus, Search, Trash2, UserRound, X } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { AtSign, Eye, EyeOff, ImagePlus, MapPin, Pencil, Plus, Search, Trash2, UserRound, X } from 'lucide-react';
 import { NPC_ATTITUDES, type NpcAttitude, type NpcDto, type NpcInput } from '@zauberbuch/shared';
 import { api } from '../../lib/api';
 import { errorMessage } from '../../lib/errors';
@@ -107,6 +108,7 @@ export function NpcsPanel({ storyId, readOnly }: { storyId: string; readOnly: bo
       {open && (
         <NpcDetail
           npc={open}
+          storyId={storyId}
           manage={manage}
           readOnly={readOnly}
           onClose={() => setOpenId(null)}
@@ -160,7 +162,7 @@ function Portrait({ npc, className }: { npc: Pick<NpcDto, 'imageUrl' | 'name'>; 
   );
 }
 
-function NpcDetail({ npc, manage, readOnly, onClose, onEdit, onDelete, onChange }: { npc: NpcDto; manage: boolean; readOnly: boolean; onClose: () => void; onEdit: () => void; onDelete: () => void; onChange: (n: NpcDto) => void }) {
+export function NpcDetail({ npc, storyId, manage, readOnly, onClose, onEdit, onDelete, onChange }: { npc: NpcDto; storyId: string; manage: boolean; readOnly: boolean; onClose: () => void; onEdit?: () => void; onDelete?: () => void; onChange: (n: NpcDto) => void }) {
   const { t } = useTranslation();
   const toast = useToast();
   const [note, setNote] = useState(npc.myNote);
@@ -178,7 +180,14 @@ function NpcDetail({ npc, manage, readOnly, onClose, onEdit, onDelete, onChange 
       );
     }, 700);
   };
-  const canEdit = !readOnly && (npc.own || manage);
+  const canEdit = !readOnly && (npc.own || manage) && !!onEdit;
+  const [mentions, setMentions] = useState<{ kind: 'post' | 'dmnote'; id: string; title: string; date: string }[] | null>(null);
+  useEffect(() => {
+    api.npcMentions(npc.id).then((r) => setMentions(r.mentions), () => setMentions([]));
+  }, [npc.id]);
+  const copyRef = () => {
+    void navigator.clipboard?.writeText(`@[${npc.name}]`).then(() => toast.success(t('npcs.refCopied', { ref: `@[${npc.name}]` })), () => undefined);
+  };
   return (
     <Modal open onClose={onClose} title={npc.name} size="max-w-3xl">
       <div className="space-y-4">
@@ -212,6 +221,31 @@ function NpcDetail({ npc, manage, readOnly, onClose, onEdit, onDelete, onChange 
           </label>
           <textarea id="npc-note" className="input min-h-[6rem]" value={note} maxLength={10000} disabled={readOnly} onChange={(e) => saveNote(e.target.value)} placeholder={t('npcs.myNotePlaceholder')} />
         </div>
+        <div>
+          <p className="label">{t('npcs.mentioned')}</p>
+          {mentions === null ? (
+            <Spinner className="h-4 w-4" />
+          ) : mentions.length === 0 ? (
+            <p className="text-sm italic text-parchment-700 dark:text-parchment-400">{t('npcs.notMentioned', { ref: `@[${npc.name}]` })}</p>
+          ) : (
+            <ul className="space-y-1 text-sm">
+              {mentions.map((m) => (
+                <li key={m.kind + m.id} className="flex items-center gap-2">
+                  <span className="badge bg-parchment-200 text-parchment-900 dark:bg-night-700 dark:text-parchment-200">{t(`npcs.mentionKinds.${m.kind}`)}</span>
+                  <Link className="truncate underline" to={m.kind === 'post' ? `/board/${storyId}?q=${encodeURIComponent(m.title.slice(0, 40))}` : `/board/${storyId}?tab=dm&note=${m.id}`} onClick={onClose}>
+                    {m.title || '—'}
+                  </Link>
+                  <span className="ml-auto shrink-0 text-xs text-parchment-700 dark:text-parchment-400">{new Date(m.date).toLocaleDateString()}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+        <div className="flex flex-wrap justify-end gap-2">
+          <button type="button" className="btn-ghost mr-auto" onClick={copyRef} title={t('npcs.copyRefHint')}>
+            <AtSign className="h-4 w-4" />
+            {t('npcs.copyRef')}
+          </button>
         {canEdit && (
           <div className="flex flex-wrap justify-end gap-2">
             {manage && !npc.own && (
@@ -234,6 +268,7 @@ function NpcDetail({ npc, manage, readOnly, onClose, onEdit, onDelete, onChange 
             </button>
           </div>
         )}
+        </div>
       </div>
     </Modal>
   );

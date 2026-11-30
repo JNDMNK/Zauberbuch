@@ -57,4 +57,18 @@ describe('NSC-Verzeichnis', () => {
     expect(npcs).toEqual([expect.objectContaining({ name: 'Bill Farnie (Lutz)', imageUrl: url })]);
     expect((await dm.agent.get(`/api/npcs/stories/${story.id}`)).body.npcs[0].dmNoteId).toBe(note.id);
   });
+
+  it('„Erwähnt in“ findet Beiträge und (für DMs) DM-Notizen mit @[Name]', async () => {
+    const dm = await createUser('meister', 'dungeonmaster');
+    const frodo = await createUser('frodo');
+    const story = (await dm.agent.post('/api/stories').set(CSRF).send({ name: 'Bree', memberIds: [frodo.user.id] })).body.story;
+    const npc = (await dm.agent.post(`/api/npcs/stories/${story.id}`).set(CSRF).send({ name: 'Bill Farnie', revealed: true })).body.npc;
+    await frodo.agent.post(`/api/board/stories/${story.id}/posts`).set(CSRF).send({ title: 'Abend in Bree', body: 'Wir trafen @[Bill Farnie] im Pony.' });
+    await frodo.agent.post(`/api/board/stories/${story.id}/posts`).set(CSRF).send({ body: 'Nur Bill erwähnt, ohne Verweis.' });
+    await dm.agent.post(`/api/dm-notes/stories/${story.id}`).set(CSRF).send({ title: 'Verschwörung', body: '@[Bill Farnie] arbeitet für Saruman.' });
+    const asPlayer = (await frodo.agent.get(`/api/npcs/${npc.id}/mentions`)).body.mentions;
+    expect(asPlayer).toEqual([expect.objectContaining({ kind: 'post', title: 'Abend in Bree' })]);
+    const asDm = (await dm.agent.get(`/api/npcs/${npc.id}/mentions`)).body.mentions;
+    expect(asDm.map((m: { kind: string }) => m.kind).sort()).toEqual(['dmnote', 'post']);
+  });
 });

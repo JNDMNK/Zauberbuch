@@ -363,6 +363,7 @@ export const api = {
   createNpc: (storyId: string, input: Partial<NpcInput>) => request<{ npc: NpcDto }>('POST', `/api/npcs/stories/${storyId}`, input),
   updateNpc: (id: string, input: Partial<NpcInput>) => request<{ npc: NpcDto }>('PUT', `/api/npcs/${id}`, input),
   deleteNpc: (id: string) => request<void>('DELETE', `/api/npcs/${id}`),
+  npcMentions: (id: string) => request<{ mentions: { kind: 'post' | 'dmnote'; id: string; title: string; date: string }[] }>('GET', `/api/npcs/${id}/mentions`),
   updateNpcNote: (id: string, body: string) => request<{ ok: true }>('PUT', `/api/npcs/${id}/note`, { body }),
   maps: (storyId: string) => request<{ maps: StoryMapDto[]; canManage: boolean; characters: { id: string; name: string }[] }>('GET', `/api/maps/stories/${storyId}`),
   createMap: (storyId: string, input: { name: string; imageUrl: string; cols: number; rows: number }) => request<{ map: StoryMapDto }>('POST', `/api/maps/stories/${storyId}`, input),

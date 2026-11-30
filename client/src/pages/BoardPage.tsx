@@ -159,7 +159,7 @@ function StoryBoard({ story, onRead }: { story: StoryDto; onRead: (id: string) =
   const [posts, setPosts] = useState<BoardPostDto[] | null>(null);
   const [total, setTotal] = useState(0);
   const [pages, setPages] = useState(1);
-  const [q, setQ] = useState('');
+  const [q, setQ] = useState(() => new URLSearchParams(window.location.search).get('q') ?? '');
   const debouncedQ = useDebounce(q.trim(), 350);
   const [category, setCategory] = useState<BoardCategory | null>(null);
   const [writing, setWriting] = useState(false);
@@ -170,6 +170,11 @@ function StoryBoard({ story, onRead }: { story: StoryDto; onRead: (id: string) =
   const readOnly = story.archived;
   const isDm = story.myRole === 'dm';
   const [params_, setParams] = useSearchParams();
+  // Suche aus der Adresse (z. B. Verweis „Erwähnt in“)
+  const qParam = params_.get('q');
+  useEffect(() => {
+    if (qParam !== null) setQ(qParam);
+  }, [qParam]);
   const tab = isDm && params_.get('tab') === 'dm' ? 'dm' : params_.get('tab') === 'dates' ? 'dates' : params_.get('tab') === 'handouts' ? 'handouts' : params_.get('tab') === 'party' ? 'party' : params_.get('tab') === 'calendar' ? 'calendar' : params_.get('tab') === 'maps' ? 'maps' : params_.get('tab') === 'npcs' ? 'npcs' : 'posts';
   const pagesRef = useRef(pages);
   pagesRef.current = pages;

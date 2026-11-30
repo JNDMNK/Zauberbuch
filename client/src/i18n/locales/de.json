@@ -2808,7 +2808,17 @@
     "descriptionOwn": "Beschreibung (Markdown)",
     "saved": "NSC gespeichert.",
     "deleteTitle": "NSC löschen?",
-    "deleteText": "„{{name}}“ wird samt allen Notizen gelöscht."
+    "deleteText": "„{{name}}“ wird samt allen Notizen gelöscht.",
+    "mentioned": "Erwähnt in",
+    "notMentioned": "Noch nirgends erwähnt. Schreibe {{ref}} in einen Beitrag, Sitzungsbericht, Chat oder DM-Notiz, um auf diesen NSC zu verweisen.",
+    "mentionKinds": {
+      "post": "Beitrag",
+      "dmnote": "DM-Notiz"
+    },
+    "copyRef": "Verweis kopieren",
+    "copyRefHint": "@[Name] kopieren – in Beiträgen, Berichten, Chat und DM-Notizen wird daraus ein Verweis auf diesen NSC",
+    "refCopied": "{{ref}} kopiert – einfach in einen Text einfügen.",
+    "linkUnknown": "NSC „{{name}}“ ist (noch) nicht im Verzeichnis."
   },
   "sessions": {
     "title": "Angemeldete Geräte",

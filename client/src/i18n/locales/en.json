@@ -2808,7 +2808,17 @@
     "descriptionOwn": "Description (Markdown)",
     "saved": "NPC saved.",
     "deleteTitle": "Delete NPC?",
-    "deleteText": "“{{name}}” and all notes on it will be deleted."
+    "deleteText": "“{{name}}” and all notes on it will be deleted.",
+    "mentioned": "Mentioned in",
+    "notMentioned": "Not mentioned anywhere yet. Write {{ref}} in a post, session recap, chat or DM note to link to this NPC.",
+    "mentionKinds": {
+      "post": "Post",
+      "dmnote": "DM note"
+    },
+    "copyRef": "Copy reference",
+    "copyRefHint": "Copy @[Name] – in posts, recaps, chat and DM notes it becomes a link to this NPC",
+    "refCopied": "{{ref}} copied – just paste it into a text.",
+    "linkUnknown": "NPC “{{name}}” is not in the directory (yet)."
   },
   "sessions": {
     "title": "Signed-in devices",

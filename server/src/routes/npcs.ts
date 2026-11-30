@@ -128,3 +128,20 @@ npcsRouter.put('/:id/note', async (req, res) => {
   else await prisma.npcNote.deleteMany({ where: { npcId: npc.id, userId: req.user!.id } });
   res.json({ ok: true });
 });
+
+/** „Erwähnt in“: Beiträge (und für DMs DM-Notizen), die den NSC mit @[Name] erwähnen */
+npcsRouter.get('/:id/mentions', async (req, res) => {
+  const { npc, dm } = await loadNpc(req);
+  const needle = `@[${npc.name}]`;
+  const [posts, notes] = await Promise.all([
+    prisma.boardPost.findMany({ where: { storyId: npc.storyId, deletedAt: null, body: { contains: needle } }, select: { id: true, title: true, body: true, createdAt: true }, orderBy: { createdAt: 'desc' }, take: 30 }),
+    dm ? prisma.dmNote.findMany({ where: { storyId: npc.storyId, body: { contains: needle } }, select: { id: true, title: true, updatedAt: true }, orderBy: { updatedAt: 'desc' }, take: 30 }) : Promise.resolve([]),
+  ]);
+  const snippet = (body: string) => body.replace(/[#*_>`[\]()!]/g, '').replace(/\s+/g, ' ').trim().slice(0, 80);
+  res.json({
+    mentions: [
+      ...posts.map((p) => ({ kind: 'post' as const, id: p.id, title: p.title || snippet(p.body), date: p.createdAt.toISOString() })),
+      ...notes.map((n) => ({ kind: 'dmnote' as const, id: n.id, title: n.title, date: n.updatedAt.toISOString() })),
+    ],
+  });
+});

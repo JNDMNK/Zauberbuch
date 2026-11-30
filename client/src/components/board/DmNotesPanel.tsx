@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   ArrowDown,
@@ -148,7 +148,11 @@ export function DmNotesPanel({ storyId, readOnly }: { storyId: string; readOnly:
   const [fTag, setFTag] = useState('');
   const [onlyPinned, setOnlyPinned] = useState(false);
   const [view, setView] = useState<View>('tree');
-  const [selected, setSelected] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string | null>(() => new URLSearchParams(window.location.search).get('note'));
+  const noteParam = useSearchParams()[0].get('note');
+  useEffect(() => {
+    if (noteParam) setSelected(noteParam);
+  }, [noteParam]);
   const [editing, setEditing] = useState<{ id: string | null; parentId: string | null } | null>(null);
   const [collapsed, setCollapsed] = useState(() => loadSet(COLLAPSED_KEY(storyId)));
   const [toDelete, setToDelete] = useState<DmNoteDto | null>(null);

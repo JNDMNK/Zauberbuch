@@ -10,6 +10,18 @@ interface HastNode {
   children?: HastNode[];
 }
 
+/** NSC-Verweise @[Name] in Markdown-Links umwandeln (außerhalb von Code) */
+export function withNpcLinks(text: string): string {
+  if (!text.includes('@[')) return text;
+  return text
+    .split(/(```[\s\S]*?```|`[^`\n]*`)/)
+    .map((part, i) => (i % 2 ? part : part.replace(/@\[([^\]\n]{1,100})\]/g, (_m, name: string) => `[@${name}](#npc:${encodeURIComponent(name.trim())})`)))
+    .join('');
+}
+
+/** Klick auf einen NSC-Verweis: global geöffnetes NSC-Fenster (siehe NpcLinkPresenter) */
+export const openNpcLink = (name: string) => window.dispatchEvent(new CustomEvent('zb-open-npc', { detail: { name } }));
+
 const NO_LINK_TAGS = new Set(['a', 'code', 'pre', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6']);
 
 /** rehype-Plugin: ersetzt Namen aus Wiki, Gegenstands-Datenbank und Zauberbibliothek durch Verweise */
@@ -72,6 +84,12 @@ export function Markdown({
           },
           img: ({ node: _node, src, alt }) => <img src={typeof src === 'string' ? src : undefined} alt={alt ?? ''} loading="lazy" className="my-2 max-h-[32rem] max-w-full rounded-lg border border-parchment-300 dark:border-night-700" />,
           a: ({ node: _node, href, children: content, ...props }) => {
+            if (href?.startsWith('#npc:'))
+              return (
+                <button type="button" className="npc-link" onClick={() => openNpcLink(decodeURIComponent(href.slice(5)))}>
+                  {content}
+                </button>
+              );
             if (href?.startsWith('#roll:'))
               return onRoll ? (
                 <button type="button" className="roll-link" onClick={(e) => onRoll(href, String(Array.isArray(content) ? content.join('') : content), e)} title={href.includes(':atk:') ? 'W20' : undefined}>
@@ -102,7 +120,7 @@ export function Markdown({
           },
         }}
       >
-        {children}
+        {withNpcLinks(children)}
       </ReactMarkdown>
     </div>
   );
