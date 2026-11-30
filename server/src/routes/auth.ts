@@ -11,7 +11,7 @@ import { prisma } from '../lib/prisma';
 import { validate } from '../lib/validate';
 import { clearAuthCookie, hashPassword, verifyPassword } from '../lib/auth';
 import { closeClients } from '../lib/events';
-import { endSessions, pruneSessions, startSession, toSessionDto } from '../lib/sessions';
+import { endSessions, pruneSessions, readRevokeToken, startSession, toSessionDto } from '../lib/sessions';
 import { badRequest, conflict, HttpError, notFound, unauthorized } from '../lib/errors';
 import { toUserDto } from '../lib/users';
 import { requireAuth } from '../middleware/auth';
@@ -41,7 +41,7 @@ authRouter.post('/login', authLimiter, async (req, res) => {
   if (!user || !valid) throw unauthorized('invalid_credentials', 'Invalid username or password');
   // Zwei-Faktor-Anmeldung: erst nach dem Code anmelden
   if (user.totpEnabled) return void res.json({ twoFactor: true, ticket: signLoginTicket(user.id, user.tokenVersion) });
-  await startSession(req, res, user);
+  await startSession(req, res, user, { login: true });
   res.json({ user: toUserDto(user) });
 });
 
@@ -56,7 +56,7 @@ authRouter.post('/login/2fa', authLimiter, async (req, res) => {
     if (rest === null) throw unauthorized('invalid_code', 'Invalid code');
     await prisma.user.update({ where: { id: user.id }, data: { recoveryCodes: rest } });
   }
-  await startSession(req, res, user);
+  await startSession(req, res, user, { login: true });
   res.json({ user: toUserDto(user) });
 });
 
@@ -120,6 +120,19 @@ authRouter.delete('/sessions/:id', requireAuth, async (req, res) => {
   closeClients(req.user!.id, { sessionId: String(req.params.id) });
   if (req.params.id === req.sessionId) clearAuthCookie(req, res);
   res.status(204).end();
+});
+
+/** Abmelde-Link aus der E-Mail „Neue Anmeldung“: meldet genau dieses Gerät ab (ohne Anmeldung) */
+authRouter.post('/sessions/revoke-link', authLimiter, async (req, res) => {
+  const token = typeof req.body?.token === 'string' ? req.body.token : '';
+  const t = readRevokeToken(token);
+  if (!t) throw badRequest('revoke_invalid', 'This link is invalid or has expired');
+  const { count } = await prisma.authSession.deleteMany({ where: { id: t.sid, userId: t.uid } });
+  if (count) {
+    closeClients(t.uid, { sessionId: t.sid });
+    logger.info(`Gerät über Abmelde-Link abgemeldet (Benutzer ${t.uid})`);
+  }
+  res.json({ ended: count > 0 });
 });
 
 /** Überall abmelden – außer auf diesem Gerät */

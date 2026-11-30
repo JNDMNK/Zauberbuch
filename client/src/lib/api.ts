@@ -166,6 +166,7 @@ export const api = {
   serverStatus: () => request<{ status: ServerStatusDto }>('GET', '/api/admin/status'),
   authSessions: () => request<{ sessions: AuthSessionDto[] }>('GET', '/api/auth/sessions'),
   revokeSession: (id: string) => request<void>('DELETE', `/api/auth/sessions/${id}`),
+  revokeSessionLink: (token: string) => request<{ ended: boolean }>('POST', '/api/auth/sessions/revoke-link', { token }),
   revokeOtherSessions: () => request<{ ended: number }>('POST', '/api/auth/sessions/revoke-others'),
   passkeys: () => request<{ passkeys: PasskeyDto[] }>('GET', '/api/passkeys'),
   passkeyRegisterOptions: () => request<PublicKeyCredentialCreationOptionsJSON>('POST', '/api/passkeys/register/options'),

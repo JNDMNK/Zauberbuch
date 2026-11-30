@@ -152,6 +152,6 @@ passkeysRouter.post('/login', limiter, async (req, res) => {
   }
   if (!verification.verified) throw unauthorized('passkey_failed', 'Passkey could not be verified');
   await prisma.passkey.update({ where: { id: passkey.id }, data: { counter: verification.authenticationInfo.newCounter, lastUsedAt: new Date() } });
-  await startSession(req, res, passkey.user);
+  await startSession(req, res, passkey.user, { login: true });
   res.json({ user: toUserDto(passkey.user) });
 });

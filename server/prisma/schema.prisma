@@ -38,6 +38,8 @@ model User {
    */
   totpSecret              String?
   totpEnabled             Boolean            @default(false)
+  /// bekannte Geräte (Browser|System) für den Hinweis bei Anmeldung von einem neuen Gerät, JSON-Liste
+  knownDevices            String             @default("[]")
   /// per E-Mail eingeladen, Passwort noch nicht selbst gesetzt
   invitePending           Boolean            @default(false)
   /**

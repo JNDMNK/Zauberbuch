@@ -518,7 +518,8 @@
     "remote_disabled": "External backup is not enabled.",
     "no_backup": "There is no backup yet – use “Back up now” first.",
     "remote_url_invalid": "Please enter an address starting with http:// or https://.",
-    "remote_folder_invalid": "Please enter an absolute path (starting with /)."
+    "remote_folder_invalid": "Please enter an absolute path (starting with /).",
+    "revoke_invalid": "This link is invalid or has expired."
   },
   "damageType": {
     "acid": "Acid",
@@ -1088,7 +1089,8 @@
       "xp_awarded": "{{dm}} gave “{{character}}” {{xp}} XP ({{encounter}}, {{story}}).",
       "inspiration_granted": "{{dm}} grants “{{character}}” inspiration ⭐ {{reason}}",
       "inspiration_removed": "{{dm}} removed the inspiration of “{{character}}”.",
-      "npc_revealed": "New NPC in the directory of “{{story}}”: {{npc}}"
+      "npc_revealed": "New NPC in the directory of “{{story}}”: {{npc}}",
+      "new_login": "New sign-in: {{device}} ({{time}}, IP {{ip}}). Not you? Sign out the device under “Signed-in devices”."
     },
     "open": "Open"
   },
@@ -2966,5 +2968,14 @@
     "runFailed": "Upload failed: {{error}}",
     "lastSuccess": "Last success",
     "lastError": "Last error"
+  },
+  "revoke": {
+    "title": "Sign out unknown device",
+    "text": "This link signs out the new device someone used to sign in to your account. Your other devices stay signed in.",
+    "button": "Sign out this device",
+    "done": "The device has been signed out.",
+    "gone": "The device was already signed out.",
+    "next": "Change your password now – via “Forgot password?” on the sign-in page or under “My account”. That also signs out all other devices.",
+    "toLogin": "Go to sign-in"
   }
 }

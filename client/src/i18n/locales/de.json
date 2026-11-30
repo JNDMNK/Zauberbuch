@@ -518,7 +518,8 @@
     "remote_disabled": "Die externe Sicherung ist nicht eingeschaltet.",
     "no_backup": "Es gibt noch keine Sicherung – zuerst „Jetzt sichern“.",
     "remote_url_invalid": "Bitte eine Adresse mit http:// oder https:// angeben.",
-    "remote_folder_invalid": "Bitte einen absoluten Pfad angeben (beginnt mit /)."
+    "remote_folder_invalid": "Bitte einen absoluten Pfad angeben (beginnt mit /).",
+    "revoke_invalid": "Dieser Link ist ungültig oder abgelaufen."
   },
   "damageType": {
     "acid": "Säure",
@@ -1088,7 +1089,8 @@
       "xp_awarded": "{{dm}} hat „{{character}}“ {{xp}} EP gegeben ({{encounter}}, {{story}}).",
       "inspiration_granted": "{{dm}} gibt „{{character}}“ Inspiration ⭐ {{reason}}",
       "inspiration_removed": "{{dm}} hat die Inspiration von „{{character}}“ entfernt.",
-      "npc_revealed": "Neuer NSC im Verzeichnis von „{{story}}“: {{npc}}"
+      "npc_revealed": "Neuer NSC im Verzeichnis von „{{story}}“: {{npc}}",
+      "new_login": "Neue Anmeldung: {{device}} ({{time}}, IP {{ip}}). Warst du das nicht? Gerät unter „Angemeldete Geräte“ abmelden."
     },
     "open": "Öffnen"
   },
@@ -2966,5 +2968,14 @@
     "runFailed": "Hochladen fehlgeschlagen: {{error}}",
     "lastSuccess": "Zuletzt erfolgreich",
     "lastError": "Letzter Fehler"
+  },
+  "revoke": {
+    "title": "Fremdes Gerät abmelden",
+    "text": "Mit diesem Link meldest du das neue Gerät ab, von dem aus sich jemand in dein Konto eingeloggt hat. Andere Geräte bleiben angemeldet.",
+    "button": "Dieses Gerät abmelden",
+    "done": "Das Gerät wurde abgemeldet.",
+    "gone": "Das Gerät war bereits abgemeldet.",
+    "next": "Ändere jetzt dein Passwort – über „Passwort vergessen?“ auf der Anmeldeseite oder unter „Mein Konto“. Dabei werden auch alle anderen Geräte abgemeldet.",
+    "toLogin": "Zur Anmeldung"
   }
 }

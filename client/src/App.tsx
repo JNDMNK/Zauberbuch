@@ -16,6 +16,7 @@ import { lazyPage } from './lib/lazyPage';
 const SpellPage = lazyPage(() => import('./pages/SpellPage'), 'SpellPage');
 const SpellCardsPage = lazyPage(() => import('./pages/SpellCardsPage'), 'SpellCardsPage');
 const ResetPasswordPage = lazyPage(() => import('./pages/ResetPasswordPage'), 'ResetPasswordPage');
+const RevokeSessionPage = lazyPage(() => import('./pages/RevokeSessionPage'), 'RevokeSessionPage');
 const AccountPage = lazyPage(() => import('./pages/AccountPage'), 'AccountPage');
 const AdminLayout = lazyPage(() => import('./pages/admin/AdminLayout'), 'AdminLayout');
 const AdminSpellsPage = lazyPage(() => import('./pages/admin/AdminSpellsPage'), 'AdminSpellsPage');
@@ -50,6 +51,7 @@ export default function App() {
           {/* Einzige öffentliche Seite: ohne Anmeldung landet man immer hier */}
           <Route path="login" element={<LoginPage />} />
           <Route path="reset-password" element={<ResetPasswordPage />} />
+          <Route path="revoke-session" element={<RevokeSessionPage />} />
           <Route
             element={
               <RequireAuth>

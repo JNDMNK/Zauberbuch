@@ -1021,6 +1021,11 @@ iPhone“), letzter Aktivität, Anmeldedatum und IP-Adresse; das aktuelle Gerät
 einzeln **abmelden**, **„Überall sonst abmelden“** beendet alle anderen Anmeldungen auf einen Schlag. Abgemeldete
 Geräte landen beim nächsten Aufruf auf der Anmeldeseite, ihre Live-Verbindung wird sofort getrennt.
 
+**Hinweis bei neuem Gerät:** Meldet sich jemand von einem bisher unbekannten Gerät (andere Kombination aus Browser
+und System) an, gibt es eine Benachrichtigung (Glocke/Push) und – wenn eine E-Mail-Adresse hinterlegt und der Versand
+eingerichtet ist – eine E-Mail mit Gerät, Uhrzeit und IP. Ein Link darin meldet genau dieses Gerät ab, auch ohne
+angemeldet zu sein (7 Tage gültig). Die allererste Anmeldung eines Kontos löst keinen Hinweis aus.
+
 Eine Passwortänderung (selbst, per „Passwort vergessen“ oder durch den Admin) meldet ebenfalls alle anderen Geräte ab.
 Anmeldungen aus älteren Versionen werden beim nächsten Aufruf automatisch in die Liste übernommen; Einträge, die
 länger als die Cookie-Laufzeit nicht benutzt wurden, verschwinden. Damit hinter dem Reverse Proxy die echte IP
@@ -1379,6 +1384,7 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `GET /api/admin/status` | Admin | Status-Seite: Version, Speicher, Datenbank, Sicherungen, Mail/Push, Zähler und Hinweise (`warnings: [{ key, values? }]`) |
 | `GET`/`PUT /api/mail-settings` · `POST /api/mail-settings/test` | Admin | SMTP-Einstellungen (`{ host, port, secure, user, pass?, from, appUrl }`; ohne `pass` bleibt das Passwort), Testmail `{ to? }` |
 | `POST /api/auth/password` | User | `{ currentPassword, newPassword }` – meldet andere Sitzungen ab |
+| `POST /api/auth/sessions/revoke-link` | – | `{ token }` aus der E-Mail „Neue Anmeldung“: meldet genau dieses Gerät ab |
 | `GET /api/auth/sessions` · `DELETE /api/auth/sessions/:id` · `POST /api/auth/sessions/revoke-others` | User | Angemeldete Geräte `{ id, browser, os, mobile, ip, createdAt, lastSeenAt, current }`; einzelnes Gerät bzw. alle anderen abmelden |
 | `GET /api/spells` | User | Suche & Filter, paginiert (siehe unten); `story=<id>` = nur Zauber aus den Quellen der Geschichte |
 | `GET /api/spells/sources` | User | Liste aller Quellen |

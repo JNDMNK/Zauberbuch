@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { resetMailer, sentMails } from '../src/lib/mailer';
 import request from 'supertest';
 import jwt from 'jsonwebtoken';
 import { config } from '../src/config';
@@ -57,5 +58,36 @@ describe('Angemeldete Geräte', () => {
     await other.post('/api/auth/password').set(CSRF).send({ currentPassword: 'password123', newPassword: 'password456' });
     expect(await prisma.authSession.count({ where: { userId: user.id } })).toBe(1);
     expect((await other.get('/api/auth/me')).body.user.username).toBe('frodo');
+  });
+
+  it('Hinweis bei Anmeldung von neuem Gerät mit Abmelde-Link', async () => {
+    config.smtp.host = 'json';
+    config.appUrl = 'https://zauberbuch.example';
+    resetMailer();
+    try {
+      await createUser('pippin', 'user', 'password123'); // erste Anmeldung (Testumgebung): nur gemerkt
+      await prisma.user.update({ where: { username: 'pippin' }, data: { email: 'pippin@auenland.example' } });
+      const n0 = await prisma.notification.count({ where: { type: 'new_login' } });
+      // gleiches Gerät: kein Hinweis
+      await loginAgent('pippin', 'password123', '');
+      expect(await prisma.notification.count({ where: { type: 'new_login' } })).toBe(n0);
+      // neues Gerät: Benachrichtigung + Mail
+      const phone = await loginAgent('pippin', 'password123', 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1');
+      expect(await prisma.notification.count({ where: { type: 'new_login' } })).toBe(n0 + 1);
+      await new Promise((r) => setTimeout(r, 100));
+      const mail = sentMails.find((m) => m.subject === 'Neue Anmeldung bei Zauberbuch');
+      expect(mail?.text).toContain('Safari auf iPhone');
+      const token = /revoke-session\?token=([\w.-]+)/.exec(mail!.text)![1];
+      expect((await request(app).post('/api/auth/sessions/revoke-link').set(CSRF).send({ token: token + 'x' })).status).toBe(400);
+      expect((await request(app).post('/api/auth/sessions/revoke-link').set(CSRF).send({ token })).body.ended).toBe(true);
+      expect((await phone.get('/api/auth/me')).body.user).toBeNull();
+      // zweites Mal mit demselben Gerät: bekannt, kein neuer Hinweis
+      await loginAgent('pippin', 'password123', 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1');
+      expect(await prisma.notification.count({ where: { type: 'new_login' } })).toBe(n0 + 1);
+    } finally {
+      config.smtp.host = '';
+      config.appUrl = '';
+      resetMailer();
+    }
   });
 });
