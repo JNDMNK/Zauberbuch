@@ -2695,7 +2695,8 @@
       "marker": "Markierung",
       "token": "Figur",
       "ping": "Ping",
-      "grid": "Raster anpassen"
+      "grid": "Raster anpassen",
+      "measure": "Messen"
     },
     "brush": "Pinsel",
     "revealAll": "Alles aufdecken",
@@ -2748,7 +2749,8 @@
     "gridMove": "Raster verschieben {{dir}}",
     "gridApply": "Übernehmen",
     "gridSaved": "Raster übernommen – 1 Feld = 1,5 m.",
-    "gridHint": "Ziehe einen Rahmen genau über die gewählte Anzahl Felder der aufgedruckten Karte (z. B. 3 × 3). Feinjustieren mit den Knöpfen oder Pfeiltasten (Umschalt = größere Schritte), +/− ändert die Feldgröße. Übernehmen setzt den Nebel zurück."
+    "gridHint": "Ziehe einen Rahmen genau über die gewählte Anzahl Felder der aufgedruckten Karte (z. B. 3 × 3). Feinjustieren mit den Knöpfen oder Pfeiltasten (Umschalt = größere Schritte), +/− ändert die Feldgröße. Übernehmen setzt den Nebel zurück.",
+    "measureHint": "Ziehen, um eine Entfernung zu messen (1 Feld = 1,5 m, diagonal zählt jedes Feld)."
   },
   "recap": {
     "button": "Sitzungsbericht",
@@ -3123,5 +3125,18 @@
     "description": "Beschreibung",
     "descriptionPlaceholder": "Worum geht es? (Markdown, @[Name] verweist auf NSCs)",
     "public": "Für Spieler sichtbar"
+  },
+  "combatMap": {
+    "map": "Karte",
+    "noMap": "keine Karte",
+    "view": "Ansicht",
+    "views": {
+      "split": "Nebeneinander",
+      "map": "Nur Karte",
+      "cards": "Nur Kampfkarten"
+    },
+    "hiddenForPlayers": "Der DM hat die Karte noch nicht freigegeben.",
+    "notShown": "Spieler sehen die Karte erst, wenn sie unter Infotafel → Karten freigegeben ist.",
+    "noMaps": "Noch keine Karten in dieser Geschichte (Infotafel → Karten)."
   }
 }

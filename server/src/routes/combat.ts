@@ -39,6 +39,7 @@ import {
   lootSchema,
 } from '@zauberbuch/shared';
 import { addLoot } from './party';
+import { syncEncounterTokens } from '../lib/mapCombat';
 import { prisma } from '../lib/prisma';
 import { validate } from '../lib/validate';
 import { badRequest, forbidden, notFound } from '../lib/errors';
@@ -185,6 +186,7 @@ function toEncounterDto(req: Request, e: EncounterFull): EncounterDto {
   return {
     ...toSummary(e),
     turnCombatantId: e.turnCombatantId,
+    mapId: e.mapId,
     combatants: e.combatants.map((c) => toCombatantDto(req, c)),
     canManage: isDm(req),
   };
@@ -269,7 +271,9 @@ combatRouter.patch('/encounters/:id', async (req, res) => {
   const e = await loadEncounter(req, String(req.params.id), { manage: true });
   const input = validate(encounterUpdateSchema, req.body);
   if (input.turnCombatantId && !e.combatants.some((c) => c.id === input.turnCombatantId)) throw badRequest('invalid_combatant', 'Unknown combatant');
+  if (input.mapId && !(await prisma.storyMap.findFirst({ where: { id: input.mapId, storyId: e.storyId } }))) throw badRequest('map_not_found', 'Map not found');
   await prisma.encounter.update({ where: { id: e.id }, data: input });
+  if (input.mapId) await syncEncounterTokens(e.id);
   if (input.ended !== undefined && input.ended !== e.ended) await logCombat(e.id, input.ended ? 'end' : 'resume', {}, { round: e.round });
   await sendEncounter(req, res, e.id);
 });
@@ -359,6 +363,7 @@ combatRouter.post('/encounters/:id/characters', async (req, res) => {
   await prisma.combatant.createMany({ data: toAdd.map((c) => ({ encounterId: e.id, kind: 'character', characterId: c.id, hideStats: false })) });
   if (toAdd.length) await logCombat(e.id, 'join', { names: toAdd.map((c) => c.name), character: true }, { round: e.round });
   await touch(e.id);
+  await syncEncounterTokens(e.id);
   await sendEncounter(req, res, e.id);
 });
 
@@ -409,6 +414,7 @@ combatRouter.post('/encounters/:id/monsters', async (req, res) => {
   await logCombat(e.id, 'join', { names }, { round: e.round });
   if (rolls.length) await logCombat(e.id, 'initiative', { rolls }, { round: e.round });
   await touch(e.id);
+  await syncEncounterTokens(e.id);
   await sendEncounter(req, res, e.id, rolls.length ? [{ type: 'initiative', rolls }] : []);
 });
 
@@ -546,6 +552,7 @@ combatRouter.delete('/combatants/:id', async (req, res) => {
   await logCombat(c.encounterId, 'leave', { name: leftName });
   await prisma.encounter.updateMany({ where: { id: c.encounterId, turnCombatantId: c.id }, data: { turnCombatantId: null } });
   await touch(c.encounterId);
+  await syncEncounterTokens(c.encounterId);
   await sendEncounter(req, res, c.encounterId);
 });
 

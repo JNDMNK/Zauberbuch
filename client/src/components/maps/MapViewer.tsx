@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Brush, CircleUser, Eraser, Grid3x3, Eye, EyeOff, Hand, MapPin, Minus, Plus, Presentation, Radio, Trash2 } from 'lucide-react';
+import { Brush, CircleUser, Eraser, Grid3x3, Ruler, Eye, EyeOff, Hand, MapPin, Minus, Plus, Presentation, Radio, Trash2 } from 'lucide-react';
 import { useLiveEventRaw } from '../../hooks/useLiveEvents';
-import { MAP_COLORS, cellAt, cellIndexAt, decodeFog, encodeFog, gridOf, snapToGrid, type MapGrid, type MapMarker, type MapToken, type StoryMapDto } from '@zauberbuch/shared';
+import { MAP_COLORS, METERS_PER_CELL, gridDistance, cellAt, cellIndexAt, decodeFog, encodeFog, gridOf, snapToGrid, type MapGrid, type MapMarker, type MapToken, type StoryMapDto } from '@zauberbuch/shared';
 import { api } from '../../lib/api';
 import { errorMessage } from '../../lib/errors';
 import { useToast } from '../../context/ToastContext';
@@ -17,14 +17,41 @@ const PIN_CLS: Record<MapMarker['color'], string> = {
   black: 'bg-neutral-900',
 };
 
-type Tool = 'view' | 'reveal' | 'hide' | 'marker' | 'token' | 'ping' | 'grid';
+type Tool = 'view' | 'reveal' | 'hide' | 'marker' | 'token' | 'ping' | 'grid' | 'measure';
+/** Kampfinfos je Teilnehmer (verknüpfter Kampf) */
+export interface TokenCombatInfo {
+  active: boolean;
+  status: 'unharmed' | 'injured' | 'bloodied' | 'down';
+  hpPct: number | null;
+  conditions: string[];
+}
 type Ping = { id: string; x: number; y: number; by: string };
 
 /**
  * Karte mit Nebel des Krieges und Markierungen. DM: aufdecken/verdecken mit Pinsel, Markierungen setzen, freigeben;
  * Spieler: nur ansehen (Nebel deckend, nur sichtbare Markierungen).
  */
-export function MapViewer({ map, manage, onChange, characters = [] }: { map: StoryMapDto; manage: boolean; onChange?: (m: StoryMapDto) => void; characters?: { id: string; name: string }[] }) {
+export function MapViewer({
+  map,
+  manage,
+  onChange,
+  characters = [],
+  combat,
+  selectedCombatantId,
+  onSelectCombatant,
+  compact = false,
+}: {
+  map: StoryMapDto;
+  manage: boolean;
+  onChange?: (m: StoryMapDto) => void;
+  characters?: { id: string; name: string }[];
+  /** verknüpfter Kampf: Zug, TP und Zustände auf den Figuren */
+  combat?: Record<string, TokenCombatInfo>;
+  selectedCombatantId?: string | null;
+  onSelectCombatant?: (id: string) => void;
+  /** kleinere Höhe (neben den Kampfkarten) */
+  compact?: boolean;
+}) {
   const { t } = useTranslation();
   const toast = useToast();
   const count = map.cols * map.rows;
@@ -57,6 +84,8 @@ export function MapViewer({ map, manage, onChange, characters = [] }: { map: Sto
   /** gerade gezogene Figur (Position lokal, gespeichert beim Loslassen) */
   const [drag, setDrag] = useState<{ id: string; x: number; y: number; moved: boolean } | null>(null);
   const stage = useRef<HTMLDivElement>(null);
+  /** Messen: Start und Ende (Anteile), nur lokal */
+  const [measure, setMeasure] = useState<{ a: { x: number; y: number }; b: { x: number; y: number } } | null>(null);
   useLiveEventRaw((e) => {
     if (e.type !== 'map_ping' || e.mapId !== map.id) return;
     const ping = { id: `${Date.now()}-${Math.random()}`, x: e.x, y: e.y, by: e.by };
@@ -113,6 +142,12 @@ export function MapViewer({ map, manage, onChange, characters = [] }: { map: Sto
     return { x: Math.min(1, Math.max(0, (clientX - rect.left) / rect.width)), y: Math.min(1, Math.max(0, (clientY - rect.top) / rect.height)) };
   };
   const onPointerDown = (e: RPointerEvent<HTMLDivElement>) => {
+    if (tool === 'measure') {
+      e.currentTarget.setPointerCapture(e.pointerId);
+      const p = snapToGrid(g, relPos(e.clientX, e.clientY).x, relPos(e.clientX, e.clientY).y, 1);
+      setMeasure({ a: p, b: p });
+      return;
+    }
     if (tool === 'ping') {
       const { x, y } = relPos(e.clientX, e.clientY);
       void api.pingMap(map.id, x, y).catch((err) => toast.error(errorMessage(t, err)));
@@ -121,7 +156,7 @@ export function MapViewer({ map, manage, onChange, characters = [] }: { map: Sto
     if (!manage) return;
     if (tool === 'token') {
       const { x, y } = relPos(e.clientX, e.clientY);
-      setTokenEdit({ id: `t${Date.now().toString(36)}`, ...snapToGrid(g, x, y, 1), label: '', color: 'blue', characterId: null, visible: true, size: 1 });
+      setTokenEdit({ id: `t${Date.now().toString(36)}`, ...snapToGrid(g, x, y, 1), label: '', color: 'blue', characterId: null, visible: true, size: 1, combatantId: null });
       return;
     }
     if (tool === 'reveal' || tool === 'hide') {
@@ -156,7 +191,11 @@ export function MapViewer({ map, manage, onChange, characters = [] }: { map: Sto
     setTokenEdit(null);
   };
   const tokenDown = (e: RPointerEvent<HTMLButtonElement>, tk: StoryMapDto['tokens'][number]) => {
-    if (!(manage || tk.mine) || tool === 'ping') return;
+    if (tool === 'ping' || tool === 'measure') return;
+    if (!(manage || tk.mine)) {
+      if (tk.combatantId && onSelectCombatant) onSelectCombatant(tk.combatantId);
+      return;
+    }
     e.stopPropagation();
     e.currentTarget.setPointerCapture(e.pointerId);
     setDrag({ id: tk.id, x: tk.x, y: tk.y, moved: false });
@@ -171,7 +210,8 @@ export function MapViewer({ map, manage, onChange, characters = [] }: { map: Sto
     setDrag(null);
     if (!d) return;
     if (!d.moved) {
-      // Klick ohne Ziehen: DM bearbeitet die Figur
+      // Klick ohne Ziehen: im Kampf Teilnehmer wählen, sonst bearbeitet der DM die Figur
+      if (tk.combatantId && onSelectCombatant) return onSelectCombatant(tk.combatantId);
       if (manage) setTokenEdit(map.tokens.map(({ mine, ...rest }) => (void mine, rest)).find((x) => x.id === tk.id) ?? null);
       return;
     }
@@ -195,11 +235,13 @@ export function MapViewer({ map, manage, onChange, characters = [] }: { map: Sto
           ['marker', MapPin, t('maps.tools.marker')],
           ['token', CircleUser, t('maps.tools.token')],
           ['ping', Radio, t('maps.tools.ping')],
+          ['measure', Ruler, t('maps.tools.measure')],
           ['grid', Grid3x3, t('maps.tools.grid')],
         ] as const)
       : ([
           ['view', Hand, t('maps.tools.view')],
           ['ping', Radio, t('maps.tools.ping')],
+          ['measure', Ruler, t('maps.tools.measure')],
         ] as const)
   ) as readonly (readonly [Tool, typeof Hand, string])[];
   const toolbar = (
@@ -268,9 +310,10 @@ export function MapViewer({ map, manage, onChange, characters = [] }: { map: Sto
           </label>
         )}
         {tool === 'ping' && <span className="ml-2 text-xs text-parchment-700 dark:text-parchment-400">{t('maps.pingHint')}</span>}
+        {tool === 'measure' && <span className="ml-2 text-xs text-parchment-700 dark:text-parchment-400">{t('maps.measureHint')}</span>}
         {tool === 'token' && <span className="ml-2 text-xs text-parchment-700 dark:text-parchment-400">{t('maps.tokenHint')}</span>}
       </div>
-      <div className="max-h-[75vh] overflow-auto rounded-lg border border-parchment-400/60 bg-black/5 dark:border-night-700">
+      <div className={`${compact ? 'max-h-[70vh]' : 'max-h-[75vh]'} overflow-auto rounded-lg border border-parchment-400/60 bg-black/5 dark:border-night-700`}>
         <div ref={stage} className="relative select-none" style={{ width: `${zoom * 100}%` }}>
           <img src={map.imageUrl} alt={map.name} className="block w-full" draggable={false} ref={(el) => {
               if (el?.complete && el.naturalWidth) setImgAspect((a) => (Math.abs(a - el.naturalHeight / el.naturalWidth) > 1e-6 ? el.naturalHeight / el.naturalWidth : a));
@@ -288,16 +331,24 @@ export function MapViewer({ map, manage, onChange, characters = [] }: { map: Sto
           {showGrid && map.calibrated && tool !== 'grid' && <GridLines g={g} />}
           {tool === 'grid' && manage && <GridCalibrator map={map} imgAspect={imgAspect} stage={stage} onDone={(m) => (onChange?.(m), setTool('view'))} onCancel={() => setTool('view')} />}
           <div
-            className={`absolute inset-0 ${tool === 'ping' || (manage && (tool === 'marker' || tool === 'token')) ? 'cursor-crosshair' : manage && tool !== 'view' ? 'cursor-cell' : ''}`}
+            className={`absolute inset-0 ${tool === 'measure' ? 'cursor-crosshair' : ''} ${tool === 'ping' || (manage && (tool === 'marker' || tool === 'token')) ? 'cursor-crosshair' : manage && tool !== 'view' ? 'cursor-cell' : ''}`}
             onPointerDown={onPointerDown}
-            onPointerMove={(e) => painting.current && paint(e)}
+            onPointerMove={(e) => {
+              if (painting.current) paint(e);
+              else if (tool === 'measure' && measure && e.buttons) {
+                const p = relPos(e.clientX, e.clientY);
+                setMeasure({ ...measure, b: snapToGrid(g, p.x, p.y, 1) });
+              }
+            }}
             onPointerUp={() => (painting.current = false)}
             onPointerCancel={() => (painting.current = false)}
             style={{ touchAction: tool !== 'view' ? 'none' : 'auto' }}
           />
           {map.tokens.map((tk) => {
             const pos = drag?.id === tk.id ? drag : tk;
-            const movable = (manage || tk.mine) && tool !== 'ping';
+            const movable = (manage || tk.mine) && tool !== 'ping' && tool !== 'measure';
+            const info = tk.combatantId ? combat?.[tk.combatantId] : undefined;
+            const selected = !!tk.combatantId && tk.combatantId === selectedCombatantId;
             const initials = tk.label
               .split(/\s+/)
               .map((w) => w[0])
@@ -312,16 +363,27 @@ export function MapViewer({ map, manage, onChange, characters = [] }: { map: Sto
                 onPointerMove={tokenMove}
                 onPointerUp={() => void tokenUp(tk)}
                 onPointerCancel={() => setDrag(null)}
-                className={`absolute z-[5] -translate-x-1/2 -translate-y-1/2 ${movable ? 'cursor-grab active:cursor-grabbing' : 'pointer-events-none'} ${drag?.id === tk.id ? 'z-20 scale-110' : ''}`}
+                className={`absolute z-[5] -translate-x-1/2 -translate-y-1/2 ${movable || onSelectCombatant ? 'cursor-grab active:cursor-grabbing' : 'pointer-events-none'} ${drag?.id === tk.id ? 'z-20 scale-110' : ''} ${info?.status === 'down' ? 'grayscale' : ''}`}
                 style={{ left: `${pos.x * 100}%`, top: `${pos.y * 100}%`, width: `${tokenPct(tk.size ?? 1)}%`, touchAction: 'none' }}
                 aria-label={`${t('maps.token')}: ${tk.label}`}
                 title={tk.label}
               >
-                <span style={{ fontSize: `clamp(9px, ${tokenPct(tk.size ?? 1) * 0.35}vw, 28px)` }} className={`flex aspect-square w-full min-w-[1.25rem] items-center justify-center rounded-full border-2 font-bold text-white shadow-lg ${PIN_CLS[tk.color]} ${tk.mine ? 'border-yellow-300 ring-2 ring-yellow-300/60' : 'border-white'} ${!tk.visible ? 'opacity-60 outline-dashed outline-2 outline-white' : ''}`}>{initials}</span>
-                <span className="pointer-events-none absolute left-1/2 top-full mt-0.5 -translate-x-1/2 whitespace-nowrap rounded bg-black/70 px-1 text-[10px] font-semibold text-white">{tk.label}</span>
+                <span style={{ fontSize: `clamp(9px, ${tokenPct(tk.size ?? 1) * 0.35}vw, 28px)` }} className={`flex aspect-square w-full min-w-[1.25rem] items-center justify-center rounded-full border-2 font-bold text-white shadow-lg ${PIN_CLS[tk.color]} ${info?.active ? 'border-red-600 ring-4 ring-red-600/70' : selected ? 'border-amber-400 ring-4 ring-amber-400/70' : tk.mine ? 'border-yellow-300 ring-2 ring-yellow-300/60' : 'border-white'} ${!tk.visible ? 'opacity-60 outline-dashed outline-2 outline-white' : ''} ${info?.status === 'down' ? 'opacity-60' : ''}`}>{info?.status === 'down' ? '💀' : initials}</span>
+                {info && info.status !== 'down' && (
+                  <span className="pointer-events-none absolute -bottom-1 left-[10%] h-1.5 w-[80%] overflow-hidden rounded-full bg-black/60" aria-hidden="true">
+                    <span className={`block h-full ${info.status === 'unharmed' ? 'bg-emerald-500' : info.status === 'injured' ? 'bg-amber-400' : 'bg-red-500'}`} style={{ width: `${info.hpPct ?? (info.status === 'unharmed' ? 100 : info.status === 'injured' ? 70 : 35)}%` }} />
+                  </span>
+                )}
+                {info && info.conditions.length > 0 && (
+                  <span className="pointer-events-none absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-violet-700 px-1 text-[9px] font-bold text-white" title={info.conditions.join(', ')}>
+                    {info.conditions.length}
+                  </span>
+                )}
+                <span className="pointer-events-none absolute left-1/2 top-full mt-1.5 -translate-x-1/2 whitespace-nowrap rounded bg-black/70 px-1 text-[10px] font-semibold text-white">{tk.label}</span>
               </button>
             );
           })}
+          {measure && (measure.a.x !== measure.b.x || measure.a.y !== measure.b.y) && <MeasureLine g={g} a={measure.a} b={measure.b} />}
           {pings.map((p) => (
             <div key={p.id} className="pointer-events-none absolute z-30 -translate-x-1/2 -translate-y-1/2" style={{ left: `${p.x * 100}%`, top: `${p.y * 100}%` }} aria-hidden="true">
               <span className="map-ping block h-16 w-16 rounded-full border-4 border-yellow-300" />
@@ -661,5 +723,23 @@ function GridLinesColored({ g }: { g: MapGrid }) {
         ))}
       </g>
     </svg>
+  );
+}
+
+/** Messlinie mit Entfernung in Metern (1 Feld = 1,5 m) */
+function MeasureLine({ g, a, b }: { g: MapGrid; a: { x: number; y: number }; b: { x: number; y: number } }) {
+  const { i18n } = useTranslation();
+  const cells = gridDistance(g, a, b);
+  const meters = (cells * METERS_PER_CELL).toLocaleString(i18n.language, { maximumFractionDigits: 1 });
+  return (
+    <>
+      <svg className="pointer-events-none absolute inset-0 z-30 h-full w-full" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
+        <line x1={a.x * 1000} y1={a.y * 1000} x2={b.x * 1000} y2={b.y * 1000} stroke="#facc15" strokeWidth="3" strokeDasharray="8 6" vectorEffect="non-scaling-stroke" />
+        <circle cx={a.x * 1000} cy={a.y * 1000} r="4" fill="#facc15" vectorEffect="non-scaling-stroke" />
+      </svg>
+      <span className="pointer-events-none absolute z-30 -translate-x-1/2 -translate-y-[140%] whitespace-nowrap rounded bg-yellow-300 px-1.5 py-0.5 text-xs font-bold text-neutral-900 shadow" style={{ left: `${b.x * 100}%`, top: `${b.y * 100}%` }} role="status">
+        {meters} m · {cells} {cells === 1 ? '▢' : '▢'}
+      </span>
+    </>
   );
 }

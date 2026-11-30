@@ -359,6 +359,9 @@ model Encounter {
    */
   turnCombatantId String?
   ended           Boolean     @default(false)
+  /// verknüpfte Karte (Figuren der Teilnehmer werden dort aufgestellt)
+  mapId           String?
+  map             StoryMap?   @relation(fields: [mapId], references: [id], onDelete: SetNull)
   createdAt       DateTime    @default(now())
   updatedAt       DateTime    @updatedAt
   combatants      Combatant[]
@@ -719,26 +722,27 @@ model CharacterVersion {
 
 /// Karte einer Geschichte mit Markierungen (JSON) und Nebel des Krieges (Raster, Base64-Bitfolge)
 model StoryMap {
-  id         String   @id @default(cuid())
+  id         String      @id @default(cuid())
   storyId    String
-  story      Story    @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  story      Story       @relation(fields: [storyId], references: [id], onDelete: Cascade)
   name       String
   imageUrl   String
   cols       Int
   rows       Int
-  shown      Boolean  @default(false)
-  fogEnabled Boolean  @default(true)
-  fog        String   @default("")
-  markers    String   @default("[]")
+  shown      Boolean     @default(false)
+  fogEnabled Boolean     @default(true)
+  fog        String      @default("")
+  markers    String      @default("[]")
   /// Spielfiguren (JSON-Liste)
-  tokens     String   @default("[]")
+  tokens     String      @default("[]")
+  encounters Encounter[]
   /// Raster in Bildbreiten (cell 0 = nicht kalibriert, Bild gleichmäßig geteilt)
-  gridX0     Float    @default(0)
-  gridY0     Float    @default(0)
-  cell       Float    @default(0)
-  aspect     Float    @default(0)
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  gridX0     Float       @default(0)
+  gridY0     Float       @default(0)
+  cell       Float       @default(0)
+  aspect     Float       @default(0)
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
 
   @@index([storyId])
 }

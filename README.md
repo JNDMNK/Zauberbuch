@@ -888,6 +888,19 @@ Spieler sehen ihn – nur lesend – in derselben Ansicht.
   Spieler (ohne verdeckte Werte, ohne Verwaltung). Gibt er diese Rolle auf, erhalten die Dungeon Master der
   Geschichte eine Benachrichtigung (Glocke oben rechts).
 
+### Karte im Kampf
+
+In der Kampfhilfe wählt der DM unter **„Karte“** eine Karte der Geschichte. Für alle Teilnehmer werden automatisch
+**Figuren** aufgestellt (Spieler blau, Verbündete grün, Monster rot; Größe aus der Monster-Datenbank, z. B. riesig =
+3 × 3), neue Teilnehmer kommen dazu, entfernte verschwinden. Die Karte erscheint **neben den Kampfkarten**
+(umschaltbar: nebeneinander, nur Karte, nur Kampfkarten). Auf den Figuren sieht man, **wer am Zug ist** (roter Ring),
+einen **TP-Balken** (bei verborgenen Monstern nur grob), die Zahl der **Zustände** und **Besiegte** grau mit
+Totenkopf. Ein Klick auf eine Figur macht sie zum Ziel der Tastenkürzel. Spieler sehen die Karte, sobald sie
+freigegeben ist, und ziehen ihre eigene Figur.
+
+**Messen:** Mit dem Werkzeug **„Messen“** (für alle) zieht man eine Linie und sieht die Entfernung in Metern und Feldern
+(1 Feld = 1,5 m; diagonal zählt jedes Feld wie in den Grundregeln).
+
 ### Beute aus dem Kampf
 
 Mit **„Beute“** in der Kampfhilfe trägt der DM Münzen (PM, GM, EM, SM, KM) und Gegenstände ein, die direkt in die
@@ -1497,6 +1510,7 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `GET`/`POST /api/polls/stories/:storyId` · `PUT /api/polls/:id/votes` · `POST …/decide` · `POST …/status` · `DELETE /api/polls/:id` | Mitglied (anlegen/festlegen/löschen: DM) | Terminabstimmung: `{ title, note?, options: [ISO] }`, Stimmen `{ votes: { optionId: yes\|maybe\|no\|null } }`, festlegen `{ optionId }`, Status `{ status: open\|cancelled }` |
 | `GET`/`POST /api/quests/stories/:storyId` · `PUT`/`DELETE /api/quests/:id` | Mitglied (ändern: DM) | Quests `{ title, description?, giverNpcId?, giver?, reward?, status: open\|active\|done\|failed, due?: { year, month, day }, public? }`; Fristen erscheinen im Kalender (`events[].questId`) |
 | `GET`/`POST /api/npcs/stories/:storyId` · `PUT`/`DELETE /api/npcs/:id` · `PUT /api/npcs/:id/note` | Mitglied | NSC-Verzeichnis: `{ name, role?, location?, attitude?, description?, imageUrl?, revealed? }`. DM: Einträge für alle (sichtbar wenn `revealed`); Spieler: private eigene Einträge (ohne Bild/Freigabe). Notiz `{ body }` privat je Mitglied. DM-Notizen: `POST /api/dm-notes/:id/share` mit `{ to: "npc" }`; `GET /api/npcs/:id/mentions` listet Beiträge/DM-Notizen mit `@[Name]` |
+| `PATCH /api/combat/encounters/:id` `{ mapId }` | DM | Karte verknüpfen (`null` = lösen); Figuren der Teilnehmer werden auf der Karte aufgestellt bzw. abgeglichen |
 | `POST /api/combat/encounters/:id/loot` | DM | Beute in die Gruppenkasse `{ coins: { pp, gp, ep, sp, cp }, items: [{ name, qty }] }` |
 | `POST /api/combat/combatants/:id/death-save` | Besitzer/DM | Todesrettungswurf `{ action: "roll" }` (bei 0 TP; Besitzer oder DM) bzw. Stand setzen `{ action: "set", successes, failures }` (DM) |
 | `GET`/`POST /api/maps/stories/:storyId` · `PUT`/`DELETE /api/maps/:id` · `POST /api/maps/:id/present` | Mitglied (ändern: DM) | Karten: anlegen `{ name, imageUrl, cols, rows }` (Bild aus dem DM-Notizen-Upload), ändern `{ name?, shown?, fogEnabled?, fog?, markers? }` (Nebel als Base64-Bitfeld, Markierungen `{ id, x, y, label, color, visible, note }`). Spieler erhalten nur freigegebene Karten und sichtbare Markierungen in aufgedeckten Bereichen ohne Notizen; `GET /api/maps/:id/image` liefert Spielern das Bild mit eingebranntem Nebel (JPEG), DMs das Original. Figuren `tokens: [{ id, x, y, label, color, characterId, visible }]` über `PUT /api/maps/:id`; `PUT /api/maps/:id/tokens/:tokenId` `{ x, y }` bewegt (DM oder Besitzer des Charakters); `POST /api/maps/:id/ping` `{ x, y }`; `PUT /api/maps/:id/grid` `{ cell, offsetX, offsetY, aspect }` kalibriert das Raster (Bildbreiten) |

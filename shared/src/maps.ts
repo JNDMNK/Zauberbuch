@@ -32,6 +32,8 @@ export const mapTokenSchema = z.object({
   visible: z.boolean().default(true),
   /** Größe in Feldern (SRD: winzig/klein/mittelgroß 1, groß 2, riesig 3, gigantisch 4) */
   size: z.number().int().min(1).max(4).default(1),
+  /** Teilnehmer eines verknüpften Kampfs */
+  combatantId: z.string().min(1).max(64).nullable().default(null),
 });
 export type MapToken = z.output<typeof mapTokenSchema>;
 export const mapTokenMoveSchema = z.object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) });
@@ -175,3 +177,6 @@ export function gridDistance(g: MapGrid, a: { x: number; y: number }, b: { x: nu
   const dj = Math.abs(Math.round(((b.y - a.y) * g.aspect) / g.cell));
   return Math.max(di, dj);
 }
+
+/** Größenklasse (SRD) → Felder */
+export const sizeToCells = (size: string | null | undefined) => (size === 'large' ? 2 : size === 'huge' ? 3 : size === 'gargantuan' ? 4 : 1);

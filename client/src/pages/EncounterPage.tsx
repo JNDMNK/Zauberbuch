@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowDownAZ, ArrowDownWideNarrow, ArrowLeft, BookMarked, ChevronLeft, Award, ChevronRight, Dices, Flag, Coins, Gauge, Handshake, Keyboard, Pencil, Play, RotateCcw, Skull, Trash2, UserPlus } from 'lucide-react';
+import { ArrowDownAZ, ArrowDownWideNarrow, ArrowLeft, BookMarked, ChevronLeft, Award, ChevronRight, Dices, Flag, Coins, Gauge, Handshake, Keyboard, Map as MapIcon, Pencil, Play, RotateCcw, Skull, Trash2, UserPlus } from 'lucide-react';
 import {
   compareByInitiative,
   compareByName,
@@ -15,6 +15,7 @@ import {
   type EncounterDto,
   type MonsterTemplateDto,
   type CombatNotice,
+  type StoryMapDto,
 } from '@zauberbuch/shared';
 import { useLiveEvent } from '../hooks/useLiveEvents';
 import { CombatLog } from '../components/combat/CombatLog';
@@ -29,6 +30,7 @@ import { Alert, PageSpinner, Spinner } from '../components/ui';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { Modal } from '../components/Modal';
 import { CombatantCard } from '../components/combat/CombatantCard';
+import { MapViewer, type TokenCombatInfo } from '../components/maps/MapViewer';
 import { StatBlock } from '../components/bestiary/StatBlock';
 import { DamageInput, checkDamage, type DamageState } from '../components/DamageInput';
 
@@ -160,6 +162,47 @@ export function EncounterPage() {
       toast.error(errorMessage(t, err));
     }
   };
+
+  // Verknüpfte Karte (Figuren der Teilnehmer, Zug und TP auf der Karte)
+  const [linkedMap, setLinkedMap] = useState<StoryMapDto | null>(null);
+  const [storyMaps, setStoryMaps] = useState<{ id: string; name: string }[]>([]);
+  const [mapState, setMapState] = useState<'none' | 'loading' | 'hidden' | 'ok'>('none');
+  const [view, setView] = useState<'split' | 'map' | 'cards'>(() => {
+    try {
+      const v = localStorage.getItem('zb-combat-view');
+      return v === 'map' || v === 'cards' ? v : 'split';
+    } catch {
+      return 'split';
+    }
+  });
+  const changeView = (v: 'split' | 'map' | 'cards') => {
+    setView(v);
+    try {
+      localStorage.setItem('zb-combat-view', v);
+    } catch {
+      /* egal */
+    }
+  };
+  const loadMap = useCallback(() => {
+    if (!enc) return;
+    api.maps(enc.storyId).then(
+      (r) => {
+        setStoryMaps(r.maps.map((m) => ({ id: m.id, name: m.name })));
+        const m = enc.mapId ? r.maps.find((x) => x.id === enc.mapId) : undefined;
+        setLinkedMap(m ?? null);
+        setMapState(!enc.mapId ? 'none' : m ? 'ok' : 'hidden');
+      },
+      () => setMapState(enc.mapId ? 'hidden' : 'none'),
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [enc?.storyId, enc?.mapId]);
+  useEffect(loadMap, [loadMap]);
+  useLiveEvent((e) => e.type === 'maps' && !!enc && e.storyId === enc.storyId, loadMap);
+  const combatInfo = useMemo(() => {
+    const out: Record<string, TokenCombatInfo> = {};
+    for (const c of enc?.combatants ?? []) out[c.id] = { active: c.id === enc?.turnCombatantId, status: c.status, hpPct: c.hpCurrent !== null && c.hpMax ? Math.max(0, Math.min(100, Math.round((c.hpCurrent / c.hpMax) * 100))) : null, conditions: c.conditions.map((x) => t(`combat.conditions.${x}`)) };
+    return out;
+  }, [enc, t]);
 
   // Tastenkürzel (DM): Leertaste = nächster Zug, Zahl + Enter/− = Schaden, Zahl + + = Heilung, Pfeile = Ziel wählen
   const [targetId, setTargetId] = useState<string | null>(null);
@@ -393,10 +436,62 @@ export function EncounterPage() {
         <span className="ml-auto text-xs text-parchment-700 dark:text-parchment-400">{t('combat.liveHint')}</span>
       </div>
 
-      {sorted.length === 0 ? (
+      {(manage || enc.mapId) && (
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <MapIcon className="h-4 w-4" />
+          {manage ? (
+            <label className="flex items-center gap-1.5">
+              {t('combatMap.map')}
+              <select
+                className="input !w-auto !py-1"
+                value={enc.mapId ?? ''}
+                onChange={(e) => void act(() => api.updateEncounter(enc.id, { mapId: e.target.value || null }))}
+                aria-label={t('combatMap.map')}
+              >
+                <option value="">{t('combatMap.noMap')}</option>
+                {storyMaps.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : (
+            <span className="font-semibold">{linkedMap?.name ?? t('combatMap.map')}</span>
+          )}
+          {enc.mapId && mapState === 'ok' && (
+            <div role="radiogroup" aria-label={t('combatMap.view')} className="flex overflow-hidden rounded-full border border-parchment-500/60 dark:border-night-700">
+              {(['split', 'map', 'cards'] as const).map((v) => (
+                <button key={v} type="button" aria-pressed={view === v} onClick={() => changeView(v)} className={`px-3 py-1 ${view === v ? 'bg-parchment-800 text-parchment-50 dark:bg-parchment-300 dark:text-ink' : 'hover:bg-parchment-200 dark:hover:bg-night-700'}`}>
+                  {t(`combatMap.views.${v}`)}
+                </button>
+              ))}
+            </div>
+          )}
+          {enc.mapId && mapState === 'hidden' && <span className="text-xs italic text-parchment-700 dark:text-parchment-400">{t('combatMap.hiddenForPlayers')}</span>}
+          {manage && enc.mapId && linkedMap && !linkedMap.shown && <span className="text-xs text-amber-800 dark:text-amber-300">{t('combatMap.notShown')}</span>}
+          {manage && storyMaps.length === 0 && <span className="text-xs italic text-parchment-700 dark:text-parchment-400">{t('combatMap.noMaps')}</span>}
+        </div>
+      )}
+
+      <div className={linkedMap && mapState === 'ok' && view === 'split' ? 'grid items-start gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]' : ''}>
+      {linkedMap && mapState === 'ok' && view !== 'cards' && (
+        <div className="xl:sticky xl:top-2">
+          <MapViewer
+            map={linkedMap}
+            manage={manage}
+            compact
+            onChange={setLinkedMap}
+            combat={combatInfo}
+            selectedCombatantId={targetId}
+            onSelectCombatant={(id) => (manage ? setTargetId(id) : undefined)}
+          />
+        </div>
+      )}
+      {linkedMap && mapState === 'ok' && view === 'map' ? null : sorted.length === 0 ? (
         <p className="parchment p-8 text-center text-parchment-700 dark:text-parchment-400">{manage ? t('combat.emptyEditor') : t('combat.emptyUser')}</p>
       ) : (
-        <div className="grid grid-cols-1 gap-5 pt-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 4xl:grid-cols-5">
+        <div className={`grid grid-cols-1 gap-5 pt-2 sm:grid-cols-2 ${linkedMap && mapState === 'ok' && view === 'split' ? 'xl:grid-cols-1 3xl:grid-cols-2' : 'lg:grid-cols-3 2xl:grid-cols-4 4xl:grid-cols-5'}`}>
           {sorted.map((c) => (
             <CombatantCard
               key={c.id}
@@ -439,6 +534,7 @@ export function EncounterPage() {
           ))}
         </div>
       )}
+      </div>
 
       <RollResults list={rollResults} onClose={(id) => setRollResults((l) => l.filter((x) => x.id !== id))} onCloseAll={() => setRollResults([])} />
       <HotkeyBuffer buffer={hotkeys.buffer} target={hkCurrent?.name ?? null} />

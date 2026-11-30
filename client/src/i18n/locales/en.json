@@ -2695,7 +2695,8 @@
       "marker": "Marker",
       "token": "Token",
       "ping": "Ping",
-      "grid": "Adjust grid"
+      "grid": "Adjust grid",
+      "measure": "Measure"
     },
     "brush": "Brush",
     "revealAll": "Reveal all",
@@ -2748,7 +2749,8 @@
     "gridMove": "Move grid {{dir}}",
     "gridApply": "Apply",
     "gridSaved": "Grid applied – 1 square = 5 ft.",
-    "gridHint": "Drag a box exactly over the chosen number of squares printed on the map (e.g. 3 × 3). Fine-tune with the buttons or arrow keys (Shift = bigger steps), +/− changes the square size. Applying resets the fog."
+    "gridHint": "Drag a box exactly over the chosen number of squares printed on the map (e.g. 3 × 3). Fine-tune with the buttons or arrow keys (Shift = bigger steps), +/− changes the square size. Applying resets the fog.",
+    "measureHint": "Drag to measure a distance (1 square = 5 ft / 1.5 m, every square counts diagonally)."
   },
   "recap": {
     "button": "Session recap",
@@ -3123,5 +3125,18 @@
     "description": "Description",
     "descriptionPlaceholder": "What is it about? (Markdown, @[Name] links NPCs)",
     "public": "Visible to players"
+  },
+  "combatMap": {
+    "map": "Map",
+    "noMap": "no map",
+    "view": "View",
+    "views": {
+      "split": "Side by side",
+      "map": "Map only",
+      "cards": "Cards only"
+    },
+    "hiddenForPlayers": "The DM hasn't shared the map yet.",
+    "notShown": "Players see the map once it is shared under Board → Maps.",
+    "noMaps": "No maps in this story yet (Board → Maps)."
   }
 }

@@ -116,6 +116,8 @@ export const encounterUpdateSchema = z
     round: z.number().int().min(1).max(9999).optional(),
     turnCombatantId: z.string().max(64).nullable().optional(),
     ended: z.boolean().optional(),
+    /** Karte verknüpfen (null = lösen) */
+    mapId: z.string().max(64).nullable().optional(),
   })
   .refine((v) => Object.values(v).some((x) => x !== undefined), { message: 'Nothing to update' });
 
@@ -246,6 +248,7 @@ export interface EncounterSummaryDto {
 
 export interface EncounterDto extends EncounterSummaryDto {
   turnCombatantId: string | null;
+  mapId: string | null;
   combatants: CombatantDto[];
   canManage: boolean;
 }
