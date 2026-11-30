@@ -20,6 +20,8 @@ import {
   type BoardUnreadDto,
   type BoardUserRef,
   type DeletedBoardPostDto,
+  type SessionRecapDto,
+  type SessionRecapSessionDto,
   type StoryDto,
   type StoryRole,
   DEFAULT_LIFESTYLES,
@@ -30,7 +32,8 @@ import {
 import { prisma } from '../lib/prisma';
 import { wikiGodNames, wikiLanguageNames } from './wiki';
 import { validate } from '../lib/validate';
-import { conflict, forbidden, notFound } from '../lib/errors';
+import { badRequest, conflict, forbidden, notFound } from '../lib/errors';
+import { z } from 'zod';
 import { logger } from '../lib/logger';
 import { requireAdmin, requireAuth } from '../middleware/auth';
 import { roleFromMembership, visibleStoryWhere } from '../lib/stories';
@@ -265,6 +268,98 @@ boardRouter.post('/stories/:id/posts', async (req, res) => {
   });
   publishToStory(story.id, { type: 'board', storyId: story.id });
   res.status(201).json({ post: toPostDto(req, post) });
+});
+
+/** Sitzungsbericht: vergangene (entschiedene) Termine der Geschichte */
+boardRouter.get('/stories/:id/recap/sessions', async (req, res) => {
+  const story = await loadStory(req, String(req.params.id));
+  const polls = await prisma.sessionPoll.findMany({ where: { storyId: story.id, status: 'decided', decidedOptionId: { not: null } }, include: { options: true } });
+  const now = Date.now();
+  const sessions: SessionRecapSessionDto[] = polls
+    .map((p) => ({ p, o: p.options.find((o) => o.id === p.decidedOptionId) }))
+    .filter((x) => x.o && x.o.startsAt.getTime() <= now + 12 * 3600_000)
+    .map(({ p, o }) => ({ pollId: p.id, title: p.title, startsAt: o!.startsAt.toISOString() }))
+    .sort((a, b) => b.startsAt.localeCompare(a.startsAt))
+    .slice(0, 30);
+  res.json({ sessions });
+});
+
+/** Sitzungsbericht: Teilnehmer, Kämpfe, EP, Beute und Würfe in einem Zeitraum (Termin oder Tag) */
+boardRouter.get('/stories/:id/recap', async (req, res) => {
+  const story = await loadStory(req, String(req.params.id));
+  const isDm = story.role === 'dm';
+  const q = validate(z.object({ pollId: z.string().max(64).optional(), from: z.string().datetime().optional(), to: z.string().datetime().optional() }), req.query);
+  let from: Date;
+  let to: Date;
+  const participants = new Set<string>();
+  if (q.pollId) {
+    const poll = await prisma.sessionPoll.findFirst({ where: { id: q.pollId, storyId: story.id }, include: { options: { include: { votes: { include: { user: { select: { username: true } } } } } } } });
+    const opt = poll?.options.find((o) => o.id === poll.decidedOptionId);
+    if (!poll || !opt) throw notFound();
+    // Termin bis 2 h vorher und 14 h danach (lange Abende)
+    from = new Date(opt.startsAt.getTime() - 2 * 3600_000);
+    to = new Date(opt.startsAt.getTime() + 14 * 3600_000);
+    for (const v of opt.votes) if (v.answer === 'yes') participants.add(v.user.username);
+  } else {
+    if (!q.from || !q.to) throw badRequest('range_required', 'pollId or from/to required');
+    from = new Date(q.from);
+    to = new Date(q.to);
+    if (to.getTime() - from.getTime() > 3 * 86400_000 || to <= from) throw badRequest('range_invalid', 'Range too long');
+  }
+  const range = { gte: from, lte: to };
+  const logs = await prisma.combatLog.findMany({ where: { createdAt: range, encounter: { storyId: story.id }, ...(isDm ? {} : { hidden: false }) }, select: { encounterId: true, round: true, kind: true, data: true } });
+  const encIds = [...new Set(logs.map((l) => l.encounterId))];
+  const encs = await prisma.encounter.findMany({ where: { id: { in: encIds } }, include: { combatants: { include: { character: { select: { name: true } } } } }, orderBy: { createdAt: 'asc' } });
+  const encounters = encs.map((e) => {
+    const own = logs.filter((l) => l.encounterId === e.id);
+    const xp: { name: string; xp: number }[] = [];
+    for (const l of own.filter((x) => x.kind === 'xp')) {
+      try {
+        for (const a of (JSON.parse(l.data) as { awards?: { name?: string; xp?: number }[] }).awards ?? []) if (a.name && a.xp) xp.push({ name: a.name, xp: a.xp });
+      } catch {
+        /* ignorieren */
+      }
+    }
+    for (const c of e.combatants) if (c.kind === 'character') participants.add(c.character?.name || c.name);
+    return {
+      id: e.id,
+      name: e.name,
+      rounds: Math.max(e.round, ...own.map((l) => l.round)),
+      defeated: e.combatants.filter((c) => c.kind === 'monster' && c.hpMax > 0 && c.hpCurrent <= 0).map((c) => c.name),
+      xp,
+    };
+  });
+  const partyLogs = await prisma.partyLog.findMany({ where: { storyId: story.id, createdAt: range, action: { in: ['coins', 'item_add', 'item_deposit'] } }, include: { user: { select: { username: true } } }, orderBy: { createdAt: 'asc' } });
+  const loot: SessionRecapDto['loot'] = [];
+  for (const l of partyLogs) {
+    let d: { coins?: Record<string, number>; item?: string; qty?: number; character?: string; note?: string } = {};
+    try {
+      d = JSON.parse(l.data);
+    } catch {
+      /* leer */
+    }
+    if (l.action === 'coins') {
+      const gained = Object.entries(d.coins ?? {}).filter(([, v]) => v > 0);
+      if (gained.length) loot.push({ kind: 'coins', coins: Object.fromEntries(gained), text: d.note ?? '', by: l.user?.username ?? null });
+    } else if (d.item) loot.push({ kind: 'item', text: `${d.qty && d.qty > 1 ? `${d.qty}× ` : ''}${d.item}${d.note ? ` (${d.note})` : ''}`, by: d.character || l.user?.username || null });
+  }
+  const rolls = await prisma.diceRoll.findMany({ where: { storyId: story.id, createdAt: range, ...(isDm ? {} : { visibility: 'public' }) }, select: { dice: true, user: { select: { username: true } } } });
+  let crits = 0;
+  let fumbles = 0;
+  for (const r of rolls) {
+    participants.add(r.user.username);
+    try {
+      for (const die of JSON.parse(r.dice) as { sides: number; value: number; dropped?: boolean }[]) {
+        if (die.sides !== 20 || die.dropped) continue;
+        if (die.value === 20) crits++;
+        else if (die.value === 1) fumbles++;
+      }
+    } catch {
+      /* ignorieren */
+    }
+  }
+  const recap: SessionRecapDto = { from: from.toISOString(), to: to.toISOString(), participants: [...participants].filter(Boolean).sort((a, b) => a.localeCompare(b, 'de')), encounters, loot, dice: { total: rolls.length, crits, fumbles } };
+  res.json({ recap });
 });
 
 boardRouter.patch('/posts/:id', async (req, res) => {

@@ -814,7 +814,8 @@
       "npcs": "NSCs",
       "quests": "Quests",
       "items": "Gegenstände",
-      "lore": "Lore"
+      "lore": "Lore",
+      "sessions": "Sitzungsberichte"
     },
     "searchPlaceholder": "Beiträge und Kommentare durchsuchen …",
     "empty": "Noch keine Beiträge. Schreib die erste Info für die Gruppe!",
@@ -2675,5 +2676,38 @@
     "notePlaceholder": "Notiz nur für den DM (optional)",
     "hideMarker": "verstecken",
     "showMarker": "zeigen"
+  },
+  "recap": {
+    "button": "Sitzungsbericht",
+    "title": "Sitzungsbericht erstellen",
+    "hint": "Wähle den Spielabend – Termin, Teilnehmer, Kämpfe mit EP, Beute aus der Gruppenkasse und Würfe werden automatisch gesammelt. Danach schreibst du im Entwurf, was geschah.",
+    "source": "Spielabend",
+    "otherDay": "Anderer Tag …",
+    "day": "Tag",
+    "include": "Übernehmen",
+    "sections": {
+      "session": "Termin",
+      "participants": "Teilnehmer",
+      "encounters": "Kämpfe",
+      "loot": "Beute",
+      "dice": "Würfelstatistik"
+    },
+    "rounds_one": "{{count}} Runde",
+    "rounds_other": "{{count}} Runden",
+    "defeated": "besiegt",
+    "xp": "EP",
+    "diceLine": "{{total}} Würfe · {{crits}}× natürliche 20 · {{fumbles}}× natürliche 1",
+    "nothing": "Für diesen Zeitraum wurde nichts gefunden – du kannst den Bericht trotzdem schreiben.",
+    "create": "Entwurf erstellen",
+    "md": {
+      "title": "Sitzungsbericht vom {{date}}",
+      "story": "Was geschah",
+      "storyPlaceholder": "_Hier die Ereignisse des Abends beschreiben …_",
+      "session": "Termin",
+      "participants": "Teilnehmer",
+      "encounters": "Kämpfe",
+      "loot": "Beute",
+      "dice": "Würfel"
+    }
   }
 }

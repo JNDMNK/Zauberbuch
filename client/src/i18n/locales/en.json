@@ -814,7 +814,8 @@
       "npcs": "NPCs",
       "quests": "Quests",
       "items": "Items",
-      "lore": "Lore"
+      "lore": "Lore",
+      "sessions": "Session recaps"
     },
     "searchPlaceholder": "Search posts and comments …",
     "empty": "No posts yet. Write the first note for your group!",
@@ -2675,5 +2676,38 @@
     "notePlaceholder": "Note for the DM only (optional)",
     "hideMarker": "hide",
     "showMarker": "show"
+  },
+  "recap": {
+    "button": "Session recap",
+    "title": "Create session recap",
+    "hint": "Pick the game night – date, participants, fights with XP, loot from the party fund and rolls are collected automatically. Then describe what happened in the draft.",
+    "source": "Game night",
+    "otherDay": "Other day …",
+    "day": "Day",
+    "include": "Include",
+    "sections": {
+      "session": "Date",
+      "participants": "Participants",
+      "encounters": "Fights",
+      "loot": "Loot",
+      "dice": "Dice stats"
+    },
+    "rounds_one": "{{count}} round",
+    "rounds_other": "{{count}} rounds",
+    "defeated": "defeated",
+    "xp": "XP",
+    "diceLine": "{{total}} rolls · {{crits}}× natural 20 · {{fumbles}}× natural 1",
+    "nothing": "Nothing found for this period – you can still write the recap.",
+    "create": "Create draft",
+    "md": {
+      "title": "Session recap {{date}}",
+      "story": "What happened",
+      "storyPlaceholder": "_Describe the events of the evening here …_",
+      "session": "Date",
+      "participants": "Participants",
+      "encounters": "Fights",
+      "loot": "Loot",
+      "dice": "Dice"
+    }
   }
 }

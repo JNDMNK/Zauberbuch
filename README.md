@@ -670,6 +670,21 @@ Die **Monatsansicht** zeigt den heutigen Tag und die **Ereignisse** (Feiertag, A
 einen Tag legt eines an. Ereignisse sind einmalig oder **jährlich** und für Spieler sichtbar oder **nur für den DM**.
 Rechts steht „Demnächst“ mit Abstand („in 4 Tagen“). Alles aktualisiert sich live für alle Mitglieder.
 
+### Sitzungsberichte
+
+Nach dem Spielabend klickt jemand unter **Infotafel → Beiträge** auf **„Sitzungsbericht“** und wählt den Abend: einen
+festgelegten **Termin** aus der Terminabstimmung (Zeitraum 2 Stunden vorher bis 14 Stunden danach) oder einen
+beliebigen Tag. Automatisch gesammelt werden:
+
+- **Teilnehmer**: Zusagen zum Termin, Charaktere aus den Kämpfen und wer gewürfelt hat
+- **Kämpfe** mit Link zur Kampfhilfe, Rundenzahl, besiegten Monstern und verteilten **EP**
+- **Beute**: Münzen und Gegenstände, die in die Gruppenkasse kamen
+- **Würfelstatistik**: Anzahl der Würfe, natürliche 20er und 1er
+
+Jeder Abschnitt lässt sich abwählen. „Entwurf erstellen“ öffnet einen normalen Beitrag (Kategorie
+**Sitzungsberichte**) mit diesen Fakten und einem Platz für „Was geschah“ – der Text wird vor dem Veröffentlichen
+frei ergänzt. Spieler sehen dabei nur, was sie auch sonst sehen dürfen (keine verdeckten Würfe und DM-Einträge).
+
 ### Karten mit Nebel des Krieges
 
 Unter **Infotafel → Karten** lädt der DM Bilder hoch (Dungeon-, Stadt- oder Weltkarte). Über jede Karte liegt ein
@@ -1300,6 +1315,7 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `GET /api/board/stories?archived=true` | User | Sichtbare Geschichten inkl. Mitglieder mit Rolle, eigene Rolle, Beitragszahl, ungelesen |
 | `GET /api/board/stories/:id/posts?q=&category=&page=` | Mitspieler, DM/Admin | Beiträge (angeheftete zuerst) inkl. Kommentare |
 | `POST /api/board/stories/:id/posts` | Mitspieler, DM/Admin | `{ title?, body, category? }` |
+| `GET /api/board/stories/:id/recap/sessions` · `GET /api/board/stories/:id/recap?pollId=` bzw. `?from=&to=` | Mitspieler, DM/Admin | Sitzungsbericht: festgelegte Termine; gesammelte Teilnehmer, Kämpfe (Runden, besiegt, EP), Beute und Würfelstatistik (Zeitraum höchstens 3 Tage) |
 | `PATCH /api/board/posts/:id` · `DELETE /api/board/posts/:id` | Ersteller, DM/Admin | Bearbeiten bzw. in den Papierkorb |
 | `POST /api/board/posts/:id/pin` | DM/Admin | `{ pinned }` |
 | `PUT /api/board/posts/:id/reaction` | Mitspieler, DM/Admin | Gefällt mir / nicht: `{ value: 1 \| -1 \| 0 }` (0 nimmt zurück); Beiträge liefern `likedBy`, `dislikedBy`, `myReaction` |

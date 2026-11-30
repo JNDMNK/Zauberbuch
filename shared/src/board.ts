@@ -6,7 +6,7 @@ import { lifestylesSchema, optionListSchema, type Lifestyle, godListSchema, stor
  * zum Spiel festhalten. Geschichten verwalten Admin und Dungeon Master.
  */
 
-export const BOARD_CATEGORIES = ['general', 'dates', 'places', 'npcs', 'quests', 'items', 'lore'] as const;
+export const BOARD_CATEGORIES = ['general', 'dates', 'places', 'npcs', 'quests', 'items', 'lore', 'sessions'] as const;
 export type BoardCategory = (typeof BOARD_CATEGORIES)[number];
 
 /** Gelöschte Beiträge kann der Admin so lange wiederherstellen, danach werden sie endgültig entfernt. */
@@ -269,3 +269,19 @@ export interface BoardImportResult {
 
 /** Suchtext: klein geschrieben, damit die Suche auch bei Umlauten groß/klein ignoriert */
 export const boardSearchText = (title: string, body: string) => `${title}\n${body}`.toLocaleLowerCase('de');
+
+/** Sitzungsbericht: automatisch gesammelte Fakten eines Spielabends */
+export interface SessionRecapSessionDto {
+  pollId: string;
+  title: string;
+  startsAt: string;
+}
+export interface SessionRecapDto {
+  from: string;
+  to: string;
+  participants: string[];
+  encounters: { id: string; name: string; rounds: number; defeated: string[]; xp: { name: string; xp: number }[] }[];
+  /** Münzen (coins) werden im Client übersetzt; text = Gegenstand bzw. Notiz */
+  loot: { kind: 'coins' | 'item'; text: string; coins?: Record<string, number>; by: string | null }[];
+  dice: { total: number; crits: number; fumbles: number };
+}

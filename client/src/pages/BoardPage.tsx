@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Archive, CalendarDays, Coins, Hourglass, Map as MapIcon, Presentation, MessagesSquare, NotebookPen, Plus, Search, Settings2, Trash, Users, X } from 'lucide-react';
+import { Archive, CalendarDays, Coins, Hourglass, Map as MapIcon, Presentation, MessagesSquare, ScrollText, NotebookPen, Plus, Search, Settings2, Trash, Users, X } from 'lucide-react';
 import { BOARD_CATEGORIES, type BoardCategory, type BoardPostDto, type StoryDto } from '@zauberbuch/shared';
 import { useLiveEvent } from '../hooks/useLiveEvents';
 import { api } from '../lib/api';
@@ -14,6 +14,7 @@ import { Alert, PageSpinner, Spinner } from '../components/ui';
 import { PostCard } from '../components/board/PostCard';
 import { PostForm } from '../components/board/PostForm';
 import { DmNotesPanel } from '../components/board/DmNotesPanel';
+import { SessionRecapDialog } from '../components/board/SessionRecapDialog';
 import { MapsPanel } from '../components/maps/MapsPanel';
 import { CalendarPanel } from '../components/calendar/CalendarPanel';
 import { PartyPanel } from '../components/party/PartyPanel';
@@ -161,6 +162,8 @@ function StoryBoard({ story, onRead }: { story: StoryDto; onRead: (id: string) =
   const debouncedQ = useDebounce(q.trim(), 350);
   const [category, setCategory] = useState<BoardCategory | null>(null);
   const [writing, setWriting] = useState(false);
+  const [draft, setDraft] = useState<{ title: string; body: string } | null>(null);
+  const [recapOpen, setRecapOpen] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const readOnly = story.archived;
@@ -313,11 +316,18 @@ function StoryBoard({ story, onRead }: { story: StoryDto; onRead: (id: string) =
               <input type="search" className="input !pl-9" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('board.searchPlaceholder')} aria-label={t('common.search')} />
             </div>
             {!readOnly && !writing && (
-              <button type="button" className="btn-primary" onClick={() => setWriting(true)}>
-                <Plus className="h-4 w-4" />
-                {t('board.newPost')}
-              </button>
+              <>
+                <button type="button" className="btn-secondary" onClick={() => setRecapOpen(true)}>
+                  <ScrollText className="h-4 w-4" />
+                  {t('recap.button')}
+                </button>
+                <button type="button" className="btn-primary" onClick={() => (setDraft(null), setWriting(true))}>
+                  <Plus className="h-4 w-4" />
+                  {t('board.newPost')}
+                </button>
+              </>
             )}
+            {recapOpen && <SessionRecapDialog storyId={story.id} onClose={() => setRecapOpen(false)} onDraft={(d) => (setDraft(d), setRecapOpen(false), setWriting(true))} />}
           </div>
           <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('board.category')}>
             <CategoryChip active={category === null} onClick={() => setCategory(null)} label={t('common.any')} />
@@ -330,6 +340,8 @@ function StoryBoard({ story, onRead }: { story: StoryDto; onRead: (id: string) =
             <section className="parchment p-5">
               <h3 className="mb-3 font-display text-lg font-bold">{t('board.newPost')}</h3>
               <PostForm
+                key={draft ? draft.title : 'new'}
+                initial={draft ? { ...draft, category: 'sessions' } : undefined}
                 submitLabel={t('board.publish')}
                 onCancel={() => setWriting(false)}
                 onSubmit={async (input) => {
