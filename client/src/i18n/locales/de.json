@@ -3024,5 +3024,20 @@
       "stable": "{{name}}: Todesrettungswurf {{roll}} – stabil",
       "dead": "{{name}}: Todesrettungswurf {{roll}} – tot"
     }
+  },
+  "attackRoll": {
+    "button": "Angriff würfeln: {{name}}",
+    "title": "Angriff: {{name}}",
+    "attack": "Angriff",
+    "damage": "Schaden",
+    "damageUnreadable": "„{{text}}“ kann nicht gewürfelt werden – z. B. „1W8 + 3“ eintragen",
+    "noDamage": "kein Schaden eingetragen",
+    "hint": "Natürliche 20: kritischer Treffer, die Schadenswürfel werden verdoppelt. Natürliche 1: daneben. Steht im Schadensfeld nur ein Würfel (z. B. „1W8“), kommt der Attributsmodifikator dazu.",
+    "rollBoth": "Angriff & Schaden würfeln",
+    "rollAttack": "Angriff würfeln",
+    "damageOnly": "Nur Schaden",
+    "again": "Nochmal",
+    "crit": "Kritischer Treffer – Schadenswürfel verdoppelt!",
+    "fumble": "Natürliche 1 – daneben."
   }
 }

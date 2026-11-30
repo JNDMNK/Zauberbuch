@@ -3024,5 +3024,20 @@
       "stable": "{{name}}: death save {{roll}} – stable",
       "dead": "{{name}}: death save {{roll}} – dead"
     }
+  },
+  "attackRoll": {
+    "button": "Roll attack: {{name}}",
+    "title": "Attack: {{name}}",
+    "attack": "Attack",
+    "damage": "Damage",
+    "damageUnreadable": "“{{text}}” can't be rolled – enter e.g. “1d8 + 3”",
+    "noDamage": "no damage entered",
+    "hint": "Natural 20: critical hit, damage dice are doubled. Natural 1: miss. If the damage field only has dice (e.g. “1d8”), the ability modifier is added.",
+    "rollBoth": "Roll attack & damage",
+    "rollAttack": "Roll attack",
+    "damageOnly": "Damage only",
+    "again": "Again",
+    "crit": "Critical hit – damage dice doubled!",
+    "fumble": "Natural 1 – miss."
   }
 }

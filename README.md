@@ -261,6 +261,15 @@ Bilder (JPG, PNG, WebP, GIF; iPhone-Fotos wandelt das Gerät beim Auswählen um)
 gespeichert – Fotos als JPEG, Bilder mit transparentem Hintergrund (z. B. Wappen) als PNG. Admin und Moderator sehen alle
 Bögen auf der Seite **Charakterbogen** unter „Charakterbögen weiterer Spieler“ – nur lesend. Der Bogen lässt sich über das Drucker-Symbol drucken.
 
+### Waffenangriffe würfeln
+
+In der Angriffstabelle des Charakterbogens hat jede Zeile neben dem Angriffsbonus einen **Würfel-Knopf**. Er zeigt
+Angriff (1W20 + Bonus) und Schaden und würfelt beides auf einmal, wahlweise mit **Vorteil** oder **Nachteil**; „Nur
+Schaden“ für Angriffe, die automatisch treffen. Eine **natürliche 20** ist ein kritischer Treffer (Schadenswürfel
+doppelt), eine **natürliche 1** verfehlt. Das Schadensfeld versteht z. B. „1W8 + 3“, „2d6“ oder „1W6 + 1W4 + mod“;
+steht dort nur ein Würfel, kommt der Attributsmodifikator automatisch dazu. In einer Geschichte landen die Würfe im
+gemeinsamen Würfelverlauf.
+
 ### Zauber wirken und Konzentration
 
 Im Reiter **Zauber** hat jeder Zauber einen Knopf **„Wirken“** (✨). Der Dialog schlägt den niedrigsten freien

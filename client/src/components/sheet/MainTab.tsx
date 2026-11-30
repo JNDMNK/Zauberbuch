@@ -27,6 +27,7 @@ import {
 } from '@zauberbuch/shared';
 import { useContentLabels } from '../wiki/WikiLinks';
 import { ResourcesBox, RestButtons } from './RestPanel';
+import { AttackRollButton } from './AttackRoll';
 import { useSheet } from './SheetContext';
 import { useToast } from '../../context/ToastContext';
 import { errorMessage } from '../../lib/errors';
@@ -357,7 +358,10 @@ function AttackRow({ index, attack }: { index: number; attack: SheetAttack }) {
           <NF path={p('bonus')} min={-20} max={20} />
         </td>
         <td className="text-center font-semibold">
-          <Computed value={formatModifier(attackBonus(sheet, attack))} />
+          <span className="inline-flex items-center gap-1">
+            <Computed value={formatModifier(attackBonus(sheet, attack))} />
+            {!readOnly && <AttackRollButton attack={attack} />}
+          </span>
         </td>
         <td>
           <TF path={p('damage')} align="center" maxLength={50} />

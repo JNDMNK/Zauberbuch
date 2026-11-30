@@ -128,3 +128,39 @@ export function spellPreparation(classKey: string | null, classLevel: number, ab
   }
   return null;
 }
+
+/**
+ * Schadenswurf einer Waffe aus dem freien Text des Bogens, z. B. „1W8 + 3“, „2d6“, „1W6 + 1W4 + mod“.
+ * Ohne festen Bonus (nur Würfel) wird der Attributsmodifikator addiert. Kritisch: Würfel verdoppelt.
+ */
+export function attackDamageRoll(text: string, abilityMod: number, crit = false): { pool: Record<string, number>; modifier: number; expression: string } | null {
+  const src = text.trim();
+  if (!src) return null;
+  const tokens = src.replace(/\s+/g, '').match(/[+-]?[^+-]+/g);
+  if (!tokens) return null;
+  const pool: Record<string, number> = {};
+  let modifier = 0;
+  let hasConst = false;
+  for (const tok of tokens) {
+    const sign = tok.startsWith('-') ? -1 : 1;
+    const body = tok.replace(/^[+-]/, '');
+    const dice = body.match(/^(\d{0,2})[dwDW](\d{1,3})$/);
+    if (dice) {
+      if (sign < 0) return null;
+      const sides = Number(dice[2]);
+      if (![4, 6, 8, 10, 12, 20, 100].includes(sides)) return null;
+      const count = (Number(dice[1]) || 1) * (crit ? 2 : 1);
+      pool[String(sides)] = Math.min(20, (pool[String(sides)] ?? 0) + count);
+    } else if (/^\d{1,3}$/.test(body)) {
+      modifier += sign * Number(body);
+      hasConst = true;
+    } else if (/^mod$/i.test(body)) {
+      modifier += sign * abilityMod;
+      hasConst = true;
+    } else return null;
+  }
+  if (Object.keys(pool).length === 0) return null;
+  if (!hasConst) modifier += abilityMod;
+  const expression = Object.entries(pool).map(([s, n]) => `${n}W${s}`).join(' + ') + (modifier ? (modifier > 0 ? ` + ${modifier}` : ` − ${Math.abs(modifier)}`) : '');
+  return { pool, modifier, expression };
+}

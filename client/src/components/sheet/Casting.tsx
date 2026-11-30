@@ -10,8 +10,8 @@ import { useToast } from '../../context/ToastContext';
 import { Modal } from '../Modal';
 import { useSheet } from './SheetContext';
 
-type RollMode = 'normal' | 'advantage' | 'disadvantage';
-interface RollOut {
+export type RollMode = 'normal' | 'advantage' | 'disadvantage';
+export interface RollOut {
   label: string;
   expression: string;
   total: number;
@@ -29,7 +29,7 @@ function die(sides: number) {
 }
 
 /** Würfeln: in einer Geschichte auf dem Server (gemeinsamer Würfelverlauf), sonst im Browser */
-async function roll(storyId: string | null, pool: Record<string, number>, modifier: number, mode: RollMode, label: string, characterName: string): Promise<RollOut> {
+export async function roll(storyId: string | null, pool: Record<string, number>, modifier: number, mode: RollMode, label: string, characterName: string): Promise<RollOut> {
   if (storyId) {
     const r = (await api.serverRoll(storyId, { pool: pool as Record<'4' | '6' | '8' | '10' | '12' | '20' | '100', number>, modifier, mode, label, characterName, visibility: 'public' })).roll;
     return { label, expression: r.expression, total: r.total, dice: r.dice, modifier: r.modifier };
@@ -133,18 +133,7 @@ export function CastDialog({ spell, info, onClose }: { spell: SheetSpell; info: 
     return (
       <Modal open onClose={onClose} title={t('cast.title', { name: spell.name })} size="max-w-md">
         <div className="space-y-3" aria-live="polite">
-          {results.map((r) => (
-            <div key={r.label} className="rounded-lg border border-parchment-400/60 p-3 dark:border-night-700">
-              <p className="text-sm font-semibold">{r.label}</p>
-              <p className="flex items-baseline gap-3">
-                <span className="font-display text-4xl font-bold tabular-nums">{r.total}</span>
-                <span className="text-sm text-parchment-700 dark:text-parchment-400">
-                  {r.expression}: {r.dice.map((d) => (d.dropped !== undefined ? `${d.value} (${t('cast.dropped', { value: d.dropped })})` : d.value)).join(', ')}
-                  {r.modifier ? ` ${r.modifier > 0 ? '+' : '−'} ${Math.abs(r.modifier)}` : ''}
-                </span>
-              </p>
-            </div>
-          ))}
+          <RollResultCards results={results} />
           {nat === 20 && <p className="font-semibold text-emerald-800 dark:text-emerald-300">{t('cast.critHint')}</p>}
           {nat === 1 && <p className="font-semibold text-red-800 dark:text-red-300">{t('cast.fumble')}</p>}
           <p className="text-xs text-parchment-700 dark:text-parchment-400">{t(storyId ? 'cast.rolledShared' : 'cast.rolledLocal')}</p>
@@ -292,4 +281,25 @@ export function ConcentrationWatch() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hp, conc]);
   return null;
+}
+
+/** Würfelergebnisse als Karten (Summe groß, Einzelwürfel klein) */
+export function RollResultCards({ results }: { results: RollOut[] }) {
+  const { t } = useTranslation();
+  return (
+    <>
+      {results.map((r) => (
+        <div key={r.label} className="rounded-lg border border-parchment-400/60 p-3 dark:border-night-700">
+          <p className="text-sm font-semibold">{r.label}</p>
+          <p className="flex items-baseline gap-3">
+            <span className="font-display text-4xl font-bold tabular-nums">{r.total}</span>
+            <span className="text-sm text-parchment-700 dark:text-parchment-400">
+              {r.expression}: {r.dice.map((d) => (d.dropped !== undefined ? `${d.value} (${t('cast.dropped', { value: d.dropped })})` : d.value)).join(', ')}
+              {r.modifier ? ` ${r.modifier > 0 ? '+' : '−'} ${Math.abs(r.modifier)}` : ''}
+            </span>
+          </p>
+        </div>
+      ))}
+    </>
+  );
 }
