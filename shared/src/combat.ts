@@ -267,7 +267,7 @@ export function compareByName(a: Pick<CombatantDto, 'name'>, b: Pick<CombatantDt
 
 // ---------------------------------------------------------------- Kampf-Protokoll
 
-export type CombatLogKind = 'death_save' | 'xp' | 'turn' | 'damage' | 'heal' | 'down' | 'condition_on' | 'condition_off' | 'expired' | 'concentration_check' | 'concentration_lost' | 'initiative' | 'join' | 'leave' | 'end' | 'resume' | 'note';
+export type CombatLogKind = 'loot' | 'death_save' | 'xp' | 'turn' | 'damage' | 'heal' | 'down' | 'condition_on' | 'condition_off' | 'expired' | 'concentration_check' | 'concentration_lost' | 'initiative' | 'join' | 'leave' | 'end' | 'resume' | 'note';
 
 export interface CombatLogDto {
   id: string;
@@ -291,6 +291,8 @@ export interface CombatLogDto {
     rolls?: InitiativeRoll[];
     awards?: { name: string; xp: number }[];
     roll?: number;
+    coins?: Record<string, number>;
+    items?: { name: string; qty: number }[];
     result?: DeathSaveResult;
     successes?: number;
     failures?: number;

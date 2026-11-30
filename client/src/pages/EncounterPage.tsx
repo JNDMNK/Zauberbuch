@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowDownAZ, ArrowDownWideNarrow, ArrowLeft, BookMarked, ChevronLeft, Award, ChevronRight, Dices, Flag, Gauge, Handshake, Keyboard, Pencil, Play, RotateCcw, Skull, Trash2, UserPlus } from 'lucide-react';
+import { ArrowDownAZ, ArrowDownWideNarrow, ArrowLeft, BookMarked, ChevronLeft, Award, ChevronRight, Dices, Flag, Coins, Gauge, Handshake, Keyboard, Pencil, Play, RotateCcw, Skull, Trash2, UserPlus } from 'lucide-react';
 import {
   compareByInitiative,
   compareByName,
@@ -63,7 +63,7 @@ export function EncounterPage() {
   const [enc, setEnc] = useState<EncounterDto | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [sort, setSort] = useState<SortMode>(storedSort);
-  const [dialog, setDialog] = useState<'players' | 'monster' | 'ally' | 'rename' | 'xp' | null>(null);
+  const [dialog, setDialog] = useState<'players' | 'monster' | 'ally' | 'rename' | 'xp' | 'loot' | null>(null);
   const [confirm, setConfirm] = useState<{ kind: 'encounter' } | { kind: 'combatant'; c: CombatantDto } | null>(null);
   // Werteblock einer Vorlage aus der DM-Datenbank (nur DM)
   const [card, setCard] = useState<{ name: string; template: MonsterTemplateDto | null; error: unknown } | null>(null);
@@ -320,6 +320,10 @@ export function EncounterPage() {
             {t('combat.addAlly')}
           </button>
           <div className="ml-auto flex gap-2">
+            <button type="button" className="btn-secondary" onClick={() => setDialog('loot')}>
+              <Coins className="h-4 w-4" />
+              {t('loot.button')}
+            </button>
             {enc.combatants.some((c) => c.kind === 'character') && (
               <button type="button" className="btn-secondary" onClick={() => setDialog('xp')}>
                 <Award className="h-4 w-4" />
@@ -469,6 +473,7 @@ export function EncounterPage() {
               }}
             />
           )}
+          {dialog === 'loot' && <LootDialog enc={enc} onClose={() => setDialog(null)} onDone={(e) => (setEnc(e), setDialog(null), toast.success(t('loot.done')))} />}
           <RenameDialog open={dialog === 'rename'} enc={enc} onClose={() => setDialog(null)} onDone={(e) => (setEnc(e), setDialog(null))} />
         </>
       )}
@@ -1023,6 +1028,75 @@ function XpDialog({ enc, onClose, onDone }: { enc: EncounterDto; onClose: () => 
           </button>
         </div>
       </div>
+    </Modal>
+  );
+}
+
+/** Beute nach dem Kampf: Münzen und Gegenstände direkt in die Gruppenkasse der Geschichte */
+function LootDialog({ enc, onClose, onDone }: { enc: EncounterDto; onClose: () => void; onDone: (e: EncounterDto) => void }) {
+  const { t } = useTranslation();
+  const toast = useToast();
+  const [coins, setCoins] = useState<Record<'pp' | 'gp' | 'ep' | 'sp' | 'cp', number>>({ pp: 0, gp: 0, ep: 0, sp: 0, cp: 0 });
+  const [items, setItems] = useState<{ name: string; qty: number }[]>([{ name: '', qty: 1 }]);
+  const [busy, setBusy] = useState(false);
+  const filled = items.filter((i) => i.name.trim());
+  const empty = filled.length === 0 && Object.values(coins).every((n) => n <= 0);
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (empty) return;
+    setBusy(true);
+    try {
+      onDone((await api.encounterLoot(enc.id, { coins, items: filled.map((i) => ({ name: i.name.trim(), qty: i.qty })) })).encounter);
+    } catch (err) {
+      toast.error(errorMessage(t, err));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Modal open onClose={onClose} title={t('loot.title', { name: enc.name })} size="max-w-lg">
+      <form className="space-y-4" onSubmit={submit}>
+        <p className="text-sm text-parchment-700 dark:text-parchment-400">{t('loot.hint')}</p>
+        <fieldset>
+          <legend className="label">{t('loot.coins')}</legend>
+          <div className="grid grid-cols-5 gap-2">
+            {(['pp', 'gp', 'ep', 'sp', 'cp'] as const).map((k) => (
+              <label key={k} className="text-center text-xs font-semibold">
+                {t(`party.coinShort.${k}`)}
+                <input type="number" min={0} max={1000000} className="input mt-1 text-center" value={coins[k] || ''} placeholder="0" onChange={(e) => setCoins({ ...coins, [k]: Math.max(0, Math.min(1_000_000, Math.floor(Number(e.target.value) || 0))) })} aria-label={t(`party.coin.${k}`)} />
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <fieldset className="space-y-2">
+          <legend className="label">{t('loot.items')}</legend>
+          {items.map((it, i) => (
+            <div key={i} className="flex gap-2">
+              <input className="input !w-20 text-center" type="number" min={1} max={100000} value={it.qty} onChange={(e) => setItems(items.map((x, j) => (j === i ? { ...x, qty: Math.max(1, Math.floor(Number(e.target.value) || 1)) } : x)))} aria-label={t('loot.qty')} />
+              <input className="input flex-1" value={it.name} maxLength={150} placeholder={t('loot.itemPlaceholder')} onChange={(e) => setItems(items.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} aria-label={t('loot.itemName')} />
+              {items.length > 1 && (
+                <button type="button" className="btn-icon text-red-700 dark:text-red-400" onClick={() => setItems(items.filter((_, j) => j !== i))} aria-label={t('common.delete')}>
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              )}
+            </div>
+          ))}
+          {items.length < 30 && (
+            <button type="button" className="btn-ghost !px-2 text-sm" onClick={() => setItems([...items, { name: '', qty: 1 }])}>
+              + {t('loot.addItem')}
+            </button>
+          )}
+        </fieldset>
+        <div className="flex justify-end gap-2">
+          <button type="button" className="btn-secondary" onClick={onClose}>
+            {t('common.cancel')}
+          </button>
+          <button type="submit" className="btn-primary" disabled={busy || empty}>
+            {busy ? <Spinner className="h-4 w-4" /> : <Coins className="h-4 w-4" />}
+            {t('loot.submit')}
+          </button>
+        </div>
+      </form>
     </Modal>
   );
 }

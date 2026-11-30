@@ -36,7 +36,9 @@ import {
   type EncounterSummaryDto,
   applyDeathSave,
   deathSaveSchema,
+  lootSchema,
 } from '@zauberbuch/shared';
+import { addLoot } from './party';
 import { prisma } from '../lib/prisma';
 import { validate } from '../lib/validate';
 import { badRequest, forbidden, notFound } from '../lib/errors';
@@ -486,6 +488,19 @@ combatRouter.post('/combatants/:id/hp', async (req, res) => {
   }
   await touch(c.encounterId);
   await sendEncounter(req, res, c.encounterId, notices);
+});
+
+/** Beute nach dem Kampf direkt in die Gruppenkasse (DM); steht im Protokoll und im Sitzungsbericht */
+combatRouter.post('/encounters/:id/loot', async (req, res) => {
+  const e = await loadEncounter(req, String(req.params.id), { manage: true });
+  const loot = validate(lootSchema, req.body);
+  const story = await prisma.story.findUniqueOrThrow({ where: { id: e.storyId }, select: { archived: true } });
+  if (story.archived) throw badRequest('story_archived', 'Story is archived');
+  await addLoot(e.storyId, req.user!.id, loot, e.name.slice(0, 200));
+  const coins = Object.fromEntries(Object.entries(loot.coins).filter(([, v]) => v > 0));
+  await logCombat(e.id, 'loot', { coins, items: loot.items }, { round: e.round });
+  await touch(e.id);
+  await sendEncounter(req, res, e.id);
 });
 
 /** Todesrettungswurf eines Spielercharakters bei 0 TP: würfeln (Besitzer oder DM) oder Stand setzen (DM) */

@@ -92,3 +92,13 @@ export function splitCoins(coins: Coins, count: number): { each: Coins; rest: Co
   }
   return { each, rest };
 }
+
+/** Beute aus einem Kampf direkt in die Gruppenkasse */
+const lootCoin = z.number().int().min(0).max(1_000_000).default(0);
+export const lootSchema = z
+  .object({
+    coins: z.object({ pp: lootCoin, gp: lootCoin, ep: lootCoin, sp: lootCoin, cp: lootCoin }).default({}),
+    items: z.array(z.object({ name: z.string().trim().min(1).max(150), qty: z.number().int().min(1).max(100000).default(1) })).max(30).default([]),
+  })
+  .refine((v) => v.items.length > 0 || Object.values(v.coins).some((n) => n > 0), { message: 'loot_empty' });
+export type LootInput = z.input<typeof lootSchema>;

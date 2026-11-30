@@ -222,3 +222,20 @@ partyRouter.delete('/items/:id', async (req, res) => {
   await log(item.storyId, req.user!.id, 'item_delete', { item: item.name, qty: item.qty });
   res.json(await state(req, item.storyId, false));
 });
+
+/** Beute (z. B. aus einem Kampf) in die Gruppenkasse legen: Münzen und neue Gegenstände */
+export async function addLoot(storyId: string, userId: string, loot: { coins: Record<(typeof COIN_KEYS)[number], number>; items: { name: string; qty: number }[] }, note: string) {
+  const current = await stash(storyId);
+  const next = { ...current };
+  for (const k of COIN_KEYS) next[k] = Math.min(100_000_000, next[k] + (loot.coins[k] ?? 0));
+  if (COIN_KEYS.some((k) => (loot.coins[k] ?? 0) > 0)) {
+    await prisma.partyStash.upsert({ where: { storyId }, create: { storyId, ...next }, update: next });
+    await log(storyId, userId, 'coins', { coins: nonZero(loot.coins), note });
+  }
+  for (const item of loot.items) {
+    const same = await prisma.partyItem.findFirst({ where: { storyId, name: item.name, ref: null, note } });
+    if (same) await prisma.partyItem.update({ where: { id: same.id }, data: { qty: Math.min(100000, same.qty + item.qty) } });
+    else await prisma.partyItem.create({ data: { storyId, name: item.name, qty: item.qty, note } });
+    await log(storyId, userId, 'item_add', { item: item.name, qty: item.qty, note });
+  }
+}

@@ -522,7 +522,8 @@
     "revoke_invalid": "This link is invalid or has expired.",
     "death_save_not_down": "Death saves only at 0 hit points.",
     "death_save_dead": "The character is dead.",
-    "death_save_character_only": "Only player characters make death saves."
+    "death_save_character_only": "Only player characters make death saves.",
+    "loot_empty": "Please enter coins or items."
   },
   "damageType": {
     "acid": "Acid",
@@ -3039,5 +3040,19 @@
     "again": "Again",
     "crit": "Critical hit – damage dice doubled!",
     "fumble": "Natural 1 – miss."
+  },
+  "loot": {
+    "button": "Loot",
+    "title": "Loot: {{name}}",
+    "hint": "Coins and items go straight into the story's party fund (items with the fight as a note). They also appear in the combat log and the session recap.",
+    "coins": "Coins",
+    "items": "Items",
+    "qty": "Quantity",
+    "itemName": "Item",
+    "itemPlaceholder": "e.g. potion of healing",
+    "addItem": "Item",
+    "submit": "Into the party fund",
+    "done": "Loot added to the party fund.",
+    "log": "💰 Loot into the party fund: {{list}}"
   }
 }

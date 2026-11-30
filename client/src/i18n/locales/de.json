@@ -522,7 +522,8 @@
     "revoke_invalid": "Dieser Link ist ungültig oder abgelaufen.",
     "death_save_not_down": "Todesrettungswürfe gibt es erst bei 0 Trefferpunkten.",
     "death_save_dead": "Der Charakter ist tot.",
-    "death_save_character_only": "Nur Spielercharaktere machen Todesrettungswürfe."
+    "death_save_character_only": "Nur Spielercharaktere machen Todesrettungswürfe.",
+    "loot_empty": "Bitte Münzen oder Gegenstände eintragen."
   },
   "damageType": {
     "acid": "Säure",
@@ -3039,5 +3040,19 @@
     "again": "Nochmal",
     "crit": "Kritischer Treffer – Schadenswürfel verdoppelt!",
     "fumble": "Natürliche 1 – daneben."
+  },
+  "loot": {
+    "button": "Beute",
+    "title": "Beute: {{name}}",
+    "hint": "Münzen und Gegenstände kommen direkt in die Gruppenkasse der Geschichte (Gegenstände mit dem Kampf als Notiz). Sie stehen auch im Kampf-Protokoll und im Sitzungsbericht.",
+    "coins": "Münzen",
+    "items": "Gegenstände",
+    "qty": "Anzahl",
+    "itemName": "Gegenstand",
+    "itemPlaceholder": "z. B. Heiltrank",
+    "addItem": "Gegenstand",
+    "submit": "In die Gruppenkasse",
+    "done": "Beute in die Gruppenkasse gelegt.",
+    "log": "💰 Beute in die Gruppenkasse: {{list}}"
   }
 }

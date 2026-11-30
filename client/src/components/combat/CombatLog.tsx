@@ -45,6 +45,10 @@ export function logText(t: TFunction, e: CombatLogDto, forPlayers = false): stri
       return t('combatLog.resume');
     case 'note':
       return d.text ?? '';
+    case 'loot': {
+      const parts = [...Object.entries(d.coins ?? {}).map(([k, v]) => `${v} ${t(`party.coinShort.${k}`)}`), ...(d.items ?? []).map((i) => `${i.qty > 1 ? `${i.qty}× ` : ''}${i.name}`)];
+      return t('loot.log', { list: parts.join(', ') });
+    }
     case 'death_save':
       return t(`deathSaves.log.${d.result ?? 'success'}`, { name: d.name, roll: d.roll, successes: d.successes ?? 0, failures: d.failures ?? 0 });
     case 'xp':
