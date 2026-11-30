@@ -2694,7 +2694,8 @@
       "hide": "Cover",
       "marker": "Marker",
       "token": "Token",
-      "ping": "Ping"
+      "ping": "Ping",
+      "grid": "Adjust grid"
     },
     "brush": "Brush",
     "revealAll": "Reveal all",
@@ -2730,7 +2731,24 @@
     "tokenCharacterHint": "Players may move the tokens of their own characters.",
     "tokenLabelPlaceholder": "Name, e.g. “Orc 1”",
     "pingHint": "Click the map to point out a spot to everyone.",
-    "tokenHint": "Click the map to place a token. Drag tokens to move them, click to edit."
+    "tokenHint": "Click the map to place a token. Drag tokens to move them, click to edit.",
+    "showGrid": "Grid",
+    "tokenSize": "Size",
+    "sizes": {
+      "s1": "1 square (tiny, small, medium)",
+      "s2": "2 × 2 squares (large)",
+      "s3": "3 × 3 squares (huge)",
+      "s4": "4 × 4 squares (gargantuan, e.g. ancient dragon)"
+    },
+    "gridTitle": "Adjust grid",
+    "gridSpan": "Box spans",
+    "gridCells": "{{cols}} × {{rows}} squares",
+    "gridSmaller": "Smaller squares",
+    "gridLarger": "Larger squares",
+    "gridMove": "Move grid {{dir}}",
+    "gridApply": "Apply",
+    "gridSaved": "Grid applied – 1 square = 5 ft.",
+    "gridHint": "Drag a box exactly over the chosen number of squares printed on the map (e.g. 3 × 3). Fine-tune with the buttons or arrow keys (Shift = bigger steps), +/− changes the square size. Applying resets the fog."
   },
   "recap": {
     "button": "Session recap",

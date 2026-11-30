@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { decodeFog, encodeFog } from '@zauberbuch/shared';
+import { cellAt, computeGrid, decodeFog, encodeFog, gridDistance, gridOf, snapToGrid } from '@zauberbuch/shared';
 import { CSRF, createUser, resetDb } from './helpers';
 
 const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
@@ -56,7 +56,7 @@ describe('Karten', () => {
     const { bakeFog } = await import('../src/routes/maps');
     const white = await sharp({ create: { width: 100, height: 80, channels: 3, background: '#ffffff' } }).png().toBuffer();
     // 10 × 8 Felder, nur die obere Zeile aufgedeckt
-    const baked = await bakeFog(white, 10, 8, encodeFog(Array.from({ length: 80 }, (_, i) => i < 10)));
+    const baked = await bakeFog(white, gridOf({ cols: 10, rows: 8 }), encodeFog(Array.from({ length: 80 }, (_, i) => i < 10)));
     const { data, info } = await sharp(baked).raw().toBuffer({ resolveWithObject: true });
     const px = (x: number, y: number) => data[(y * info.width + x) * info.channels];
     expect(info.width).toBe(100);
@@ -97,5 +97,38 @@ describe('Karten', () => {
     expect((await sam.agent.get(base)).body.maps[0].tokens).toEqual([expect.objectContaining({ id: 't2', mine: false })]);
     expect((await sam.agent.post(`/api/maps/${map.id}/ping`).set(CSRF).send({ x: 0.3, y: 0.3 })).status).toBe(204);
     expect((await sam.agent.post(`/api/maps/${map.id}/ping`).set(CSRF).send({ x: 3, y: 0.3 })).status).toBe(400);
+  });
+
+  it('Raster-Mathematik: Kalibrierung, Feld unter Punkt, Einrasten, Entfernung', () => {
+    // Bild 1000 × 800 px (aspect 0,8), Felder 50 px (= 0,05 Bildbreiten), erste Linie bei 20 px
+    const g = computeGrid(0.05, 0.02, 0.03, 0.8);
+    expect(g.gridX0).toBeCloseTo(-0.03);
+    expect(g.gridY0).toBeCloseTo(-0.02);
+    expect(g.cols).toBe(21);
+    expect(g.rows).toBe(17);
+    expect(cellAt(g, 0.021, 0.04)).toEqual({ i: 1, j: 1 }); // y 32 px → 0,032 Bildbreiten
+    expect(cellAt(g, 0.01, 0.01)).toEqual({ i: 0, j: 0 });
+    const s1 = snapToGrid(g, 0.03, 0.05, 1);
+    expect(s1.x).toBeCloseTo(0.045);
+    const s2 = snapToGrid(g, 0.03, 0.05, 2);
+    expect(s2.x).toBeCloseTo(0.02);
+    expect(gridDistance(g, { x: 0.045, y: 0.05 / 0.8 }, { x: 0.245, y: 0.15 / 0.8 })).toBe(4);
+    // alte Karte ohne Kalibrierung
+    expect(gridOf({ cols: 10, rows: 8 })).toMatchObject({ cell: 0.1, gridX0: 0, aspect: 0.8 });
+  });
+
+  it('Kalibrieren setzt Raster, löscht den Nebel und rastet Figuren ein', async () => {
+    const dm = await createUser('meister', 'dungeonmaster');
+    const story = (await dm.agent.post('/api/stories').set(CSRF).send({ name: 'Moria' })).body.story;
+    const { url } = (await dm.agent.post(`/api/dm-notes/stories/${story.id}/images`).set(CSRF).send({ image: PNG })).body;
+    const map = (await dm.agent.post(`/api/maps/stories/${story.id}`).set(CSRF).send({ name: 'Halle', imageUrl: url, cols: 32, rows: 26, aspect: 0.8 })).body.map;
+    expect(map).toMatchObject({ calibrated: false });
+    await dm.agent.put(`/api/maps/${map.id}`).set(CSRF).send({ fog: encodeFog(Array.from({ length: 832 }, () => true)), tokens: [{ id: 'd', x: 0.33, y: 0.33, label: 'Drache', size: 4 }] });
+    const r = await dm.agent.put(`/api/maps/${map.id}/grid`).set(CSRF).send({ cell: 0.05, offsetX: 0.02, offsetY: 0.03, aspect: 0.8 });
+    expect(r.body.map).toMatchObject({ calibrated: true, cols: 21, rows: 17, fog: '' });
+    // gerade Größe → Rasterkreuzung: x = -0,03 + k·0,05
+    const tx = r.body.map.tokens[0].x;
+    expect(Math.abs(((tx + 0.03) / 0.05) - Math.round((tx + 0.03) / 0.05))).toBeLessThan(1e-6);
+    expect(r.body.map.tokens[0].size).toBe(4);
   });
 });

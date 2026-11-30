@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Brush, CircleUser, Eraser, Eye, EyeOff, Hand, MapPin, Minus, Plus, Presentation, Radio, Trash2 } from 'lucide-react';
+import { Brush, CircleUser, Eraser, Grid3x3, Eye, EyeOff, Hand, MapPin, Minus, Plus, Presentation, Radio, Trash2 } from 'lucide-react';
 import { useLiveEventRaw } from '../../hooks/useLiveEvents';
-import { MAP_COLORS, decodeFog, encodeFog, type MapMarker, type MapToken, type StoryMapDto } from '@zauberbuch/shared';
+import { MAP_COLORS, cellAt, cellIndexAt, decodeFog, encodeFog, gridOf, snapToGrid, type MapGrid, type MapMarker, type MapToken, type StoryMapDto } from '@zauberbuch/shared';
 import { api } from '../../lib/api';
 import { errorMessage } from '../../lib/errors';
 import { useToast } from '../../context/ToastContext';
@@ -17,7 +17,7 @@ const PIN_CLS: Record<MapMarker['color'], string> = {
   black: 'bg-neutral-900',
 };
 
-type Tool = 'view' | 'reveal' | 'hide' | 'marker' | 'token' | 'ping';
+type Tool = 'view' | 'reveal' | 'hide' | 'marker' | 'token' | 'ping' | 'grid';
 type Ping = { id: string; x: number; y: number; by: string };
 
 /**
@@ -28,6 +28,24 @@ export function MapViewer({ map, manage, onChange, characters = [] }: { map: Sto
   const { t } = useTranslation();
   const toast = useToast();
   const count = map.cols * map.rows;
+  const g = gridOf(map);
+  /** echtes Seitenverhältnis des Bildes (für die Kalibrierung) */
+  const [imgAspect, setImgAspect] = useState(map.aspect);
+  const [showGrid, setShowGrid] = useState(() => {
+    try {
+      return localStorage.getItem('zb-map-grid') !== '0';
+    } catch {
+      return true;
+    }
+  });
+  const toggleGrid = (v: boolean) => {
+    setShowGrid(v);
+    try {
+      localStorage.setItem('zb-map-grid', v ? '1' : '0');
+    } catch {
+      /* egal */
+    }
+  };
   const [cells, setCells] = useState(() => decodeFog(map.fog, count));
   const [tool, setTool] = useState<Tool>('view');
   const [brush, setBrush] = useState(1);
@@ -69,9 +87,11 @@ export function MapViewer({ map, manage, onChange, characters = [] }: { map: Sto
     }, 500);
   };
   const paint = (e: RPointerEvent<HTMLDivElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const cx = Math.floor(((e.clientX - rect.left) / rect.width) * map.cols);
-    const cy = Math.floor(((e.clientY - rect.top) / rect.height) * map.rows);
+    const p = relPos(e.clientX, e.clientY);
+    const c = cellAt(g, p.x, p.y);
+    if (!c) return;
+    const cx = c.i;
+    const cy = c.j;
     const value = tool === 'reveal';
     setCells((prev) => {
       let changed = false;
@@ -101,7 +121,7 @@ export function MapViewer({ map, manage, onChange, characters = [] }: { map: Sto
     if (!manage) return;
     if (tool === 'token') {
       const { x, y } = relPos(e.clientX, e.clientY);
-      setTokenEdit({ id: `t${Date.now().toString(36)}`, x, y, label: '', color: 'blue', characterId: null, visible: true });
+      setTokenEdit({ id: `t${Date.now().toString(36)}`, ...snapToGrid(g, x, y, 1), label: '', color: 'blue', characterId: null, visible: true, size: 1 });
       return;
     }
     if (tool === 'reveal' || tool === 'hide') {
@@ -124,7 +144,8 @@ export function MapViewer({ map, manage, onChange, characters = [] }: { map: Sto
     setMarker(null);
   };
 
-  const saveToken = (tk: MapToken) => {
+  const saveToken = (input: MapToken) => {
+    const tk = { ...input, ...snapToGrid(g, input.x, input.y, input.size) };
     const list = map.tokens.map(({ mine, ...rest }) => (void mine, rest));
     const exists = list.some((x) => x.id === tk.id);
     void save({ tokens: exists ? list.map((x) => (x.id === tk.id ? tk : x)) : [...list, tk] });
@@ -155,12 +176,15 @@ export function MapViewer({ map, manage, onChange, characters = [] }: { map: Sto
       return;
     }
     try {
-      onChange?.((await api.moveMapToken(map.id, tk.id, d.x, d.y)).map);
+      const snapped = snapToGrid(g, d.x, d.y, tk.size ?? 1);
+      onChange?.((await api.moveMapToken(map.id, tk.id, snapped.x, snapped.y)).map);
     } catch (err) {
       toast.error(errorMessage(t, err));
     }
   };
 
+  /** Figurbreite in % der Bildbreite (fast ein Feld je Größenstufe; ohne Kalibrierung fest) */
+  const tokenPct = (size: number) => (map.calibrated ? size * g.cell * 92 : 2.2 * Math.max(1, size));
   const fogOn = map.fogEnabled;
   const tools = (
     manage
@@ -171,6 +195,7 @@ export function MapViewer({ map, manage, onChange, characters = [] }: { map: Sto
           ['marker', MapPin, t('maps.tools.marker')],
           ['token', CircleUser, t('maps.tools.token')],
           ['ping', Radio, t('maps.tools.ping')],
+          ['grid', Grid3x3, t('maps.tools.grid')],
         ] as const)
       : ([
           ['view', Hand, t('maps.tools.view')],
@@ -236,20 +261,32 @@ export function MapViewer({ map, manage, onChange, characters = [] }: { map: Sto
           <Plus className="h-4 w-4" />
         </button>
         {manage && fogOn && <span className="ml-2 text-xs text-parchment-700 dark:text-parchment-400">{t('maps.dmFogHint')}</span>}
+        {map.calibrated && (
+          <label className="ml-2 flex items-center gap-1 text-xs">
+            <input type="checkbox" checked={showGrid} onChange={(e) => toggleGrid(e.target.checked)} />
+            {t('maps.showGrid')}
+          </label>
+        )}
         {tool === 'ping' && <span className="ml-2 text-xs text-parchment-700 dark:text-parchment-400">{t('maps.pingHint')}</span>}
         {tool === 'token' && <span className="ml-2 text-xs text-parchment-700 dark:text-parchment-400">{t('maps.tokenHint')}</span>}
       </div>
       <div className="max-h-[75vh] overflow-auto rounded-lg border border-parchment-400/60 bg-black/5 dark:border-night-700">
         <div ref={stage} className="relative select-none" style={{ width: `${zoom * 100}%` }}>
-          <img src={map.imageUrl} alt={map.name} className="block w-full" draggable={false} />
+          <img src={map.imageUrl} alt={map.name} className="block w-full" draggable={false} ref={(el) => {
+              if (el?.complete && el.naturalWidth) setImgAspect((a) => (Math.abs(a - el.naturalHeight / el.naturalWidth) > 1e-6 ? el.naturalHeight / el.naturalWidth : a));
+            }}
+            onLoad={(e) => e.currentTarget.naturalWidth && setImgAspect(e.currentTarget.naturalHeight / e.currentTarget.naturalWidth)}
+          />
           {/* Nebel: deckend für Spieler, halbdurchsichtig für den DM */}
           {fogOn && (
-            <div className="pointer-events-none absolute inset-0 grid" style={{ gridTemplateColumns: `repeat(${map.cols}, 1fr)`, gridTemplateRows: `repeat(${map.rows}, 1fr)` }} aria-hidden="true">
+            <div className="pointer-events-none absolute grid" style={gridBoxStyle(g)} aria-hidden="true">
               {cells.map((open, i) => (
                 <div key={i} className={open ? '' : manage ? 'bg-black/55' : 'bg-[#0b0806]'} />
               ))}
             </div>
           )}
+          {showGrid && map.calibrated && tool !== 'grid' && <GridLines g={g} />}
+          {tool === 'grid' && manage && <GridCalibrator map={map} imgAspect={imgAspect} stage={stage} onDone={(m) => (onChange?.(m), setTool('view'))} onCancel={() => setTool('view')} />}
           <div
             className={`absolute inset-0 ${tool === 'ping' || (manage && (tool === 'marker' || tool === 'token')) ? 'cursor-crosshair' : manage && tool !== 'view' ? 'cursor-cell' : ''}`}
             onPointerDown={onPointerDown}
@@ -275,13 +312,13 @@ export function MapViewer({ map, manage, onChange, characters = [] }: { map: Sto
                 onPointerMove={tokenMove}
                 onPointerUp={() => void tokenUp(tk)}
                 onPointerCancel={() => setDrag(null)}
-                className={`absolute z-[5] flex -translate-x-1/2 -translate-y-1/2 flex-col items-center ${movable ? 'cursor-grab active:cursor-grabbing' : 'pointer-events-none'} ${drag?.id === tk.id ? 'z-20 scale-110' : ''}`}
-                style={{ left: `${pos.x * 100}%`, top: `${pos.y * 100}%`, touchAction: 'none' }}
+                className={`absolute z-[5] -translate-x-1/2 -translate-y-1/2 ${movable ? 'cursor-grab active:cursor-grabbing' : 'pointer-events-none'} ${drag?.id === tk.id ? 'z-20 scale-110' : ''}`}
+                style={{ left: `${pos.x * 100}%`, top: `${pos.y * 100}%`, width: `${tokenPct(tk.size ?? 1)}%`, touchAction: 'none' }}
                 aria-label={`${t('maps.token')}: ${tk.label}`}
                 title={tk.label}
               >
-                <span className={`flex h-8 w-8 items-center justify-center rounded-full border-2 text-xs font-bold text-white shadow-lg ${PIN_CLS[tk.color]} ${tk.mine ? 'border-yellow-300 ring-2 ring-yellow-300/60' : 'border-white'} ${!tk.visible ? 'opacity-60 outline-dashed outline-2 outline-white' : ''}`}>{initials}</span>
-                <span className="mt-0.5 whitespace-nowrap rounded bg-black/70 px-1 text-[10px] font-semibold text-white">{tk.label}</span>
+                <span style={{ fontSize: `clamp(9px, ${tokenPct(tk.size ?? 1) * 0.35}vw, 28px)` }} className={`flex aspect-square w-full min-w-[1.25rem] items-center justify-center rounded-full border-2 font-bold text-white shadow-lg ${PIN_CLS[tk.color]} ${tk.mine ? 'border-yellow-300 ring-2 ring-yellow-300/60' : 'border-white'} ${!tk.visible ? 'opacity-60 outline-dashed outline-2 outline-white' : ''}`}>{initials}</span>
+                <span className="pointer-events-none absolute left-1/2 top-full mt-0.5 -translate-x-1/2 whitespace-nowrap rounded bg-black/70 px-1 text-[10px] font-semibold text-white">{tk.label}</span>
               </button>
             );
           })}
@@ -292,8 +329,8 @@ export function MapViewer({ map, manage, onChange, characters = [] }: { map: Sto
             </div>
           ))}
           {map.markers.map((m) => {
-            const cell = Math.min(map.rows - 1, Math.floor(m.y * map.rows)) * map.cols + Math.min(map.cols - 1, Math.floor(m.x * map.cols));
-            if (!manage && fogOn && !cells[cell]) return null;
+            const cell = cellIndexAt(g, m.x, m.y);
+            if (!manage && fogOn && (cell < 0 || !cells[cell])) return null;
             return (
               <div key={m.id} className="absolute -translate-x-1/2 -translate-y-full" style={{ left: `${m.x * 100}%`, top: `${m.y * 100}%` }}>
                 <button type="button" onClick={() => setOpenPin((p) => (p === m.id ? null : m.id))} className="group flex flex-col items-center" aria-label={m.label || t('maps.marker')}>
@@ -371,7 +408,7 @@ function MarkerDialog({ marker, onClose, onSave }: { marker: MapMarker; onClose:
 export function FogOverlay({ map }: { map: StoryMapDto }) {
   const cells = decodeFog(map.fog, map.cols * map.rows);
   return (
-    <div className="pointer-events-none absolute inset-0 grid" style={{ gridTemplateColumns: `repeat(${map.cols}, 1fr)`, gridTemplateRows: `repeat(${map.rows}, 1fr)` }} aria-hidden="true">
+    <div className="pointer-events-none absolute grid" style={gridBoxStyle(gridOf(map))} aria-hidden="true">
       {cells.map((open, i) => (
         <div key={i} className={open ? '' : 'bg-[#0b0806]'} />
       ))}
@@ -416,6 +453,16 @@ function TokenDialog({ token, isNew, characters, onClose, onSave, onDelete }: { 
             <button key={c} type="button" aria-pressed={tk.color === c} onClick={() => setTk({ ...tk, color: c })} className={`h-7 w-7 rounded-full border-2 ${PIN_CLS[c]} ${tk.color === c ? 'border-parchment-900 ring-2 ring-offset-2 dark:border-white' : 'border-white'}`} aria-label={t(`maps.colors.${c}`)} />
           ))}
         </div>
+        <label className="block">
+          <span className="label">{t('maps.tokenSize')}</span>
+          <select className="input" value={tk.size ?? 1} onChange={(e) => setTk({ ...tk, size: Number(e.target.value) })}>
+            {[1, 2, 3, 4].map((n) => (
+              <option key={n} value={n}>
+                {t(`maps.sizes.s${n}`)}
+              </option>
+            ))}
+          </select>
+        </label>
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={tk.visible} onChange={(e) => setTk({ ...tk, visible: e.target.checked })} />
           {t('maps.visibleToPlayers')}
@@ -436,5 +483,183 @@ function TokenDialog({ token, isNew, characters, onClose, onSave, onDelete }: { 
         </div>
       </form>
     </Modal>
+  );
+}
+
+/** Box des Rasters (Felder am Rand dürfen über das Bild hinausragen) */
+export function gridBoxStyle(g: MapGrid): React.CSSProperties {
+  return {
+    left: `${g.gridX0 * 100}%`,
+    top: `${(g.gridY0 / g.aspect) * 100}%`,
+    width: `${g.cols * g.cell * 100}%`,
+    height: `${((g.rows * g.cell) / g.aspect) * 100}%`,
+    gridTemplateColumns: `repeat(${g.cols}, 1fr)`,
+    gridTemplateRows: `repeat(${g.rows}, 1fr)`,
+  };
+}
+
+/** Rasterlinien über der Karte */
+function GridLines({ g }: { g: MapGrid }) {
+  const w = g.cols * g.cell;
+  const h = g.rows * g.cell;
+  return (
+    <svg className="pointer-events-none absolute" style={{ left: `${g.gridX0 * 100}%`, top: `${(g.gridY0 / g.aspect) * 100}%`, width: `${w * 100}%`, height: `${(h / g.aspect) * 100}%` }} viewBox={`0 0 ${g.cols} ${g.rows}`} preserveAspectRatio="none" aria-hidden="true">
+      <g stroke="rgba(0,0,0,0.35)" strokeWidth="1" vectorEffect="non-scaling-stroke">
+        {Array.from({ length: g.cols + 1 }, (_, i) => (
+          <line key={`v${i}`} x1={i} y1={0} x2={i} y2={g.rows} vectorEffect="non-scaling-stroke" />
+        ))}
+        {Array.from({ length: g.rows + 1 }, (_, j) => (
+          <line key={`h${j}`} x1={0} y1={j} x2={g.cols} y2={j} vectorEffect="non-scaling-stroke" />
+        ))}
+      </g>
+    </svg>
+  );
+}
+
+/**
+ * Raster kalibrieren: Rahmen über N × N Felder der aufgedruckten Karte ziehen, dann mit Knöpfen bzw. Pfeiltasten
+ * Feldgröße und Lage feinjustieren. Vorschau live, gespeichert wird erst mit „Übernehmen“.
+ */
+function GridCalibrator({ map, imgAspect, stage, onDone, onCancel }: { map: StoryMapDto; imgAspect: number; stage: React.RefObject<HTMLDivElement | null>; onDone: (m: StoryMapDto) => void; onCancel: () => void }) {
+  const { t } = useTranslation();
+  const toast = useToast();
+  const start = gridOf(map);
+  const [n, setN] = useState(3);
+  const [cell, setCell] = useState(map.calibrated ? start.cell : 1 / 20);
+  const [off, setOff] = useState({ x: map.calibrated ? start.gridX0 : 0, y: map.calibrated ? start.gridY0 : 0 });
+  const [rect, setRect] = useState<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const pos = (e: RPointerEvent) => {
+    const r = stage.current!.getBoundingClientRect();
+    // in Bildbreiten (y mal Seitenverhältnis)
+    return { x: (e.clientX - r.left) / r.width, y: ((e.clientY - r.top) / r.height) * imgAspect };
+  };
+  const finishRect = (r: { x0: number; y0: number; x1: number; y1: number }) => {
+    const w = Math.abs(r.x1 - r.x0);
+    const h = Math.abs(r.y1 - r.y0);
+    if (w < 0.01 || h < 0.01) return;
+    setCell((w + h) / 2 / n);
+    setOff({ x: Math.min(r.x0, r.x1), y: Math.min(r.y0, r.y1) });
+  };
+  const preview = computeGridLocal(cell, off.x, off.y, imgAspect);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement;
+      if (['INPUT', 'SELECT', 'TEXTAREA'].includes(el.tagName)) return;
+      const step = cell * (e.shiftKey ? 0.1 : 0.02);
+      if (e.key === 'ArrowLeft') setOff((o) => ({ ...o, x: o.x - step }));
+      else if (e.key === 'ArrowRight') setOff((o) => ({ ...o, x: o.x + step }));
+      else if (e.key === 'ArrowUp') setOff((o) => ({ ...o, y: o.y - step }));
+      else if (e.key === 'ArrowDown') setOff((o) => ({ ...o, y: o.y + step }));
+      else if (e.key === '+' || e.key === '=') setCell((c) => c * 1.005);
+      else if (e.key === '-') setCell((c) => c / 1.005);
+      else return;
+      e.preventDefault();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [cell]);
+  const save = async () => {
+    setBusy(true);
+    try {
+      onDone((await api.setMapGrid(map.id, { cell: Math.max(1 / 150, Math.min(0.5, cell)), offsetX: off.x, offsetY: off.y, aspect: imgAspect })).map);
+      toast.success(t('maps.gridSaved'));
+    } catch (err) {
+      toast.error(errorMessage(t, err));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <>
+      <GridLinesColored g={preview} />
+      <div
+        className="absolute inset-0 z-20 cursor-crosshair"
+        style={{ touchAction: 'none' }}
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture(e.pointerId);
+          const p = pos(e);
+          setRect({ x0: p.x, y0: p.y, x1: p.x, y1: p.y });
+        }}
+        onPointerMove={(e) => rect && setRect({ ...rect, x1: pos(e).x, y1: pos(e).y })}
+        onPointerUp={(e) => {
+          if (rect) {
+            const p = pos(e);
+            finishRect({ ...rect, x1: p.x, y1: p.y });
+          }
+          setRect(null);
+        }}
+      />
+      {rect && (
+        <div
+          className="pointer-events-none absolute z-20 border-2 border-dashed border-fuchsia-500 bg-fuchsia-500/10"
+          style={{ left: `${Math.min(rect.x0, rect.x1) * 100}%`, top: `${(Math.min(rect.y0, rect.y1) / imgAspect) * 100}%`, width: `${Math.abs(rect.x1 - rect.x0) * 100}%`, height: `${(Math.abs(rect.y1 - rect.y0) / imgAspect) * 100}%` }}
+        />
+      )}
+      <div className="parchment absolute left-2 top-2 z-30 inline-flex max-w-[calc(100%-1rem)] flex-wrap items-center gap-2 p-2 text-xs shadow-xl" onPointerDown={(e) => e.stopPropagation()}>
+        <span className="font-semibold">{t('maps.gridTitle')}</span>
+        <label className="flex items-center gap-1">
+          {t('maps.gridSpan')}
+          <select className="input !w-auto !py-0.5" value={n} onChange={(e) => setN(Number(e.target.value))}>
+            {[1, 2, 3, 4, 5, 6, 8, 10].map((k) => (
+              <option key={k} value={k}>
+                {k} × {k}
+              </option>
+            ))}
+          </select>
+        </label>
+        <span>{t('maps.gridCells', { cols: preview.cols, rows: preview.rows })}</span>
+        <button type="button" className="btn-ghost !px-1.5 !py-0.5" onClick={() => setCell((c) => c / 1.01)} aria-label={t('maps.gridSmaller')}>
+          −
+        </button>
+        <button type="button" className="btn-ghost !px-1.5 !py-0.5" onClick={() => setCell((c) => c * 1.01)} aria-label={t('maps.gridLarger')}>
+          +
+        </button>
+        {(['←', '→', '↑', '↓'] as const).map((a) => (
+          <button
+            key={a}
+            type="button"
+            className="btn-ghost !px-1.5 !py-0.5"
+            aria-label={t('maps.gridMove', { dir: a })}
+            onClick={() => setOff((o) => ({ x: o.x + (a === '←' ? -1 : a === '→' ? 1 : 0) * cell * 0.05, y: o.y + (a === '↑' ? -1 : a === '↓' ? 1 : 0) * cell * 0.05 }))}
+          >
+            {a}
+          </button>
+        ))}
+        <button type="button" className="btn-secondary !py-0.5" onClick={onCancel}>
+          {t('common.cancel')}
+        </button>
+        <button type="button" className="btn-primary !py-0.5" onClick={() => void save()} disabled={busy}>
+          {t('maps.gridApply')}
+        </button>
+        <span className="basis-full text-parchment-700 dark:text-parchment-400">{t('maps.gridHint')}</span>
+      </div>
+    </>
+  );
+}
+
+function computeGridLocal(cell: number, offsetX: number, offsetY: number, aspect: number): MapGrid {
+  const c = Math.max(1 / 150, Math.min(0.5, cell));
+  const st = (o: number) => {
+    const r = ((o % c) + c) % c;
+    return r > 1e-9 && c - r > 1e-9 ? r - c : 0;
+  };
+  const gridX0 = st(offsetX);
+  const gridY0 = st(offsetY);
+  return { cols: Math.min(200, Math.ceil((1 - gridX0) / c - 1e-9)), rows: Math.min(200, Math.ceil((aspect - gridY0) / c - 1e-9)), gridX0, gridY0, cell: c, aspect };
+}
+
+function GridLinesColored({ g }: { g: MapGrid }) {
+  return (
+    <svg className="pointer-events-none absolute z-10" style={{ left: `${g.gridX0 * 100}%`, top: `${(g.gridY0 / g.aspect) * 100}%`, width: `${g.cols * g.cell * 100}%`, height: `${((g.rows * g.cell) / g.aspect) * 100}%` }} viewBox={`0 0 ${g.cols} ${g.rows}`} preserveAspectRatio="none" aria-hidden="true">
+      <g stroke="rgb(217,70,239)" strokeWidth="1.5">
+        {Array.from({ length: g.cols + 1 }, (_, i) => (
+          <line key={`v${i}`} x1={i} y1={0} x2={i} y2={g.rows} vectorEffect="non-scaling-stroke" />
+        ))}
+        {Array.from({ length: g.rows + 1 }, (_, j) => (
+          <line key={`h${j}`} x1={0} y1={j} x2={g.cols} y2={j} vectorEffect="non-scaling-stroke" />
+        ))}
+      </g>
+    </svg>
   );
 }

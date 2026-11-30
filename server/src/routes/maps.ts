@@ -1,6 +1,6 @@
 import { Router, type Request } from 'express';
 import type { StoryMap } from '@prisma/client';
-import { decodeFog, mapCreateSchema, mapMarkerSchema, mapPingSchema, mapTokenMoveSchema, mapTokenSchema, mapUpdateSchema, type MapMarker, type MapToken, type StoryMapDto } from '@zauberbuch/shared';
+import { cellIndexAt, cellRect, computeGrid, decodeFog, gridOf, mapGridSchema, snapToGrid, type MapGrid, mapCreateSchema, mapMarkerSchema, mapPingSchema, mapTokenMoveSchema, mapTokenSchema, mapUpdateSchema, type MapMarker, type MapToken, type StoryMapDto } from '@zauberbuch/shared';
 import { createHash } from 'node:crypto';
 import sharp from 'sharp';
 import { z } from 'zod';
@@ -36,7 +36,10 @@ const markersOf = (m: StoryMap): MapMarker[] => {
 };
 
 /** Ist das Feld unter einem Punkt (0–1) aufgedeckt? */
-const revealedAt = (m: StoryMap, cells: boolean[], x: number, y: number) => cells[Math.min(m.rows - 1, Math.floor(y * m.rows)) * m.cols + Math.min(m.cols - 1, Math.floor(x * m.cols))] === true;
+const revealedAt = (m: StoryMap, cells: boolean[], x: number, y: number) => {
+  const i = cellIndexAt(gridOf(m), x, y);
+  return i >= 0 && cells[i] === true;
+};
 
 /** Spielerbild: eingebrannter Nebel, versioniert nach Stand */
 const playerImageUrl = (m: StoryMap) => `/api/maps/${m.id}/image?v=${createHash('sha1').update(`${m.updatedAt.getTime()}:${m.fogEnabled}:${m.fog}`).digest('hex').slice(0, 12)}`;
@@ -76,6 +79,10 @@ const toDto = (m: StoryMap, dm: boolean, own: Set<string> = new Set()): StoryMap
   imageUrl: dm ? m.imageUrl : playerImageUrl(m),
   cols: m.cols,
   rows: m.rows,
+  ...(() => {
+    const g = gridOf(m);
+    return { gridX0: g.gridX0, gridY0: g.gridY0, cell: g.cell, aspect: g.aspect, calibrated: m.cell > 0 };
+  })(),
   shown: m.shown,
   fogEnabled: m.fogEnabled,
   fog: m.fog,
@@ -100,7 +107,7 @@ mapsRouter.post('/stories/:storyId', async (req, res) => {
   const storyId = String(req.params.storyId);
   await access(req, storyId, true);
   const input = validate(mapCreateSchema, req.body);
-  const m = await prisma.storyMap.create({ data: { storyId, ...input } });
+  const m = await prisma.storyMap.create({ data: { storyId, ...input, aspect: input.aspect ?? 0 } });
   publishToStory(storyId, { type: 'maps', storyId });
   res.status(201).json({ map: toDto(m, true) });
 });
@@ -153,27 +160,29 @@ async function originalImage(m: StoryMap): Promise<{ type: string; data: Buffer 
 }
 
 /** Verdeckte Felder schwarz einbrennen (benachbarte Felder einer Zeile als ein Rechteck) */
-export async function bakeFog(image: Buffer, cols: number, rows: number, fog: string): Promise<Buffer> {
+export async function bakeFog(image: Buffer, g: MapGrid, fog: string): Promise<Buffer> {
   const meta = await sharp(image).metadata();
   const w = meta.width ?? 0;
   const h = meta.height ?? 0;
-  const cells = decodeFog(fog, cols * rows);
+  const cells = decodeFog(fog, g.cols * g.rows);
   const rects: string[] = [];
-  for (let y = 0; y < rows; y++) {
-    let x = 0;
-    while (x < cols) {
-      if (cells[y * cols + x]) {
-        x++;
+  for (let j = 0; j < g.rows; j++) {
+    let i = 0;
+    while (i < g.cols) {
+      if (cells[j * g.cols + i]) {
+        i++;
         continue;
       }
-      const start = x;
-      while (x < cols && !cells[y * cols + x]) x++;
+      const start = i;
+      while (i < g.cols && !cells[j * g.cols + i]) i++;
+      const a = cellRect(g, start, j);
+      const b = cellRect(g, i - 1, j);
       // Kanten aufrunden, damit keine hellen Haarlinien zwischen Feldern bleiben
-      const x0 = Math.floor((start * w) / cols);
-      const x1 = Math.ceil((x * w) / cols);
-      const y0 = Math.floor((y * h) / rows);
-      const y1 = Math.ceil(((y + 1) * h) / rows);
-      rects.push(`<rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}"/>`);
+      const x0 = Math.max(0, Math.floor(a.x0 * w));
+      const x1 = Math.min(w, Math.ceil(b.x1 * w));
+      const y0 = Math.max(0, Math.floor(a.y0 * h));
+      const y1 = Math.min(h, Math.ceil(a.y1 * h));
+      if (x1 > x0 && y1 > y0) rects.push(`<rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}"/>`);
     }
   }
   const svg = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" shape-rendering="crispEdges"><g fill="#0b0806">${rects.join('')}</g></svg>`);
@@ -195,13 +204,27 @@ mapsRouter.get('/:id/image', async (req, res) => {
   const key = `${m.id}:${m.updatedAt.getTime()}:${m.fog}`;
   let baked = cache.get(key);
   if (!baked) {
-    baked = await bakeFog(original.data, m.cols, m.rows, m.fog);
+    baked = await bakeFog(original.data, gridOf(m), m.fog);
     for (const k of cache.keys()) if (k.startsWith(`${m.id}:`)) cache.delete(k);
     cache.set(key, baked);
     while (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value!);
   }
   res.setHeader('Content-Type', 'image/jpeg');
   res.send(baked);
+});
+
+/** Raster an die aufgedruckte Karte anpassen (DM); der Nebel wird dabei zurückgesetzt, Figuren rasten neu ein */
+mapsRouter.put('/:id/grid', async (req, res) => {
+  const m = await loadMap(req);
+  const input = validate(mapGridSchema, req.body);
+  const g = computeGrid(input.cell, input.offsetX, input.offsetY, input.aspect);
+  const tokens = tokensOf(m).map((t) => ({ ...t, ...snapToGrid(g, t.x, t.y, t.size) }));
+  const updated = await prisma.storyMap.update({
+    where: { id: m.id },
+    data: { cols: g.cols, rows: g.rows, gridX0: g.gridX0, gridY0: g.gridY0, cell: g.cell, aspect: g.aspect, fog: '', tokens: JSON.stringify(tokens) },
+  });
+  publishToStory(m.storyId, { type: 'maps', storyId: m.storyId });
+  res.json({ map: toDto(updated, true, await ownCharacterIds(req.user!.id)) });
 });
 
 /** Figur bewegen: DM jede, Spieler nur die ihres eigenen Charakters (auf freigegebenen Karten) */

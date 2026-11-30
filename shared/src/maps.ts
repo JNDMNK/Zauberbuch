@@ -30,6 +30,8 @@ export const mapTokenSchema = z.object({
   characterId: z.string().min(1).max(64).nullable().default(null),
   /** für Spieler sichtbar */
   visible: z.boolean().default(true),
+  /** Größe in Feldern (SRD: winzig/klein/mittelgroß 1, groß 2, riesig 3, gigantisch 4) */
+  size: z.number().int().min(1).max(4).default(1),
 });
 export type MapToken = z.output<typeof mapTokenSchema>;
 export const mapTokenMoveSchema = z.object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) });
@@ -38,8 +40,18 @@ export const mapPingSchema = z.object({ x: z.number().min(0).max(1), y: z.number
 export const mapCreateSchema = z.object({
   name: z.string().trim().min(1).max(100),
   imageUrl: z.string().regex(/^\/api\/dm-notes\/images\/[a-z0-9]{10,40}$/),
-  cols: z.number().int().min(4).max(80),
-  rows: z.number().int().min(4).max(120),
+  cols: z.number().int().min(4).max(200),
+  rows: z.number().int().min(4).max(200),
+  /** Seitenverhältnis Höhe/Breite des Bildes */
+  aspect: z.number().min(0.05).max(20).optional(),
+});
+
+/** Raster kalibrieren: Feldbreite und Lage einer Rasterlinie in Bildbreiten (x und y) */
+export const mapGridSchema = z.object({
+  cell: z.number().min(1 / 150).max(0.5),
+  offsetX: z.number().min(-10).max(10),
+  offsetY: z.number().min(-10).max(10),
+  aspect: z.number().min(0.05).max(20),
 });
 
 export const mapUpdateSchema = z
@@ -50,7 +62,7 @@ export const mapUpdateSchema = z
     markers: z.array(mapMarkerSchema).max(200).optional(),
     tokens: z.array(mapTokenSchema).max(100).optional(),
     /** Nebel: aufgedeckte Zellen als Base64-Bitfolge */
-    fog: z.string().max(4000).optional(),
+    fog: z.string().max(8000).optional(),
   })
   .refine((v) => Object.values(v).some((x) => x !== undefined), { message: 'Nothing to update' });
 
@@ -60,6 +72,13 @@ export interface StoryMapDto {
   imageUrl: string;
   cols: number;
   rows: number;
+  /** Raster (in Bildbreiten): Lage der ersten Feldkante (≤ 0), Feldbreite, Seitenverhältnis */
+  gridX0: number;
+  gridY0: number;
+  cell: number;
+  aspect: number;
+  /** Raster an die aufgedruckte Karte angepasst */
+  calibrated: boolean;
   /** für Spieler freigegeben */
   shown: boolean;
   fogEnabled: boolean;
@@ -89,4 +108,70 @@ export function decodeFog(fog: string, count: number): boolean[] {
     bin = '';
   }
   return Array.from({ length: count }, (_, i) => ((bin.charCodeAt(i >> 3) || 0) >> (i & 7)) & 1).map(Boolean);
+}
+
+// ---------------------------------------------------------------- Raster (1 Feld = 1,5 m)
+
+export const FEET_PER_CELL = 5;
+export const METERS_PER_CELL = 1.5;
+
+/** Raster einer Karte; Koordinaten x, y sind Anteile der Bildbreite bzw. -höhe (0–1) */
+export interface MapGrid {
+  cols: number;
+  rows: number;
+  gridX0: number;
+  gridY0: number;
+  cell: number;
+  aspect: number;
+}
+
+/** Raster aus gespeicherten Werten; alte Karten (ohne Kalibrierung) teilen das Bild gleichmäßig */
+export function gridOf(m: { cols: number; rows: number; gridX0?: number | null; gridY0?: number | null; cell?: number | null; aspect?: number | null }): MapGrid {
+  const aspect = m.aspect && m.aspect > 0 ? m.aspect : m.rows / m.cols;
+  if (!m.cell || m.cell <= 0) return { cols: m.cols, rows: m.rows, gridX0: 0, gridY0: 0, cell: 1 / m.cols, aspect: m.rows / m.cols };
+  return { cols: m.cols, rows: m.rows, gridX0: m.gridX0 ?? 0, gridY0: m.gridY0 ?? 0, cell: m.cell, aspect };
+}
+
+/** Kalibrierung → Raster: Feldbreite und eine Rasterlinie (Bildbreiten); Felder am Rand dürfen angeschnitten sein */
+export function computeGrid(cell: number, offsetX: number, offsetY: number, aspect: number): MapGrid {
+  const start = (off: number) => {
+    const r = ((off % cell) + cell) % cell;
+    return r > 1e-9 && cell - r > 1e-9 ? r - cell : 0;
+  };
+  const gridX0 = start(offsetX);
+  const gridY0 = start(offsetY);
+  const cols = Math.min(200, Math.max(1, Math.ceil((1 - gridX0) / cell - 1e-9)));
+  const rows = Math.min(200, Math.max(1, Math.ceil((aspect - gridY0) / cell - 1e-9)));
+  return { cols, rows, gridX0, gridY0, cell, aspect };
+}
+
+/** Feld (Spalte, Zeile) unter einem Punkt oder null außerhalb */
+export function cellAt(g: MapGrid, x: number, y: number): { i: number; j: number } | null {
+  const i = Math.floor((x - g.gridX0) / g.cell);
+  const j = Math.floor((y * g.aspect - g.gridY0) / g.cell);
+  return i < 0 || j < 0 || i >= g.cols || j >= g.rows ? null : { i, j };
+}
+export const cellIndexAt = (g: MapGrid, x: number, y: number) => {
+  const c = cellAt(g, x, y);
+  return c ? c.j * g.cols + c.i : -1;
+};
+
+/** Rechteck eines Feldes als Anteile des Bildes */
+export function cellRect(g: MapGrid, i: number, j: number) {
+  return { x0: g.gridX0 + i * g.cell, x1: g.gridX0 + (i + 1) * g.cell, y0: (g.gridY0 + j * g.cell) / g.aspect, y1: (g.gridY0 + (j + 1) * g.cell) / g.aspect };
+}
+
+/** Figur einrasten: ungerade Größe → Feldmitte, gerade Größe → Rasterkreuzung */
+export function snapToGrid(g: MapGrid, x: number, y: number, size = 1): { x: number; y: number } {
+  const snap = (u: number, o: number) => (size % 2 === 1 ? o + (Math.floor((u - o) / g.cell) + 0.5) * g.cell : o + Math.round((u - o) / g.cell) * g.cell);
+  const u = snap(x, g.gridX0);
+  const v = snap(y * g.aspect, g.gridY0);
+  return { x: Math.min(1, Math.max(0, u)), y: Math.min(1, Math.max(0, v / g.aspect)) };
+}
+
+/** Entfernung zweier Punkte in Feldern (SRD-Standard: jedes Feld zählt, auch diagonal) */
+export function gridDistance(g: MapGrid, a: { x: number; y: number }, b: { x: number; y: number }): number {
+  const di = Math.abs(Math.round((b.x - a.x) / g.cell));
+  const dj = Math.abs(Math.round(((b.y - a.y) * g.aspect) / g.cell));
+  return Math.max(di, dj);
 }

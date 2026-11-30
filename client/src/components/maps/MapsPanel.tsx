@@ -43,7 +43,7 @@ export function MapsPanel({ storyId, readOnly }: { storyId: string; readOnly: bo
       const cols = 32;
       const rows = Math.max(4, Math.min(120, Math.round((cols * img.naturalHeight) / img.naturalWidth)));
       const { url } = await api.uploadDmNoteImage(storyId, data);
-      const r = await api.createMap(storyId, { name: file.name.replace(/\.[^.]+$/, '').slice(0, 100) || t('maps.untitled'), imageUrl: url, cols, rows });
+      const r = await api.createMap(storyId, { name: file.name.replace(/\.[^.]+$/, '').slice(0, 100) || t('maps.untitled'), imageUrl: url, cols, rows, aspect: img.naturalHeight / img.naturalWidth });
       setMaps((l) => [...(l ?? []), r.map]);
       setOpenId(r.map.id);
     } catch (err) {

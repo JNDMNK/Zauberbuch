@@ -732,6 +732,11 @@ model StoryMap {
   markers    String   @default("[]")
   /// Spielfiguren (JSON-Liste)
   tokens     String   @default("[]")
+  /// Raster in Bildbreiten (cell 0 = nicht kalibriert, Bild gleichmäßig geteilt)
+  gridX0     Float    @default(0)
+  gridY0     Float    @default(0)
+  cell       Float    @default(0)
+  aspect     Float    @default(0)
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 

@@ -2694,7 +2694,8 @@
       "hide": "Verdecken",
       "marker": "Markierung",
       "token": "Figur",
-      "ping": "Ping"
+      "ping": "Ping",
+      "grid": "Raster anpassen"
     },
     "brush": "Pinsel",
     "revealAll": "Alles aufdecken",
@@ -2730,7 +2731,24 @@
     "tokenCharacterHint": "Figuren von Charakteren darf deren Spieler selbst bewegen.",
     "tokenLabelPlaceholder": "Name, z. B. „Ork 1“",
     "pingHint": "Klicke auf die Karte, um allen eine Stelle zu zeigen.",
-    "tokenHint": "Klicke auf die Karte, um eine Figur aufzustellen. Figuren lassen sich ziehen, ein Klick bearbeitet sie."
+    "tokenHint": "Klicke auf die Karte, um eine Figur aufzustellen. Figuren lassen sich ziehen, ein Klick bearbeitet sie.",
+    "showGrid": "Raster",
+    "tokenSize": "Größe",
+    "sizes": {
+      "s1": "1 Feld (winzig, klein, mittelgroß)",
+      "s2": "2 × 2 Felder (groß)",
+      "s3": "3 × 3 Felder (riesig)",
+      "s4": "4 × 4 Felder (gigantisch, z. B. alter Drache)"
+    },
+    "gridTitle": "Raster anpassen",
+    "gridSpan": "Rahmen über",
+    "gridCells": "{{cols}} × {{rows}} Felder",
+    "gridSmaller": "Felder kleiner",
+    "gridLarger": "Felder größer",
+    "gridMove": "Raster verschieben {{dir}}",
+    "gridApply": "Übernehmen",
+    "gridSaved": "Raster übernommen – 1 Feld = 1,5 m.",
+    "gridHint": "Ziehe einen Rahmen genau über die gewählte Anzahl Felder der aufgedruckten Karte (z. B. 3 × 3). Feinjustieren mit den Knöpfen oder Pfeiltasten (Umschalt = größere Schritte), +/− ändert die Feldgröße. Übernehmen setzt den Nebel zurück."
   },
   "recap": {
     "button": "Sitzungsbericht",
