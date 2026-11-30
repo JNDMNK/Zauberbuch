@@ -2830,5 +2830,17 @@
     "noTarget": "Start the turn order first (Space).",
     "damageDone": "{{name}}: {{amount}} damage",
     "healDone": "{{name}}: healed {{amount}}"
+  },
+  "offline": {
+    "bar": "No connection – showing the last loaded content. Changes to character sheets are stored on this device and uploaded later.",
+    "barPending_one": "Offline – {{count}} character sheet with changes is waiting for the connection.",
+    "barPending_other": "Offline – {{count}} character sheets with changes are waiting for the connection.",
+    "pendingBar_one": "Uploading {{count}} character sheet changed offline …",
+    "pendingBar_other": "Uploading {{count}} character sheets changed offline …",
+    "sheetPending": "Saved offline – will be uploaded once you're connected",
+    "syncNow": "Upload now",
+    "synced_one": "Offline changes uploaded: {{names}}",
+    "synced_other": "Offline changes uploaded ({{count}}): {{names}}",
+    "syncFailed": "Offline changes could not be uploaded: {{names}}"
   }
 }

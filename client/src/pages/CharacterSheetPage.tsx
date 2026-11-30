@@ -3,11 +3,12 @@ import { CharacterVersions } from '../components/sheet/CharacterVersions';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { AlertTriangle, ArrowLeft, Check, Eye, History, MessageCircle, Printer } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Check, CloudOff, Eye, History, MessageCircle, Printer } from 'lucide-react';
 import { useChat } from '../components/chat/Chat';
 import { printPage, useLiveEventRaw } from '../hooks/useLiveEvents';
 import { DEFAULT_LANGUAGES, DEFAULT_LIFESTYLES, DEFAULT_TOOLS, characterSheetSchema, type CharacterDto, type CharacterItemsDto, type CharacterSheet, type CatalogItemDto } from '@zauberbuch/shared';
-import { api, saveCharacterKeepalive } from '../lib/api';
+import { api, ApiError, saveCharacterKeepalive } from '../lib/api';
+import { getPendingSheet, isNetworkError, storePendingSheet, syncPendingSheets } from '../lib/offlineSheets';
 import { errorMessage } from '../lib/errors';
 import { Alert, PageSpinner, Spinner } from '../components/ui';
 import { SheetContext, setIn, type Path, type SheetCtx } from '../components/sheet/SheetContext';
@@ -22,7 +23,7 @@ import { ItemsTab } from '../components/sheet/ItemsTab';
 const TABS = ['main', 'features', 'background', 'spells', 'items'] as const;
 /** „Einstellungen“ nur für Besitzer, DM und Admin; nicht im Druck */
 type Tab = (typeof TABS)[number] | 'notes' | 'settings';
-type SaveState = 'saved' | 'dirty' | 'saving' | 'error';
+type SaveState = 'saved' | 'dirty' | 'saving' | 'error' | 'offline';
 
 export function CharacterSheetPage() {
   const { id } = useParams();
@@ -36,6 +37,11 @@ export function CharacterSheetPage() {
   const pending = useRef<CharacterSheet | null>(null);
   const [versionsOpen, setVersionsOpen] = useState(false);
   const timer = useRef<number | undefined>(undefined);
+  /** Server-Stand (updatedAt), auf dem die Änderungen beruhen – für Offline-Abgleich */
+  const baseRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (character && !baseRef.current) baseRef.current = character.updatedAt;
+  }, [character]);
 
   useEffect(() => {
     if (!id) return;
@@ -43,10 +49,35 @@ export function CharacterSheetPage() {
       .character(id)
       .then(({ character: c }) => {
         setCharacter(c);
-        setSheet(characterSheetSchema.parse(c.data));
+        // Offline geänderter Stand auf diesem Gerät ist neuer als der geladene
+        const local = getPendingSheet(id);
+        setSheet(local ? local.data : characterSheetSchema.parse(c.data));
+        if (local) {
+          setSaveState('offline');
+          if (navigator.onLine) void syncNow();
+        }
       })
       .catch(setError);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
+
+  /** Offline gespeicherte Änderungen hochladen */
+  const syncNow = useCallback(async () => {
+    if (!id || !getPendingSheet(id)) return;
+    setSaveState('saving');
+    await syncPendingSheets();
+    if (getPendingSheet(id)) return void setSaveState('offline');
+    setSaveState(pending.current ? 'dirty' : 'saved');
+    api.character(id).then(({ character: c }) => {
+      setCharacter(c);
+      if (!pending.current) setSheet(characterSheetSchema.parse(c.data));
+    }, () => undefined);
+  }, [id]);
+  useEffect(() => {
+    const on = () => void syncNow();
+    window.addEventListener('online', on);
+    return () => window.removeEventListener('online', on);
+  }, [syncNow]);
 
   // Vom Server geändert (Gruppenkasse, EP vom DM): Münzen, Inventar und EP neu laden, eigene ungespeicherte Änderungen bleiben
   useLiveEventRaw((e) => {
@@ -66,9 +97,18 @@ export function CharacterSheetPage() {
     pending.current = null;
     setSaveState('saving');
     try {
-      await api.saveCharacter(id, data);
+      if (getPendingSheet(id)) throw new ApiError(0, 'network', 'pending offline changes');
+      const r = await api.saveCharacter(id, data);
+      baseRef.current = r.character.updatedAt;
       setSaveState(pending.current ? 'dirty' : 'saved');
-    } catch {
+    } catch (err) {
+      if (isNetworkError(err)) {
+        // ohne Netz: auf dem Gerät ablegen, später hochladen
+        storePendingSheet(id, { data: pending.current ?? data, name: data.identity.name, baseUpdatedAt: baseRef.current });
+        pending.current = null;
+        setSaveState('offline');
+        return;
+      }
       pending.current = pending.current ?? data;
       setSaveState('error');
     }
@@ -78,7 +118,8 @@ export function CharacterSheetPage() {
   useEffect(() => {
     const onHide = () => {
       if (id && pending.current) {
-        saveCharacterKeepalive(id, pending.current);
+        if (!navigator.onLine || getPendingSheet(id)) storePendingSheet(id, { data: pending.current, name: pending.current.identity.name, baseUpdatedAt: baseRef.current });
+        else saveCharacterKeepalive(id, pending.current);
         pending.current = null;
       }
     };
@@ -216,6 +257,7 @@ export function CharacterSheetPage() {
     dirty: { icon: <span className="h-2 w-2 rounded-full bg-amber-500" />, text: t('characters.unsaved'), cls: 'text-amber-700 dark:text-amber-400' },
     saving: { icon: <Spinner className="h-4 w-4" />, text: t('characters.saving'), cls: 'text-parchment-700 dark:text-parchment-300' },
     error: { icon: <AlertTriangle className="h-4 w-4" />, text: t('characters.saveError'), cls: 'text-red-700 dark:text-red-400' },
+    offline: { icon: <CloudOff className="h-4 w-4" />, text: t('offline.sheetPending'), cls: 'text-amber-700 dark:text-amber-400' },
   }[saveState];
 
   return (
@@ -255,6 +297,11 @@ export function CharacterSheetPage() {
               {saveState === 'error' && (
                 <button type="button" className="underline" onClick={() => void flush()}>
                   {t('common.retry')}
+                </button>
+              )}
+              {saveState === 'offline' && (
+                <button type="button" className="underline" onClick={() => void syncNow()}>
+                  {t('offline.syncNow')}
                 </button>
               )}
             </span>

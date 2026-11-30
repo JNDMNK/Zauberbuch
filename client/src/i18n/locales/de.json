@@ -2830,5 +2830,17 @@
     "noTarget": "Erst die Zugreihenfolge starten (Leertaste).",
     "damageDone": "{{name}}: {{amount}} Schaden",
     "healDone": "{{name}}: {{amount}} geheilt"
+  },
+  "offline": {
+    "bar": "Keine Verbindung – zuletzt geladene Inhalte werden angezeigt. Änderungen am Charakterbogen werden auf dem Gerät gespeichert und später hochgeladen.",
+    "barPending_one": "Offline – {{count}} Charakterbogen mit Änderungen wartet auf die Verbindung.",
+    "barPending_other": "Offline – {{count}} Charakterbögen mit Änderungen warten auf die Verbindung.",
+    "pendingBar_one": "{{count}} offline geänderter Charakterbogen wird hochgeladen …",
+    "pendingBar_other": "{{count}} offline geänderte Charakterbögen werden hochgeladen …",
+    "sheetPending": "Offline gespeichert – wird hochgeladen, sobald Verbindung besteht",
+    "syncNow": "Jetzt hochladen",
+    "synced_one": "Offline-Änderungen hochgeladen: {{names}}",
+    "synced_other": "Offline-Änderungen hochgeladen ({{count}}): {{names}}",
+    "syncFailed": "Offline-Änderungen konnten nicht hochgeladen werden: {{names}}"
   }
 }

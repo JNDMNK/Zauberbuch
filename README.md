@@ -1028,7 +1028,12 @@ Zauberbuch ist eine **installierbare Web-App**. Unter **Konto → App & Benachri
   Auf iPhone/iPad (ab iOS 16.4) funktioniert Push **nur aus der installierten App** vom Home-Bildschirm.
 - Beim Abmelden werden das Push-Abo dieses Geräts und die zwischengespeicherten Daten entfernt.
 - **Offline:** Die App selbst und zuletzt geöffnete Charakterbögen, Zauber, Wiki- und Infotafelseiten bleiben ohne
-  Verbindung lesbar; ein Hinweisbalken zeigt an, dass Änderungen erst wieder online möglich sind.
+  Verbindung lesbar; ein Hinweisbalken zeigt den Offline-Zustand an.
+- **Charakterbogen offline bearbeiten:** Änderungen ohne Netz werden auf dem Gerät gespeichert („Offline gespeichert“)
+  und bleiben auch nach einem Neuladen erhalten. Sobald wieder Verbindung besteht, lädt die App sie automatisch hoch –
+  auch wenn der Bogen gerade nicht offen ist – und meldet das. Hat der Server den Bogen inzwischen geändert (EP,
+  Inspiration, Münzen oder Inventar vom DM bzw. aus der Gruppenkasse), bleiben diese Werte vom Server erhalten, alles
+  andere kommt vom Gerät. Den Bogen muss man dafür einmal online geöffnet haben.
 
 Die nötigen VAPID-Schlüssel erzeugt der Server beim ersten Start selbst und speichert sie in `/data/vapid.json`
 (gehören daher ins Backup des Datenordners). Optional lassen sie sich über `VAPID_PUBLIC_KEY`,
