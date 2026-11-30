@@ -84,7 +84,15 @@ export function CharacterSheetPage() {
     if (e.type !== 'character' || e.characterId !== id) return;
     api.character(e.characterId).then(({ character: c }) => {
       const server = characterSheetSchema.parse(c.data);
-      const merge = (s: CharacterSheet): CharacterSheet => ({ ...s, coins: server.coins, inventory: server.inventory, inspiration: server.inspiration, identity: { ...s.identity, xp: server.identity.xp } });
+      const merge = (s: CharacterSheet): CharacterSheet => ({
+        ...s,
+        coins: server.coins,
+        inventory: server.inventory,
+        inspiration: server.inspiration,
+        identity: { ...s.identity, xp: server.identity.xp },
+        // Todesrettungswürfe aus der Kampfhilfe (bei natürlicher 20 auch 1 TP)
+        combat: { ...s.combat, deathSuccesses: server.combat.deathSuccesses, deathFailures: server.combat.deathFailures, hpCurrent: server.combat.hpCurrent > 0 && s.combat.hpCurrent <= 0 ? server.combat.hpCurrent : s.combat.hpCurrent },
+      });
       if (pending.current) pending.current = merge(pending.current);
       setSheet((prev) => (prev ? merge(prev) : server));
     }, () => undefined);

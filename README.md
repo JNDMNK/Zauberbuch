@@ -858,6 +858,15 @@ Spieler sehen ihn – nur lesend – in derselben Ansicht.
   Spieler (ohne verdeckte Werte, ohne Verwaltung). Gibt er diese Rolle auf, erhalten die Dungeon Master der
   Geschichte eine Benachrichtigung (Glocke oben rechts).
 
+### Todesrettungswürfe
+
+Fällt ein Spielercharakter auf 0 TP, zeigt seine Karte in der Kampfhilfe die **Todesrettungswürfe** (je drei Kreise für
+Erfolge und Fehlschläge). Spieler würfeln für ihren Charakter selbst, der DM für alle: **10 oder mehr** ist ein
+Erfolg, darunter ein Fehlschlag, eine **natürliche 1** zählt als zwei Fehlschläge, eine **natürliche 20** bringt den
+Charakter mit 1 TP zurück. Drei Erfolge: stabil; drei Fehlschläge: tot. Der Wurf erscheint im Würfelverlauf und im
+Kampf-Protokoll, der Stand wird im Charakterbogen gespeichert (ein offener Bogen übernimmt ihn sofort). Der DM kann
+die Kreise anklicken, um den Stand zu korrigieren (z. B. Fehlschlag durch Schaden bei 0 TP), oder alles zurücksetzen.
+
 ### Tastenkürzel in der Kampfhilfe
 
 Der DM steuert den Kampf auch per Tastatur (Übersicht über das Tastatur-Symbol neben „Nächster Zug“ oder mit `?`):
@@ -1450,6 +1459,7 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `PUT /api/auth/me/avatar` · `GET /api/avatars/:userId?v=` | angemeldet | Eigenes Profilbild setzen (`{ avatar: Data-URL \| null }`, PNG/JPEG/WebP, im Browser auf 256 px zugeschnitten) bzw. abrufen |
 | `GET`/`POST /api/polls/stories/:storyId` · `PUT /api/polls/:id/votes` · `POST …/decide` · `POST …/status` · `DELETE /api/polls/:id` | Mitglied (anlegen/festlegen/löschen: DM) | Terminabstimmung: `{ title, note?, options: [ISO] }`, Stimmen `{ votes: { optionId: yes\|maybe\|no\|null } }`, festlegen `{ optionId }`, Status `{ status: open\|cancelled }` |
 | `GET`/`POST /api/npcs/stories/:storyId` · `PUT`/`DELETE /api/npcs/:id` · `PUT /api/npcs/:id/note` | Mitglied | NSC-Verzeichnis: `{ name, role?, location?, attitude?, description?, imageUrl?, revealed? }`. DM: Einträge für alle (sichtbar wenn `revealed`); Spieler: private eigene Einträge (ohne Bild/Freigabe). Notiz `{ body }` privat je Mitglied. DM-Notizen: `POST /api/dm-notes/:id/share` mit `{ to: "npc" }`; `GET /api/npcs/:id/mentions` listet Beiträge/DM-Notizen mit `@[Name]` |
+| `POST /api/combat/combatants/:id/death-save` | Besitzer/DM | Todesrettungswurf `{ action: "roll" }` (bei 0 TP; Besitzer oder DM) bzw. Stand setzen `{ action: "set", successes, failures }` (DM) |
 | `GET`/`POST /api/maps/stories/:storyId` · `PUT`/`DELETE /api/maps/:id` · `POST /api/maps/:id/present` | Mitglied (ändern: DM) | Karten: anlegen `{ name, imageUrl, cols, rows }` (Bild aus dem DM-Notizen-Upload), ändern `{ name?, shown?, fogEnabled?, fog?, markers? }` (Nebel als Base64-Bitfeld, Markierungen `{ id, x, y, label, color, visible, note }`). Spieler erhalten nur freigegebene Karten und sichtbare Markierungen in aufgedeckten Bereichen ohne Notizen; `GET /api/maps/:id/image` liefert Spielern das Bild mit eingebranntem Nebel (JPEG), DMs das Original. Figuren `tokens: [{ id, x, y, label, color, characterId, visible }]` über `PUT /api/maps/:id`; `PUT /api/maps/:id/tokens/:tokenId` `{ x, y }` bewegt (DM oder Besitzer des Charakters); `POST /api/maps/:id/ping` `{ x, y }` |
 | `GET /api/calendar/stories/:storyId` · `PUT …/config` · `PUT …/date` · `POST …/advance` · `POST …/events` · `PUT`/`DELETE /api/calendar/events/:id` | Mitglied (ändern: DM) | Kampagnenkalender: Monate/Wochentage `{ months: [{ name, days }], weekdays, yearSuffix }`, Datum `{ year, month, day, hour }`, Zeit vergehen `{ hours }`, Ereignis `{ title, description?, year, month, day, yearly?, public?, kind? }` |
 | `GET /api/party/stories/:storyId` · `POST …/coins` · `POST …/split` · `POST …/items` · `PATCH`/`DELETE /api/party/items/:id` · `POST …/take` | Mitglied der Geschichte | Gruppenkasse: Münzen `{ delta: { pp, gp, ep, sp, cp }, characterId?, note? }` (positiv = einzahlen), aufteilen `{ characterIds }`, Gegenstand `{ name, qty, weight, note }` oder `{ characterId, index, qty }` (aus dem Bogen), nehmen `{ characterId, qty }` |

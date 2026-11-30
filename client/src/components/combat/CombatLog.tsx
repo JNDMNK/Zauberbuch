@@ -45,6 +45,8 @@ export function logText(t: TFunction, e: CombatLogDto, forPlayers = false): stri
       return t('combatLog.resume');
     case 'note':
       return d.text ?? '';
+    case 'death_save':
+      return t(`deathSaves.log.${d.result ?? 'success'}`, { name: d.name, roll: d.roll, successes: d.successes ?? 0, failures: d.failures ?? 0 });
     case 'xp':
       return t('combatLog.xp', { list: (d.awards ?? []).map((a) => `${a.name} ${a.xp.toLocaleString()} ${t('xp.unit')}`).join(', ') });
   }

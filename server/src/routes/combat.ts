@@ -34,6 +34,8 @@ import {
   type DamageType,
   type EncounterDto,
   type EncounterSummaryDto,
+  applyDeathSave,
+  deathSaveSchema,
 } from '@zauberbuch/shared';
 import { prisma } from '../lib/prisma';
 import { validate } from '../lib/validate';
@@ -115,6 +117,8 @@ function toCombatantDto(req: Request, c: CombatantWithCharacter): CombatantDto {
       cr: null,
       level: sheet.identity.level || null,
       inspiration: sheet.inspiration,
+      deathSaves: { successes: sheet.combat.deathSuccesses, failures: sheet.combat.deathFailures },
+      canDeathSave: own || isDm(req),
       ac: sheet.combat.ac || null,
       hpCurrent: sheet.combat.hpCurrent,
       hpMax: sheet.combat.hpMax,
@@ -142,6 +146,8 @@ function toCombatantDto(req: Request, c: CombatantWithCharacter): CombatantDto {
     cr: isDm(req) ? c.cr || null : null,
     level: null,
     inspiration: false,
+    deathSaves: null,
+    canDeathSave: false,
     ac: hidden || c.ac === null ? null : String(c.ac),
     hpCurrent: hidden ? null : c.hpCurrent,
     hpMax: hidden ? null : c.hpMax,
@@ -480,6 +486,42 @@ combatRouter.post('/combatants/:id/hp', async (req, res) => {
   }
   await touch(c.encounterId);
   await sendEncounter(req, res, c.encounterId, notices);
+});
+
+/** Todesrettungswurf eines Spielercharakters bei 0 TP: würfeln (Besitzer oder DM) oder Stand setzen (DM) */
+combatRouter.post('/combatants/:id/death-save', async (req, res) => {
+  const c = await prisma.combatant.findUnique({ where: { id: String(req.params.id) }, include: { character: { include: { editors: { select: { userId: true } } } } } });
+  if (!c) throw notFound();
+  const e = await loadEncounter(req, c.encounterId);
+  if (c.kind !== 'character' || !c.character) throw badRequest('death_save_character_only', 'Only player characters make death saves');
+  const dm = isDm(req);
+  const own = c.character.userId === req.user!.id || c.character.editors.some((x) => x.userId === req.user!.id);
+  const input = validate(deathSaveSchema, req.body);
+  if (!(dm || (own && input.action === 'roll'))) throw forbidden();
+  const sheet = parseSheet(c.character.data);
+  const name = sheet.identity.name || c.character.name || '—';
+  const notices: CombatNotice[] = [];
+  if (input.action === 'set') {
+    sheet.combat.deathSuccesses = input.successes;
+    sheet.combat.deathFailures = input.failures;
+  } else {
+    if (sheet.combat.hpCurrent > 0) throw badRequest('death_save_not_down', 'Only at 0 hit points');
+    if (sheet.combat.deathFailures >= 3) throw badRequest('death_save_dead', 'The character is dead');
+    const roll = randomInt(1, 21);
+    const r = applyDeathSave(roll, sheet.combat.deathSuccesses, sheet.combat.deathFailures);
+    sheet.combat.deathSuccesses = r.successes;
+    sheet.combat.deathFailures = r.failures;
+    if (r.revived) sheet.combat.hpCurrent = 1;
+    notices.push({ type: 'deathSave', name, roll, result: r.result, successes: r.successes, failures: r.failures });
+    // im Würfelverlauf der Geschichte (öffentlich) und im Protokoll
+    await prisma.diceRoll.create({ data: { storyId: e.storyId, userId: req.user!.id, characterName: name, label: 'Todesrettungswurf', expression: '1W20', dice: JSON.stringify([{ sides: 20, value: roll }]), total: roll, visibility: 'public' } });
+    publishToStory(e.storyId, { type: 'dice', storyId: e.storyId });
+    await logCombat(e.id, 'death_save', { name, roll, result: r.result, successes: r.successes, failures: r.failures }, { round: e.round });
+  }
+  await prisma.character.update({ where: { id: c.character.id }, data: { data: JSON.stringify(sheet) } });
+  publishToUsers([c.character.userId, ...c.character.editors.map((x) => x.userId)], { type: 'character', characterId: c.character.id });
+  await touch(e.id);
+  await sendEncounter(req, res, e.id, notices);
 });
 
 combatRouter.delete('/combatants/:id', async (req, res) => {

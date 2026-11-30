@@ -519,7 +519,10 @@
     "no_backup": "There is no backup yet – use “Back up now” first.",
     "remote_url_invalid": "Please enter an address starting with http:// or https://.",
     "remote_folder_invalid": "Please enter an absolute path (starting with /).",
-    "revoke_invalid": "This link is invalid or has expired."
+    "revoke_invalid": "This link is invalid or has expired.",
+    "death_save_not_down": "Death saves only at 0 hit points.",
+    "death_save_dead": "The character is dead.",
+    "death_save_character_only": "Only player characters make death saves."
   },
   "damageType": {
     "acid": "Acid",
@@ -2994,5 +2997,32 @@
     "gone": "The device was already signed out.",
     "next": "Change your password now – via “Forgot password?” on the sign-in page or under “My account”. That also signs out all other devices.",
     "toLogin": "Go to sign-in"
+  },
+  "deathSaves": {
+    "title": "Death saves",
+    "successes": "Successes",
+    "failures": "Failures",
+    "successShort": "✓",
+    "failureShort": "✗",
+    "roll": "Roll death save",
+    "reset": "Reset",
+    "stable": "Stable – unconscious but out of danger",
+    "dead": "Dead",
+    "results": {
+      "success": "{{name}}: {{roll}} – success ({{successes}}/3)",
+      "failure": "{{name}}: {{roll}} – failure ({{failures}}/3)",
+      "critFailure": "{{name}}: natural 1 – two failures ({{failures}}/3)",
+      "revived": "{{name}}: natural 20 – regains consciousness with 1 HP!",
+      "stable": "{{name}}: {{roll}} – three successes, stable!",
+      "dead": "{{name}}: {{roll}} – three failures. {{name}} is dead."
+    },
+    "log": {
+      "success": "{{name}}: death save {{roll}} – success ({{successes}}/3)",
+      "failure": "{{name}}: death save {{roll}} – failure ({{failures}}/3)",
+      "critFailure": "{{name}}: death save natural 1 – two failures ({{failures}}/3)",
+      "revived": "{{name}}: death save natural 20 – conscious again (1 HP)",
+      "stable": "{{name}}: death save {{roll}} – stable",
+      "dead": "{{name}}: death save {{roll}} – dead"
+    }
   }
 }

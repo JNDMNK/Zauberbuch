@@ -141,6 +141,12 @@ export function EncounterPage() {
         else toast.show(`${t('combat.initiativeRolled')}: ${n.rolls.map((r) => `${r.name} ${r.total} (${r.roll}${r.bonus ? (r.bonus > 0 ? `+${r.bonus}` : r.bonus) : ''})`).join(', ')}`);
       } else if (n.type === 'concentrationCheck') toast.show(t('combat.notice.concentrationCheck', { name: n.name, dc: n.dc, spell }));
       else if (n.type === 'concentrationLost') toast.show(t('combat.notice.concentrationLost', { name: n.name, spell }));
+      else if (n.type === 'deathSave') {
+        const text = t(`deathSaves.results.${n.result}`, { name: n.name, roll: n.roll, successes: n.successes, failures: n.failures });
+        if (n.result === 'revived' || n.result === 'stable' || n.result === 'success') toast.success(text);
+        else if (n.result === 'dead' || n.result === 'critFailure') toast.error(text);
+        else toast.show(text);
+      }
     }
   };
 
@@ -393,6 +399,7 @@ export function EncounterPage() {
               c={c}
               active={c.id === enc.turnCombatantId}
               targeted={manage && !!targetId && c.id === targetId}
+              onDeathSave={(input) => act(() => api.deathSave(c.id, input))}
               openConditions={condSignal?.id === c.id ? condSignal.n : 0}
               manage={manage}
               onUpdate={(data: CombatantUpdate) => act(() => api.updateCombatant(c.id, data))}

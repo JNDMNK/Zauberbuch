@@ -34,13 +34,15 @@ interface Props {
   onRoll?: (href: string, label: string, e: React.MouseEvent) => void;
   /** DM: Inspiration geben/entziehen (Spielercharaktere) */
   onInspire?: (value: boolean) => void;
+  /** Todesrettungswurf würfeln bzw. Stand setzen (DM) */
+  onDeathSave?: (input: { action: 'roll' } | { action: 'set'; successes: number; failures: number }) => void;
   /** Ziel der Tastenkürzel (Pfeiltasten) */
   targeted?: boolean;
   /** Zähler: bei Änderung Zustandsauswahl öffnen (Taste Z) */
   openConditions?: number;
 }
 
-export function CombatantCard({ c, active, manage, onUpdate, onHp, onRemove, onOpenCard, onRoll, onInspire, targeted, openConditions }: Props) {
+export function CombatantCard({ c, active, manage, onUpdate, onHp, onRemove, onOpenCard, onRoll, onInspire, targeted, openConditions, onDeathSave }: Props) {
   const { t } = useTranslation();
   const [editing, setEditing] = useState(false);
   const [condOpen, setCondOpen] = useState(false);
@@ -152,6 +154,7 @@ export function CombatantCard({ c, active, manage, onUpdate, onHp, onRemove, onO
       )}
 
       {manage && isMonster && !editing && <HpControls onHp={onHp} />}
+      {c.deathSaves && (c.hpCurrent ?? 1) <= 0 && <DeathSaves saves={c.deathSaves} canRoll={c.canDeathSave} manage={manage} onDeathSave={onDeathSave} />}
       {manage && isMonster && !editing && (c.attack || c.description || c.damage) && <DmNotes attack={c.attack} description={c.description} damage={c.damage} onRoll={onRoll} />}
       {manage && isMonster && editing && <MonsterEdit c={c} onCancel={() => setEditing(false)} onSave={async (d) => (await onUpdate(d), setEditing(false))} />}
 
@@ -527,6 +530,57 @@ function DmNotes({ attack, description, damage, onRoll }: { attack: string | nul
         <EyeOff className="h-3 w-3" />
         {t('bestiary.dmOnly')}
       </p>
+    </div>
+  );
+}
+
+/** Todesrettungswürfe (Spielercharakter bei 0 TP): je drei Kreise für Erfolge und Fehlschläge */
+function DeathSaves({ saves, canRoll, manage, onDeathSave }: { saves: { successes: number; failures: number }; canRoll: boolean; manage: boolean; onDeathSave?: Props['onDeathSave'] }) {
+  const { t } = useTranslation();
+  const dead = saves.failures >= 3;
+  const stable = !dead && saves.successes >= 3;
+  const dot = (kind: 'successes' | 'failures', i: number) => {
+    const filled = saves[kind] > i;
+    const cls = kind === 'successes' ? (filled ? 'bg-emerald-600 border-emerald-700' : 'border-emerald-700/60') : filled ? 'bg-red-700 border-red-800' : 'border-red-800/60';
+    const next = { ...saves, [kind]: filled && saves[kind] === i + 1 ? i : i + 1 };
+    return manage && onDeathSave ? (
+      <button key={i} type="button" onClick={() => onDeathSave({ action: 'set', ...next })} className={`h-4 w-4 rounded-full border-2 ${cls}`} aria-label={`${t(`deathSaves.${kind}`)} ${i + 1}`} />
+    ) : (
+      <span key={i} className={`h-4 w-4 rounded-full border-2 ${cls}`} aria-hidden="true" />
+    );
+  };
+  return (
+    <div className={`rounded-lg border px-3 py-2 text-sm ${dead ? 'border-neutral-500 bg-neutral-200/60 dark:bg-neutral-800/60' : stable ? 'border-emerald-600/60 bg-emerald-50 dark:bg-emerald-950/40' : 'border-red-700/40 bg-red-50 dark:bg-red-950/30'}`} aria-label={t('deathSaves.title')}>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+        <span className="font-display text-xs font-bold uppercase tracking-wider">{t('deathSaves.title')}</span>
+        <span className="flex items-center gap-1" title={t('deathSaves.successes')}>
+          <span className="text-xs">{t('deathSaves.successShort')}</span>
+          {[0, 1, 2].map((i) => dot('successes', i))}
+        </span>
+        <span className="flex items-center gap-1" title={t('deathSaves.failures')}>
+          <span className="text-xs">{t('deathSaves.failureShort')}</span>
+          {[0, 1, 2].map((i) => dot('failures', i))}
+        </span>
+      </div>
+      <div className="mt-1.5 flex items-center gap-2">
+        {dead ? (
+          <span className="font-semibold">💀 {t('deathSaves.dead')}</span>
+        ) : stable ? (
+          <span className="font-semibold text-emerald-800 dark:text-emerald-300">{t('deathSaves.stable')}</span>
+        ) : (
+          canRoll &&
+          onDeathSave && (
+            <button type="button" className="btn-secondary !px-2 !py-0.5 text-xs" onClick={() => onDeathSave({ action: 'roll' })}>
+              🎲 {t('deathSaves.roll')}
+            </button>
+          )
+        )}
+        {manage && onDeathSave && (saves.successes > 0 || saves.failures > 0) && (
+          <button type="button" className="btn-ghost ml-auto !px-2 !py-0.5 text-xs" onClick={() => onDeathSave({ action: 'set', successes: 0, failures: 0 })}>
+            {t('deathSaves.reset')}
+          </button>
+        )}
+      </div>
     </div>
   );
 }

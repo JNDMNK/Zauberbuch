@@ -300,6 +300,7 @@ export const api = {
   addCombatNote: (id: string, text: string) => request<{ ok: true }>('POST', `/api/combat/encounters/${id}/log`, { text }),
   deleteCombatLogEntry: (id: string, entryId: string) => request<void>('DELETE', `/api/combat/encounters/${id}/log/${entryId}`),
   publishCombatLog: (id: string, title: string, body: string) => request<{ postId: string }>('POST', `/api/combat/encounters/${id}/log/publish`, { title, body }),
+  deathSave: (id: string, input: { action: 'roll' } | { action: 'set'; successes: number; failures: number }) => request<{ encounter: EncounterDto; notices?: CombatNotice[] }>('POST', `/api/combat/combatants/${id}/death-save`, input),
   combatantHp: (id: string, delta: number) => request<{ encounter: EncounterDto; notices?: CombatNotice[] }>('POST', `/api/combat/combatants/${id}/hp`, { delta }),
   removeCombatant: (id: string) => request<{ encounter: EncounterDto }>('DELETE', `/api/combat/combatants/${id}`),
 

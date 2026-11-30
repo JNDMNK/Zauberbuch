@@ -519,7 +519,10 @@
     "no_backup": "Es gibt noch keine Sicherung – zuerst „Jetzt sichern“.",
     "remote_url_invalid": "Bitte eine Adresse mit http:// oder https:// angeben.",
     "remote_folder_invalid": "Bitte einen absoluten Pfad angeben (beginnt mit /).",
-    "revoke_invalid": "Dieser Link ist ungültig oder abgelaufen."
+    "revoke_invalid": "Dieser Link ist ungültig oder abgelaufen.",
+    "death_save_not_down": "Todesrettungswürfe gibt es erst bei 0 Trefferpunkten.",
+    "death_save_dead": "Der Charakter ist tot.",
+    "death_save_character_only": "Nur Spielercharaktere machen Todesrettungswürfe."
   },
   "damageType": {
     "acid": "Säure",
@@ -2994,5 +2997,32 @@
     "gone": "Das Gerät war bereits abgemeldet.",
     "next": "Ändere jetzt dein Passwort – über „Passwort vergessen?“ auf der Anmeldeseite oder unter „Mein Konto“. Dabei werden auch alle anderen Geräte abgemeldet.",
     "toLogin": "Zur Anmeldung"
+  },
+  "deathSaves": {
+    "title": "Todesrettungswürfe",
+    "successes": "Erfolge",
+    "failures": "Fehlschläge",
+    "successShort": "✓",
+    "failureShort": "✗",
+    "roll": "Todesrettungswurf würfeln",
+    "reset": "Zurücksetzen",
+    "stable": "Stabil – bewusstlos, aber außer Lebensgefahr",
+    "dead": "Tot",
+    "results": {
+      "success": "{{name}}: {{roll}} – Erfolg ({{successes}}/3)",
+      "failure": "{{name}}: {{roll}} – Fehlschlag ({{failures}}/3)",
+      "critFailure": "{{name}}: natürliche 1 – zwei Fehlschläge ({{failures}}/3)",
+      "revived": "{{name}}: natürliche 20 – kommt mit 1 TP wieder zu sich!",
+      "stable": "{{name}}: {{roll}} – drei Erfolge, stabil!",
+      "dead": "{{name}}: {{roll}} – drei Fehlschläge. {{name}} ist tot."
+    },
+    "log": {
+      "success": "{{name}}: Todesrettungswurf {{roll}} – Erfolg ({{successes}}/3)",
+      "failure": "{{name}}: Todesrettungswurf {{roll}} – Fehlschlag ({{failures}}/3)",
+      "critFailure": "{{name}}: Todesrettungswurf natürliche 1 – zwei Fehlschläge ({{failures}}/3)",
+      "revived": "{{name}}: Todesrettungswurf natürliche 20 – wieder bei Bewusstsein (1 TP)",
+      "stable": "{{name}}: Todesrettungswurf {{roll}} – stabil",
+      "dead": "{{name}}: Todesrettungswurf {{roll}} – tot"
+    }
   }
 }

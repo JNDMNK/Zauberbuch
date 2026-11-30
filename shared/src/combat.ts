@@ -85,7 +85,25 @@ export type CombatNotice =
   | { type: 'expired'; name: string; condition: Condition; note: string }
   | { type: 'concentrationCheck'; name: string; dc: number; note: string }
   | { type: 'concentrationLost'; name: string; note: string }
-  | { type: 'initiative'; rolls: InitiativeRoll[] };
+  | { type: 'initiative'; rolls: InitiativeRoll[] }
+  | { type: 'deathSave'; name: string; roll: number; result: DeathSaveResult; successes: number; failures: number };
+
+/** Todesrettungswurf: Ergebnis eines Wurfs */
+export type DeathSaveResult = 'success' | 'failure' | 'critFailure' | 'revived' | 'stable' | 'dead';
+export const deathSaveSchema = z.discriminatedUnion('action', [
+  z.object({ action: z.literal('roll') }),
+  z.object({ action: z.literal('set'), successes: z.number().int().min(0).max(3), failures: z.number().int().min(0).max(3) }),
+]);
+
+/** Regeln (SRD 5.1): ≥ 10 Erfolg, sonst Fehlschlag; natürliche 1 = zwei Fehlschläge, natürliche 20 = 1 TP zurück */
+export function applyDeathSave(roll: number, successes: number, failures: number): { successes: number; failures: number; result: DeathSaveResult; revived: boolean } {
+  if (roll === 20) return { successes: 0, failures: 0, result: 'revived', revived: true };
+  if (roll === 1) failures = Math.min(3, failures + 2);
+  else if (roll >= 10) successes = Math.min(3, successes + 1);
+  else failures = Math.min(3, failures + 1);
+  const result: DeathSaveResult = failures >= 3 ? 'dead' : successes >= 3 ? 'stable' : roll === 1 ? 'critFailure' : roll >= 10 ? 'success' : 'failure';
+  return { successes, failures, result, revived: false };
+}
 
 export const encounterInputSchema = z.object({
   storyId: z.string().min(1).max(64),
@@ -188,6 +206,10 @@ export interface CombatantDto {
   level: number | null;
   /** Spielercharakter: hat Inspiration */
   inspiration: boolean;
+  /** Spielercharaktere: Todesrettungswürfe aus dem Bogen (null bei Monstern) */
+  deathSaves: { successes: number; failures: number } | null;
+  /** darf Todesrettungswürfe würfeln (Besitzer oder DM) */
+  canDeathSave: boolean;
   /** RK als Text (Charakterbogen erlaubt z. B. „16+1“); null = verborgen oder unbekannt */
   ac: string | null;
   hpCurrent: number | null;
@@ -245,7 +267,7 @@ export function compareByName(a: Pick<CombatantDto, 'name'>, b: Pick<CombatantDt
 
 // ---------------------------------------------------------------- Kampf-Protokoll
 
-export type CombatLogKind = 'xp' | 'turn' | 'damage' | 'heal' | 'down' | 'condition_on' | 'condition_off' | 'expired' | 'concentration_check' | 'concentration_lost' | 'initiative' | 'join' | 'leave' | 'end' | 'resume' | 'note';
+export type CombatLogKind = 'death_save' | 'xp' | 'turn' | 'damage' | 'heal' | 'down' | 'condition_on' | 'condition_off' | 'expired' | 'concentration_check' | 'concentration_lost' | 'initiative' | 'join' | 'leave' | 'end' | 'resume' | 'note';
 
 export interface CombatLogDto {
   id: string;
@@ -268,6 +290,10 @@ export interface CombatLogDto {
     character?: boolean;
     rolls?: InitiativeRoll[];
     awards?: { name: string; xp: number }[];
+    roll?: number;
+    result?: DeathSaveResult;
+    successes?: number;
+    failures?: number;
   };
   hidden: boolean;
   createdAt: string;
