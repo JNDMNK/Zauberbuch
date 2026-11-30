@@ -1,7 +1,7 @@
 import type { startAuthentication, startRegistration } from '@simplewebauthn/browser';
 type PublicKeyCredentialCreationOptionsJSON = Parameters<typeof startRegistration>[0]['optionsJSON'];
 type PublicKeyCredentialRequestOptionsJSON = Parameters<typeof startAuthentication>[0]['optionsJSON'];
-import type { CalendarConfig, CalendarDto, CalendarEventInput, GameDate, CharacterVersionDto, CombatLogDto, PasskeyDto, TotpSetupDto, PartyStateDto, PartyCoinsInput, PartyItemInput, HandoutDto, HandoutInput, CombatNotice, AutoBackupSettings, BackupFileDto, PollAnswer, PollDto, PollInput, DiceRollDto, ServerRollInput, CharacterNoteDto, CharacterNoteInput, ChatMessageDto, ChatGroupInput, ChatMessageInput, ChatStoryDto } from '@zauberbuch/shared';
+import type { StoryMapDto, CalendarConfig, CalendarDto, CalendarEventInput, GameDate, CharacterVersionDto, CombatLogDto, PasskeyDto, TotpSetupDto, PartyStateDto, PartyCoinsInput, PartyItemInput, HandoutDto, HandoutInput, CombatNotice, AutoBackupSettings, BackupFileDto, PollAnswer, PollDto, PollInput, DiceRollDto, ServerRollInput, CharacterNoteDto, CharacterNoteInput, ChatMessageDto, ChatGroupInput, ChatMessageInput, ChatStoryDto } from '@zauberbuch/shared';
 import type {
   SourceDto,
   SourceInput,
@@ -346,6 +346,11 @@ export const api = {
   patchDmNote: (id: string, input: { status?: DmNoteDto['status']; pinned?: boolean; body?: string }) => request<{ note: DmNoteDto }>('PATCH', `/api/dm-notes/${id}`, input),
   dmNoteVersions: (id: string) => request<{ versions: DmNoteVersionDto[] }>('GET', `/api/dm-notes/${id}/versions`),
   restoreDmNoteVersion: (id: string, versionId: string) => request<{ note: DmNoteDto }>('POST', `/api/dm-notes/${id}/versions/${versionId}/restore`),
+  maps: (storyId: string) => request<{ maps: StoryMapDto[]; canManage: boolean }>('GET', `/api/maps/stories/${storyId}`),
+  createMap: (storyId: string, input: { name: string; imageUrl: string; cols: number; rows: number }) => request<{ map: StoryMapDto }>('POST', `/api/maps/stories/${storyId}`, input),
+  updateMap: (id: string, input: { name?: string; shown?: boolean; fogEnabled?: boolean; fog?: string; markers?: StoryMapDto['markers'] }) => request<{ map: StoryMapDto }>('PUT', `/api/maps/${id}`, input),
+  presentMap: (id: string) => request<{ map: StoryMapDto }>('POST', `/api/maps/${id}/present`),
+  deleteMap: (id: string) => request<void>('DELETE', `/api/maps/${id}`),
   calendar: (storyId: string) => request<CalendarDto>('GET', `/api/calendar/stories/${storyId}`),
   saveCalendarConfig: (storyId: string, config: CalendarConfig) => request<CalendarDto>('PUT', `/api/calendar/stories/${storyId}/config`, config),
   setCalendarDate: (storyId: string, date: GameDate) => request<CalendarDto>('PUT', `/api/calendar/stories/${storyId}/date`, date),

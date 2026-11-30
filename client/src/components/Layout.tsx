@@ -4,6 +4,7 @@ import { WifiOff } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Header } from './Header';
 import { HandoutPresenter } from './handouts/HandoutPresenter';
+import { MapPresenter } from './maps/MapPresenter';
 import { useAuth } from '../context/AuthContext';
 
 export function Layout() {
@@ -17,6 +18,7 @@ export function Layout() {
       <Header />
       <OfflineBanner />
       <HandoutPresenter />
+      <MapPresenter />
       <main id="main" className="mx-auto w-full max-w-[2200px] flex-1 px-4 py-6">
         <Outlet />
       </main>

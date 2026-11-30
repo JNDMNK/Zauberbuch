@@ -1,0 +1,45 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { decodeFog, encodeFog } from '@zauberbuch/shared';
+import { CSRF, createUser, resetDb } from './helpers';
+
+const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+
+describe('Karten', () => {
+  beforeEach(async () => {
+    await resetDb();
+  });
+
+  it('Nebel-Kodierung', () => {
+    const cells = Array.from({ length: 37 }, (_, i) => i % 3 === 0);
+    expect(decodeFog(encodeFog(cells), 37)).toEqual(cells);
+    expect(decodeFog('', 5)).toEqual([false, false, false, false, false]);
+  });
+
+  it('DM legt Karte an; Spieler sehen nur freigegebene mit sichtbaren Markierungen; Bild wird freigegeben', async () => {
+    const dm = await createUser('meister', 'dungeonmaster');
+    const frodo = await createUser('frodo');
+    const story = (await dm.agent.post('/api/stories').set(CSRF).send({ name: 'Moria', memberIds: [frodo.user.id] })).body.story;
+    const { url } = (await dm.agent.post(`/api/dm-notes/stories/${story.id}/images`).set(CSRF).send({ image: PNG })).body;
+    const base = `/api/maps/stories/${story.id}`;
+    expect((await frodo.agent.post(base).set(CSRF).send({ name: 'x', imageUrl: url, cols: 10, rows: 8 })).status).toBe(403);
+    const map = (await dm.agent.post(base).set(CSRF).send({ name: 'Minen', imageUrl: url, cols: 10, rows: 8 })).body.map;
+    expect((await frodo.agent.get(base)).body.maps).toEqual([]);
+    expect((await frodo.agent.get(url)).status).toBe(404);
+    const fog = encodeFog(Array.from({ length: 80 }, (_, i) => i < 10));
+    await dm.agent.put(`/api/maps/${map.id}`).set(CSRF).send({
+      shown: true,
+      fog,
+      markers: [
+        { id: 'a', x: 0.2, y: 0.3, label: 'Eingang', color: 'green', visible: true, note: 'Wache schläft' },
+        { id: 'b', x: 0.8, y: 0.9, label: 'Schatzkammer', color: 'amber', visible: false, note: 'Falle' },
+      ],
+    });
+    const pv = (await frodo.agent.get(base)).body.maps[0];
+    expect(pv).toMatchObject({ name: 'Minen', shown: true, fog });
+    expect(pv.markers).toEqual([expect.objectContaining({ label: 'Eingang', note: '' })]);
+    expect((await frodo.agent.get(url)).status).toBe(200);
+    expect((await dm.agent.post(`/api/maps/${map.id}/present`).set(CSRF)).status).toBe(200);
+    expect((await frodo.agent.delete(`/api/maps/${map.id}`).set(CSRF)).status).toBe(403);
+    expect((await dm.agent.delete(`/api/maps/${map.id}`).set(CSRF)).status).toBe(204);
+  });
+});

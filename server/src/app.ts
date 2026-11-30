@@ -34,6 +34,7 @@ import { pollsRouter } from './routes/polls';
 import { handoutsRouter } from './routes/handouts';
 import { partyRouter } from './routes/party';
 import { calendarRouter } from './routes/calendar';
+import { mapsRouter } from './routes/maps';
 import { passkeysRouter } from './routes/passkeys';
 import { mailSettingsRouter } from './routes/mailSettings';
 import { mailEnabled } from './lib/mailer';
@@ -134,6 +135,7 @@ export function createApp(options: { accessLog?: boolean } = {}) {
   api.use('/handouts', handoutsRouter);
   api.use('/party', partyRouter);
   api.use('/calendar', calendarRouter);
+  api.use('/maps', mapsRouter);
   api.use('/push', pushRouter);
   api.get('/events', requireAuth, (req, res) => addClient(req.user!, res));
   // Profilbilder (für angemeldete Benutzer; die URL trägt eine Versionsangabe, daher lange zwischenspeicherbar)
