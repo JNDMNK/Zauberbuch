@@ -2185,7 +2185,9 @@
       "layOnHands": "Handauflegen (TP)",
       "sorceryPoints": "Zauberpunkte",
       "arcaneRecovery": "Arkane Erholung"
-    }
+    },
+    "hitDiceLeftMixed": "Verbleibende Trefferwürfel: {{current}} von {{total}} ({{list}})",
+    "perDieMixed": "Je Würfel: Ergebnis {{mod}} (KON) – wähle, welche Würfelart du ausgibst."
   },
   "polls": {
     "tab": "Termine",

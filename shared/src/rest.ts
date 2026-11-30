@@ -15,14 +15,55 @@ export function parseHitDice(sheet: Pick<CharacterSheet, 'combat' | 'identity'>)
   const parts = [...sheet.combat.hitDiceTotal.matchAll(/(\d*)\s*[WwDd]\s*(\d+)/g)].map((m) => ({ count: Number(m[1]) || 1, die: Number(m[2]) }));
   const total = parts.length ? parts.reduce((n, p) => n + p.count, 0) : sheet.identity.level;
   const die = parts[0]?.die ?? 8;
-  const cur = /^\s*(\d+)/.exec(sheet.combat.hitDiceCurrent);
-  const current = sheet.combat.hitDiceCurrent.trim() === '' ? total : Math.min(total, cur ? Number(cur[1]) : total);
+  const current = parts.length > 1 ? hitDicePools(sheet).reduce((n, p) => n + p.current, 0) : (() => {
+    const cur = /^\s*(\d+)/.exec(sheet.combat.hitDiceCurrent);
+    return sheet.combat.hitDiceCurrent.trim() === '' ? total : Math.min(total, cur ? Number(cur[1]) : total);
+  })();
   return { total, die, current };
 }
 
 /** Verbleibende Trefferwürfel im Stil des Bogens schreiben („2“ bzw. „2W8“, wenn so begonnen) */
 function writeHitDice(sheet: CharacterSheet, current: number, die: number) {
   return /[WwDd]/.test(sheet.combat.hitDiceCurrent) ? `${current}W${die}` : String(current);
+}
+
+export interface HitDiePool {
+  die: number;
+  total: number;
+  current: number;
+}
+
+/**
+ * Trefferwürfel je Würfelart (Multiclassing, z. B. „3W8 + 1W6“), größte zuerst. „Verbleibend“ darf je Art angegeben
+ * sein („2W8 + 1W6“) oder als Zahl – dann zählen die großen Würfel zuerst als verbleibend.
+ */
+export function hitDicePools(sheet: Pick<CharacterSheet, 'combat' | 'identity'>): HitDiePool[] {
+  const totals = new Map<number, number>();
+  for (const m of sheet.combat.hitDiceTotal.matchAll(/(\d*)\s*[WwDd]\s*(\d+)/g)) totals.set(Number(m[2]), (totals.get(Number(m[2])) ?? 0) + (Number(m[1]) || 1));
+  if (totals.size === 0) totals.set(8, Math.max(0, sheet.identity.level));
+  const pools: HitDiePool[] = [...totals].map(([die, total]) => ({ die, total, current: total })).sort((a, b) => b.die - a.die);
+  const raw = sheet.combat.hitDiceCurrent.trim();
+  if (!raw) return pools;
+  const terms = [...raw.matchAll(/(\d*)\s*[WwDd]\s*(\d+)/g)];
+  if (terms.length) {
+    const cur = new Map<number, number>();
+    for (const m of terms) cur.set(Number(m[2]), (cur.get(Number(m[2])) ?? 0) + (Number(m[1] === '' ? '1' : m[1])));
+    for (const p of pools) p.current = Math.min(p.total, cur.get(p.die) ?? 0);
+    return pools;
+  }
+  let left = Math.max(0, Number(/^(\d+)/.exec(raw)?.[1] ?? 0));
+  for (const p of pools) {
+    p.current = Math.min(p.total, left);
+    left -= p.current;
+  }
+  return pools;
+}
+
+/** Verbleibende Trefferwürfel schreiben: eine Art wie bisher, mehrere als „2W10 + 1W8“ */
+function writePools(sheet: CharacterSheet, pools: HitDiePool[]) {
+  if (pools.length === 1) return writeHitDice(sheet, pools[0].current, pools[0].die);
+  const parts = pools.filter((p) => p.current > 0).map((p) => `${p.current}W${p.die}`);
+  return parts.length ? parts.join(' + ') : '0';
 }
 
 const isWarlock = (sheet: CharacterSheet) => /hexenmeister|warlock/i.test(`${sheet.identity.classLevel} ${sheet.spellcasting.className}`);
@@ -36,16 +77,26 @@ export interface RestResult {
   slotsRestored: boolean;
 }
 
-/** Kurze Rast; rolls = Ergebnisse der ausgegebenen Trefferwürfel (ohne Modifikator) */
-export function shortRest(sheet: CharacterSheet, rolls: number[]): RestResult {
+/**
+ * Kurze Rast; rolls = ausgegebene Trefferwürfel (ohne Modifikator): Zahl (Würfel der größten verfügbaren Art) oder
+ * { die, value } bei gemischten Trefferwürfeln.
+ */
+export function shortRest(sheet: CharacterSheet, rolls: (number | { die: number; value: number })[]): RestResult {
   const next = structuredClone(sheet);
-  const hd = parseHitDice(sheet);
-  const used = rolls.slice(0, hd.current);
+  const pools = hitDicePools(sheet);
+  const used: number[] = [];
+  for (const r of rolls) {
+    const die = typeof r === 'number' ? undefined : r.die;
+    const pool = die === undefined ? pools.find((p) => p.current > 0) : pools.find((p) => p.die === die && p.current > 0);
+    if (!pool) continue;
+    pool.current -= 1;
+    used.push(typeof r === 'number' ? r : r.value);
+  }
   const con = abilityModifier(sheet.abilities.con);
   const heal = used.reduce((n, r) => n + Math.max(0, r + con), 0);
   const before = next.combat.hpCurrent;
   next.combat.hpCurrent = Math.min(next.combat.hpMax || Number.MAX_SAFE_INTEGER, Math.max(0, before) + heal);
-  if (used.length) next.combat.hitDiceCurrent = writeHitDice(sheet, hd.current - used.length, hd.die);
+  if (used.length) next.combat.hitDiceCurrent = writePools(sheet, pools);
   const resourcesReset: string[] = [];
   next.resources = next.resources.map((r) => (r.reset === 'short' && r.used > 0 ? (resourcesReset.push(r.name), { ...r, used: 0 }) : r));
   const slotsRestored = isWarlock(sheet) && next.spellcasting.slots.some((s) => s.used > 0);
@@ -62,7 +113,17 @@ export function longRest(sheet: CharacterSheet): RestResult {
   next.combat.deathSuccesses = 0;
   next.combat.deathFailures = 0;
   const regained = Math.min(hd.total - hd.current, Math.max(1, Math.floor(hd.total / 2)));
-  if (regained > 0) next.combat.hitDiceCurrent = writeHitDice(sheet, hd.current + regained, hd.die);
+  if (regained > 0) {
+    // zuerst die großen Würfel zurück
+    const pools = hitDicePools(sheet);
+    let left = regained;
+    for (const p of pools) {
+      const add = Math.min(left, p.total - p.current);
+      p.current += add;
+      left -= add;
+    }
+    next.combat.hitDiceCurrent = writePools(sheet, pools);
+  }
   const resourcesReset: string[] = [];
   next.resources = next.resources.map((r) => (r.reset !== 'none' && r.used > 0 ? (resourcesReset.push(r.name), { ...r, used: 0 }) : r));
   const slotsRestored = next.spellcasting.slots.some((s) => s.used > 0);

@@ -333,6 +333,10 @@ aktuellen Stand (Stufe, EP, Attribute, TP, RK, Trefferwürfel, Münzen, Inventar
   Ressourcen „kurze Rast“ werden wieder voll; Hexenmeister erhalten ihre Zauberplätze zurück.
 - **Lange Rast:** Trefferpunkte voll, temporäre TP und Todesrettungswürfe zurückgesetzt, die Hälfte der
   Trefferwürfel (mindestens 1) zurück, alle Zauberplätze und alle Ressourcen mit kurzer oder langer Rast wieder voll.
+- **Gemischte Trefferwürfel (Multiclassing):** Steht unter „Trefferwürfel gesamt“ z. B. „3W10 + 2W8“, zeigt die kurze
+  Rast je Würfelart einen eigenen Knopf mit dem Vorrat („2/3 W10 · 0/2 W8“) – man wählt also, welchen Würfel man
+  ausgibt. „Verbleibend“ wird dann je Art gespeichert („2W10 + 1W8“); eine einfache Zahl gilt weiter (große Würfel
+  zählen zuerst). Die lange Rast gibt zuerst die großen Würfel zurück.
 - Danach fasst ein Hinweis zusammen, was sich geändert hat.
 
 ### Lebensstil & tägliche Kosten

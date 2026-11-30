@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { emptyCharacterSheet, longRest, parseHitDice, shortRest, suggestResources } from '@zauberbuch/shared';
+import { emptyCharacterSheet, hitDicePools, longRest, parseHitDice, shortRest, suggestResources } from '@zauberbuch/shared';
 
 const sheet = () => {
   const s = emptyCharacterSheet();
@@ -80,5 +80,32 @@ describe('Rast', () => {
     s.identity.level = 4;
     s.abilities.cha = 16;
     expect(suggestResources(s)).toEqual([{ key: 'bardicInspiration', max: 3, reset: 'long' }]);
+  });
+
+  it('gemischte Trefferwürfel (Multiclassing): je Art ausgeben und zurückbekommen', () => {
+    const s = emptyCharacterSheet();
+    s.identity.level = 5;
+    s.abilities.con = 14; // +2
+    s.combat.hpMax = 40;
+    s.combat.hpCurrent = 10;
+    s.combat.hitDiceTotal = '3W10 + 2W8';
+    expect(hitDicePools(s)).toEqual([
+      { die: 10, total: 3, current: 3 },
+      { die: 8, total: 2, current: 2 },
+    ]);
+    // alte Angabe als Zahl: große Würfel zählen zuerst als verbleibend
+    s.combat.hitDiceCurrent = '4';
+    expect(hitDicePools(s).map((p) => p.current)).toEqual([3, 1]);
+    s.combat.hitDiceCurrent = '';
+    const r = shortRest(s, [{ die: 8, value: 5 }, { die: 8, value: 1 }, { die: 8, value: 7 }, { die: 10, value: 9 }]);
+    // nur 2 W8 vorhanden → 5+2, 1+2, dann W10 9+2 = 21
+    expect(r.hitDiceSpent).toBe(3);
+    expect(r.sheet.combat.hpCurrent).toBe(31);
+    expect(r.sheet.combat.hitDiceCurrent).toBe('2W10');
+    expect(parseHitDice(r.sheet).current).toBe(2);
+    // lange Rast: die Hälfte (2) zurück, große zuerst
+    const l = longRest(r.sheet);
+    expect(l.hitDiceRegained).toBe(2);
+    expect(l.sheet.combat.hitDiceCurrent).toBe('3W10 + 1W8');
   });
 });

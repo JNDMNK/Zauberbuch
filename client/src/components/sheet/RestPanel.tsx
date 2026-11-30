@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BedDouble, Coffee, Dices, Minus, Plus, Sparkles, Trash2 } from 'lucide-react';
-import { abilityModifier, formatModifier, longRest, parseHitDice, shortRest, suggestResources, type RestResult, type SheetResource } from '@zauberbuch/shared';
+import { abilityModifier, formatModifier, hitDicePools, longRest, shortRest, suggestResources, type RestResult, type SheetResource } from '@zauberbuch/shared';
 import { useToast } from '../../context/ToastContext';
 import { Modal } from '../Modal';
 import { useSheet } from './SheetContext';
@@ -62,34 +62,50 @@ function ShortRestDialog({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
   const { sheet } = useSheet();
   const apply = useApplyRest();
-  const hd = parseHitDice(sheet);
+  const pools = hitDicePools(sheet);
   const con = abilityModifier(sheet.abilities.con);
-  const [rolls, setRolls] = useState<number[]>([]);
-  const heal = rolls.reduce((n, r) => n + Math.max(0, r + con), 0);
-  const left = hd.current - rolls.length;
+  const [rolls, setRolls] = useState<{ die: number; value: number }[]>([]);
+  const heal = rolls.reduce((n, r) => n + Math.max(0, r.value + con), 0);
+  const leftOf = (die: number) => (pools.find((p) => p.die === die)?.current ?? 0) - rolls.filter((r) => r.die === die).length;
+  const total = pools.reduce((n, p) => n + p.total, 0);
+  const left = pools.reduce((n, p) => n + leftOf(p.die), 0);
+  const mixed = pools.length > 1;
   const resets = sheet.resources.filter((r) => r.reset === 'short' && r.used > 0).map((r) => r.name);
   return (
     <Modal open onClose={onClose} title={t('rest.short')} size="max-w-md">
       <div className="space-y-4">
         <p className="text-sm">{t('rest.shortHint')}</p>
         <div className="rounded-lg bg-parchment-200/60 p-3 dark:bg-night-900/50">
-          <p className="font-semibold">{t('rest.hitDiceLeft', { current: left, total: hd.total, die: hd.die })}</p>
-          <p className="text-sm text-parchment-700 dark:text-parchment-400">{t('rest.perDie', { die: hd.die, mod: formatModifier(con) })}</p>
+          {mixed ? (
+            <>
+              <p className="font-semibold">{t('rest.hitDiceLeftMixed', { current: left, total, list: pools.map((p) => `${leftOf(p.die)}/${p.total} W${p.die}`).join(' · ') })}</p>
+              <p className="text-sm text-parchment-700 dark:text-parchment-400">{t('rest.perDieMixed', { mod: formatModifier(con) })}</p>
+            </>
+          ) : (
+            <>
+              <p className="font-semibold">{t('rest.hitDiceLeft', { current: left, total, die: pools[0]?.die ?? 8 })}</p>
+              <p className="text-sm text-parchment-700 dark:text-parchment-400">{t('rest.perDie', { die: pools[0]?.die ?? 8, mod: formatModifier(con) })}</p>
+            </>
+          )}
           {rolls.length > 0 && (
             <p className="mt-2 flex flex-wrap items-center gap-1.5 text-sm" aria-live="polite">
               {rolls.map((r, i) => (
-                <span key={i} className="rounded-md border border-parchment-400 px-2 tabular-nums dark:border-night-700">
-                  {r}
+                <span key={i} className="rounded-md border border-parchment-400 px-2 tabular-nums dark:border-night-700" title={`W${r.die}`}>
+                  {r.value}
+                  {mixed && <sub className="ml-0.5 text-[10px] opacity-70">W{r.die}</sub>}
                 </span>
               ))}
               <span className="font-semibold">= +{heal} {t('rest.hp')}</span>
             </p>
           )}
           <div className="mt-2 flex flex-wrap gap-2">
-            <button type="button" className="btn-primary !py-1 text-sm" disabled={left <= 0} onClick={() => setRolls((l) => [...l, rollDie(hd.die)])}>
-              <Dices className="h-4 w-4" />
-              {t('rest.spendDie', { die: hd.die })}
-            </button>
+            {pools.map((p) => (
+              <button key={p.die} type="button" className="btn-primary !py-1 text-sm" disabled={leftOf(p.die) <= 0} onClick={() => setRolls((l) => [...l, { die: p.die, value: rollDie(p.die) }])}>
+                <Dices className="h-4 w-4" />
+                {t('rest.spendDie', { die: p.die })}
+                {mixed && <span className="text-xs opacity-80">({leftOf(p.die)})</span>}
+              </button>
+            ))}
             {rolls.length > 0 && (
               <button type="button" className="btn-ghost !py-1 text-sm" onClick={() => setRolls([])}>
                 {t('rest.undoRolls')}

@@ -2185,7 +2185,9 @@
       "layOnHands": "Lay on Hands (HP)",
       "sorceryPoints": "Sorcery points",
       "arcaneRecovery": "Arcane Recovery"
-    }
+    },
+    "hitDiceLeftMixed": "Hit dice left: {{current}} of {{total}} ({{list}})",
+    "perDieMixed": "Per die: result {{mod}} (CON) – choose which kind of die to spend."
   },
   "polls": {
     "tab": "Sessions",
