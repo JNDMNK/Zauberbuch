@@ -942,6 +942,15 @@ Die **Glocke** in der Kopfzeile zeigt ungelesene Benachrichtigungen; neue werden
 Beim Öffnen gelten sie als gelesen, „Alle löschen“ leert die Liste. Gelesene Benachrichtigungen werden nach
 30 Tagen automatisch entfernt, ungelesene nach 180 Tagen.
 
+### Einladung per E-Mail
+
+Ist der E-Mail-Versand eingerichtet (Admin → E-Mail oder `SMTP_*`), legt der Admin neue Benutzer standardmäßig per
+**Einladung** an: Benutzername, E-Mail und Rolle eingeben, **„Einladung senden“** – ein Passwort muss der Admin nicht
+mehr vergeben. Die Person bekommt eine E-Mail mit einem Link (**7 Tage gültig**), legt darauf ihr Passwort selbst fest
+und ist danach **direkt angemeldet**. Bis dahin steht in der Benutzerliste „eingeladen“; über den Brief-Knopf lässt
+sich die Einladung erneut senden (der alte Link wird ungültig). Bei Benutzern, die schon ein Passwort haben, schickt
+derselbe Knopf einen Link zum Neusetzen. Ohne E-Mail-Versand bleibt es beim Anlegen mit Passwort.
+
 ### Passwort vergessen
 
 Den E-Mail-Versand richtet der Admin unter **Verwaltung → E-Mail** ein: SMTP-Server, Port, Verschlüsselung
@@ -1402,7 +1411,9 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `GET /api/items/character/:characterId` · `POST /api/items/:id/transfer` | Besitzer/Mitbearbeiter (lesen auch DM) | Gegenstände eines Bogens; `{ fromCharacterId, toCharacterId \| null }` |
 | `GET /api/notifications` · `POST /api/notifications/read` · `DELETE /api/notifications` | User | Eigene Benachrichtigungen |
 | `GET /api/users` | Admin | Benutzerliste |
-| `POST /api/users` | Admin | `{ username, email?, password, role? }` – Benutzer anlegen |
+| `POST /api/users` | Admin | `{ username, email?, password, role? }` – Benutzer anlegen; mit `{ invite: true, email }` ohne Passwort, Einladungs-Mail (Antwort `inviteSent`) |
+| `POST /api/users/:id/invite` | Admin | Einladung bzw. Link zum Passwort-Setzen erneut per E-Mail senden |
+| `GET /api/auth/reset-info?token=` | – | Link prüfen: `{ kind: "reset" \| "invite", username }`; `POST /api/auth/reset` meldet bei Einladungen direkt an (`{ user }`) |
 | `GET /api/users/export?passwords=true\|false` | Admin | Alle Benutzer als JSON-Datei |
 | `POST /api/users/import/preview` | Admin | `{ users: [...], mode?: "skip" \| "update", defaultPassword? }` → Status je Benutzer |
 | `POST /api/users/import` | Admin | wie Vorschau; legt an bzw. aktualisiert |

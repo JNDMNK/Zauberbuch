@@ -14,5 +14,6 @@ export function toUserDto(user: User): UserDto {
     createdAt: user.createdAt.toISOString(),
     avatarUrl: avatarUrlFor(user.id, user.avatarUpdatedAt),
     twoFactorEnabled: user.totpEnabled,
+    invitePending: user.invitePending,
   };
 }

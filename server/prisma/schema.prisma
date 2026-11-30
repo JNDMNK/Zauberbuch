@@ -38,6 +38,8 @@ model User {
    */
   totpSecret              String?
   totpEnabled             Boolean            @default(false)
+  /// per E-Mail eingeladen, Passwort noch nicht selbst gesetzt
+  invitePending           Boolean            @default(false)
   /**
    * Wiederherstellungscodes (JSON-Liste von SHA-256-Werten; benutzte werden entfernt)
    */
@@ -671,6 +673,8 @@ model PasswordReset {
   userId    String
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   tokenHash String    @unique
+  /// reset | invite
+  kind      String    @default("reset")
   expiresAt DateTime
   usedAt    DateTime?
   createdAt DateTime  @default(now())

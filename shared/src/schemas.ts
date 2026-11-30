@@ -170,14 +170,21 @@ const optionalEmail = z
   .nullable();
 
 /** Benutzer anlegen (nur Admin – keine Selbstregistrierung) */
-export const createUserSchema = z.object({
-  username: usernameSchema,
-  email: optionalEmail,
-  password: passwordSchema,
-  role: z.enum(ROLES).default('user'),
-  canEditSpells: z.boolean().optional().default(false),
-  language: z.enum(LOCALES).optional(),
-});
+export const createUserSchema = z
+  .object({
+    username: usernameSchema,
+    email: optionalEmail,
+    /** entfällt bei Einladung per E-Mail (die Person setzt ihr Passwort selbst) */
+    password: passwordSchema.optional(),
+    role: z.enum(ROLES).default('user'),
+    canEditSpells: z.boolean().optional().default(false),
+    language: z.enum(LOCALES).optional(),
+    invite: z.boolean().optional().default(false),
+  })
+  .superRefine((v, ctx) => {
+    if (v.invite && !v.email) ctx.addIssue({ code: 'custom', path: ['email'], message: 'invite_email_required' });
+    if (!v.invite && !v.password) ctx.addIssue({ code: 'custom', path: ['password'], message: 'password_required' });
+  });
 export type CreateUserInput = z.infer<typeof createUserSchema>;
 
 export const loginSchema = z.object({

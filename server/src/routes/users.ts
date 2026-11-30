@@ -15,6 +15,10 @@ import {
 } from '@zauberbuch/shared';
 import { config } from '../config';
 import { prisma } from '../lib/prisma';
+import { randomBytes } from 'node:crypto';
+import { sendInvite } from '../lib/invites';
+import { mailEnabled } from '../lib/mailer';
+import { logger } from '../lib/logger';
 import { endSessions } from '../lib/sessions';
 import { validate } from '../lib/validate';
 import { badRequest, conflict, notFound } from '../lib/errors';
@@ -201,17 +205,44 @@ usersRouter.post('/', async (req, res) => {
   if (existing) {
     throw conflict(existing.username === input.username ? 'username_taken' : 'email_taken', 'User already exists');
   }
+  if (input.invite && !mailEnabled()) throw badRequest('mail_disabled', 'E-mail is not configured on this server');
   const user = await prisma.user.create({
     data: {
       username: input.username,
       email: input.email ?? null,
-      passwordHash: await hashPassword(input.password),
+      // Einladung: zufälliges, unbekanntes Passwort, bis die Person ihr eigenes setzt
+      passwordHash: await hashPassword(input.password ?? randomBytes(24).toString('base64url')),
+      invitePending: input.invite,
       role: input.role,
       canEditSpells: input.canEditSpells,
       language: input.language ?? config.defaultLanguage,
     },
   });
-  res.status(201).json({ user: { ...toUserDto(user), favoriteCount: 0 } });
+  let inviteError: string | undefined;
+  if (input.invite) {
+    try {
+      await sendInvite(req, user, req.user!.username);
+    } catch (err) {
+      // Benutzer bleibt angelegt; die Einladung lässt sich erneut senden
+      inviteError = (err as Error).message;
+      logger.error(`Einladung an ${user.username} konnte nicht verschickt werden: ${inviteError}`);
+    }
+  }
+  res.status(201).json({ user: { ...toUserDto(user), favoriteCount: 0 }, ...(input.invite ? { inviteSent: !inviteError, inviteError } : {}) });
+});
+
+/** Einladung (bzw. Link zum Passwort-Setzen) erneut per E-Mail senden */
+usersRouter.post('/:id/invite', async (req, res) => {
+  const user = await prisma.user.findUnique({ where: { id: String(req.params.id) } });
+  if (!user) throw notFound('user_not_found', 'User not found');
+  if (!user.email) throw badRequest('invite_email_required', 'User has no e-mail address');
+  if (!mailEnabled()) throw badRequest('mail_disabled', 'E-mail is not configured on this server');
+  try {
+    await sendInvite(req, user, req.user!.username);
+  } catch (err) {
+    throw badRequest('mail_failed', (err as Error).message);
+  }
+  res.status(204).end();
 });
 
 usersRouter.patch('/:id', async (req, res) => {
@@ -229,7 +260,7 @@ usersRouter.patch('/:id', async (req, res) => {
       ...(canEditSpells !== undefined ? { canEditSpells } : {}),
       ...(resetTwoFactor ? { totpEnabled: false, totpSecret: null, recoveryCodes: '[]' } : {}),
       // Neues Passwort meldet alle Sitzungen des Benutzers ab
-      ...(password ? { passwordHash: await hashPassword(password), tokenVersion: { increment: 1 } } : {}),
+      ...(password ? { passwordHash: await hashPassword(password), tokenVersion: { increment: 1 }, invitePending: false } : {}),
     },
   });
   if (password) await endSessions(user.id);

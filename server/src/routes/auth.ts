@@ -156,17 +156,30 @@ authRouter.post('/forgot', authLimiter, async (req, res) => {
   res.status(204).end();
 });
 
-/** Neues Passwort mit dem Link aus der E-Mail setzen; alle Sitzungen werden abgemeldet */
+/** Link prüfen: Art (Zurücksetzen/Einladung) und Benutzername für die Begrüßung */
+authRouter.get('/reset-info', authLimiter, async (req, res) => {
+  const token = typeof req.query.token === 'string' ? req.query.token : '';
+  const reset = token ? await prisma.passwordReset.findUnique({ where: { tokenHash: sha256(token) }, include: { user: { select: { username: true } } } }) : null;
+  if (!reset || reset.usedAt || reset.expiresAt < new Date()) throw badRequest('reset_invalid', 'This link is invalid or has expired');
+  res.json({ kind: reset.kind, username: reset.user.username });
+});
+
+/** Neues Passwort mit dem Link aus der E-Mail setzen; alle Sitzungen werden abgemeldet. Einladung: direkt angemeldet */
 authRouter.post('/reset', authLimiter, async (req, res) => {
   const { token, password } = validate(resetPasswordSchema, req.body);
   const reset = await prisma.passwordReset.findUnique({ where: { tokenHash: sha256(token) } });
   if (!reset || reset.usedAt || reset.expiresAt < new Date()) throw badRequest('reset_invalid', 'This link is invalid or has expired');
-  await prisma.$transaction([
-    prisma.user.update({ where: { id: reset.userId }, data: { passwordHash: await hashPassword(password), tokenVersion: { increment: 1 } } }),
+  const [user] = await prisma.$transaction([
+    prisma.user.update({ where: { id: reset.userId }, data: { passwordHash: await hashPassword(password), tokenVersion: { increment: 1 }, invitePending: false } }),
     prisma.authSession.deleteMany({ where: { userId: reset.userId } }),
     prisma.passwordReset.update({ where: { id: reset.id }, data: { usedAt: new Date() } }),
     prisma.passwordReset.deleteMany({ where: { userId: reset.userId, id: { not: reset.id } } }),
   ]);
+  closeClients(user.id);
+  if (reset.kind === 'invite' && !user.totpEnabled) {
+    await startSession(req, res, user);
+    return void res.json({ user: toUserDto(user) });
+  }
   res.status(204).end();
 });
 

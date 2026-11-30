@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { BookHeart, KeyRound, ShieldCheck, ShieldOff, Trash2, UserPlus, X } from 'lucide-react';
+import { BookHeart, KeyRound, Send, ShieldCheck, ShieldOff, Trash2, UserPlus, X } from 'lucide-react';
 import { ROLES, createUserSchema, isEditorRole, passwordSchema, type Role } from '@zauberbuch/shared';
 import { api, type AdminUserDto } from '../../lib/api';
 import { errorMessage, fieldMessage } from '../../lib/errors';
@@ -10,13 +10,15 @@ import { useToast } from '../../context/ToastContext';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { Alert, Field, PageSpinner, Spinner, TextInput } from '../../components/ui';
 
-const emptyForm = { username: '', email: '', password: '', role: 'user' as Role, canEditSpells: false };
+const emptyForm = { username: '', email: '', password: '', role: 'user' as Role, canEditSpells: false, invite: false };
 
 /** Formular „Neuer Benutzer“ – Benutzer werden nur durch den Admin angelegt. */
 function CreateUserForm({ onCreated, onCancel }: { onCreated: (u: AdminUserDto) => void; onCancel: () => void }) {
   const { t } = useTranslation();
   const toast = useToast();
-  const [form, setForm] = useState(emptyForm);
+  const { config } = useAuth();
+  const mail = !!config?.mailEnabled;
+  const [form, setForm] = useState({ ...emptyForm, invite: mail });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
@@ -27,7 +29,8 @@ function CreateUserForm({ onCreated, onCancel }: { onCreated: (u: AdminUserDto) 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
-    const parsed = createUserSchema.safeParse(form);
+    const input = form.invite ? { ...form, password: undefined } : form;
+    const parsed = createUserSchema.safeParse(input);
     if (!parsed.success) {
       setErrors(Object.fromEntries(parsed.error.issues.map((i) => [String(i.path[0]), i.message])));
       return;
@@ -35,9 +38,10 @@ function CreateUserForm({ onCreated, onCancel }: { onCreated: (u: AdminUserDto) 
     setErrors({});
     setBusy(true);
     try {
-      const { user } = await api.createUser(form);
-      toast.success(t('admin.userCreated', { name: user.username }));
-      setForm(emptyForm);
+      const { user, inviteSent, inviteError } = await api.createUser(input);
+      if (form.invite && !inviteSent) toast.error(t('admin.inviteFailed', { name: user.username, error: inviteError ?? '' }));
+      else toast.success(t(form.invite ? 'admin.userInvited' : 'admin.userCreated', { name: user.username, email: user.email }));
+      setForm({ ...emptyForm, invite: mail });
       onCreated(user);
     } catch (err) {
       setError(err);
@@ -59,12 +63,16 @@ function CreateUserForm({ onCreated, onCancel }: { onCreated: (u: AdminUserDto) 
         <Field label={t('auth.username')} error={fieldMessage(t, errors.username)}>
           {(id) => <TextInput id={id} value={form.username} onChange={set('username')} invalid={!!errors.username} autoComplete="off" autoFocus />}
         </Field>
-        <Field label={t('admin.emailOptional')} error={fieldMessage(t, errors.email)}>
+        <Field label={form.invite ? t('admin.email') : t('admin.emailOptional')} error={fieldMessage(t, errors.email)}>
           {(id) => <TextInput id={id} type="email" value={form.email} onChange={set('email')} invalid={!!errors.email} autoComplete="off" />}
         </Field>
-        <Field label={t('auth.password')} error={fieldMessage(t, errors.password)}>
-          {(id) => <TextInput id={id} type="password" value={form.password} onChange={set('password')} invalid={!!errors.password} autoComplete="new-password" />}
-        </Field>
+        {form.invite ? (
+          <div className="flex items-end pb-2 text-sm text-parchment-700 dark:text-parchment-400">{t('admin.inviteNoPassword')}</div>
+        ) : (
+          <Field label={t('auth.password')} error={fieldMessage(t, errors.password)}>
+            {(id) => <TextInput id={id} type="password" value={form.password} onChange={set('password')} invalid={!!errors.password} autoComplete="new-password" />}
+          </Field>
+        )}
         <Field label={t('account.role')}>
           {(id) => (
             <select id={id} className="input" value={form.role} onChange={set('role')}>
@@ -77,6 +85,12 @@ function CreateUserForm({ onCreated, onCancel }: { onCreated: (u: AdminUserDto) 
           )}
         </Field>
       </div>
+      <label className={`chip-check chip-check-block ${mail ? '' : 'opacity-60'}`}>
+        <input type="checkbox" checked={form.invite} disabled={!mail} onChange={(e) => setForm((f) => ({ ...f, invite: e.target.checked }))} />
+        <span>
+          {t('admin.invite')} <span className="opacity-75">– {mail ? t('admin.inviteHint') : t('admin.inviteNeedsMail')}</span>
+        </span>
+      </label>
       <label className="chip-check chip-check-block">
         <input
           type="checkbox"
@@ -90,8 +104,8 @@ function CreateUserForm({ onCreated, onCancel }: { onCreated: (u: AdminUserDto) 
       </label>
       <p className="text-xs text-parchment-700 dark:text-parchment-400">{t('admin.rolesHint')}</p>
       <button type="submit" className="btn-primary" disabled={busy}>
-        {busy ? <Spinner className="h-4 w-4" /> : <UserPlus className="h-4 w-4" />}
-        {t('admin.createUser')}
+        {busy ? <Spinner className="h-4 w-4" /> : form.invite ? <Send className="h-4 w-4" /> : <UserPlus className="h-4 w-4" />}
+        {t(form.invite ? 'admin.inviteUser' : 'admin.createUser')}
       </button>
     </form>
   );
@@ -155,7 +169,7 @@ function SetPasswordDialog({ user, onClose }: { user: AdminUserDto; onClose: () 
 
 export function UsersPage() {
   const { t, i18n } = useTranslation();
-  const { user: me } = useAuth();
+  const { user: me, config } = useAuth();
   const toast = useToast();
   const [users, setUsers] = useState<AdminUserDto[] | null>(null);
   const [error, setError] = useState<unknown>(null);
@@ -255,6 +269,7 @@ export function UsersPage() {
                   {u.username}
                   {u.id === me?.id && <span className="ml-2 text-xs italic text-parchment-600">({t('admin.you')})</span>}
                   {u.twoFactorEnabled && <ShieldCheck className="ml-1.5 inline h-4 w-4 text-emerald-700 dark:text-emerald-400" aria-label={t('twoFactor.title')} />}
+                  {u.invitePending && <span className="badge ml-2 bg-amber-100 align-middle text-amber-900 dark:bg-amber-950 dark:text-amber-200">{t('admin.invitePending')}</span>}
                 </td>
                 <td className="hidden md:table-cell">{u.email ?? '–'}</td>
                 <td>
@@ -291,6 +306,24 @@ export function UsersPage() {
                 <td className="hidden lg:table-cell">{new Date(u.createdAt).toLocaleDateString(i18n.language)}</td>
                 <td>
                   <div className="flex justify-end gap-1">
+                    {u.email && config?.mailEnabled && (
+                      <button
+                        type="button"
+                        className="btn-icon"
+                        onClick={async () => {
+                          try {
+                            await api.resendInvite(u.id);
+                            toast.success(t('admin.inviteResent', { email: u.email }));
+                          } catch (err) {
+                            toast.error(errorMessage(t, err));
+                          }
+                        }}
+                        title={t(u.invitePending ? 'admin.resendInvite' : 'admin.sendPasswordLink')}
+                        aria-label={`${t(u.invitePending ? 'admin.resendInvite' : 'admin.sendPasswordLink')}: ${u.username}`}
+                      >
+                        <Send className="h-4 w-4" />
+                      </button>
+                    )}
                     <button
                       type="button"
                       className="btn-icon"

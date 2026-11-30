@@ -60,6 +60,8 @@ export interface UserDto {
   avatarUrl: string | null;
   /** Zwei-Faktor-Anmeldung (Authenticator-App) aktiv */
   twoFactorEnabled: boolean;
+  /** eingeladen, Passwort noch nicht gesetzt */
+  invitePending: boolean;
 }
 
 /** URL des Profilbilds; die Versionsangabe sorgt dafür, dass Browser ein neues Bild sofort laden */

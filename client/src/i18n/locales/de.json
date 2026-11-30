@@ -190,7 +190,8 @@
       "mismatch": "Die Passwörter stimmen nicht überein.",
       "submit": "Passwort speichern",
       "done": "Dein Passwort wurde geändert. Alle bisherigen Anmeldungen wurden beendet.",
-      "toLogin": "Zur Anmeldung"
+      "toLogin": "Zur Anmeldung",
+      "forUser": "Neues Passwort für {{name}}."
     },
     "twoFactor": {
       "title": "Bestätigungscode",
@@ -198,6 +199,12 @@
       "code": "Code",
       "submit": "Anmelden",
       "recoveryHint": "Kein Zugriff auf die App? Gib einen deiner Wiederherstellungscodes ein."
+    },
+    "invite": {
+      "title": "Willkommen bei Zauberbuch",
+      "welcome": "Hallo {{name}}! Lege dein Passwort fest – danach bist du direkt angemeldet.",
+      "submit": "Passwort festlegen",
+      "invalid": "Dieser Einladungslink ist ungültig oder abgelaufen. Bitte den Admin, dir eine neue Einladung zu schicken."
     }
   },
   "account": {
@@ -380,7 +387,19 @@
     "resetTwoFactor": "Zwei-Faktor-Anmeldung zurücksetzen",
     "resetTwoFactorConfirm": "Zwei-Faktor-Anmeldung von „{{name}}“ zurücksetzen? Danach reicht wieder das Passwort; die Person kann sie im Konto neu einrichten.",
     "resetTwoFactorDone": "Zwei-Faktor-Anmeldung zurückgesetzt.",
-    "mail": "E-Mail"
+    "mail": "E-Mail",
+    "invite": "Per E-Mail einladen",
+    "inviteHint": "die Person bekommt einen Link (7 Tage gültig) und legt ihr Passwort selbst fest",
+    "inviteNeedsMail": "dafür zuerst den E-Mail-Versand einrichten (Admin → E-Mail)",
+    "inviteNoPassword": "Kein Passwort nötig – die Person legt es selbst fest.",
+    "inviteUser": "Einladung senden",
+    "email": "E-Mail",
+    "userInvited": "Einladung an {{email}} verschickt.",
+    "inviteFailed": "„{{name}}“ wurde angelegt, aber die E-Mail konnte nicht verschickt werden ({{error}}). Später erneut senden.",
+    "invitePending": "eingeladen",
+    "resendInvite": "Einladung erneut senden",
+    "sendPasswordLink": "Link zum Passwort-Setzen schicken",
+    "inviteResent": "E-Mail an {{email}} verschickt."
   },
   "errors": {
     "unknown": "Unbekannter Fehler.",
@@ -489,7 +508,9 @@
     "passkey_limit": "Höchstens 20 Passkeys je Konto.",
     "smtp_no_recipient": "Bitte einen Empfänger eingeben.",
     "smtp_host_invalid": "Ungültiger Servername.",
-    "app_url_invalid": "Bitte eine Adresse mit http:// oder https:// eingeben."
+    "app_url_invalid": "Bitte eine Adresse mit http:// oder https:// eingeben.",
+    "invite_email_required": "Für eine Einladung wird eine E-Mail-Adresse benötigt.",
+    "mail_failed": "Die E-Mail konnte nicht verschickt werden."
   },
   "damageType": {
     "acid": "Säure",

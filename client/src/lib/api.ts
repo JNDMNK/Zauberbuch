@@ -183,7 +183,8 @@ export const api = {
   restoreCharacterVersion: (id: string, versionId: string) => request<{ character: CharacterDto }>('POST', `/api/characters/${id}/versions/${versionId}/restore`),
   deleteCharacterVersion: (id: string, versionId: string) => request<void>('DELETE', `/api/characters/${id}/versions/${versionId}`),
   forgotPassword: (identifier: string) => request<void>('POST', '/api/auth/forgot', { identifier }),
-  resetPassword: (token: string, password: string) => request<void>('POST', '/api/auth/reset', { token, password }),
+  resetPassword: (token: string, password: string) => request<{ user?: UserDto } | undefined>('POST', '/api/auth/reset', { token, password }),
+  resetInfo: (token: string) => request<{ kind: 'reset' | 'invite'; username: string }>('GET', `/api/auth/reset-info?token=${encodeURIComponent(token)}`),
   changeEmail: (email: string, currentPassword: string) => request<{ user: UserDto }>('PUT', '/api/auth/me/email', { email, currentPassword }),
   changePassword: (currentPassword: string, newPassword: string) => request<{ user: UserDto }>('POST', '/api/auth/password', { currentPassword, newPassword }),
 
@@ -202,7 +203,8 @@ export const api = {
   removeFavorite: (spellId: string) => request<void>('DELETE', `/api/favorites/${encodeURIComponent(spellId)}`),
 
   users: () => request<{ users: AdminUserDto[] }>('GET', '/api/users'),
-  createUser: (data: { username: string; email: string; password: string; role: Role; canEditSpells?: boolean }) => request<{ user: AdminUserDto }>('POST', '/api/users', data),
+  createUser: (data: { username: string; email: string; password?: string; role: Role; canEditSpells?: boolean; invite?: boolean }) => request<{ user: AdminUserDto; inviteSent?: boolean; inviteError?: string }>('POST', '/api/users', data),
+  resendInvite: (id: string) => request<void>('POST', `/api/users/${id}/invite`),
   updateUser: (id: string, data: { role?: Role; password?: string; canEditSpells?: boolean; resetTwoFactor?: true }) => request<{ user: UserDto }>('PATCH', `/api/users/${id}`, data),
   deleteUser: (id: string) => request<void>('DELETE', `/api/users/${id}`),
   userImportPreview: (users: unknown[], mode: 'skip' | 'update', defaultPassword: string | null) => request<UserImportPreview>('POST', '/api/users/import/preview', { users, mode, defaultPassword }),

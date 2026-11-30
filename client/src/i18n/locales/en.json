@@ -190,7 +190,8 @@
       "mismatch": "The passwords don't match.",
       "submit": "Save password",
       "done": "Your password has been changed. All previous sessions have been signed out.",
-      "toLogin": "Go to sign-in"
+      "toLogin": "Go to sign-in",
+      "forUser": "New password for {{name}}."
     },
     "twoFactor": {
       "title": "Verification code",
@@ -198,6 +199,12 @@
       "code": "Code",
       "submit": "Sign in",
       "recoveryHint": "No access to the app? Enter one of your recovery codes."
+    },
+    "invite": {
+      "title": "Welcome to Zauberbuch",
+      "welcome": "Hi {{name}}! Choose your password – you will be signed in right away.",
+      "submit": "Set password",
+      "invalid": "This invitation link is invalid or has expired. Ask the admin to send you a new one."
     }
   },
   "account": {
@@ -380,7 +387,19 @@
     "resetTwoFactor": "Reset two-factor authentication",
     "resetTwoFactorConfirm": "Reset two-factor authentication for “{{name}}”? Afterwards the password is enough again; they can set it up again in their account.",
     "resetTwoFactorDone": "Two-factor authentication reset.",
-    "mail": "E-mail"
+    "mail": "E-mail",
+    "invite": "Invite by e-mail",
+    "inviteHint": "the person gets a link (valid for 7 days) and chooses their own password",
+    "inviteNeedsMail": "set up e-mail delivery first (Admin → E-mail)",
+    "inviteNoPassword": "No password needed – the person chooses it.",
+    "inviteUser": "Send invitation",
+    "email": "E-mail",
+    "userInvited": "Invitation sent to {{email}}.",
+    "inviteFailed": "“{{name}}” was created, but the e-mail could not be sent ({{error}}). Send it again later.",
+    "invitePending": "invited",
+    "resendInvite": "Resend invitation",
+    "sendPasswordLink": "Send link to set a password",
+    "inviteResent": "E-mail sent to {{email}}."
   },
   "errors": {
     "unknown": "Unknown error.",
@@ -489,7 +508,9 @@
     "passkey_limit": "At most 20 passkeys per account.",
     "smtp_no_recipient": "Please enter a recipient.",
     "smtp_host_invalid": "Invalid server name.",
-    "app_url_invalid": "Please enter an address starting with http:// or https://."
+    "app_url_invalid": "Please enter an address starting with http:// or https://.",
+    "invite_email_required": "An invitation needs an e-mail address.",
+    "mail_failed": "The e-mail could not be sent."
   },
   "damageType": {
     "acid": "Acid",
