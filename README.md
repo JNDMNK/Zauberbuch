@@ -1034,6 +1034,10 @@ Zauberbuch ist eine **installierbare Web-App**. Unter **Konto → App & Benachri
   auch wenn der Bogen gerade nicht offen ist – und meldet das. Hat der Server den Bogen inzwischen geändert (EP,
   Inspiration, Münzen oder Inventar vom DM bzw. aus der Gruppenkasse), bleiben diese Werte vom Server erhalten, alles
   andere kommt vom Gerät. Den Bogen muss man dafür einmal online geöffnet haben.
+- **Schnelles Laden:** Beim Start lädt die App nur die Zauberliste und das Nötigste (rund 280 KB komprimiert statt
+  vorher 450 KB). Weitere Seiten kommen bei Bedarf; Charakterbögen, Infotafel, Wiki und Kampfhilfe werden nach dem
+  Anmelden im Hintergrund vorgeladen (damit sie auch offline verfügbar sind). Bibliotheken liegen in eigenen Dateien
+  und bleiben bei Updates im Browser-Cache; die englischen Texte werden nur geladen, wenn Englisch eingestellt ist.
 
 Die nötigen VAPID-Schlüssel erzeugt der Server beim ersten Start selbst und speichert sie in `/data/vapid.json`
 (gehören daher ins Backup des Datenordners). Optional lassen sie sich über `VAPID_PUBLIC_KEY`,

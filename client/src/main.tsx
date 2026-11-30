@@ -1,7 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
-import './i18n';
+import { i18nReady } from './i18n';
 import './index.css';
 import App from './App';
 import { registerServiceWorker } from './lib/pwa';
@@ -11,7 +11,8 @@ import { ToastProvider } from './context/ToastContext';
 import { ChatProvider } from './components/chat/Chat';
 import { LiveEventsConnection } from './hooks/useLiveEvents';
 
-createRoot(document.getElementById('root')!).render(
+void i18nReady.finally(() =>
+  createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
       <ThemeProvider>
@@ -26,6 +27,16 @@ createRoot(document.getElementById('root')!).render(
       </ThemeProvider>
     </BrowserRouter>
   </StrictMode>,
+  ),
 );
 
 void registerServiceWorker();
+
+// Start geklappt: Sperre gegen Neulade-Schleifen bei fehlenden Teil-Dateien zurücksetzen
+setTimeout(() => {
+  try {
+    sessionStorage.removeItem('zb-chunk-reload');
+  } catch {
+    /* egal */
+  }
+}, 10_000);

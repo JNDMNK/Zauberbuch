@@ -2,7 +2,6 @@ import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import type { Locale } from '@zauberbuch/shared';
 import de from './locales/de.json';
-import en from './locales/en.json';
 
 export const LANG_STORAGE_KEY = 'zb-language';
 
@@ -29,9 +28,26 @@ function initialLanguage(): Locale {
   return storedLanguage() ?? (navigator.language?.toLowerCase().startsWith('en') ? 'en' : 'de');
 }
 
+/** Englisch wird erst bei Bedarf geladen (kleineres Startpaket); Deutsch ist immer da (Rückfallsprache) */
+let enLoaded: Promise<void> | null = null;
+function ensureLanguage(lng: string | undefined): Promise<void> {
+  if (lng !== 'en') return Promise.resolve();
+  enLoaded ??= import('./locales/en.json').then((m) => {
+    i18n.addResourceBundle('en', 'translation', m.default, true, true);
+  });
+  return enLoaded;
+}
+const originalChange = i18n.changeLanguage.bind(i18n);
+i18n.changeLanguage = (async (lng?: string, cb?: Parameters<typeof originalChange>[1]) => {
+  await ensureLanguage(lng);
+  return originalChange(lng, cb);
+}) as typeof i18n.changeLanguage;
+
+const startLanguage = initialLanguage();
 void i18n.use(initReactI18next).init({
-  resources: { de: { translation: de }, en: { translation: en } },
-  lng: initialLanguage(),
+  resources: { de: { translation: de } },
+  partialBundledLanguages: true,
+  lng: startLanguage === 'en' ? 'de' : startLanguage,
   fallbackLng: 'de',
   supportedLngs: ['de', 'en'],
   interpolation: { escapeValue: false },
@@ -42,5 +58,8 @@ i18n.on('languageChanged', (lng) => {
   document.documentElement.lang = lng;
 });
 document.documentElement.lang = i18n.language;
+
+/** Erst rendern, wenn die Startsprache geladen ist (kein kurzes Aufblitzen auf Deutsch) */
+export const i18nReady: Promise<unknown> = startLanguage === 'en' ? i18n.changeLanguage('en') : Promise.resolve();
 
 export default i18n;

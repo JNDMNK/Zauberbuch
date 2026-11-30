@@ -1,4 +1,6 @@
+import { Suspense } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
+import { PageSpinner } from '../../components/ui';
 import { useTranslation } from 'react-i18next';
 import { Activity, BookOpen, FileJson, Gem, Mail, ScrollText, Users, BookMarked } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
@@ -59,7 +61,9 @@ export function AdminLayout() {
           </>
         )}
       </nav>
-      <Outlet />
+      <Suspense fallback={<PageSpinner />}>
+        <Outlet />
+      </Suspense>
     </div>
   );
 }
