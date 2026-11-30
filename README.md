@@ -845,6 +845,21 @@ Spieler sehen ihn – nur lesend – in derselben Ansicht.
   Spieler (ohne verdeckte Werte, ohne Verwaltung). Gibt er diese Rolle auf, erhalten die Dungeon Master der
   Geschichte eine Benachrichtigung (Glocke oben rechts).
 
+### Tastenkürzel in der Kampfhilfe
+
+Der DM steuert den Kampf auch per Tastatur (Übersicht über das Tastatur-Symbol neben „Nächster Zug“ oder mit `?`):
+
+| Taste | Wirkung |
+|---|---|
+| `Leertaste` | nächster Zug (startet auch die Zugreihenfolge) |
+| `Umschalt` + `Leertaste` | vorheriger Zug |
+| Zahl, dann `Enter` oder `−` | Schaden für die Karte am Zug |
+| Zahl, dann `+` | Heilung für die Karte am Zug |
+| `⌫` / `Esc` | letzte Ziffer löschen / Eingabe verwerfen |
+
+Die getippte Zahl erscheint unten mit dem Namen des Ziels und verfällt nach 5 Sekunden. Solange ein Eingabefeld
+oder ein Dialog aktiv ist, sind die Kürzel aus.
+
 ### Kampf-Protokoll
 
 Unter den Karten jedes Kampfes steht das **Kampf-Protokoll** – eine Zeitleiste nach Runden, die automatisch entsteht:

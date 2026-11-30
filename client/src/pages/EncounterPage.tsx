@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowDownAZ, ArrowDownWideNarrow, ArrowLeft, BookMarked, ChevronLeft, Award, ChevronRight, Dices, Flag, Gauge, Handshake, Pencil, Play, RotateCcw, Skull, Trash2, UserPlus } from 'lucide-react';
+import { ArrowDownAZ, ArrowDownWideNarrow, ArrowLeft, BookMarked, ChevronLeft, Award, ChevronRight, Dices, Flag, Gauge, Handshake, Keyboard, Pencil, Play, RotateCcw, Skull, Trash2, UserPlus } from 'lucide-react';
 import {
   compareByInitiative,
   compareByName,
@@ -18,6 +18,7 @@ import {
 } from '@zauberbuch/shared';
 import { useLiveEvent } from '../hooks/useLiveEvents';
 import { CombatLog } from '../components/combat/CombatLog';
+import { HotkeyBuffer, HotkeyHelp, useCombatHotkeys } from '../components/combat/CombatHotkeys';
 import { parseRollHref, rollMonster } from '../lib/monsterRolls';
 import { RollResults, type RollCard } from '../components/combat/RollResults';
 import { api } from '../lib/api';
@@ -154,6 +155,20 @@ export function EncounterPage() {
     }
   };
 
+  // Tastenkürzel (DM): Leertaste = nächster Zug, Zahl + Enter/− = Schaden, Zahl + + = Heilung (Karte am Zug)
+  const hkCurrent = enc?.combatants.find((c) => c.id === enc.turnCombatantId) ?? null;
+  const hotkeys = useCombatHotkeys({
+    enabled: !!enc?.canManage && !enc.ended && enc.combatants.length > 0,
+    target: hkCurrent?.name ?? null,
+    onNext: () => enc && void act(() => api.encounterTurn(enc.id, 1)),
+    onPrev: () => enc && hkCurrent && void act(() => api.encounterTurn(enc.id, -1)),
+    onHp: (delta) => {
+      if (!hkCurrent) return;
+      toast.show(t(delta < 0 ? 'hotkeys.damageDone' : 'hotkeys.healDone', { name: hkCurrent.name, amount: Math.abs(delta) }));
+      void act(() => api.combatantHp(hkCurrent.id, delta));
+    },
+  });
+
   if (error) return <Alert>{errorMessage(t, error)}</Alert>;
   if (!enc) return <PageSpinner />;
 
@@ -243,6 +258,9 @@ export function EncounterPage() {
               {t('combat.startTurns')}
             </button>
           )}
+          <button type="button" className="btn-icon" onClick={hotkeys.openHelp} title={t('hotkeys.title')} aria-label={t('hotkeys.title')}>
+            <Keyboard className="h-4 w-4" />
+          </button>
           <button
             type="button"
             className="btn-ghost"
@@ -391,6 +409,8 @@ export function EncounterPage() {
       )}
 
       <RollResults list={rollResults} onClose={(id) => setRollResults((l) => l.filter((x) => x.id !== id))} onCloseAll={() => setRollResults([])} />
+      <HotkeyBuffer buffer={hotkeys.buffer} target={hkCurrent?.name ?? null} />
+      <HotkeyHelp open={hotkeys.help} onClose={hotkeys.closeHelp} />
 
       <CombatLog encounterId={enc.id} storyId={enc.storyId} name={enc.name} manage={manage} />
 

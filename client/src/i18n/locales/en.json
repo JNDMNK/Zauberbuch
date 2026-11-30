@@ -2812,5 +2812,23 @@
     "oneDone": "Device signed out.",
     "selfTitle": "Sign out here?",
     "selfText": "You will be signed out on this device."
+  },
+  "hotkeys": {
+    "title": "Keyboard shortcuts",
+    "intro": "For the DM in the combat tracker – while no input field or dialog is active.",
+    "space": "Space",
+    "then": "then",
+    "next": "Next turn",
+    "prev": "Previous turn",
+    "damage": "Damage the active card",
+    "heal": "Heal the active card",
+    "backspace": "Delete last digit",
+    "cancel": "Discard input",
+    "help": "This overview",
+    "note": "The typed number is shown at the bottom and expires after 5 seconds.",
+    "bufferHint": "Enter/− damage · + heal · Esc",
+    "noTarget": "Start the turn order first (Space).",
+    "damageDone": "{{name}}: {{amount}} damage",
+    "healDone": "{{name}}: healed {{amount}}"
   }
 }

@@ -2812,5 +2812,23 @@
     "oneDone": "Gerät abgemeldet.",
     "selfTitle": "Hier abmelden?",
     "selfText": "Du wirst auf diesem Gerät abgemeldet."
+  },
+  "hotkeys": {
+    "title": "Tastenkürzel",
+    "intro": "Für den DM in der Kampfhilfe – solange kein Eingabefeld und kein Dialog aktiv ist.",
+    "space": "Leertaste",
+    "then": "dann",
+    "next": "Nächster Zug",
+    "prev": "Vorheriger Zug",
+    "damage": "Schaden für die Karte am Zug",
+    "heal": "Heilung für die Karte am Zug",
+    "backspace": "Letzte Ziffer löschen",
+    "cancel": "Eingabe verwerfen",
+    "help": "Diese Übersicht",
+    "note": "Die getippte Zahl wird unten eingeblendet und verfällt nach 5 Sekunden.",
+    "bufferHint": "Enter/− Schaden · + Heilung · Esc",
+    "noTarget": "Erst die Zugreihenfolge starten (Leertaste).",
+    "damageDone": "{{name}}: {{amount}} Schaden",
+    "healDone": "{{name}}: {{amount}} geheilt"
   }
 }
