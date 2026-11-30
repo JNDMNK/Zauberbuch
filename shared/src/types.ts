@@ -188,3 +188,47 @@ export interface BackupFileDto {
   /** direkt wiederherstellbar (Gesamtsicherung); .db-Kopien nur zum Herunterladen */
   restorable: boolean;
 }
+
+/** Externes Sicherungsziel (Verwaltung → Import/Export → Externe Sicherung) */
+export const REMOTE_BACKUP_TYPES = ['webdav', 's3', 'folder'] as const;
+export type RemoteBackupType = (typeof REMOTE_BACKUP_TYPES)[number];
+const trimmed = (max: number) => z.string().trim().max(max).default('');
+export const remoteBackupSettingsSchema = z
+  .object({
+    enabled: z.boolean().default(false),
+    type: z.enum(REMOTE_BACKUP_TYPES).default('webdav'),
+    /** so viele automatische Sicherungen am Ziel behalten (manuelle bleiben) */
+    keep: z.number().int().min(1).max(365).default(30),
+    /** WebDAV: Ordner-URL, z. B. https://cloud.example.org/remote.php/dav/files/ich/Zauberbuch/ */
+    url: trimmed(500),
+    user: trimmed(200),
+    /** undefined = gespeichertes Passwort behalten */
+    pass: z.string().max(500).optional(),
+    /** S3: Endpoint, z. B. https://s3.eu-central-1.amazonaws.com */
+    endpoint: trimmed(500),
+    region: trimmed(64),
+    bucket: trimmed(200),
+    prefix: trimmed(200),
+    accessKeyId: trimmed(200),
+    secretAccessKey: z.string().max(500).optional(),
+    /** Pfad-Stil (MinIO u. a.): endpoint/bucket/key statt bucket.endpoint/key */
+    pathStyle: z.boolean().default(true),
+    /** Ordner im Container, z. B. /backup-nas (eingebundene SMB-/NFS-Freigabe) */
+    folder: trimmed(500),
+  })
+  .superRefine((v, ctx) => {
+    if (!v.enabled) return;
+    if (v.type === 'webdav' && !/^https?:\/\//.test(v.url)) ctx.addIssue({ code: 'custom', path: ['url'], message: 'remote_url_invalid' });
+    if (v.type === 's3') {
+      if (!/^https?:\/\//.test(v.endpoint)) ctx.addIssue({ code: 'custom', path: ['endpoint'], message: 'remote_url_invalid' });
+      if (!v.bucket) ctx.addIssue({ code: 'custom', path: ['bucket'], message: 'required' });
+      if (!v.accessKeyId) ctx.addIssue({ code: 'custom', path: ['accessKeyId'], message: 'required' });
+    }
+    if (v.type === 'folder' && !v.folder.startsWith('/')) ctx.addIssue({ code: 'custom', path: ['folder'], message: 'remote_folder_invalid' });
+  });
+export type RemoteBackupSettingsInput = z.input<typeof remoteBackupSettingsSchema>;
+
+export interface RemoteBackupDto {
+  settings: Omit<z.infer<typeof remoteBackupSettingsSchema>, 'pass' | 'secretAccessKey'> & { hasPass: boolean; hasSecret: boolean };
+  state: { lastSuccessAt: string | null; lastFile: string | null; lastError: string | null; lastErrorAt: string | null };
+}

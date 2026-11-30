@@ -510,7 +510,12 @@
     "smtp_host_invalid": "Ungültiger Servername.",
     "app_url_invalid": "Bitte eine Adresse mit http:// oder https:// eingeben.",
     "invite_email_required": "Für eine Einladung wird eine E-Mail-Adresse benötigt.",
-    "mail_failed": "Die E-Mail konnte nicht verschickt werden."
+    "mail_failed": "Die E-Mail konnte nicht verschickt werden.",
+    "remote_failed": "Verbindung fehlgeschlagen: {{message}}",
+    "remote_disabled": "Die externe Sicherung ist nicht eingeschaltet.",
+    "no_backup": "Es gibt noch keine Sicherung – zuerst „Jetzt sichern“.",
+    "remote_url_invalid": "Bitte eine Adresse mit http:// oder https:// angeben.",
+    "remote_folder_invalid": "Bitte einen absoluten Pfad angeben (beginnt mit /)."
   },
   "damageType": {
     "acid": "Säure",
@@ -2857,7 +2862,8 @@
       "noAppUrl": "APP_URL ist nicht gesetzt – Links in E-Mails und Passkeys verwenden die aufgerufene Adresse.",
       "noHttps": "APP_URL verwendet kein HTTPS – Passkeys und Push funktionieren nur über HTTPS.",
       "admin2fa_one": "{{count}} Admin-Konto ist ohne Zwei-Faktor-Anmeldung oder Passkey.",
-      "admin2fa_other": "{{count}} Admin-Konten sind ohne Zwei-Faktor-Anmeldung oder Passkey."
+      "admin2fa_other": "{{count}} Admin-Konten sind ohne Zwei-Faktor-Anmeldung oder Passkey.",
+      "remoteFailed": "Die externe Sicherung ist fehlgeschlagen: {{error}}"
     },
     "server": "Server",
     "version": "Version",
@@ -2906,6 +2912,45 @@
     "activity": "Aktivität",
     "sessions": "Angemeldete Geräte",
     "live": "Gerade geöffnet",
-    "liveHint": "„Gerade geöffnet“ zählt offene Live-Verbindungen (Browser-Tabs)."
+    "liveHint": "„Gerade geöffnet“ zählt offene Live-Verbindungen (Browser-Tabs).",
+    "remote": "Extern (zuletzt)"
+  },
+  "remote": {
+    "title": "Externe Sicherung",
+    "hint": "Jede Sicherung (automatisch und manuell) wird zusätzlich auf ein externes Ziel kopiert – z. B. ein zweites NAS oder einen Cloud-Speicher. So überstehen die Daten auch einen Ausfall des Unraid-Servers.",
+    "enabled": "Externe Sicherung einschalten",
+    "type": "Ziel",
+    "types": {
+      "webdav": "WebDAV",
+      "s3": "S3-kompatibel",
+      "folder": "Ordner / SMB-Freigabe"
+    },
+    "typeHints": {
+      "webdav": "Nextcloud, ownCloud, Synology, QNAP, Hetzner Storage Box, MagentaCLOUD … Der Ordner muss bereits existieren.",
+      "s3": "Amazon S3, Backblaze B2, Wasabi, Hetzner Object Storage, MinIO … Der Bucket muss bereits existieren.",
+      "folder": "Ein Ordner im Container. Für eine SMB- oder NFS-Freigabe die Freigabe in Unraid einbinden (Unassigned Devices) und als Pfad in den Container hängen, z. B. Container-Pfad /backup-nas."
+    },
+    "url": "Ordner-URL",
+    "user": "Benutzer",
+    "pass": "Passwort",
+    "endpoint": "Endpoint",
+    "region": "Region",
+    "bucket": "Bucket",
+    "prefix": "Präfix (Unterordner)",
+    "pathStyle": "Pfad-Stil (für MinIO u. a.)",
+    "accessKeyId": "Access Key ID",
+    "secretAccessKey": "Secret Access Key",
+    "secretKept": "gespeichert – leer lassen, um es zu behalten",
+    "folder": "Pfad im Container",
+    "folderHint": "Der Ordner muss existieren und beschreibbar sein.",
+    "keep": "Automatische Sicherungen am Ziel behalten:",
+    "test": "Verbindung testen",
+    "testOk": "Verbindung klappt – Testdatei geschrieben und wieder gelöscht.",
+    "saved": "Externe Sicherung gespeichert.",
+    "runNow": "Neueste Sicherung jetzt hochladen",
+    "runOk": "Hochgeladen: {{file}}",
+    "runFailed": "Hochladen fehlgeschlagen: {{error}}",
+    "lastSuccess": "Zuletzt erfolgreich",
+    "lastError": "Letzter Fehler"
   }
 }

@@ -69,6 +69,8 @@ export async function createBackup(kind: 'auto' | 'manual', exportAll: () => Pro
   fs.renameSync(`${backupPath(name)}.tmp`, backupPath(name));
   logger.info(`Sicherung angelegt: ${name} (${Math.round(data.length / 1024)} KB)`);
   if (kind === 'auto') await pruneBackups();
+  // zusätzlich aufs externe Ziel (im Hintergrund; Fehler stehen im Status)
+  void import('./remoteBackup').then((m) => m.uploadToRemote(name));
   return listBackups().find((b) => b.name === name)!;
 }
 

@@ -64,6 +64,7 @@ export interface ServerStatusDto {
   database: { size: number; path: string };
   dataSize: { uploads: number; backups: number; logs: number };
   backups: { enabled: boolean; intervalHours: number; keep: number; count: number; lastAuto: string | null; lastAny: string | null; lastError: string | null; lastErrorAt: string | null };
+  remote: { enabled: boolean; type: string; lastSuccessAt: string | null; lastError: string | null };
   mail: { enabled: boolean; source: 'admin' | 'env' | 'none' };
   push: { enabled: boolean; subscriptions: number };
   appUrl: string;

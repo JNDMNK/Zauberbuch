@@ -510,7 +510,12 @@
     "smtp_host_invalid": "Invalid server name.",
     "app_url_invalid": "Please enter an address starting with http:// or https://.",
     "invite_email_required": "An invitation needs an e-mail address.",
-    "mail_failed": "The e-mail could not be sent."
+    "mail_failed": "The e-mail could not be sent.",
+    "remote_failed": "Connection failed: {{message}}",
+    "remote_disabled": "External backup is not enabled.",
+    "no_backup": "There is no backup yet – use “Back up now” first.",
+    "remote_url_invalid": "Please enter an address starting with http:// or https://.",
+    "remote_folder_invalid": "Please enter an absolute path (starting with /)."
   },
   "damageType": {
     "acid": "Acid",
@@ -2857,7 +2862,8 @@
       "noAppUrl": "APP_URL is not set – links in e-mails and passkeys use the address in the browser.",
       "noHttps": "APP_URL does not use HTTPS – passkeys and push only work over HTTPS.",
       "admin2fa_one": "{{count}} admin account has no two-factor sign-in or passkey.",
-      "admin2fa_other": "{{count}} admin accounts have no two-factor sign-in or passkey."
+      "admin2fa_other": "{{count}} admin accounts have no two-factor sign-in or passkey.",
+      "remoteFailed": "The external backup failed: {{error}}"
     },
     "server": "Server",
     "version": "Version",
@@ -2906,6 +2912,45 @@
     "activity": "Activity",
     "sessions": "Signed-in devices",
     "live": "Open right now",
-    "liveHint": "“Open right now” counts open live connections (browser tabs)."
+    "liveHint": "“Open right now” counts open live connections (browser tabs).",
+    "remote": "External (last)"
+  },
+  "remote": {
+    "title": "External backup",
+    "hint": "Every backup (automatic and manual) is also copied to an external target – e.g. a second NAS or cloud storage. That way your data survives a failure of the Unraid server.",
+    "enabled": "Enable external backup",
+    "type": "Target",
+    "types": {
+      "webdav": "WebDAV",
+      "s3": "S3-compatible",
+      "folder": "Folder / SMB share"
+    },
+    "typeHints": {
+      "webdav": "Nextcloud, ownCloud, Synology, QNAP, Hetzner Storage Box … The folder must already exist.",
+      "s3": "Amazon S3, Backblaze B2, Wasabi, Hetzner Object Storage, MinIO … The bucket must already exist.",
+      "folder": "A folder inside the container. For an SMB or NFS share, mount it in Unraid (Unassigned Devices) and map it into the container, e.g. container path /backup-nas."
+    },
+    "url": "Folder URL",
+    "user": "User",
+    "pass": "Password",
+    "endpoint": "Endpoint",
+    "region": "Region",
+    "bucket": "Bucket",
+    "prefix": "Prefix (subfolder)",
+    "pathStyle": "Path style (for MinIO etc.)",
+    "accessKeyId": "Access key ID",
+    "secretAccessKey": "Secret access key",
+    "secretKept": "saved – leave empty to keep it",
+    "folder": "Path in container",
+    "folderHint": "The folder must exist and be writable.",
+    "keep": "Keep automatic backups at the target:",
+    "test": "Test connection",
+    "testOk": "Connection works – test file written and removed.",
+    "saved": "External backup saved.",
+    "runNow": "Upload newest backup now",
+    "runOk": "Uploaded: {{file}}",
+    "runFailed": "Upload failed: {{error}}",
+    "lastSuccess": "Last success",
+    "lastError": "Last error"
   }
 }

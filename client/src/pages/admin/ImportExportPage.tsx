@@ -11,6 +11,7 @@ import { UserImportExport } from './UserImportExport';
 import { BoardImportExport } from './BoardImportExport';
 import { FullBackup } from './FullBackup';
 import { AutoBackups } from './AutoBackups';
+import { RemoteBackup } from './RemoteBackup';
 
 /** Akzeptiert ein Array von Zaubern oder ein Export-Objekt { spells: [...] }. */
 function extractSpells(raw: unknown): unknown[] | null {
@@ -105,6 +106,9 @@ export function ImportExportPage() {
         <FullBackup />
         <div className="mt-6">
           <AutoBackups />
+        </div>
+        <div className="mt-6">
+          <RemoteBackup />
         </div>
       </section>
       <section>

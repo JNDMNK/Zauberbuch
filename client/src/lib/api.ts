@@ -1,7 +1,7 @@
 import type { startAuthentication, startRegistration } from '@simplewebauthn/browser';
 type PublicKeyCredentialCreationOptionsJSON = Parameters<typeof startRegistration>[0]['optionsJSON'];
 type PublicKeyCredentialRequestOptionsJSON = Parameters<typeof startAuthentication>[0]['optionsJSON'];
-import type { AuthSessionDto, ServerStatusDto, NpcDto, NpcInput, SessionRecapDto, SessionRecapSessionDto, StoryMapDto, CalendarConfig, CalendarDto, CalendarEventInput, GameDate, CharacterVersionDto, CombatLogDto, PasskeyDto, TotpSetupDto, PartyStateDto, PartyCoinsInput, PartyItemInput, HandoutDto, HandoutInput, CombatNotice, AutoBackupSettings, BackupFileDto, PollAnswer, PollDto, PollInput, DiceRollDto, ServerRollInput, CharacterNoteDto, CharacterNoteInput, ChatMessageDto, ChatGroupInput, ChatMessageInput, ChatStoryDto } from '@zauberbuch/shared';
+import type { RemoteBackupDto, RemoteBackupSettingsInput, AuthSessionDto, ServerStatusDto, NpcDto, NpcInput, SessionRecapDto, SessionRecapSessionDto, StoryMapDto, CalendarConfig, CalendarDto, CalendarEventInput, GameDate, CharacterVersionDto, CombatLogDto, PasskeyDto, TotpSetupDto, PartyStateDto, PartyCoinsInput, PartyItemInput, HandoutDto, HandoutInput, CombatNotice, AutoBackupSettings, BackupFileDto, PollAnswer, PollDto, PollInput, DiceRollDto, ServerRollInput, CharacterNoteDto, CharacterNoteInput, ChatMessageDto, ChatGroupInput, ChatMessageInput, ChatStoryDto } from '@zauberbuch/shared';
 import type {
   SourceDto,
   SourceInput,
@@ -336,6 +336,10 @@ export const api = {
   deletePoll: (id: string) => request<void>('DELETE', `/api/polls/${id}`),
   serverRoll: (storyId: string, input: ServerRollInput) => request<{ roll: DiceRollDto }>('POST', `/api/dice/stories/${storyId}`, input),
   diceLog: (storyId: string) => request<{ rolls: DiceRollDto[]; isDm: boolean }>('GET', `/api/dice/stories/${storyId}`),
+  remoteBackup: () => request<RemoteBackupDto>('GET', '/api/backup/remote'),
+  saveRemoteBackup: (input: RemoteBackupSettingsInput) => request<RemoteBackupDto>('PUT', '/api/backup/remote', input),
+  testRemoteBackup: (input: RemoteBackupSettingsInput) => request<{ ok: true }>('POST', '/api/backup/remote/test', input),
+  runRemoteBackup: () => request<RemoteBackupDto>('POST', '/api/backup/remote/run'),
   autoBackups: () => request<{ settings: AutoBackupSettings; files: BackupFileDto[]; directory: string }>('GET', '/api/backup/auto'),
   saveAutoBackupSettings: (settings: AutoBackupSettings) => request<{ settings: AutoBackupSettings; files: BackupFileDto[] }>('PUT', '/api/backup/auto/settings', settings),
   runBackup: () => request<{ file: BackupFileDto; files: BackupFileDto[] }>('POST', '/api/backup/auto/run'),

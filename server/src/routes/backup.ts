@@ -11,7 +11,8 @@ import { ensureAdmin } from '../bootstrap';
 import { seedCatalog } from './catalog';
 import { backfillEnglish } from '../lib/englishSeed';
 import { backfillBackgroundFields, backfillSubclassSources, seedWiki } from './wiki';
-import { autoBackupSettingsSchema } from '@zauberbuch/shared';
+import { autoBackupSettingsSchema, remoteBackupSettingsSchema } from '@zauberbuch/shared';
+import { getRemoteSettings, remoteDto, saveRemoteSettings, testRemote, uploadLatest, withSavedSecrets } from '../lib/remoteBackup';
 import { validate } from '../lib/validate';
 import { notFound } from '../lib/errors';
 import { backupPath, createBackup, getAutoBackupSettings, isBackupFileName, listBackups, pruneBackups, readBackup, setAutoBackupSettings } from '../lib/autoBackup';
@@ -191,6 +192,42 @@ backupRouter.post('/auto/run', requireAdmin, async (req, res) => {
   const file = await createBackup('manual', exportAll);
   logger.info(`Manuelle Sicherung durch ${req.user!.username}: ${file.name}`);
   res.status(201).json({ file, files: listBackups() });
+});
+
+// ---------------------------------------------------------------- Externe Sicherung
+
+backupRouter.get('/remote', requireAdmin, async (_req, res) => {
+  res.json(await remoteDto());
+});
+
+backupRouter.put('/remote', requireAdmin, async (req, res) => {
+  const input = validate(remoteBackupSettingsSchema, req.body);
+  await saveRemoteSettings(input);
+  logger.info(`Externe Sicherung ${input.enabled ? `eingestellt (${input.type})` : 'ausgeschaltet'} durch ${req.user!.username}`);
+  res.json(await remoteDto());
+});
+
+/** Verbindung mit den eingegebenen (noch nicht gespeicherten) Einstellungen prüfen */
+backupRouter.post('/remote/test', requireAdmin, async (req, res) => {
+  const input = validate(remoteBackupSettingsSchema, { ...req.body, enabled: true });
+  try {
+    await testRemote(await withSavedSecrets(input));
+  } catch (err) {
+    throw badRequest('remote_failed', (err as Error).message);
+  }
+  res.json({ ok: true });
+});
+
+/** Neueste Sicherung jetzt hochladen */
+backupRouter.post('/remote/run', requireAdmin, async (_req, res) => {
+  if (!(await getRemoteSettings()).enabled) throw badRequest('remote_disabled', 'External backup is not enabled');
+  try {
+    await uploadLatest();
+  } catch (err) {
+    if ((err as Error).message === 'no_backup') throw badRequest('no_backup', 'No backup yet');
+    throw err;
+  }
+  res.json(await remoteDto());
 });
 
 function backupFile(name: string) {

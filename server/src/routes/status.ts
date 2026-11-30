@@ -9,6 +9,7 @@ import { autoBackupState, getAutoBackupSettings, listBackups } from '../lib/auto
 import { mailEnabled, smtpSource } from '../lib/mailer';
 import { pushPublicKey } from '../lib/push';
 import { liveClientCount } from '../lib/events';
+import { getRemoteSettings, getRemoteState } from '../lib/remoteBackup';
 
 /** Verwaltung → Status: Speicher, Datenbank, Sicherungen, Mail/Push und Version auf einen Blick (nur Admin) */
 export const statusRouter = Router();
@@ -67,11 +68,13 @@ statusRouter.get('/', async (_req, res) => {
     prisma.user.count({ where: { role: 'admin', totpEnabled: false, passkeys: { none: {} } } }),
   ]);
 
+  const [remoteSettings, remoteState] = await Promise.all([getRemoteSettings(), getRemoteState()]);
   const warnings: ServerStatusDto['warnings'] = [];
   if (disk && disk.total > 0 && disk.free / disk.total < 0.1) warnings.push({ key: 'diskLow', values: { percent: Math.round((disk.free / disk.total) * 100) } });
   if (!settings.enabled) warnings.push({ key: 'backupsOff' });
   else if (lastAuto ? Date.now() - new Date(lastAuto).getTime() > settings.intervalHours * 2 * 3600_000 + 3600_000 : process.uptime() > 600) warnings.push({ key: 'backupOld' });
   if (autoBackupState.lastError) warnings.push({ key: 'backupFailed', values: { error: autoBackupState.lastError } });
+  if (remoteSettings.enabled && remoteState.lastError) warnings.push({ key: 'remoteFailed', values: { error: remoteState.lastError } });
   if (!mailEnabled()) warnings.push({ key: 'mailOff' });
   if (!config.appUrl) warnings.push({ key: 'noAppUrl' });
   else if (!config.appUrl.startsWith('https://')) warnings.push({ key: 'noHttps' });
@@ -87,6 +90,7 @@ statusRouter.get('/', async (_req, res) => {
     database: { size: fileSize(dbFile) + fileSize(`${dbFile}-wal`), path: dbFile },
     dataSize: { uploads: dirSize(config.uploadDir), backups: dirSize(config.backupDir), logs: dirSize(config.logDir) },
     backups: { ...settings, count: backups.length, lastAuto, lastAny: backups[0]?.createdAt ?? null, ...autoBackupState },
+    remote: { enabled: remoteSettings.enabled, type: remoteSettings.type, lastSuccessAt: remoteState.lastSuccessAt, lastError: remoteState.lastError },
     mail: { enabled: mailEnabled(), source: smtpSource() },
     push: { enabled: !!pushPublicKey(), subscriptions },
     appUrl: config.appUrl,

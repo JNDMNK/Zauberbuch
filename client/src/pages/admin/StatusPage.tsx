@@ -117,12 +117,13 @@ export function StatusPage() {
           <Row label={t('status.characters')}>{s.counts.characters}</Row>
           <Row label={t('status.spells')}>{s.counts.spells}</Row>
         </Card>
-        <Card icon={<Archive className="h-5 w-5" />} title={t('status.backups')} tone={has('backupsOff') || has('backupOld') || has('backupFailed') ? 'warn' : 'ok'}>
+        <Card icon={<Archive className="h-5 w-5" />} title={t('status.backups')} tone={has('backupsOff') || has('backupOld') || has('backupFailed') || has('remoteFailed') ? 'warn' : 'ok'}>
           <Row label={t('status.autoBackup')}>{s.backups.enabled ? t('status.everyHours', { count: s.backups.intervalHours, keep: s.backups.keep }) : t('status.off')}</Row>
           <Row label={t('status.lastAuto')}>{date(s.backups.lastAuto)}</Row>
           <Row label={t('status.lastAny')}>{date(s.backups.lastAny)}</Row>
           <Row label={t('status.backupCount')}>{s.backups.count}</Row>
           {s.backups.lastError && <Row label={t('status.lastError')}>{`${s.backups.lastError} (${date(s.backups.lastErrorAt)})`}</Row>}
+          <Row label={t('status.remote')}>{s.remote.enabled ? `${t(`remote.types.${s.remote.type}`)} · ${date(s.remote.lastSuccessAt)}` : t('status.off')}</Row>
           <dd className="col-span-2 mt-1">
             <Link to="/admin/import-export" className="text-sm underline">
               {t('status.toBackups')}

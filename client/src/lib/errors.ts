@@ -4,7 +4,7 @@ import { ApiError } from './api';
 /** Übersetzt Fehlercodes (API oder zod) in eine lesbare Meldung. */
 export function errorMessage(t: TFunction, err: unknown): string {
   if (err instanceof ApiError) {
-    return t(`errors.${err.code}`, { defaultValue: err.message || t('errors.unknown') });
+    return t(`errors.${err.code}`, { defaultValue: err.message || t('errors.unknown'), message: err.message });
   }
   if (typeof err === 'string') return t(`errors.${err}`, { defaultValue: err });
   return t('errors.unknown');

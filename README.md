@@ -1087,6 +1087,23 @@ Weitere, optionale Variablen:
 
 ## Daten, Backup & Wiederherstellung
 
+### Externe Sicherung (WebDAV, S3, SMB)
+
+Unter **Verwaltung → Import / Export → Externe Sicherung** lässt sich ein zusätzliches Ziel einrichten. Jede
+Sicherung (automatisch und manuell) wird danach dorthin kopiert:
+
+- **WebDAV** – Nextcloud, ownCloud, Synology, QNAP, Hetzner Storage Box …: Ordner-URL, Benutzer, Passwort.
+- **S3-kompatibel** – Amazon S3, Backblaze B2, Wasabi, Hetzner Object Storage, MinIO …: Endpoint, Region, Bucket,
+  optional Präfix, Zugangsschlüssel; „Pfad-Stil“ für MinIO und ähnliche.
+- **Ordner / SMB-Freigabe** – ein Pfad im Container. Für ein zweites NAS die SMB- oder NFS-Freigabe in Unraid einbinden
+  (Plugin „Unassigned Devices“) und im Docker-Template als zusätzlichen Pfad einhängen, z. B. Host
+  `/mnt/remotes/NAS_backup` → Container `/backup-nas`.
+
+**„Verbindung testen“** schreibt eine kleine Testdatei, listet sie und löscht sie wieder. Am Ziel werden nur die
+neuesten automatischen Sicherungen behalten (Anzahl einstellbar), manuelle bleiben. Passwörter und Schlüssel werden
+verschlüsselt gespeichert und nie wieder angezeigt (leer lassen = behalten). Erfolg und Fehler stehen im Formular und
+auf der Status-Seite, die bei einem Fehler auch warnt.
+
 ### Status-Seite
 
 Unter **Verwaltung → Status** (nur Admin) steht der Zustand des Servers auf einen Blick: Version, Laufzeit,
@@ -1423,6 +1440,7 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `PUT`/`DELETE /api/chat/messages/:id` | Absender | Eigene Nachricht bearbeiten (`{ body }`) bzw. löschen |
 | `POST /api/chat/messages/:id/reactions` · `GET /api/chat/images/:id` | Gesprächspartner / Gruppenmitglied | Reaktion an/aus `{ emoji }` (👍 ❤️ 😂 😮 😢 🎲 ⚔️ 🔥); Bild einer Nachricht. Neue Nachrichten akzeptieren zusätzlich `replyToId` und `image` (Data-URL) |
 | `PUT /api/characters/:id/milestone` | DM der Geschichte | Meilenstein-Aufstieg freigeben (`{ level }` bzw. `{ level: null }`) |
+| `GET`/`PUT /api/backup/remote` · `POST …/remote/test` · `POST …/remote/run` | Admin | Externe Sicherung: `{ enabled, type: webdav\|s3\|folder, keep, url, user, pass?, endpoint, region, bucket, prefix, accessKeyId, secretAccessKey?, pathStyle, folder }`, Verbindungstest, neueste Sicherung hochladen |
 | `GET /api/backup/auto` · `PUT …/auto/settings` · `POST …/auto/run` | Admin | Automatische Sicherungen: Einstellungen (`{ enabled, intervalHours, keep }`) und Liste, jetzt sichern |
 | `GET`/`DELETE /api/backup/files/:name` · `POST …/restore` | Admin | Sicherung herunterladen, löschen bzw. wiederherstellen (`{ confirm: true }`) |
 | `GET /api/backup/export` · `POST /api/backup/import` | Admin | Gesamtsicherung (`{ backup, confirm: true }`) |
