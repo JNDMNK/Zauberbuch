@@ -531,7 +531,9 @@ function NoteView({
         ? t('dmNotes.sharedChat', { names: note.sharedInfo.slice(5) })
         : note.sharedInfo.startsWith('handout:')
           ? t('dmNotes.sharedHandout', { count: Number(note.sharedInfo.slice(8)) || 0 })
-          : '';
+          : note.sharedInfo === 'npc'
+            ? t('dmNotes.sharedNpc')
+            : '';
 
   return (
     <article className="parchment space-y-4 p-4 sm:p-5">
@@ -767,7 +769,7 @@ function ShareDialog({ note, storyId, onClose, onShared }: { note: DmNoteDto; st
   const { t } = useTranslation();
   const toast = useToast();
   const { user } = useAuth();
-  const [to, setTo] = useState<'board' | 'chat' | 'handout'>('board');
+  const [to, setTo] = useState<'board' | 'chat' | 'handout' | 'npc'>(note.kind === 'npc' ? 'npc' : 'board');
   const [players, setPlayers] = useState<ChatContactDto[] | null>(null);
   const [chosen, setChosen] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
@@ -778,8 +780,8 @@ function ShareDialog({ note, storyId, onClose, onShared }: { note: DmNoteDto; st
   const share = async () => {
     setBusy(true);
     try {
-      const r = await api.shareDmNote(note.id, to === 'board' ? { to } : { to, userIds: [...chosen] });
-      toast.success(t(to === 'board' ? 'dmNotes.sharedToBoard' : to === 'chat' ? 'dmNotes.sharedToChat' : 'dmNotes.sharedAsHandout'));
+      const r = await api.shareDmNote(note.id, to === 'board' || to === 'npc' ? { to } : { to, userIds: [...chosen] });
+      toast.success(t(to === 'board' ? 'dmNotes.sharedToBoard' : to === 'chat' ? 'dmNotes.sharedToChat' : to === 'npc' ? 'dmNotes.sharedToNpc' : 'dmNotes.sharedAsHandout'));
       onShared(r.note);
     } catch (err) {
       toast.error(errorMessage(t, err));
@@ -803,9 +805,14 @@ function ShareDialog({ note, storyId, onClose, onShared }: { note: DmNoteDto; st
             <input type="radio" name="dmshare" checked={to === 'handout'} onChange={() => setTo('handout')} />
             {t('dmNotes.shareHandout')}
           </label>
+          <label className="chip-check">
+            <input type="radio" name="dmshare" checked={to === 'npc'} onChange={() => setTo('npc')} />
+            {t('dmNotes.shareNpc')}
+          </label>
         </div>
         {to === 'handout' && <p className="text-xs text-parchment-700 dark:text-parchment-400">{t('dmNotes.shareHandoutHint')}</p>}
-        {to !== 'board' && (
+        {to === 'npc' && <p className="text-xs text-parchment-700 dark:text-parchment-400">{t('dmNotes.shareNpcHint')}</p>}
+        {to !== 'board' && to !== 'npc' && (
           <div className="flex flex-wrap gap-2">
             {players === null ? (
               <Spinner />

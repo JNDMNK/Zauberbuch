@@ -18,6 +18,7 @@ export type LiveEvent =
   | { type: 'party'; storyId: string }
   | { type: 'calendar'; storyId: string }
   | { type: 'maps'; storyId: string }
+  | { type: 'npcs'; storyId: string }
   | { type: 'map_show'; storyId: string; mapId: string; by: string }
   | { type: 'character'; characterId: string }
   | { type: 'resync' };

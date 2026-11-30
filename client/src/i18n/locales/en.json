@@ -1058,7 +1058,8 @@
       "chat_mention": "{{author}} mentioned you in “{{group}}”: {{text}}",
       "xp_awarded": "{{dm}} gave “{{character}}” {{xp}} XP ({{encounter}}, {{story}}).",
       "inspiration_granted": "{{dm}} grants “{{character}}” inspiration ⭐ {{reason}}",
-      "inspiration_removed": "{{dm}} removed the inspiration of “{{character}}”."
+      "inspiration_removed": "{{dm}} removed the inspiration of “{{character}}”.",
+      "npc_revealed": "New NPC in the directory of “{{story}}”: {{npc}}"
     },
     "open": "Open"
   },
@@ -1461,7 +1462,11 @@
     "difficultyLinked_other": "for {{count}} linked characters (levels {{levels}})",
     "difficultyStory_one": "for {{count}} character of the story (level {{levels}})",
     "difficultyStory_other": "for {{count}} characters of the story (levels {{levels}})",
-    "difficultyNoChars": "Link characters or assign them to the story to calculate the difficulty"
+    "difficultyNoChars": "Link characters or assign them to the story to calculate the difficulty",
+    "shareNpc": "To NPC directory",
+    "shareNpcHint": "The first picture becomes the portrait, the remaining text the description (without secret parts). Sharing again updates the entry.",
+    "sharedToNpc": "Revealed in the NPC directory.",
+    "sharedNpc": "in the NPC directory"
   },
   "wiki": {
     "title": "Wiki",
@@ -2709,5 +2714,58 @@
       "loot": "Loot",
       "dice": "Dice"
     }
+  },
+  "npcs": {
+    "tab": "NPCs",
+    "hint": "Non-player characters the DM has shared, plus your own entries. You can keep a private note on every NPC.",
+    "hintDm": "Create NPCs with a picture and reveal them – or take them over from the DM notes (Share → To NPC directory). Players keep their own notes on them.",
+    "search": "Search NPCs …",
+    "filter": "Filter",
+    "filters": {
+      "all": "All",
+      "dm": "From the DM",
+      "own": "Own entries",
+      "hidden": "Not revealed yet"
+    },
+    "add": "Add NPC",
+    "addOwn": "Own entry",
+    "empty": "No NPCs yet. Create your own entry to remember people.",
+    "emptyDm": "No NPCs yet.",
+    "noMatch": "No NPCs found.",
+    "ownBadge": "own entry",
+    "hiddenBadge": "not revealed",
+    "noteBadge": "note",
+    "attitude": "Attitude",
+    "attitudes": {
+      "unknown": "unknown",
+      "friendly": "friendly",
+      "neutral": "neutral",
+      "hostile": "hostile"
+    },
+    "noDescription": "No description.",
+    "myNote": "My note",
+    "myNoteHint": "only visible to you",
+    "myNotePlaceholder": "What do you know about this person? What did they say?",
+    "saving": "saving …",
+    "noteSaved": "saved",
+    "reveal": "Reveal",
+    "hide": "Hide",
+    "revealedToast": "The NPC is visible to players.",
+    "hiddenToast": "The NPC is hidden again.",
+    "editTitle": "Edit “{{name}}”",
+    "ownHint": "Only you see your own entries – not even the DM.",
+    "image": "Upload picture",
+    "removeImage": "Remove picture",
+    "name": "Name",
+    "role": "Role / occupation",
+    "rolePlaceholder": "e.g. innkeeper, captain of the guard",
+    "location": "Location",
+    "revealedLabel": "Revealed to players",
+    "description": "Description",
+    "descriptionDm": "What the players know about this person (Markdown)",
+    "descriptionOwn": "Description (Markdown)",
+    "saved": "NPC saved.",
+    "deleteTitle": "Delete NPC?",
+    "deleteText": "“{{name}}” and all notes on it will be deleted."
   }
 }

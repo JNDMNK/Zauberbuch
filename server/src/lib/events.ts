@@ -19,6 +19,7 @@ export type LiveEvent =
   | { type: 'party'; storyId: string }
   | { type: 'calendar'; storyId: string }
   | { type: 'maps'; storyId: string }
+  | { type: 'npcs'; storyId: string }
   /** Karte bei den Spielern groß öffnen */
   | { type: 'map_show'; storyId: string; mapId: string; by: string }
   /** Bogen wurde vom Server geändert (z. B. Gruppenkasse) – offene Bögen laden neu */

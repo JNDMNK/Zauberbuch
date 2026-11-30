@@ -69,9 +69,11 @@ model User {
   monsterTemplatesUpdated MonsterTemplate[]  @relation("MonsterTemplateUpdater")
   bestiaryCreated         BestiaryEntry[]    @relation("BestiaryCreator")
   bestiaryUpdated         BestiaryEntry[]    @relation("BestiaryUpdater")
-  handouts          Handout[] @relation("HandoutCreator")
-  partyLogs         PartyLog[] @relation("PartyLogUser")
-  chatReactions     ChatReaction[] @relation("ChatReactionUser")
+  handouts                Handout[]          @relation("HandoutCreator")
+  partyLogs               PartyLog[]         @relation("PartyLogUser")
+  chatReactions           ChatReaction[]     @relation("ChatReactionUser")
+  ownNpcs                 StoryNpc[]         @relation("NpcOwner")
+  npcNotes                NpcNote[]          @relation("NpcNoteUser")
 }
 
 model Spell {
@@ -152,22 +154,22 @@ model Favorite {
 
 /// Charakterbogen – der eigentliche Bogen steht als validiertes JSON in `data`
 model Character {
-  id             String            @id @default(cuid())
+  id             String             @id @default(cuid())
   userId         String
-  name           String            @default("")
-  classLevel     String            @default("")
-  race           String            @default("")
-  level          Int               @default(1)
+  name           String             @default("")
+  classLevel     String             @default("")
+  race           String             @default("")
+  level          Int                @default(1)
   data           String
-  createdAt      DateTime          @default(now())
-  updatedAt      DateTime          @updatedAt
-  user           User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+  user           User               @relation(fields: [userId], references: [id], onDelete: Cascade)
   combatants     Combatant[]
   /**
    * Zuordnung zu einer Geschichte (Besitzer wird dabei Mitspieler); grenzt die Auswahl im Kampf ein
    */
   storyId        String?
-  story          Story?            @relation(fields: [storyId], references: [id], onDelete: SetNull)
+  story          Story?             @relation(fields: [storyId], references: [id], onDelete: SetNull)
   /**
    * Vom Dungeon Master freigegebener Meilenstein-Aufstieg: Stufe, auf die ohne genug EP aufgestiegen werden darf
    */
@@ -182,9 +184,9 @@ model Character {
   notes          CharacterNote[]
   chatMessages   ChatMessage[]
   magicItems     MagicItemHolder[]
+  versions       CharacterVersion[]
 
   @@index([userId])
-  versions        CharacterVersion[]
 }
 
 // ---- Infotafel ----
@@ -193,50 +195,51 @@ model Character {
  * Geschichte (Story/Kampagne) mit eigener Infotafel; Admin und Dungeon Master verwalten sie.
  */
 model Story {
-  id           String          @id @default(cuid())
-  name         String
-  description  String          @default("")
-  archived     Boolean         @default(false)
+  id             String          @id @default(cuid())
+  name           String
+  description    String          @default("")
+  archived       Boolean         @default(false)
   /**
    * Lebensstile mit täglichen Kosten (JSON [{ name, cost }]); leer = Standardwerte
    */
-  lifestyles   String          @default("")
+  lifestyles     String          @default("")
   /**
    * Auswahllisten für „Übung und Sprachen“ (JSON string[]); leer = Standardwerte
    */
-  languages    String          @default("")
+  languages      String          @default("")
   /**
    * Götter der Geschichte (JSON string[]); leer = alle Götter aus dem Wiki
    */
-  gods         String          @default("")
-  tools        String          @default("")
+  gods           String          @default("")
+  tools          String          @default("")
   /**
    * Erlaubte Quellen (JSON string[] mit Quellen-IDs und „homebrew“); leer = alle Quellen
    */
-  sources      String          @default("")
-  createdAt    DateTime        @default(now())
-  updatedAt    DateTime        @updatedAt
-  members      StoryMember[]
-  posts        BoardPost[]
-  reads        BoardRead[]
-  encounters   Encounter[]
-  bestiary     BestiaryEntry[]
-  characters   Character[]
-  activeFor    User[]          @relation("ActiveStory")
-  catalogItems CatalogItem[]
-  dmNotes      DmNote[]
-  chatMessages ChatMessage[]
-  polls        SessionPoll[]
-  diceRolls    DiceRoll[]
-  dmNoteImages DmNoteImage[]
-  chatGroups   ChatGroup[]
-  handouts     Handout[]
-  partyStash   PartyStash?
-  partyItems   PartyItem[]
-  partyLogs    PartyLog[]
-  calendar     StoryCalendar?
+  sources        String          @default("")
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  members        StoryMember[]
+  posts          BoardPost[]
+  reads          BoardRead[]
+  encounters     Encounter[]
+  bestiary       BestiaryEntry[]
+  characters     Character[]
+  activeFor      User[]          @relation("ActiveStory")
+  catalogItems   CatalogItem[]
+  dmNotes        DmNote[]
+  chatMessages   ChatMessage[]
+  polls          SessionPoll[]
+  diceRolls      DiceRoll[]
+  dmNoteImages   DmNoteImage[]
+  chatGroups     ChatGroup[]
+  handouts       Handout[]
+  partyStash     PartyStash?
+  partyItems     PartyItem[]
+  partyLogs      PartyLog[]
+  calendar       StoryCalendar?
   calendarEvents CalendarEvent[]
-  maps         StoryMap[]
+  npcs           StoryNpc[]
+  maps           StoryMap[]
 }
 
 /**
@@ -353,58 +356,58 @@ model Encounter {
   createdAt       DateTime    @default(now())
   updatedAt       DateTime    @updatedAt
   combatants      Combatant[]
+  logs            CombatLog[]
 
   @@index([storyId])
-  logs            CombatLog[]
 }
 
 /**
  * Teilnehmer: Spielercharakter (Werte live aus dem Charakterbogen, nur lesend) oder Monster (vom DM gepflegt)
  */
 model Combatant {
-  id          String           @id @default(cuid())
-  encounterId String
-  encounter   Encounter        @relation(fields: [encounterId], references: [id], onDelete: Cascade)
-  kind        String // character | monster | ally (verbündeter NSC)
-  characterId String?
-  character   Character?       @relation(fields: [characterId], references: [id], onDelete: Cascade)
-  name        String           @default("")
-  initiative  Int?
-  ac          Int?
+  id              String           @id @default(cuid())
+  encounterId     String
+  encounter       Encounter        @relation(fields: [encounterId], references: [id], onDelete: Cascade)
+  kind            String // character | monster | ally (verbündeter NSC)
+  characterId     String?
+  character       Character?       @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  name            String           @default("")
+  initiative      Int?
+  ac              Int?
   /**
    * Monster/NSC: Initiativebonus (meist GES-Modifikator) zum automatischen Würfeln
    */
-  initiativeBonus Int          @default(0)
+  initiativeBonus Int              @default(0)
   /**
    * Monster/NSC: Herausforderungsgrad (z. B. „1/4“) für die Schwierigkeit der Begegnung
    */
-  cr          String           @default("")
-  hpCurrent   Int              @default(0)
-  hpMax       Int              @default(0)
+  cr              String           @default("")
+  hpCurrent       Int              @default(0)
+  hpMax           Int              @default(0)
   /**
    * Monster: RK und LP für Spieler verbergen (Spieler sehen nur einen groben Zustand)
    */
-  hideStats   Boolean          @default(true)
+  hideStats       Boolean          @default(true)
   /**
    * JSON-Array der Zustände
    */
-  conditions  String           @default("[]")
+  conditions      String           @default("[]")
   /**
    * Nur für DM/Admin sichtbar (aus der Monster-Datenbank übernommen)
    */
-  attack      String           @default("")
+  attack          String           @default("")
   /**
    * Schaden wie bei Zaubern: Würfelausdruck (z. B. "1d6+2") und Schadensart
    */
-  damageDice  String?
-  damageType  String?
-  description String           @default("")
+  damageDice      String?
+  damageType      String?
+  description     String           @default("")
   /**
    * Vorlage aus der DM-Monster-Datenbank, aus der das Monster stammt (Werteblock im Kampf öffnen)
    */
-  templateId  String?
-  template    MonsterTemplate? @relation(fields: [templateId], references: [id], onDelete: SetNull)
-  createdAt   DateTime         @default(now())
+  templateId      String?
+  template        MonsterTemplate? @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  createdAt       DateTime         @default(now())
 
   @@index([encounterId])
   @@index([characterId])
@@ -926,39 +929,39 @@ model ChatReaction {
 }
 
 model ChatMessage {
-  id            String     @id @default(cuid())
+  id            String         @id @default(cuid())
   storyId       String
-  story         Story      @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  story         Story          @relation(fields: [storyId], references: [id], onDelete: Cascade)
   senderId      String
-  sender        User       @relation("ChatSender", fields: [senderId], references: [id], onDelete: Cascade)
+  sender        User           @relation("ChatSender", fields: [senderId], references: [id], onDelete: Cascade)
   /// Zweiergespräch: Empfänger; Gruppennachricht: null
   recipientId   String?
-  recipient     User?      @relation("ChatRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+  recipient     User?          @relation("ChatRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
   /// Gruppennachricht: Gruppe
   groupId       String?
-  group         ChatGroup? @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  group         ChatGroup?     @relation(fields: [groupId], references: [id], onDelete: Cascade)
   /// „Als Charakter sprechen“ (Name zum Zeitpunkt des Schreibens)
   characterId   String?
-  character     Character? @relation(fields: [characterId], references: [id], onDelete: SetNull)
-  characterName String     @default("")
+  character     Character?     @relation(fields: [characterId], references: [id], onDelete: SetNull)
+  characterName String         @default("")
   /// text | dice
-  kind          String     @default("text")
-  body          String     @default("")
+  kind          String         @default("text")
+  body          String         @default("")
   /// Würfelwurf als JSON (bei kind = dice)
-  dice          String     @default("")
+  dice          String         @default("")
   /// Antwort auf eine Nachricht desselben Gesprächs
   replyToId     String?
-  replyTo       ChatMessage?  @relation("ChatReply", fields: [replyToId], references: [id], onDelete: SetNull)
-  replies       ChatMessage[] @relation("ChatReply")
+  replyTo       ChatMessage?   @relation("ChatReply", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies       ChatMessage[]  @relation("ChatReply")
   /// angehängtes Bild
-  imageId       String?    @unique
-  image         ChatImage? @relation(fields: [imageId], references: [id], onDelete: SetNull)
+  imageId       String?        @unique
+  image         ChatImage?     @relation(fields: [imageId], references: [id], onDelete: SetNull)
   reactions     ChatReaction[]
-  edited        Boolean    @default(false)
-  deleted       Boolean    @default(false)
+  edited        Boolean        @default(false)
+  deleted       Boolean        @default(false)
   readAt        DateTime?
-  createdAt     DateTime   @default(now())
-  updatedAt     DateTime   @updatedAt
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
 
   @@index([storyId, senderId, recipientId, createdAt])
   @@index([recipientId, readAt])
@@ -1098,4 +1101,41 @@ model PushSubscription {
   createdAt DateTime @default(now())
 
   @@index([userId])
+}
+
+/// NSC-Verzeichnis: DM-Einträge (ownerId null, für Spieler sichtbar wenn revealed) und private Einträge der Spieler
+model StoryNpc {
+  id          String    @id @default(cuid())
+  storyId     String
+  story       Story     @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  ownerId     String?
+  owner       User?     @relation("NpcOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  name        String
+  role        String    @default("")
+  location    String    @default("")
+  /// unknown | friendly | neutral | hostile
+  attitude    String    @default("unknown")
+  description String    @default("")
+  imageUrl    String?
+  revealed    Boolean   @default(false)
+  revealedAt  DateTime?
+  /// aus diesem DM-Abschnitt übernommen
+  dmNoteId    String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  notes       NpcNote[]
+
+  @@index([storyId])
+}
+
+/// Private Notiz eines Mitglieds zu einem NSC
+model NpcNote {
+  npcId     String
+  npc       StoryNpc @relation(fields: [npcId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation("NpcNoteUser", fields: [userId], references: [id], onDelete: Cascade)
+  body      String
+  updatedAt DateTime @updatedAt
+
+  @@id([npcId, userId])
 }

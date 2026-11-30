@@ -1058,7 +1058,8 @@
       "chat_mention": "{{author}} hat dich in „{{group}}“ erwähnt: {{text}}",
       "xp_awarded": "{{dm}} hat „{{character}}“ {{xp}} EP gegeben ({{encounter}}, {{story}}).",
       "inspiration_granted": "{{dm}} gibt „{{character}}“ Inspiration ⭐ {{reason}}",
-      "inspiration_removed": "{{dm}} hat die Inspiration von „{{character}}“ entfernt."
+      "inspiration_removed": "{{dm}} hat die Inspiration von „{{character}}“ entfernt.",
+      "npc_revealed": "Neuer NSC im Verzeichnis von „{{story}}“: {{npc}}"
     },
     "open": "Öffnen"
   },
@@ -1461,7 +1462,11 @@
     "difficultyLinked_other": "für {{count}} verknüpfte Charaktere (Stufen {{levels}})",
     "difficultyStory_one": "für {{count}} Charakter der Geschichte (Stufe {{levels}})",
     "difficultyStory_other": "für {{count}} Charaktere der Geschichte (Stufen {{levels}})",
-    "difficultyNoChars": "Charaktere verknüpfen oder der Geschichte zuordnen, um die Schwierigkeit zu berechnen"
+    "difficultyNoChars": "Charaktere verknüpfen oder der Geschichte zuordnen, um die Schwierigkeit zu berechnen",
+    "shareNpc": "Ins NSC-Verzeichnis",
+    "shareNpcHint": "Das erste Bild wird zum Porträt, der übrige Text zur Beschreibung (ohne geheime Stellen). Erneutes Freigeben aktualisiert den Eintrag.",
+    "sharedToNpc": "Im NSC-Verzeichnis freigegeben.",
+    "sharedNpc": "im NSC-Verzeichnis"
   },
   "wiki": {
     "title": "Wiki",
@@ -2709,5 +2714,58 @@
       "loot": "Beute",
       "dice": "Würfel"
     }
+  },
+  "npcs": {
+    "tab": "NSCs",
+    "hint": "Nichtspielercharaktere, die der DM freigegeben hat, und deine eigenen Einträge. Zu jedem NSC kannst du eine private Notiz führen.",
+    "hintDm": "Lege NSCs mit Bild an und gib sie frei – oder übernimm sie aus den DM-Notizen (Freigeben → Ins NSC-Verzeichnis). Spieler führen eigene Notizen dazu.",
+    "search": "NSCs durchsuchen …",
+    "filter": "Filter",
+    "filters": {
+      "all": "Alle",
+      "dm": "Vom DM",
+      "own": "Eigene Einträge",
+      "hidden": "Noch nicht freigegeben"
+    },
+    "add": "NSC anlegen",
+    "addOwn": "Eigener Eintrag",
+    "empty": "Noch keine NSCs. Lege einen eigenen Eintrag an, um dir Personen zu merken.",
+    "emptyDm": "Noch keine NSCs angelegt.",
+    "noMatch": "Keine NSCs gefunden.",
+    "ownBadge": "eigener Eintrag",
+    "hiddenBadge": "nicht freigegeben",
+    "noteBadge": "Notiz",
+    "attitude": "Haltung",
+    "attitudes": {
+      "unknown": "unbekannt",
+      "friendly": "freundlich",
+      "neutral": "neutral",
+      "hostile": "feindlich"
+    },
+    "noDescription": "Keine Beschreibung.",
+    "myNote": "Meine Notiz",
+    "myNoteHint": "nur für dich sichtbar",
+    "myNotePlaceholder": "Was weißt du über diese Person? Was hat sie gesagt?",
+    "saving": "speichert …",
+    "noteSaved": "gespeichert",
+    "reveal": "Freigeben",
+    "hide": "Verbergen",
+    "revealedToast": "NSC ist für die Spieler sichtbar.",
+    "hiddenToast": "NSC ist wieder verborgen.",
+    "editTitle": "„{{name}}“ bearbeiten",
+    "ownHint": "Eigene Einträge sieht nur du – auch der DM nicht.",
+    "image": "Bild hochladen",
+    "removeImage": "Bild entfernen",
+    "name": "Name",
+    "role": "Rolle / Beruf",
+    "rolePlaceholder": "z. B. Wirt, Hauptmann der Wache",
+    "location": "Ort",
+    "revealedLabel": "Für Spieler freigegeben",
+    "description": "Beschreibung",
+    "descriptionDm": "Was die Spieler über diese Person wissen (Markdown)",
+    "descriptionOwn": "Beschreibung (Markdown)",
+    "saved": "NSC gespeichert.",
+    "deleteTitle": "NSC löschen?",
+    "deleteText": "„{{name}}“ wird samt allen Notizen gelöscht."
   }
 }

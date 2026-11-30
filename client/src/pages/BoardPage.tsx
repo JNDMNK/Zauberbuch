@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Archive, CalendarDays, Coins, Hourglass, Map as MapIcon, Presentation, MessagesSquare, ScrollText, NotebookPen, Plus, Search, Settings2, Trash, Users, X } from 'lucide-react';
+import { Archive, CalendarDays, Coins, Contact, Hourglass, Map as MapIcon, Presentation, MessagesSquare, ScrollText, NotebookPen, Plus, Search, Settings2, Trash, Users, X } from 'lucide-react';
 import { BOARD_CATEGORIES, type BoardCategory, type BoardPostDto, type StoryDto } from '@zauberbuch/shared';
 import { useLiveEvent } from '../hooks/useLiveEvents';
 import { api } from '../lib/api';
@@ -15,6 +15,7 @@ import { PostCard } from '../components/board/PostCard';
 import { PostForm } from '../components/board/PostForm';
 import { DmNotesPanel } from '../components/board/DmNotesPanel';
 import { SessionRecapDialog } from '../components/board/SessionRecapDialog';
+import { NpcsPanel } from '../components/npcs/NpcsPanel';
 import { MapsPanel } from '../components/maps/MapsPanel';
 import { CalendarPanel } from '../components/calendar/CalendarPanel';
 import { PartyPanel } from '../components/party/PartyPanel';
@@ -169,7 +170,7 @@ function StoryBoard({ story, onRead }: { story: StoryDto; onRead: (id: string) =
   const readOnly = story.archived;
   const isDm = story.myRole === 'dm';
   const [params_, setParams] = useSearchParams();
-  const tab = isDm && params_.get('tab') === 'dm' ? 'dm' : params_.get('tab') === 'dates' ? 'dates' : params_.get('tab') === 'handouts' ? 'handouts' : params_.get('tab') === 'party' ? 'party' : params_.get('tab') === 'calendar' ? 'calendar' : params_.get('tab') === 'maps' ? 'maps' : 'posts';
+  const tab = isDm && params_.get('tab') === 'dm' ? 'dm' : params_.get('tab') === 'dates' ? 'dates' : params_.get('tab') === 'handouts' ? 'handouts' : params_.get('tab') === 'party' ? 'party' : params_.get('tab') === 'calendar' ? 'calendar' : params_.get('tab') === 'maps' ? 'maps' : params_.get('tab') === 'npcs' ? 'npcs' : 'posts';
   const pagesRef = useRef(pages);
   pagesRef.current = pages;
 
@@ -274,6 +275,7 @@ function StoryBoard({ story, onRead }: { story: StoryDto; onRead: (id: string) =
               ['calendar', Hourglass, t('calendar.tab')],
               ['handouts', Presentation, t('handouts.tab')],
               ['maps', MapIcon, t('maps.tab')],
+              ['npcs', Contact, t('npcs.tab')],
               ['party', Coins, t('party.tab')],
               ...(isDm ? ([['dm', NotebookPen, t('dmNotes.tab')]] as const) : []),
             ] as const
@@ -308,6 +310,8 @@ function StoryBoard({ story, onRead }: { story: StoryDto; onRead: (id: string) =
         <CalendarPanel storyId={story.id} readOnly={readOnly} />
       ) : tab === 'maps' ? (
         <MapsPanel storyId={story.id} readOnly={readOnly} />
+      ) : tab === 'npcs' ? (
+        <NpcsPanel storyId={story.id} readOnly={readOnly} />
       ) : (
         <>
           <div className="flex flex-wrap items-center gap-2">

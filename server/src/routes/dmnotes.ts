@@ -26,6 +26,7 @@ import { requireAuth } from '../middleware/auth';
 import { createHandout } from './handouts';
 import { storyRole } from '../lib/stories';
 import { publishToStory, publishToUsers } from '../lib/events';
+import { announceNpc } from './npcs';
 import { notifyUsers } from '../lib/notifications';
 
 /**
@@ -273,6 +274,18 @@ dmNotesRouter.post('/:id/share', async (req, res) => {
     const text = first ? body.replace(first[0], '').trim() : body;
     const { shownTo } = await createHandout(story.id, req.user!, { title: note.title.slice(0, 120), body: text.slice(0, 20000), imageUrl: first ? first[1] : null, recipientIds: input.userIds });
     info = `handout:${shownTo}`;
+  } else if (input.to === 'npc') {
+    // erstes Bild = Porträt, übriger Text = Beschreibung; vorhandener verknüpfter Eintrag wird aktualisiert
+    const first = body.match(/!\[[^\]]*\]\((\/api\/dm-notes\/images\/[a-z0-9]+)\)/);
+    const description = (first ? body.replace(first[0], '').trim() : body).slice(0, 20000);
+    const existing = await prisma.storyNpc.findFirst({ where: { storyId: story.id, dmNoteId: note.id, ownerId: null } });
+    const data = { name: note.title.slice(0, 100), description, imageUrl: first ? first[1] : (existing?.imageUrl ?? null), revealed: true };
+    const npc = existing
+      ? await prisma.storyNpc.update({ where: { id: existing.id }, data: { ...data, revealedAt: existing.revealed ? existing.revealedAt : new Date() } })
+      : await prisma.storyNpc.create({ data: { ...data, storyId: story.id, dmNoteId: note.id, revealedAt: new Date() } });
+    if (!existing?.revealed) await announceNpc(story, req.user!, npc);
+    publishToStory(story.id, { type: 'npcs', storyId: story.id });
+    info = 'npc';
   } else {
     const members = new Set(story.members.map((m) => m.userId));
     const targets = [...new Set(input.userIds)].filter((id) => members.has(id) && id !== req.user!.id);

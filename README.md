@@ -685,6 +685,20 @@ Jeder Abschnitt lässt sich abwählen. „Entwurf erstellen“ öffnet einen nor
 **Sitzungsberichte**) mit diesen Fakten und einem Platz für „Was geschah“ – der Text wird vor dem Veröffentlichen
 frei ergänzt. Spieler sehen dabei nur, was sie auch sonst sehen dürfen (keine verdeckten Würfe und DM-Einträge).
 
+### NSC-Verzeichnis
+
+Unter **Infotafel → NSCs** steht, wen die Gruppe kennengelernt hat: Karten mit **Porträt**, Rolle, Ort und **Haltung**
+(freundlich, neutral, feindlich, unbekannt), durchsuchbar und filterbar. Ein Klick öffnet die Beschreibung mit
+großem Bild.
+
+- Der **DM** legt NSCs mit Bild an und **gibt sie frei**, wenn die Gruppe ihnen begegnet. Schneller geht es aus den
+  **DM-Notizen** über **Freigeben → Ins NSC-Verzeichnis**: Das erste Bild im Abschnitt wird zum Porträt, der übrige Text
+  zur Beschreibung (geheime Stellen werden entfernt). Erneutes Freigeben aktualisiert den Eintrag. Spieler bekommen eine
+  Benachrichtigung, das Verzeichnis aktualisiert sich live.
+- **Spieler** führen zu jedem NSC eine **private Notiz** (speichert automatisch) und legen **eigene Einträge** für
+  Personen an, die der DM (noch) nicht freigegeben hat. Eigene Einträge und Notizen sieht nur, wer sie geschrieben hat –
+  auch der DM nicht.
+
 ### Karten mit Nebel des Krieges
 
 Unter **Infotafel → Karten** lädt der DM Bilder hoch (Dungeon-, Stadt- oder Weltkarte). Über jede Karte liegt ein
@@ -1337,6 +1351,7 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `GET/POST /api/characters/:id/notes` · `PUT/DELETE …/notes/:noteId` | Besitzer/Mitbearbeiter (DM: freigegebene lesen) | Persönliche Notizen |
 | `PUT /api/auth/me/avatar` · `GET /api/avatars/:userId?v=` | angemeldet | Eigenes Profilbild setzen (`{ avatar: Data-URL \| null }`, PNG/JPEG/WebP, im Browser auf 256 px zugeschnitten) bzw. abrufen |
 | `GET`/`POST /api/polls/stories/:storyId` · `PUT /api/polls/:id/votes` · `POST …/decide` · `POST …/status` · `DELETE /api/polls/:id` | Mitglied (anlegen/festlegen/löschen: DM) | Terminabstimmung: `{ title, note?, options: [ISO] }`, Stimmen `{ votes: { optionId: yes\|maybe\|no\|null } }`, festlegen `{ optionId }`, Status `{ status: open\|cancelled }` |
+| `GET`/`POST /api/npcs/stories/:storyId` · `PUT`/`DELETE /api/npcs/:id` · `PUT /api/npcs/:id/note` | Mitglied | NSC-Verzeichnis: `{ name, role?, location?, attitude?, description?, imageUrl?, revealed? }`. DM: Einträge für alle (sichtbar wenn `revealed`); Spieler: private eigene Einträge (ohne Bild/Freigabe). Notiz `{ body }` privat je Mitglied. DM-Notizen: `POST /api/dm-notes/:id/share` mit `{ to: "npc" }` |
 | `GET`/`POST /api/maps/stories/:storyId` · `PUT`/`DELETE /api/maps/:id` · `POST /api/maps/:id/present` | Mitglied (ändern: DM) | Karten: anlegen `{ name, imageUrl, cols, rows }` (Bild aus dem DM-Notizen-Upload), ändern `{ name?, shown?, fogEnabled?, fog?, markers? }` (Nebel als Base64-Bitfeld, Markierungen `{ id, x, y, label, color, visible, note }`). Spieler erhalten nur freigegebene Karten und sichtbare Markierungen ohne Notizen |
 | `GET /api/calendar/stories/:storyId` · `PUT …/config` · `PUT …/date` · `POST …/advance` · `POST …/events` · `PUT`/`DELETE /api/calendar/events/:id` | Mitglied (ändern: DM) | Kampagnenkalender: Monate/Wochentage `{ months: [{ name, days }], weekdays, yearSuffix }`, Datum `{ year, month, day, hour }`, Zeit vergehen `{ hours }`, Ereignis `{ title, description?, year, month, day, yearly?, public?, kind? }` |
 | `GET /api/party/stories/:storyId` · `POST …/coins` · `POST …/split` · `POST …/items` · `PATCH`/`DELETE /api/party/items/:id` · `POST …/take` | Mitglied der Geschichte | Gruppenkasse: Münzen `{ delta: { pp, gp, ep, sp, cp }, characterId?, note? }` (positiv = einzahlen), aufteilen `{ characterIds }`, Gegenstand `{ name, qty, weight, note }` oder `{ characterId, index, qty }` (aus dem Bogen), nehmen `{ characterId, qty }` |
