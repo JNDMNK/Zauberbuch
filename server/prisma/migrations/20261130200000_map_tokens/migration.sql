@@ -1,0 +1,1 @@
+ALTER TABLE "StoryMap" ADD COLUMN "tokens" TEXT NOT NULL DEFAULT '[]';

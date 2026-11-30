@@ -2679,7 +2679,9 @@
       "view": "View",
       "reveal": "Reveal",
       "hide": "Cover",
-      "marker": "Marker"
+      "marker": "Marker",
+      "token": "Token",
+      "ping": "Ping"
     },
     "brush": "Brush",
     "revealAll": "Reveal all",
@@ -2706,7 +2708,16 @@
     "note": "Note",
     "notePlaceholder": "Note for the DM only (optional)",
     "hideMarker": "hide",
-    "showMarker": "show"
+    "showMarker": "show",
+    "token": "Token",
+    "tokenNew": "New token",
+    "tokenEdit": "Edit token",
+    "tokenCharacter": "Character",
+    "tokenFree": "Free token (monster, NPC …)",
+    "tokenCharacterHint": "Players may move the tokens of their own characters.",
+    "tokenLabelPlaceholder": "Name, e.g. “Orc 1”",
+    "pingHint": "Click the map to point out a spot to everyone.",
+    "tokenHint": "Click the map to place a token. Drag tokens to move them, click to edit."
   },
   "recap": {
     "button": "Session recap",

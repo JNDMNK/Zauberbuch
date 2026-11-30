@@ -17,13 +17,14 @@ export function MapsPanel({ storyId, readOnly }: { storyId: string; readOnly: bo
   const toast = useToast();
   const [maps, setMaps] = useState<StoryMapDto[] | null>(null);
   const [canManage, setCanManage] = useState(false);
+  const [characters, setCharacters] = useState<{ id: string; name: string }[]>([]);
   const [error, setError] = useState<unknown>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState<StoryMapDto | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const load = useCallback(() => {
-    api.maps(storyId).then((r) => (setMaps(r.maps), setCanManage(r.canManage)), setError);
+    api.maps(storyId).then((r) => (setMaps(r.maps), setCanManage(r.canManage), setCharacters(r.characters ?? [])), setError);
   }, [storyId]);
   useEffect(load, [load]);
   useLiveEvent((e) => e.type === 'maps' && e.storyId === storyId, load);
@@ -80,7 +81,7 @@ export function MapsPanel({ storyId, readOnly }: { storyId: string; readOnly: bo
             </button>
           )}
         </div>
-        <MapViewer map={open} manage={manage} onChange={replace} />
+        <MapViewer map={open} manage={manage} onChange={replace} characters={characters} />
       </div>
     );
   return (

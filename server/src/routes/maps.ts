@@ -1,6 +1,6 @@
 import { Router, type Request } from 'express';
 import type { StoryMap } from '@prisma/client';
-import { decodeFog, mapCreateSchema, mapMarkerSchema, mapUpdateSchema, type MapMarker, type StoryMapDto } from '@zauberbuch/shared';
+import { decodeFog, mapCreateSchema, mapMarkerSchema, mapPingSchema, mapTokenMoveSchema, mapTokenSchema, mapUpdateSchema, type MapMarker, type MapToken, type StoryMapDto } from '@zauberbuch/shared';
 import { createHash } from 'node:crypto';
 import sharp from 'sharp';
 import { z } from 'zod';
@@ -41,6 +41,20 @@ const revealedAt = (m: StoryMap, cells: boolean[], x: number, y: number) => cell
 /** Spielerbild: eingebrannter Nebel, versioniert nach Stand */
 const playerImageUrl = (m: StoryMap) => `/api/maps/${m.id}/image?v=${createHash('sha1').update(`${m.updatedAt.getTime()}:${m.fogEnabled}:${m.fog}`).digest('hex').slice(0, 12)}`;
 
+const tokensOf = (m: StoryMap): MapToken[] => {
+  try {
+    return z.array(mapTokenSchema).parse(JSON.parse(m.tokens));
+  } catch {
+    return [];
+  }
+};
+
+/** Charaktere, deren Figuren der Benutzer bewegen darf (Besitzer oder Mitbearbeiter) */
+async function ownCharacterIds(userId: string): Promise<Set<string>> {
+  const [own, edit] = await Promise.all([prisma.character.findMany({ where: { userId }, select: { id: true } }), prisma.characterEditor.findMany({ where: { userId }, select: { characterId: true } })]);
+  return new Set([...own.map((c) => c.id), ...edit.map((e) => e.characterId)]);
+}
+
 function playerMarkers(m: StoryMap) {
   const cells = decodeFog(m.fog, m.cols * m.rows);
   return markersOf(m)
@@ -48,7 +62,14 @@ function playerMarkers(m: StoryMap) {
     .map((x) => ({ ...x, note: '' }));
 }
 
-const toDto = (m: StoryMap, dm: boolean): StoryMapDto => ({
+function tokensFor(m: StoryMap, dm: boolean, own: Set<string>) {
+  const cells = decodeFog(m.fog, m.cols * m.rows);
+  return tokensOf(m)
+    .map((t) => ({ ...t, mine: !!t.characterId && own.has(t.characterId) }))
+    .filter((t) => dm || t.mine || (t.visible && (!m.fogEnabled || revealedAt(m, cells, t.x, t.y))));
+}
+
+const toDto = (m: StoryMap, dm: boolean, own: Set<string> = new Set()): StoryMapDto => ({
   id: m.id,
   name: m.name,
   // DMs sehen das Original, Spieler ein Bild mit eingebranntem Nebel (das Original bleibt verborgen)
@@ -60,6 +81,7 @@ const toDto = (m: StoryMap, dm: boolean): StoryMapDto => ({
   fog: m.fog,
   // Spieler: nur sichtbare Markierungen in aufgedeckten Bereichen, ohne DM-Notiz
   markers: dm ? markersOf(m) : playerMarkers(m),
+  tokens: tokensFor(m, dm, own),
   updatedAt: m.updatedAt.toISOString(),
 });
 
@@ -68,7 +90,10 @@ mapsRouter.get('/stories/:storyId', async (req, res) => {
   const storyId = String(req.params.storyId);
   const dm = await access(req, storyId);
   const maps = await prisma.storyMap.findMany({ where: { storyId, ...(dm ? {} : { shown: true }) }, orderBy: { createdAt: 'asc' } });
-  res.json({ maps: maps.map((m) => toDto(m, dm)), canManage: dm });
+  const own = await ownCharacterIds(req.user!.id);
+  // DMs: Charaktere der Geschichte zum Aufstellen als Figuren
+  const characters = dm ? await prisma.character.findMany({ where: { storyId }, select: { id: true, name: true }, orderBy: { name: 'asc' } }) : [];
+  res.json({ maps: maps.map((m) => toDto(m, dm, own)), canManage: dm, characters });
 });
 
 mapsRouter.post('/stories/:storyId', async (req, res) => {
@@ -98,6 +123,7 @@ mapsRouter.put('/:id', async (req, res) => {
       ...(input.fogEnabled !== undefined ? { fogEnabled: input.fogEnabled } : {}),
       ...(input.fog !== undefined ? { fog: input.fog } : {}),
       ...(input.markers !== undefined ? { markers: JSON.stringify(input.markers) } : {}),
+      ...(input.tokens !== undefined ? { tokens: JSON.stringify(input.tokens) } : {}),
     },
   });
   publishToStory(m.storyId, { type: 'maps', storyId: m.storyId });
@@ -176,6 +202,37 @@ mapsRouter.get('/:id/image', async (req, res) => {
   }
   res.setHeader('Content-Type', 'image/jpeg');
   res.send(baked);
+});
+
+/** Figur bewegen: DM jede, Spieler nur die ihres eigenen Charakters (auf freigegebenen Karten) */
+mapsRouter.put('/:id/tokens/:tokenId', async (req, res) => {
+  const m = await prisma.storyMap.findUnique({ where: { id: String(req.params.id) } });
+  if (!m) throw notFound();
+  const dm = await access(req, m.storyId);
+  if (!dm && !m.shown) throw notFound();
+  const { x, y } = validate(mapTokenMoveSchema, req.body);
+  const tokens = tokensOf(m);
+  const token = tokens.find((t) => t.id === req.params.tokenId);
+  if (!token) throw notFound();
+  const own = await ownCharacterIds(req.user!.id);
+  if (!dm && !(token.characterId && own.has(token.characterId))) throw forbidden();
+  const updated = await prisma.storyMap.update({ where: { id: m.id }, data: { tokens: JSON.stringify(tokens.map((t) => (t.id === token.id ? { ...t, x, y } : t))) } });
+  publishToStory(m.storyId, { type: 'maps', storyId: m.storyId });
+  res.json({ map: toDto(updated, dm, own) });
+});
+
+/** Ping: kurz eine Stelle für alle hervorheben (nichts wird gespeichert) */
+mapsRouter.post('/:id/ping', async (req, res) => {
+  const m = await prisma.storyMap.findUnique({ where: { id: String(req.params.id) } });
+  if (!m) throw notFound();
+  const dm = await access(req, m.storyId);
+  if (!dm && !m.shown) throw notFound();
+  const { x, y } = validate(mapPingSchema, req.body);
+  // nicht freigegebene Karte: nur an DMs
+  const event = { type: 'map_ping' as const, storyId: m.storyId, mapId: m.id, x, y, by: req.user!.username, userId: req.user!.id };
+  if (m.shown) publishToStory(m.storyId, event);
+  else publishToStory(m.storyId, event, 'dm');
+  res.status(204).end();
 });
 
 mapsRouter.delete('/:id', async (req, res) => {

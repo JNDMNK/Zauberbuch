@@ -23,7 +23,7 @@ export function MapPresenter() {
   if (!shown) return null;
   return (
     <Modal open onClose={() => setShown(null)} title={shown.map.name} size="max-w-6xl">
-      <MapViewer map={shown.map} manage={false} />
+      <MapViewer map={shown.map} manage={false} onChange={(m) => setShown((s) => (s ? { ...s, map: m } : s))} />
     </Modal>
   );
 }

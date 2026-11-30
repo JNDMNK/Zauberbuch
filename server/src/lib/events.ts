@@ -20,6 +20,7 @@ export type LiveEvent =
   | { type: 'calendar'; storyId: string }
   | { type: 'maps'; storyId: string }
   | { type: 'npcs'; storyId: string }
+  | { type: 'map_ping'; storyId: string; mapId: string; x: number; y: number; by: string; userId: string }
   /** Karte bei den Spielern groß öffnen */
   | { type: 'map_show'; storyId: string; mapId: string; by: string }
   /** Bogen wurde vom Server geändert (z. B. Gruppenkasse) – offene Bögen laden neu */
@@ -91,10 +92,10 @@ export function publishToUsers(userIds: Iterable<string>, event: LiveEvent) {
 }
 
 /** An alle, die eine Geschichte sehen: Mitglieder und Admins (Admins sehen jede Geschichte) */
-export function publishToStory(storyId: string, event: LiveEvent) {
+export function publishToStory(storyId: string, event: LiveEvent, only?: 'dm') {
   if (clients.size === 0) return;
   prisma.storyMember
-    .findMany({ where: { storyId }, select: { userId: true } })
+    .findMany({ where: { storyId, ...(only ? { role: only } : {}) }, select: { userId: true } })
     .then((rows) => {
       const ids = new Set(rows.map((r) => r.userId));
       send((c) => ids.has(c.userId) || c.role === 'admin', event);

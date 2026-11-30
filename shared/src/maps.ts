@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 /**
  * Karten je Geschichte: Bild (aus den DM-Notizen hochgeladen), Markierungen und Nebel des Krieges als Raster
- * (cols × rows Zellen, aufgedeckt = 1). Der Nebel wird im Browser über das Bild gelegt.
+ * (cols × rows Zellen, aufgedeckt = 1). Spieler erhalten ein Bild mit eingebranntem Nebel. Dazu Spielfiguren und Pings.
  */
 export const MAP_COLORS = ['red', 'blue', 'green', 'amber', 'purple', 'black'] as const;
 
@@ -20,6 +20,21 @@ export const mapMarkerSchema = z.object({
 });
 export type MapMarker = z.output<typeof mapMarkerSchema>;
 
+/** Spielfigur: Charakter der Gruppe (Besitzer darf sie bewegen) oder freie Figur (Monster, NSC) */
+export const mapTokenSchema = z.object({
+  id: z.string().min(1).max(40),
+  x: z.number().min(0).max(1),
+  y: z.number().min(0).max(1),
+  label: z.string().trim().min(1).max(40),
+  color: z.enum(MAP_COLORS).default('blue'),
+  characterId: z.string().min(1).max(64).nullable().default(null),
+  /** für Spieler sichtbar */
+  visible: z.boolean().default(true),
+});
+export type MapToken = z.output<typeof mapTokenSchema>;
+export const mapTokenMoveSchema = z.object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) });
+export const mapPingSchema = z.object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) });
+
 export const mapCreateSchema = z.object({
   name: z.string().trim().min(1).max(100),
   imageUrl: z.string().regex(/^\/api\/dm-notes\/images\/[a-z0-9]{10,40}$/),
@@ -33,6 +48,7 @@ export const mapUpdateSchema = z
     shown: z.boolean().optional(),
     fogEnabled: z.boolean().optional(),
     markers: z.array(mapMarkerSchema).max(200).optional(),
+    tokens: z.array(mapTokenSchema).max(100).optional(),
     /** Nebel: aufgedeckte Zellen als Base64-Bitfolge */
     fog: z.string().max(4000).optional(),
   })
@@ -49,6 +65,8 @@ export interface StoryMapDto {
   fogEnabled: boolean;
   fog: string;
   markers: MapMarker[];
+  /** mine = gehört einem eigenen Charakter (darf bewegt werden) */
+  tokens: (MapToken & { mine: boolean })[];
   updatedAt: string;
 }
 

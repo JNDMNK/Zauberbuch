@@ -2679,7 +2679,9 @@
       "view": "Ansehen",
       "reveal": "Aufdecken",
       "hide": "Verdecken",
-      "marker": "Markierung"
+      "marker": "Markierung",
+      "token": "Figur",
+      "ping": "Ping"
     },
     "brush": "Pinsel",
     "revealAll": "Alles aufdecken",
@@ -2706,7 +2708,16 @@
     "note": "Notiz",
     "notePlaceholder": "Notiz nur für den DM (optional)",
     "hideMarker": "verstecken",
-    "showMarker": "zeigen"
+    "showMarker": "zeigen",
+    "token": "Figur",
+    "tokenNew": "Neue Figur",
+    "tokenEdit": "Figur bearbeiten",
+    "tokenCharacter": "Charakter",
+    "tokenFree": "Freie Figur (Monster, NSC …)",
+    "tokenCharacterHint": "Figuren von Charakteren darf deren Spieler selbst bewegen.",
+    "tokenLabelPlaceholder": "Name, z. B. „Ork 1“",
+    "pingHint": "Klicke auf die Karte, um allen eine Stelle zu zeigen.",
+    "tokenHint": "Klicke auf die Karte, um eine Figur aufzustellen. Figuren lassen sich ziehen, ein Klick bearbeitet sie."
   },
   "recap": {
     "button": "Sitzungsbericht",
