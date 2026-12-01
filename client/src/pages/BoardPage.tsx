@@ -192,6 +192,7 @@ function StoryBoard({ story, onRead }: { story: StoryDto; onRead: (id: string) =
     if (isDm) return setCounts(null);
     void Promise.all([api.handouts(story.id).then((r) => r.handouts.length, () => 1), api.factions(story.id).then((r) => r.factions.length, () => 1)]).then(([handouts, factions]) => setCounts({ handouts, factions }));
   }, [story.id, isDm]);
+  const chronicle = tab === 'chronicle';
   const pagesRef = useRef(pages);
   pagesRef.current = pages;
 
@@ -293,16 +294,32 @@ function StoryBoard({ story, onRead }: { story: StoryDto; onRead: (id: string) =
         <BoardTabs tab={tab} isDm={isDm} counts={counts} onPick={(key) => setParams(key === 'posts' ? {} : { tab: key }, { replace: true })} />
       )}
 
-      {tab === 'dm' ? (
-        <DmNotesPanel storyId={story.id} readOnly={readOnly} />
-      ) : tab === 'dates' ? (
-        <PollsPanel storyId={story.id} readOnly={readOnly} />
+      {tab === 'dm' || tab === 'plan' ? (
+        <div className="space-y-4">
+          <SessionPlanPanel storyId={story.id} embedded startOpen={tab === 'plan'} />
+          <DmNotesPanel storyId={story.id} readOnly={readOnly} />
+        </div>
+      ) : tab === 'dates' || tab === 'calendar' ? (
+        <div className="space-y-8">
+          <section className="space-y-3">
+            <h2 className="flex items-center gap-2 border-b border-parchment-400/60 pb-1 font-display text-xl font-bold dark:border-night-700">
+              <CalendarDays className="h-5 w-5" />
+              {t('board.tabs.polls')}
+            </h2>
+            <PollsPanel storyId={story.id} readOnly={readOnly} compact />
+          </section>
+          <section className="space-y-3" id="calendar">
+            <h2 className="flex items-center gap-2 border-b border-parchment-400/60 pb-1 font-display text-xl font-bold dark:border-night-700">
+              <Hourglass className="h-5 w-5" />
+              {t('calendar.tab')}
+            </h2>
+            <CalendarPanel storyId={story.id} readOnly={readOnly} />
+          </section>
+        </div>
       ) : tab === 'handouts' ? (
         <HandoutsPanel storyId={story.id} readOnly={readOnly} />
       ) : tab === 'party' ? (
         <PartyPanel storyId={story.id} readOnly={readOnly} />
-      ) : tab === 'calendar' ? (
-        <CalendarPanel storyId={story.id} readOnly={readOnly} />
       ) : tab === 'maps' ? (
         <MapsPanel storyId={story.id} readOnly={readOnly} />
       ) : tab === 'npcs' ? (
@@ -320,10 +337,6 @@ function StoryBoard({ story, onRead }: { story: StoryDto; onRead: (id: string) =
         </div>
       ) : tab === 'quests' ? (
         <QuestsPanel storyId={story.id} readOnly={readOnly} />
-      ) : tab === 'chronicle' ? (
-        <ChroniclePanel storyId={story.id} />
-      ) : tab === 'plan' ? (
-        <SessionPlanPanel storyId={story.id} />
       ) : (
         <>
           <div className="flex flex-wrap items-center gap-2">
@@ -346,11 +359,18 @@ function StoryBoard({ story, onRead }: { story: StoryDto; onRead: (id: string) =
             {recapOpen && <SessionRecapDialog storyId={story.id} onClose={() => setRecapOpen(false)} onDraft={(d) => (setDraft(d), setRecapOpen(false), setWriting(true))} />}
           </div>
           <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('board.category')}>
-            <CategoryChip active={category === null} onClick={() => setCategory(null)} label={t('common.any')} />
+            <CategoryChip active={!chronicle && category === null} onClick={() => (setCategory(null), chronicle && setParams({}, { replace: true }))} label={t('common.any')} />
             {BOARD_CATEGORIES.map((c) => (
-              <CategoryChip key={c} active={category === c} onClick={() => setCategory(category === c ? null : c)} label={t(`board.categories.${c}`)} />
+              <CategoryChip key={c} active={!chronicle && category === c} onClick={() => (setCategory(category === c && !chronicle ? null : c), chronicle && setParams({}, { replace: true }))} label={t(`board.categories.${c}`)} />
             ))}
+            {/* Chronik: Zeitleiste statt Beitragsliste */}
+            <CategoryChip active={chronicle} onClick={() => setParams(chronicle ? {} : { tab: 'chronicle' }, { replace: true })} label={t('chronicle.tab')} />
           </div>
+
+          {chronicle ? (
+            <ChroniclePanel storyId={story.id} />
+          ) : (
+          <>
 
           {writing && (
             <section className="parchment p-5">
@@ -416,6 +436,8 @@ function StoryBoard({ story, onRead }: { story: StoryDto; onRead: (id: string) =
               )}
             </>
           )}
+          </>
+          )}
         </>
       )}
     </div>
@@ -445,9 +467,10 @@ type TabIcon = typeof MessagesSquare;
 /** Hauptreiter der Infotafel mit Unterpunkten (zweite Zeile nur, wenn es mehr als einen gibt) */
 function BoardTabs({ tab, isDm, counts, onPick }: { tab: TabKey; isDm: boolean; counts: { handouts: number; factions: number } | null; onPick: (k: TabKey) => void }) {
   const { t } = useTranslation();
-  const groups: { key: string; icon: TabIcon; label: string; subs: [TabKey, TabIcon, string][] }[] = [
-    { key: 'posts', icon: MessagesSquare, label: t('dmNotes.tabPosts'), subs: [['posts', MessagesSquare, t('dmNotes.tabPosts')], ['chronicle', BookOpenText, t('chronicle.tab')]] },
-    { key: 'dates', icon: CalendarDays, label: t('board.tabs.dates'), subs: [['dates', CalendarDays, t('polls.tab')], ['calendar', Hourglass, t('calendar.tab')]] },
+  const groups: { key: string; icon: TabIcon; label: string; subs: [TabKey, TabIcon, string][]; flat?: boolean }[] = [
+    // Beiträge (mit Chronik als Filter) und Termine (Abstimmung + Kalender auf einer Seite) ohne Unterzeile
+    { key: 'posts', icon: MessagesSquare, label: t('dmNotes.tabPosts'), subs: [['posts', MessagesSquare, t('dmNotes.tabPosts')], ['chronicle', BookOpenText, t('chronicle.tab')]], flat: true },
+    { key: 'dates', icon: CalendarDays, label: t('board.tabs.dates'), subs: [['dates', CalendarDays, t('polls.tab')], ['calendar', Hourglass, t('calendar.tab')]], flat: true },
     {
       key: 'world',
       icon: MapIcon,
@@ -456,7 +479,8 @@ function BoardTabs({ tab, isDm, counts, onPick }: { tab: TabKey; isDm: boolean; 
     },
     { key: 'quests', icon: ListChecks, label: t('quests.tab'), subs: [['quests', ListChecks, t('quests.tab')]] },
     { key: 'party', icon: Coins, label: t('party.tab'), subs: [['party', Coins, t('party.tab')]] },
-    ...(isDm ? [{ key: 'dm', icon: NotebookPen, label: t('board.tabs.dm'), subs: [['plan', ListOrdered, t('plan.tab')], ['dm', NotebookPen, t('dmNotes.tab')]] as [TabKey, TabIcon, string][] }] : []),
+    // DM: Kampagnenbuch mit dem Ablauf als einklappbarem Kasten oben
+    ...(isDm ? [{ key: 'dm', icon: NotebookPen, label: t('board.tabs.dm'), subs: [['dm', NotebookPen, t('dmNotes.tab')], ['plan', ListOrdered, t('plan.tab')]] as [TabKey, TabIcon, string][], flat: true }] : []),
   ];
   const active = groups.find((g) => g.subs.some(([k]) => k === tab)) ?? groups[0];
   return (
@@ -479,7 +503,7 @@ function BoardTabs({ tab, isDm, counts, onPick }: { tab: TabKey; isDm: boolean; 
           </button>
         ))}
       </nav>
-      {active.subs.length > 1 && (
+      {active.subs.length > 1 && !active.flat && (
         <div className="flex flex-wrap gap-1.5" role="tablist" aria-label={active.label}>
           {active.subs.map(([k, Icon, label]) => (
             <button

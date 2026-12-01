@@ -906,7 +906,8 @@
       "dates": "Termine",
       "world": "Welt",
       "npcsFactions": "NPCs & Fraktionen",
-      "dm": "DM"
+      "dm": "DM",
+      "polls": "Spielabende"
     }
   },
   "combat": {

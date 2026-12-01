@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { ArrowDown, ArrowUp, Check, ChevronLeft, ChevronRight, ListOrdered, Play, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Check, ChevronDown, ChevronLeft, ChevronRight, ListOrdered, Play, Plus, Trash2 } from 'lucide-react';
 import { PLAN_STEP_KINDS, type PlanStep, type PlanStepKind, type SessionPlanDto } from '@zauberbuch/shared';
 import { api } from '../../lib/api';
 import { errorMessage } from '../../lib/errors';
 import { useToast } from '../../context/ToastContext';
 import { useLiveEvent } from '../../hooks/useLiveEvents';
 import { Alert, PageSpinner } from '../ui';
+import { useStoredFlag } from '../../hooks/useStoredFlag';
 
 type Ref = { id: string; name: string };
 
@@ -16,7 +17,14 @@ type Ref = { id: string; name: string };
  * schaltet der DM Schritt für Schritt durch; „Zeigen“ öffnet Karte/Handout bei den Spielern, öffnet das Brett bzw. den
  * Kampf – auf Wunsch zusätzlich auf der Tisch-Anzeige.
  */
-export function SessionPlanPanel({ storyId }: { storyId: string }) {
+export function SessionPlanPanel({ storyId, embedded = false, startOpen = false }: { storyId: string; embedded?: boolean; startOpen?: boolean }) {
+  // eingebettet über dem Kampagnenbuch: zugeklappt nur der aktuelle Schritt
+  const [storedOpen, setOpen] = useStoredFlag('plan-open', false);
+  const open = !embedded || storedOpen;
+  useEffect(() => {
+    if (startOpen) setOpen(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [startOpen]);
   const { t } = useTranslation();
   const toast = useToast();
   const navigate = useNavigate();
@@ -64,12 +72,65 @@ export function SessionPlanPanel({ storyId }: { storyId: string }) {
   const refName = (s: PlanStep) => (s.kind === 'note' || !s.refId ? '' : (refs[s.kind].find((r) => r.id === s.refId)?.name ?? '?'));
 
   if (error) return <Alert>{errorMessage(t, error)}</Alert>;
-  if (!plans) return <PageSpinner />;
+  if (!plans) return embedded ? null : <PageSpinner />;
   const cur = plan?.steps[plan.current];
+  const nowBox = plan && cur && (
+        <section className="parchment space-y-2 border-l-4 border-amber-500 p-4" aria-label={t('plan.now')} data-testid="plan-now">
+          <p className="sheet-label">
+            {t('plan.now')} · {plan.current + 1}/{plan.steps.length} · {t(`plan.kinds.${cur.kind}`)}
+            {refName(cur) && `: ${refName(cur)}`}
+          </p>
+          {cur.text && <p className="whitespace-pre-wrap font-display text-xl">{cur.text}</p>}
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" className="btn-secondary !py-1" disabled={plan.current <= 0} onClick={() => void save({ current: plan.current - 1 })}>
+              <ChevronLeft className="h-4 w-4" />
+              {t('plan.prev')}
+            </button>
+            {cur.kind !== 'note' && cur.refId && (
+              <button type="button" className="btn-primary !py-1" onClick={() => void show(cur)}>
+                <Play className="h-4 w-4" />
+                {t(`plan.show.${cur.kind}`)}
+              </button>
+            )}
+            <button
+              type="button"
+              className="btn-secondary !py-1"
+              disabled={plan.current >= plan.steps.length - 1}
+              onClick={() => void save({ current: plan.current + 1, steps: plan.steps.map((s, i) => (i === plan.current ? { ...s, done: true } : s)) })}
+            >
+              {t('plan.next')}
+              <ChevronRight className="h-4 w-4" />
+            </button>
+            <label className="ml-auto flex items-center gap-1.5 text-sm">
+              <input type="checkbox" checked={toTv} onChange={(e) => setToTv(e.target.checked)} />
+              {t('plan.toTv')}
+            </label>
+          </div>
+        </section>
+  );
+  if (embedded && !open)
+    return (
+      <div className="space-y-2" data-testid="plan-box">
+        <button type="button" className="flex w-full items-center gap-2 text-left font-display text-lg font-bold" onClick={() => setOpen(true)} aria-expanded={false}>
+          <ChevronRight className="h-4 w-4" />
+          <ListOrdered className="h-5 w-5" />
+          {t('plan.tab')}
+          <span className="font-sans text-sm font-normal text-parchment-700 dark:text-parchment-400">{plan ? `· ${plan.title}` : `· ${t('plan.none')}`}</span>
+        </button>
+        {nowBox}
+      </div>
+    );
   return (
-    <div className="space-y-4">
+    <div className="space-y-4" data-testid={embedded ? 'plan-box' : undefined}>
+      {embedded && (
+        <button type="button" className="flex w-full items-center gap-2 text-left font-display text-lg font-bold" onClick={() => setOpen(false)} aria-expanded>
+          <ChevronDown className="h-4 w-4" />
+          <ListOrdered className="h-5 w-5" />
+          {t('plan.tab')}
+        </button>
+      )}
       <div className="flex flex-wrap items-center gap-2">
-        <ListOrdered className="h-5 w-5" />
+        {!embedded && <ListOrdered className="h-5 w-5" />}
         <select className="input !w-auto" value={openId ?? ''} onChange={(e) => setOpenId(e.target.value || null)} aria-label={t('plan.select')}>
           {plans.length === 0 && <option value="">{t('plan.none')}</option>}
           {plans.map((p) => (
@@ -110,40 +171,7 @@ export function SessionPlanPanel({ storyId }: { storyId: string }) {
         <p className="ml-auto text-sm text-parchment-700 dark:text-parchment-400">{t('plan.hint')}</p>
       </div>
 
-      {plan && cur && (
-        <section className="parchment space-y-2 border-l-4 border-amber-500 p-4" aria-label={t('plan.now')} data-testid="plan-now">
-          <p className="sheet-label">
-            {t('plan.now')} · {plan.current + 1}/{plan.steps.length} · {t(`plan.kinds.${cur.kind}`)}
-            {refName(cur) && `: ${refName(cur)}`}
-          </p>
-          {cur.text && <p className="whitespace-pre-wrap font-display text-xl">{cur.text}</p>}
-          <div className="flex flex-wrap items-center gap-2">
-            <button type="button" className="btn-secondary !py-1" disabled={plan.current <= 0} onClick={() => void save({ current: plan.current - 1 })}>
-              <ChevronLeft className="h-4 w-4" />
-              {t('plan.prev')}
-            </button>
-            {cur.kind !== 'note' && cur.refId && (
-              <button type="button" className="btn-primary !py-1" onClick={() => void show(cur)}>
-                <Play className="h-4 w-4" />
-                {t(`plan.show.${cur.kind}`)}
-              </button>
-            )}
-            <button
-              type="button"
-              className="btn-secondary !py-1"
-              disabled={plan.current >= plan.steps.length - 1}
-              onClick={() => void save({ current: plan.current + 1, steps: plan.steps.map((s, i) => (i === plan.current ? { ...s, done: true } : s)) })}
-            >
-              {t('plan.next')}
-              <ChevronRight className="h-4 w-4" />
-            </button>
-            <label className="ml-auto flex items-center gap-1.5 text-sm">
-              <input type="checkbox" checked={toTv} onChange={(e) => setToTv(e.target.checked)} />
-              {t('plan.toTv')}
-            </label>
-          </div>
-        </section>
-      )}
+      {nowBox}
 
       {plan && (
         <ol className="space-y-2">

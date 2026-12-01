@@ -900,6 +900,15 @@ Gruppenkasse, **unter den Teilnehmern aufgeteilt** oder an einen Charakter, Gege
 Gegenstände und Wiki-Ausrüstung) in die Gruppenkasse oder direkt an Charaktere – dazu **EP je Teilnehmer** (einzeln
 änderbar). Leer abschicken schließt die Quest ohne Belohnung ab. Empfänger werden benachrichtigt.
 
+### Aufbau der Infotafel
+
+Sechs Hauptreiter (für Spieler fünf): **Beiträge** (mit „Chronik“ als Filter) · **Termine** (Terminabstimmung und
+Kalender auf einer Seite) · **Welt** (Unterpunkte Karten, NPCs & Fraktionen, Handouts) · **Quests** ·
+**Gruppenkasse** · **DM** (Kampagnenbuch mit dem Sitzungsplan als einklappbarem Kasten). Für Spieler bleiben leere
+Bereiche ausgeblendet – ohne gezeigte Handouts kein Unterpunkt „Handouts“, ohne sichtbare Fraktionen kein Abschnitt
+„Fraktionen“. Auf dem Handy ist nur der aktive Hauptreiter beschriftet. Alte Adressen (`?tab=npcs`, `?tab=factions`,
+`?tab=chronicle`, `?tab=calendar`, `?tab=plan` …) öffnen weiterhin den passenden Bereich.
+
 ### Quest-Ziele, Quest-Ketten und Ruf
 
 - **Ziele**: Eine Quest kann eine Checkliste mit Teilzielen haben; der DM hakt sie direkt auf der Karte ab, die Spieler sehen den Fortschritt.
@@ -908,15 +917,15 @@ Gegenstände und Wiki-Ausrüstung) in die Gruppenkasse oder direkt an Charaktere
 
 ### Fraktionen
 
-Infotafel → **Fraktionen**: Gilden, Häuser und Mächte mit einem Ruf von −3 (verfeindet) bis +3 (verbündet). Der DM ändert den Ruf mit −/+ und kann Fraktionen verbergen, bis die Gruppe sie kennt.
+Infotafel → **Welt → NPCs & Fraktionen** (Abschnitt unter den NPCs): Gilden, Häuser und Mächte mit einem Ruf von −3 (verfeindet) bis +3 (verbündet). Der DM ändert den Ruf mit −/+ und kann Fraktionen verbergen, bis die Gruppe sie kennt.
 
 ### Kampagnen-Chronik
 
-Infotafel → **Chronik**: eine Zeitleiste aus Sitzungsberichten (Beiträge der Kategorie „Sitzungen“), erfüllten Quests, beendeten Kämpfen und vergangenen Kalender-Ereignissen – nach Spielwelt-Datum sortiert, wo bekannt. Spieler sehen nur, was für sie sichtbar ist.
+Infotafel → **Beiträge**, Filter **„Chronik“**: eine Zeitleiste aus Sitzungsberichten (Beiträge der Kategorie „Sitzungen“), erfüllten Quests, beendeten Kämpfen und vergangenen Kalender-Ereignissen – nach Spielwelt-Datum sortiert, wo bekannt. Spieler sehen nur, was für sie sichtbar ist.
 
 ### Sitzungsplan (Ablauf)
 
-Infotafel → **Ablauf** (nur DM): Pläne mit Schritten – Notiz/Vorlesetext, Karte, Kampf, Handout oder schwarzes Brett. Am Spielabend schaltet der DM mit „Weiter“ durch; „Zeigen“ öffnet die Karte bzw. das Handout bei den Spielern, öffnet das Brett oder den Kampf und schaltet auf Wunsch die Tisch-Anzeige mit um.
+Infotafel → **DM**, einklappbarer Kasten **„Ablauf“** über dem Kampagnenbuch (zugeklappt bleibt der aktuelle Schritt mit Zurück/Weiter sichtbar): Pläne mit Schritten – Notiz/Vorlesetext, Karte, Kampf, Handout oder schwarzes Brett. Am Spielabend schaltet der DM mit „Weiter“ durch; „Zeigen“ öffnet die Karte bzw. das Handout bei den Spielern, öffnet das Brett oder den Kampf und schaltet auf Wunsch die Tisch-Anzeige mit um.
 
 ### Geschichte exportieren/importieren
 

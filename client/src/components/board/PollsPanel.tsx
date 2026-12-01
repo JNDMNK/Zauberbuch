@@ -23,7 +23,7 @@ const toLocalInput = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() *
  * Infotafel → Termine: Terminabstimmungen der Geschichte. DMs schlagen Termine vor und legen fest; alle Mitglieder
  * stimmen mit ja / vielleicht / nein ab. Aktualisiert sich live.
  */
-export function PollsPanel({ storyId, readOnly }: { storyId: string; readOnly: boolean }) {
+export function PollsPanel({ storyId, readOnly, compact = false }: { storyId: string; readOnly: boolean; compact?: boolean }) {
   const { t } = useTranslation();
   const [polls, setPolls] = useState<PollDto[] | null>(null);
   const [canManage, setCanManage] = useState(false);
@@ -56,7 +56,7 @@ export function PollsPanel({ storyId, readOnly }: { storyId: string; readOnly: b
         )}
       </div>
       {creating && <PollForm storyId={storyId} onDone={(p) => (setCreating(false), p && setPolls((l) => [p, ...(l ?? [])]))} />}
-      {polls.length === 0 && !creating && <div className="parchment px-6 py-10 text-center italic">{t(canManage ? 'polls.emptyDm' : 'polls.empty')}</div>}
+      {polls.length === 0 && !creating && <div className={`parchment text-center italic ${compact ? 'px-4 py-3 text-sm' : 'px-6 py-10'}`}>{t(canManage ? 'polls.emptyDm' : 'polls.empty')}</div>}
       {upcoming.map((p) => (
         <PollCard key={p.id} poll={p} canManage={canManage && !readOnly} readOnly={readOnly} onChange={replace} onRemoved={load} />
       ))}
