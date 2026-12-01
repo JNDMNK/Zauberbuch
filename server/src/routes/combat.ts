@@ -40,7 +40,7 @@ import {
   speedMeters,
 } from '@zauberbuch/shared';
 import { distributeLoot } from './party';
-import { syncEncounterTokens } from '../lib/mapCombat';
+import { removeEncounterTokens, syncEncounterTokens } from '../lib/mapCombat';
 import { prisma } from '../lib/prisma';
 import { validate } from '../lib/validate';
 import { badRequest, forbidden, notFound } from '../lib/errors';
@@ -292,6 +292,8 @@ combatRouter.patch('/encounters/:id', async (req, res) => {
   const input = validate(encounterUpdateSchema, req.body);
   if (input.turnCombatantId && !e.combatants.some((c) => c.id === input.turnCombatantId)) throw badRequest('invalid_combatant', 'Unknown combatant');
   if (input.mapId && !(await prisma.storyMap.findFirst({ where: { id: input.mapId, storyId: e.storyId } }))) throw badRequest('map_not_found', 'Map not found');
+  // Karte gewechselt oder gelöst: Figuren dieses Kampfs von der bisherigen Karte nehmen
+  if (input.mapId !== undefined && e.mapId && e.mapId !== input.mapId) await removeEncounterTokens(e.mapId, e.id);
   await prisma.encounter.update({ where: { id: e.id }, data: input });
   if (input.mapId) await syncEncounterTokens(e.id);
   if (input.ended !== undefined && input.ended !== e.ended) await logCombat(e.id, input.ended ? 'end' : 'resume', {}, { round: e.round });
@@ -300,6 +302,7 @@ combatRouter.patch('/encounters/:id', async (req, res) => {
 
 combatRouter.delete('/encounters/:id', async (req, res) => {
   const e = await loadEncounter(req, String(req.params.id), { manage: true });
+  if (e.mapId) await removeEncounterTokens(e.mapId, e.id);
   await prisma.encounter.delete({ where: { id: e.id } });
   res.status(204).end();
 });

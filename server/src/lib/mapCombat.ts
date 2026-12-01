@@ -83,3 +83,18 @@ export async function syncEncounterTokens(encounterId: string) {
   await prisma.storyMap.update({ where: { id: e.map.id }, data: { tokens: JSON.stringify(kept) } });
   publishToStory(e.storyId, { type: 'maps', storyId: e.storyId });
 }
+
+/** Figuren eines Kampfs von einer Karte entfernen (Kampf gelöscht oder mit einer anderen Karte verknüpft) */
+export async function removeEncounterTokens(mapId: string, encounterId: string) {
+  const [map, combatants] = await Promise.all([
+    prisma.storyMap.findUnique({ where: { id: mapId }, select: { id: true, storyId: true, tokens: true } }),
+    prisma.combatant.findMany({ where: { encounterId }, select: { id: true } }),
+  ]);
+  if (!map) return;
+  const ids = new Set(combatants.map((c) => c.id));
+  const tokens = parseTokens(map.tokens);
+  const kept = tokens.filter((t) => !t.combatantId || !ids.has(t.combatantId));
+  if (kept.length === tokens.length) return;
+  await prisma.storyMap.update({ where: { id: map.id }, data: { tokens: JSON.stringify(kept) } });
+  publishToStory(map.storyId, { type: 'maps', storyId: map.storyId });
+}

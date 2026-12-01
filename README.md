@@ -962,6 +962,12 @@ einen **TP-Balken** (bei verborgenen Monstern nur grob), die Zahl der **Zuständ
 Totenkopf. Ein Klick auf eine Figur macht sie zum Ziel der Tastenkürzel. Spieler sehen die Karte, sobald sie
 freigegeben ist, und ziehen ihre eigene Figur.
 
+**Mehrere Kämpfe auf einer Karte:** Figuren eines anderen Kampfs erscheinen blasser; ein Klick öffnet den
+Figuren-Dialog (bearbeiten oder löschen), und **„… Figuren aus anderen Kämpfen entfernen“** räumt alle auf einmal ab.
+Wird ein Kampf mit einer anderen Karte verknüpft, von der Karte gelöst oder gelöscht, verschwinden seine Figuren
+automatisch von der bisherigen Karte. (Läuft der andere Kampf noch weiter, stellt er seine Figuren bei der nächsten
+Änderung wieder auf.)
+
 **Messen:** Mit dem Werkzeug **„Messen“** (für alle) zieht man eine Linie und sieht die Entfernung in Metern und Feldern
 (1 Feld = 1,5 m; diagonal zählt jedes Feld wie in den Grundregeln).
 

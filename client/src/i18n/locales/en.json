@@ -2830,7 +2830,11 @@
     },
     "fit": "Whole map",
     "fitShort": "Fit",
-    "zoomHint": "Zoom with − / + or Ctrl/⌘ + mouse wheel; “Whole map” fits the entire map."
+    "zoomHint": "Zoom with − / + or Ctrl/⌘ + mouse wheel; “Whole map” fits the entire map.",
+    "removeForeign_one": "Remove {{count}} token from another encounter",
+    "removeForeign_other": "Remove {{count}} tokens from other encounters",
+    "removeForeignHint": "Take tokens belonging to another encounter on this map off the map. Single tokens: click → Remove.",
+    "foreignToken": "from another encounter (click to edit or remove)"
   },
   "recap": {
     "button": "Session recap",

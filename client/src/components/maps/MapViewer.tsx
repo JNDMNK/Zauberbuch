@@ -147,6 +147,8 @@ export function MapViewer({
   const tplHit = useMemo(() => (tplCells ? map.tokens.filter((tk) => tokenCells(g, tk).some((k) => tplCells.has(k))) : []), [g, map.tokens, tplCells]);
   /** Bewegung im Zug: Figur des aktiven Teilnehmers, erreichbare Felder */
   const [showMove, setShowMove] = useState(true);
+  /** Figuren aus anderen Kämpfen (gleiche Karte), nur in der Kampfhilfe relevant */
+  const foreign = combat ? map.tokens.filter((tk) => tk.combatantId && !combat[tk.combatantId]) : [];
   const activeTok = combat ? map.tokens.find((tk) => tk.combatantId && combat[tk.combatantId]?.active) : undefined;
   const activeSpeed = activeTok?.combatantId ? (combat?.[activeTok.combatantId]?.speed ?? null) : null;
   const moveFor = showMove && activeTok && activeSpeed && (manage || activeTok.mine || display) && !drag ? activeTok : null;
@@ -333,7 +335,7 @@ export function MapViewer({
   const tokenDown = (e: RPointerEvent<HTMLButtonElement>, tk: StoryMapDto['tokens'][number]) => {
     if (tool === 'ping' || tool === 'measure' || tool === 'template') return;
     if (!(manage || tk.mine)) {
-      if (tk.combatantId && onSelectCombatant) onSelectCombatant(tk.combatantId);
+      if (tk.combatantId && onSelectCombatant && combat?.[tk.combatantId]) onSelectCombatant(tk.combatantId);
       return;
     }
     e.stopPropagation();
@@ -351,7 +353,8 @@ export function MapViewer({
     if (!d) return;
     if (!d.moved) {
       // Klick ohne Ziehen: im Kampf Teilnehmer wählen, sonst bearbeitet der DM die Figur
-      if (tk.combatantId && onSelectCombatant) return onSelectCombatant(tk.combatantId);
+      // nur Teilnehmer dieses Kampfs; Figuren anderer Kämpfe öffnen wie freie Figuren den Dialog (z. B. zum Entfernen)
+      if (tk.combatantId && onSelectCombatant && combat?.[tk.combatantId]) return onSelectCombatant(tk.combatantId);
       if (manage) setTokenEdit(map.tokens.map(({ mine, ...rest }) => (void mine, rest)).find((x) => x.id === tk.id) ?? null);
       return;
     }
@@ -474,6 +477,17 @@ export function MapViewer({
             {t('maps.present')}
           </button>
           {storyId && <ShowOnDisplayButton storyId={storyId} state={{ kind: 'map', id: map.id }} />}
+          {foreign.length > 0 && (
+            <button
+              type="button"
+              className="btn-ghost !py-1 text-red-700 dark:text-red-400"
+              title={t('maps.removeForeignHint')}
+              onClick={() => void save({ tokens: map.tokens.filter((x) => !foreign.includes(x)).map(({ mine, portraitUrl, ...rest }) => (void mine, void portraitUrl, rest)) })}
+            >
+              <Trash2 className="h-4 w-4" />
+              {t('maps.removeForeign', { count: foreign.length })}
+            </button>
+          )}
         </div>
       )}
       {!display && (
@@ -627,9 +641,9 @@ export function MapViewer({
                 className={`group absolute z-[5] -translate-x-1/2 -translate-y-1/2 ${(movable || onSelectCombatant) && tool !== 'template' && tool !== 'measure' ? 'cursor-grab active:cursor-grabbing' : 'pointer-events-none'} ${drag?.id === tk.id ? 'z-20 scale-110' : ''} ${info?.status === 'down' ? 'grayscale' : ''}`}
                 style={{ left: `${pos.x * 100}%`, top: `${pos.y * 100}%`, width: `${tokenPct(tk.size ?? 1)}%`, touchAction: 'none' }}
                 aria-label={`${t('maps.token')}: ${tk.label}`}
-                title={tk.label}
+                title={foreign.includes(tk) ? `${tk.label} – ${t('maps.foreignToken')}` : tk.label}
               >
-                <span style={{ fontSize: `clamp(9px, ${tokenPct(tk.size ?? 1) * 0.35}vw, 28px)` }} className={`flex aspect-square w-full min-w-[1.25rem] items-center justify-center rounded-full border-2 font-bold text-white shadow-lg ${PIN_CLS[tk.color]} ${hit ? 'border-orange-500 ring-4 ring-orange-500/80' : info?.active ? 'border-red-600 ring-4 ring-red-600/70' : selected ? 'border-amber-400 ring-4 ring-amber-400/70' : tk.mine ? 'border-yellow-300 ring-2 ring-yellow-300/60' : 'border-white'} ${!tk.visible ? 'opacity-60 outline-dashed outline-2 outline-white' : ''} ${info?.status === 'down' ? 'opacity-60' : ''} ${tk.portraitUrl ? 'overflow-hidden' : ''}`}>
+                <span style={{ fontSize: `clamp(9px, ${tokenPct(tk.size ?? 1) * 0.35}vw, 28px)` }} className={`flex aspect-square w-full min-w-[1.25rem] items-center justify-center rounded-full border-2 font-bold text-white shadow-lg ${PIN_CLS[tk.color]} ${hit ? 'border-orange-500 ring-4 ring-orange-500/80' : info?.active ? 'border-red-600 ring-4 ring-red-600/70' : selected ? 'border-amber-400 ring-4 ring-amber-400/70' : tk.mine ? 'border-yellow-300 ring-2 ring-yellow-300/60' : 'border-white'} ${!tk.visible ? 'opacity-60 outline-dashed outline-2 outline-white' : ''} ${foreign.includes(tk) ? 'opacity-50 saturate-50' : ''} ${info?.status === 'down' ? 'opacity-60' : ''} ${tk.portraitUrl ? 'overflow-hidden' : ''}`}>
                   {info?.status === 'down' ? '💀' : tk.portraitUrl ? <img src={tk.portraitUrl} alt="" className="h-full w-full object-cover" draggable={false} /> : initials}
                 </span>
                 {info && info.status !== 'down' && (

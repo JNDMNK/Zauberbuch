@@ -39,4 +39,29 @@ describe('Karte und Kampf', () => {
     tokens = (await dm.agent.get(`/api/maps/stories/${story.id}`)).body.maps[0].tokens;
     expect(tokens.map((t: { label: string }) => t.label).sort()).toEqual(['Balrog', 'Fass', 'Frodo']);
   });
+
+  it('Zwei Kämpfe auf einer Karte: Figuren eines gelösten oder gelöschten Kampfs verschwinden', async () => {
+    const dm = await createUser('meister', 'dungeonmaster');
+    const story = (await dm.agent.post('/api/stories').set(CSRF).send({ name: 'Moria' })).body.story;
+    const { url } = (await dm.agent.post(`/api/dm-notes/stories/${story.id}/images`).set(CSRF).send({ image: PNG })).body;
+    const map = (await dm.agent.post(`/api/maps/stories/${story.id}`).set(CSRF).send({ name: 'Halle', imageUrl: url, cols: 20, rows: 12 })).body.map;
+    const other = (await dm.agent.post(`/api/maps/stories/${story.id}`).set(CSRF).send({ name: 'Gang', imageUrl: url, cols: 20, rows: 12 })).body.map;
+    const a = (await dm.agent.post('/api/combat/encounters').set(CSRF).send({ storyId: story.id, name: 'A' })).body.encounter;
+    const b = (await dm.agent.post('/api/combat/encounters').set(CSRF).send({ storyId: story.id, name: 'B' })).body.encounter;
+    await dm.agent.post(`/api/combat/encounters/${a.id}/monsters`).set(CSRF).send({ name: 'Ork', hpMax: 15 });
+    await dm.agent.post(`/api/combat/encounters/${b.id}/monsters`).set(CSRF).send({ name: 'Goblin', hpMax: 7 });
+    await dm.agent.patch(`/api/combat/encounters/${a.id}`).set(CSRF).send({ mapId: map.id });
+    await dm.agent.patch(`/api/combat/encounters/${b.id}`).set(CSRF).send({ mapId: map.id });
+    const labels = async (id: string) => (await dm.agent.get(`/api/maps/stories/${story.id}`)).body.maps.find((m: { id: string }) => m.id === id).tokens.map((t: { label: string }) => t.label).sort();
+    expect(await labels(map.id)).toEqual(['Goblin', 'Ork']);
+    // Kampf A auf eine andere Karte → seine Figur zieht mit um
+    await dm.agent.patch(`/api/combat/encounters/${a.id}`).set(CSRF).send({ mapId: other.id });
+    expect(await labels(map.id)).toEqual(['Goblin']);
+    expect(await labels(other.id)).toEqual(['Ork']);
+    // Karte lösen bzw. Kampf löschen → Figuren weg
+    await dm.agent.patch(`/api/combat/encounters/${a.id}`).set(CSRF).send({ mapId: null });
+    expect(await labels(other.id)).toEqual([]);
+    await dm.agent.delete(`/api/combat/encounters/${b.id}`).set(CSRF);
+    expect(await labels(map.id)).toEqual([]);
+  });
 });

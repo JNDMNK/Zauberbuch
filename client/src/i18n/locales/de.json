@@ -2830,7 +2830,11 @@
     },
     "fit": "Ganze Karte",
     "fitShort": "Ganz",
-    "zoomHint": "Zoomen mit − / + oder Strg/⌘ + Mausrad; „Ganze Karte“ passt die Karte vollständig ein."
+    "zoomHint": "Zoomen mit − / + oder Strg/⌘ + Mausrad; „Ganze Karte“ passt die Karte vollständig ein.",
+    "removeForeign_one": "{{count}} Figur aus anderem Kampf entfernen",
+    "removeForeign_other": "{{count}} Figuren aus anderen Kämpfen entfernen",
+    "removeForeignHint": "Figuren, die zu einem anderen Kampf auf dieser Karte gehören, von der Karte nehmen. Einzelne Figuren: anklicken → Entfernen.",
+    "foreignToken": "aus einem anderen Kampf (anklicken zum Bearbeiten oder Entfernen)"
   },
   "recap": {
     "button": "Sitzungsbericht",
