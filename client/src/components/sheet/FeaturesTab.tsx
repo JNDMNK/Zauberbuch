@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { carrying, jumps, lifestyleCost, localized } from '@zauberbuch/shared';
+import { carrying, darkvisionFromText, jumps, lifestyleCost, localized } from '@zauberbuch/shared';
 import { useSheet } from './SheetContext';
 import { Box, NF, TA } from './fields';
 import { InventoryTable } from './InventoryTable';
@@ -84,6 +84,7 @@ export function CoinsAndLoad() {
 
 export function FeaturesTab() {
   const { t } = useTranslation();
+  const { sheet } = useSheet();
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
       <div className="flex flex-col gap-4 lg:col-span-5">
@@ -92,6 +93,12 @@ export function FeaturesTab() {
         </Box>
         <Box>
           <TA path={['features', 'senses']} label={t('sheet.senses')} rows={5} />
+          <div className="mt-2 flex items-end gap-3">
+            <div className="w-28">
+              <NF path={['combat', 'darkvision']} label={t('sheet.darkvision')} min={0} max={300} />
+            </div>
+            <p className="pb-1 text-xs text-parchment-700 dark:text-parchment-400">{t('sheet.darkvisionHint', { auto: darkvisionFromText(sheet.features.senses, sheet.features.racialTraits) })}</p>
+          </div>
         </Box>
         <Box label={t('sheet.lifestyle')}>
           <LifestyleFields />

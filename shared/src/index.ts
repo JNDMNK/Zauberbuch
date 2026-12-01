@@ -25,3 +25,4 @@ export * from './calendar';
 export * from './maps';
 export * from './npcs';
 export * from './quests';
+export * from './vision';

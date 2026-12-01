@@ -151,6 +151,8 @@ export const characterSheetSchema = z.object({
       hitDiceCurrent: text(30),
       deathSuccesses: int(0, 3, 0),
       deathFailures: int(0, 3, 0),
+      /** Dunkelsicht in Metern (0 = aus Sinne/Volksmerkmalen lesen) */
+      darkvision: int(0, 300, 0),
     })
     .default({}),
   personality: z

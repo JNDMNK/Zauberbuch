@@ -735,6 +735,9 @@ model StoryMap {
   markers    String      @default("[]")
   /// Spielfiguren (JSON-Liste)
   tokens     String      @default("[]")
+  /// automatischer Nebel aus der Sicht der Spielerfiguren; Helligkeit bright | dim | dark
+  autoFog    Boolean     @default(false)
+  lighting   String      @default("bright")
   /// Mauern, Türen, Fenster (JSON-Liste)
   walls      String      @default("[]")
   encounters Encounter[]

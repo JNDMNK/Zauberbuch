@@ -78,7 +78,7 @@ export async function syncEncounterTokens(encounterId: string) {
       }
     }
     const pos = freeSpot(g, taken, size);
-    kept.push({ id: `c${c.id}`, ...pos, label: (name || '—').slice(0, 40), color: c.kind === 'character' ? 'blue' : c.kind === 'ally' ? 'green' : 'red', characterId: c.kind === 'character' ? c.characterId : null, visible: true, size, combatantId: c.id });
+    kept.push({ id: `c${c.id}`, ...pos, label: (name || '—').slice(0, 40), color: c.kind === 'character' ? 'blue' : c.kind === 'ally' ? 'green' : 'red', characterId: c.kind === 'character' ? c.characterId : null, visible: true, size, combatantId: c.id, light: 0, darkvision: 0 });
   }
   await prisma.storyMap.update({ where: { id: e.map.id }, data: { tokens: JSON.stringify(kept) } });
   publishToStory(e.storyId, { type: 'maps', storyId: e.storyId });

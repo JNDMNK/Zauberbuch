@@ -60,6 +60,8 @@ export function MapViewer({
   const g = gridOf(map);
   /** echtes Seitenverhältnis des Bildes (für die Kalibrierung) */
   const [imgAspect, setImgAspect] = useState(map.aspect);
+  const visibleCells = map.visible ? decodeFog(map.visible, count) : null;
+  const [partyPreview, setPartyPreview] = useState(false);
   const [showGrid, setShowGrid] = useState(() => {
     try {
       return localStorage.getItem('zb-map-grid') !== '0';
@@ -216,7 +218,7 @@ export function MapViewer({
     if (!manage) return;
     if (tool === 'token') {
       const { x, y } = relPos(e.clientX, e.clientY);
-      setTokenEdit({ id: `t${Date.now().toString(36)}`, ...snapToGrid(g, x, y, 1), label: '', color: 'blue', characterId: null, visible: true, size: 1, combatantId: null });
+      setTokenEdit({ id: `t${Date.now().toString(36)}`, ...snapToGrid(g, x, y, 1), label: '', color: 'blue', characterId: null, visible: true, size: 1, combatantId: null, light: 0, darkvision: 0 });
       return;
     }
     if (tool === 'reveal' || tool === 'hide') {
@@ -361,6 +363,28 @@ export function MapViewer({
             <input type="checkbox" checked={map.shown} onChange={(e) => void save({ shown: e.target.checked })} />
             {t('maps.shown')}
           </label>
+          {fogOn && (
+            <label className="flex items-center gap-1.5" title={t('maps.autoFogHint')}>
+              <input type="checkbox" checked={map.autoFog} onChange={(e) => void save({ autoFog: e.target.checked })} />
+              {t('maps.autoFog')}
+            </label>
+          )}
+          <label className="flex items-center gap-1">
+            {t('maps.lighting')}
+            <select className="input !w-auto !py-0.5" value={map.lighting} onChange={(e) => void save({ lighting: e.target.value as StoryMapDto['lighting'] })}>
+              {(['bright', 'dim', 'dark'] as const).map((l) => (
+                <option key={l} value={l}>
+                  {t(`maps.lightings.${l}`)}
+                </option>
+              ))}
+            </select>
+          </label>
+          {map.autoFog && fogOn && (
+            <label className="flex items-center gap-1.5">
+              <input type="checkbox" checked={partyPreview} onChange={(e) => setPartyPreview(e.target.checked)} />
+              {t('maps.partyPreview')}
+            </label>
+          )}
           <button type="button" className="btn-secondary !py-1" onClick={() => void api.presentMap(map.id).then((r) => (onChange?.(r.map), toast.success(t('maps.presented'))), (err) => toast.error(errorMessage(t, err)))}>
             <Presentation className="h-4 w-4" />
             {t('maps.present')}
@@ -399,7 +423,7 @@ export function MapViewer({
           {fogOn && (
             <div className="pointer-events-none absolute grid" style={gridBoxStyle(g)} aria-hidden="true">
               {cells.map((open, i) => (
-                <div key={i} className={open ? '' : manage ? 'bg-black/55' : 'bg-[#0b0806]'} />
+                <div key={i} className={!open ? (manage ? 'bg-black/55' : 'bg-[#0b0806]') : visibleCells && !visibleCells[i] && (!manage || partyPreview) ? 'bg-black/50' : ''} />
               ))}
             </div>
           )}
@@ -620,6 +644,30 @@ function TokenDialog({ token, isNew, characters, onClose, onSave, onDelete }: { 
             ))}
           </select>
         </label>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="block">
+            <span className="label">{t('maps.tokenLight')}</span>
+            <select className="input" value={tk.light ?? 0} onChange={(e) => setTk({ ...tk, light: Number(e.target.value) })}>
+              {[0, 1.5, 6, 9, 12].map((n) => (
+                <option key={n} value={n}>
+                  {t(`maps.lights.l${String(n).replace('.', '_')}`)}
+                </option>
+              ))}
+            </select>
+          </label>
+          {!tk.characterId && (
+            <label className="block">
+              <span className="label">{t('maps.tokenDarkvision')}</span>
+              <select className="input" value={tk.darkvision ?? 0} onChange={(e) => setTk({ ...tk, darkvision: Number(e.target.value) })}>
+                {[0, 9, 18, 36].map((n) => (
+                  <option key={n} value={n}>
+                    {n ? `${n} m` : t('maps.none')}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+        </div>
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={tk.visible} onChange={(e) => setTk({ ...tk, visible: e.target.checked })} />
           {t('maps.visibleToPlayers')}

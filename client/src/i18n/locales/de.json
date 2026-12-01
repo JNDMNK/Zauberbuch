@@ -801,7 +801,9 @@
     "milestoneRevoke": "Freigabe zurücknehmen",
     "milestoneGranted": "Meilenstein-Aufstieg auf Stufe {{level}} freigegeben – der Spieler wurde benachrichtigt.",
     "milestoneRevoked": "Freigabe zurückgenommen.",
-    "milestoneGrantedShort": "Meilenstein-Aufstieg auf Stufe {{level}} freigegeben"
+    "milestoneGrantedShort": "Meilenstein-Aufstieg auf Stufe {{level}} freigegeben",
+    "darkvision": "Dunkelsicht (m)",
+    "darkvisionHint": "Für die Sicht auf Karten. Leer/0 = aus „Sinne“ bzw. Volksmerkmalen gelesen (derzeit {{auto}} m)."
   },
   "board": {
     "heading": "Infotafel",
@@ -2776,7 +2778,26 @@
     "doorOpen": "offen",
     "doorClosed": "geschlossen",
     "doorLocked": "abgeschlossen",
-    "doorHintDm": "Klick öffnet/schließt, Umschalt+Klick schließt ab/auf"
+    "doorHintDm": "Klick öffnet/schließt, Umschalt+Klick schließt ab/auf",
+    "autoFog": "Automatischer Nebel",
+    "autoFogHint": "Deckt auf, was die Spielerfiguren sehen (Sichtlinie, Mauern, Licht, Dunkelsicht). Erkundetes bleibt gedimmt sichtbar.",
+    "lighting": "Licht",
+    "lightings": {
+      "bright": "hell",
+      "dim": "dämmrig",
+      "dark": "dunkel"
+    },
+    "partyPreview": "Sicht der Gruppe",
+    "tokenLight": "Lichtquelle",
+    "lights": {
+      "l0": "keine",
+      "l1_5": "Kerze (1,5 m hell)",
+      "l6": "Fackel / Licht-Zauber (6 m hell + 6 m dämmrig)",
+      "l9": "Laterne (9 m hell + 9 m dämmrig)",
+      "l12": "Tageslicht-ähnlich (12 m)"
+    },
+    "tokenDarkvision": "Dunkelsicht",
+    "none": "keine"
   },
   "recap": {
     "button": "Sitzungsbericht",

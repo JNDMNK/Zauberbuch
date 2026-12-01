@@ -801,7 +801,9 @@
     "milestoneRevoke": "Revoke",
     "milestoneGranted": "Milestone level up to level {{level}} granted – the player was notified.",
     "milestoneRevoked": "Grant revoked.",
-    "milestoneGrantedShort": "Milestone level up to level {{level}} granted"
+    "milestoneGrantedShort": "Milestone level up to level {{level}} granted",
+    "darkvision": "Darkvision (m)",
+    "darkvisionHint": "For vision on maps. Empty/0 = read from senses or racial traits (currently {{auto}} m)."
   },
   "board": {
     "heading": "Info board",
@@ -2776,7 +2778,26 @@
     "doorOpen": "open",
     "doorClosed": "closed",
     "doorLocked": "locked",
-    "doorHintDm": "click opens/closes, Shift+click locks/unlocks"
+    "doorHintDm": "click opens/closes, Shift+click locks/unlocks",
+    "autoFog": "Automatic fog",
+    "autoFogHint": "Reveals what the player tokens can see (line of sight, walls, light, darkvision). Explored areas stay dimmed.",
+    "lighting": "Light",
+    "lightings": {
+      "bright": "bright",
+      "dim": "dim",
+      "dark": "dark"
+    },
+    "partyPreview": "Party's view",
+    "tokenLight": "Light source",
+    "lights": {
+      "l0": "none",
+      "l1_5": "Candle (5 ft bright)",
+      "l6": "Torch / light spell (20 ft bright + 20 ft dim)",
+      "l9": "Lantern (30 ft bright + 30 ft dim)",
+      "l12": "Daylight-like (40 ft)"
+    },
+    "tokenDarkvision": "Darkvision",
+    "none": "none"
   },
   "recap": {
     "button": "Session recap",

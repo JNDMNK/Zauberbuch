@@ -1,6 +1,6 @@
 import { Router, type Request } from 'express';
 import type { StoryMap } from '@prisma/client';
-import { cellIndexAt, cellRect, computeGrid, decodeFog, gridOf, mapGridSchema, mapWallSchema, doorToggleSchema, snapToGrid, type MapWall, type MapGrid, mapCreateSchema, mapMarkerSchema, mapPingSchema, mapTokenMoveSchema, mapTokenSchema, mapUpdateSchema, type MapMarker, type MapToken, type StoryMapDto } from '@zauberbuch/shared';
+import { characterSheetSchema, computeVisibility, darkvisionFromText, encodeFog, type Lighting, cellIndexAt, cellRect, computeGrid, decodeFog, gridOf, mapGridSchema, mapWallSchema, doorToggleSchema, snapToGrid, type MapWall, type MapGrid, mapCreateSchema, mapMarkerSchema, mapPingSchema, mapTokenMoveSchema, mapTokenSchema, mapUpdateSchema, type MapMarker, type MapToken, type StoryMapDto } from '@zauberbuch/shared';
 import { createHash } from 'node:crypto';
 import sharp from 'sharp';
 import { z } from 'zod';
@@ -42,7 +42,7 @@ const revealedAt = (m: StoryMap, cells: boolean[], x: number, y: number) => {
 };
 
 /** Spielerbild: eingebrannter Nebel, versioniert nach Stand */
-const playerImageUrl = (m: StoryMap) => `/api/maps/${m.id}/image?v=${createHash('sha1').update(`${m.updatedAt.getTime()}:${m.fogEnabled}:${m.fog}`).digest('hex').slice(0, 12)}`;
+const playerImageUrl = (m: StoryMap, vis: boolean[] | null = null) => `/api/maps/${m.id}/image?v=${createHash('sha1').update(`${m.updatedAt.getTime()}:${m.fogEnabled}:${m.fog}:${vis ? encodeFog(vis) : ''}`).digest('hex').slice(0, 12)}`;
 
 const wallsOf = (m: StoryMap): MapWall[] => {
   try {
@@ -55,7 +55,12 @@ const wallsOf = (m: StoryMap): MapWall[] => {
 /** Spieler: keine Mauern, nur Türen, deren Mitte aufgedeckt ist (bei aktivem Nebel) */
 function playerWalls(m: StoryMap) {
   const cells = decodeFog(m.fog, m.cols * m.rows);
-  return wallsOf(m).filter((w) => w.kind === 'door' && (!m.fogEnabled || revealedAt(m, cells, (w.x1 + w.x2) / 2, (w.y1 + w.y2) / 2)));
+  // Türen liegen meist genau auf einer Zellgrenze: sichtbar, sobald eine der beiden Seiten aufgedeckt ist
+  const side = (w: MapWall, d: number) => {
+    const dx = w.x2 - w.x1, dy = w.y2 - w.y1, len = Math.hypot(dx, dy) || 1;
+    return revealedAt(m, cells, (w.x1 + w.x2) / 2 - (dy / len) * d, (w.y1 + w.y2) / 2 + (dx / len) * d);
+  };
+  return wallsOf(m).filter((w) => w.kind === 'door' && (!m.fogEnabled || side(w, 0.005) || side(w, -0.005)));
 }
 
 const tokensOf = (m: StoryMap): MapToken[] => {
@@ -79,18 +84,81 @@ function playerMarkers(m: StoryMap) {
     .map((x) => ({ ...x, note: '' }));
 }
 
-function tokensFor(m: StoryMap, dm: boolean, own: Set<string>) {
+function tokensFor(m: StoryMap, dm: boolean, own: Set<string>, vis: boolean[] | null) {
   const cells = decodeFog(m.fog, m.cols * m.rows);
+  const g = gridOf(m);
   return tokensOf(m)
     .map((t) => ({ ...t, mine: !!t.characterId && own.has(t.characterId) }))
-    .filter((t) => dm || t.mine || (t.visible && (!m.fogEnabled || revealedAt(m, cells, t.x, t.y))));
+    .filter((t) => {
+      if (dm || t.mine) return true;
+      if (!t.visible) return false;
+      // automatischer Nebel: fremde Figuren nur im gerade sichtbaren Bereich
+      if (vis) return vis[cellIndexAt(g, t.x, t.y)] === true;
+      return !m.fogEnabled || revealedAt(m, cells, t.x, t.y);
+    });
 }
 
-const toDto = (m: StoryMap, dm: boolean, own: Set<string> = new Set()): StoryMapDto => ({
+// ---------------------------------------------------------------- Sicht (automatischer Nebel)
+
+/** Dunkelsicht der Charaktere (Feld im Bogen, sonst aus Sinne/Volksmerkmalen) */
+async function darkvisionOf(characterIds: string[]): Promise<Map<string, number>> {
+  const chars = characterIds.length ? await prisma.character.findMany({ where: { id: { in: characterIds } }, select: { id: true, data: true } }) : [];
+  return new Map(
+    chars.map((c) => {
+      const parsed = characterSheetSchema.safeParse(safeParse(c.data));
+      const sheet = parsed.success ? parsed.data : null;
+      return [c.id, sheet ? sheet.combat.darkvision || darkvisionFromText(sheet.features.senses, sheet.features.racialTraits) : 0];
+    }),
+  );
+}
+const safeParse = (raw: string): unknown => {
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return {};
+  }
+};
+
+/** Sichtbare Felder: who = 'party' (alle Charakterfiguren) oder die eigenen Charaktere eines Spielers */
+async function visibilityOf(m: StoryMap, who: 'party' | Set<string>): Promise<boolean[]> {
+  const tokens = tokensOf(m);
+  const viewers = tokens.filter((t) => t.characterId && (who === 'party' || who.has(t.characterId)));
+  const dv = await darkvisionOf([...new Set(viewers.map((t) => t.characterId!))]);
+  return computeVisibility(
+    gridOf(m),
+    wallsOf(m),
+    (m.lighting as Lighting) || 'bright',
+    viewers.map((t) => ({ x: t.x, y: t.y, darkvision: Math.max(dv.get(t.characterId!) ?? 0, t.darkvision ?? 0) })),
+    tokens.filter((t) => (t.light ?? 0) > 0).map((t) => ({ x: t.x, y: t.y, bright: t.light })),
+  );
+}
+
+/** Automatischer Nebel: was die Gruppe gerade sieht, gilt als erkundet (wird im Nebel aufgedeckt) */
+async function updateExplored(m: StoryMap): Promise<StoryMap> {
+  if (!m.autoFog || !m.fogEnabled) return m;
+  const vis = await visibilityOf(m, 'party');
+  const cells = decodeFog(m.fog, m.cols * m.rows);
+  let changed = false;
+  vis.forEach((v, i) => {
+    if (v && !cells[i]) ((cells[i] = true), (changed = true));
+  });
+  return changed ? prisma.storyMap.update({ where: { id: m.id }, data: { fog: encodeFog(cells) } }) : m;
+}
+
+/** DTO für den Anfragenden (Spieler mit automatischem Nebel: eigene Sicht) */
+async function dtoFor(req: Request, m: StoryMap, dm: boolean, own?: Set<string>): Promise<StoryMapDto> {
+  const mine = own ?? (await ownCharacterIds(req.user!.id));
+  if (!m.autoFog || !m.fogEnabled) return toDto(m, dm, mine, null);
+  // DM: Sicht der ganzen Gruppe (Vorschau), Spieler: eigene Sicht
+  if (dm) return { ...toDto(m, true, mine, null), visible: encodeFog(await visibilityOf(m, 'party')) };
+  return toDto(m, false, mine, await visibilityOf(m, mine));
+}
+
+const toDto = (m: StoryMap, dm: boolean, own: Set<string> = new Set(), vis: boolean[] | null = null): StoryMapDto => ({
   id: m.id,
   name: m.name,
   // DMs sehen das Original, Spieler ein Bild mit eingebranntem Nebel (das Original bleibt verborgen)
-  imageUrl: dm ? m.imageUrl : playerImageUrl(m),
+  imageUrl: dm ? m.imageUrl : playerImageUrl(m, vis),
   cols: m.cols,
   rows: m.rows,
   ...(() => {
@@ -102,8 +170,11 @@ const toDto = (m: StoryMap, dm: boolean, own: Set<string> = new Set()): StoryMap
   fog: m.fog,
   // Spieler: nur sichtbare Markierungen in aufgedeckten Bereichen, ohne DM-Notiz
   markers: dm ? markersOf(m) : playerMarkers(m),
-  tokens: tokensFor(m, dm, own),
+  tokens: tokensFor(m, dm, own, vis),
   walls: dm ? wallsOf(m) : playerWalls(m),
+  autoFog: m.autoFog,
+  lighting: (m.lighting as Lighting) || 'bright',
+  visible: vis ? encodeFog(vis) : '',
   updatedAt: m.updatedAt.toISOString(),
 });
 
@@ -115,7 +186,7 @@ mapsRouter.get('/stories/:storyId', async (req, res) => {
   const own = await ownCharacterIds(req.user!.id);
   // DMs: Charaktere der Geschichte zum Aufstellen als Figuren
   const characters = dm ? await prisma.character.findMany({ where: { storyId }, select: { id: true, name: true }, orderBy: { name: 'asc' } }) : [];
-  res.json({ maps: maps.map((m) => toDto(m, dm, own)), canManage: dm, characters });
+  res.json({ maps: await Promise.all(maps.map((m) => dtoFor(req, m, dm, own))), canManage: dm, characters });
 });
 
 mapsRouter.post('/stories/:storyId', async (req, res) => {
@@ -147,10 +218,13 @@ mapsRouter.put('/:id', async (req, res) => {
       ...(input.markers !== undefined ? { markers: JSON.stringify(input.markers) } : {}),
       ...(input.tokens !== undefined ? { tokens: JSON.stringify(input.tokens) } : {}),
       ...(input.walls !== undefined ? { walls: JSON.stringify(input.walls) } : {}),
+      ...(input.autoFog !== undefined ? { autoFog: input.autoFog } : {}),
+      ...(input.lighting !== undefined ? { lighting: input.lighting } : {}),
     },
   });
+  const explored = await updateExplored(updated);
   publishToStory(m.storyId, { type: 'maps', storyId: m.storyId });
-  res.json({ map: toDto(updated, true) });
+  res.json({ map: toDto(explored, true) });
 });
 
 /** Karte bei allen Mitgliedern groß öffnen (gibt sie dabei frei) */
@@ -176,7 +250,7 @@ async function originalImage(m: StoryMap): Promise<{ type: string; data: Buffer 
 }
 
 /** Verdeckte Felder schwarz einbrennen (benachbarte Felder einer Zeile als ein Rechteck) */
-export async function bakeFog(image: Buffer, g: MapGrid, fog: string): Promise<Buffer> {
+export async function bakeFog(image: Buffer, g: MapGrid, fog: string, vis: boolean[] | null = null): Promise<Buffer> {
   const meta = await sharp(image).metadata();
   const w = meta.width ?? 0;
   const h = meta.height ?? 0;
@@ -201,7 +275,20 @@ export async function bakeFog(image: Buffer, g: MapGrid, fog: string): Promise<B
       if (x1 > x0 && y1 > y0) rects.push(`<rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}"/>`);
     }
   }
-  const svg = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" shape-rendering="crispEdges"><g fill="#0b0806">${rects.join('')}</g></svg>`);
+  // automatischer Nebel: erkundet, aber gerade nicht sichtbar → abgedunkelt
+  const dim: string[] = [];
+  if (vis)
+    for (let j = 0; j < g.rows; j++)
+      for (let i = 0; i < g.cols; i++) {
+        if (!cells[j * g.cols + i] || vis[j * g.cols + i]) continue;
+        const r = cellRect(g, i, j);
+        const x0 = Math.max(0, Math.floor(r.x0 * w));
+        const x1 = Math.min(w, Math.ceil(r.x1 * w));
+        const y0 = Math.max(0, Math.floor(r.y0 * h));
+        const y1 = Math.min(h, Math.ceil(r.y1 * h));
+        if (x1 > x0 && y1 > y0) dim.push(`<rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}"/>`);
+      }
+  const svg = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" shape-rendering="crispEdges"><g fill="#0b0806">${rects.join('')}</g><g fill="#0b0806" fill-opacity="0.6">${dim.join('')}</g></svg>`);
   return sharp(image).composite([{ input: svg, top: 0, left: 0 }]).flatten({ background: '#0b0806' }).jpeg({ quality: 82, mozjpeg: true }).toBuffer();
 }
 
@@ -217,11 +304,13 @@ mapsRouter.get('/:id/image', async (req, res) => {
     res.setHeader('Content-Type', original.type);
     return void res.send(original.data);
   }
-  const key = `${m.id}:${m.updatedAt.getTime()}:${m.fog}`;
+  const vis = m.autoFog ? await visibilityOf(m, await ownCharacterIds(req.user!.id)) : null;
+  const visKey = vis ? encodeFog(vis) : '';
+  const key = `${m.id}:${m.updatedAt.getTime()}:${m.fog}:${visKey}`;
   let baked = cache.get(key);
   if (!baked) {
-    baked = await bakeFog(original.data, gridOf(m), m.fog);
-    for (const k of cache.keys()) if (k.startsWith(`${m.id}:`)) cache.delete(k);
+    baked = await bakeFog(original.data, gridOf(m), m.fog, vis);
+    for (const k of cache.keys()) if (k.startsWith(`${m.id}:`) && !k.startsWith(`${m.id}:${m.updatedAt.getTime()}:`)) cache.delete(k);
     cache.set(key, baked);
     while (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value!);
   }
@@ -256,8 +345,9 @@ mapsRouter.put('/:id/tokens/:tokenId', async (req, res) => {
   const own = await ownCharacterIds(req.user!.id);
   if (!dm && !(token.characterId && own.has(token.characterId))) throw forbidden();
   const updated = await prisma.storyMap.update({ where: { id: m.id }, data: { tokens: JSON.stringify(tokens.map((t) => (t.id === token.id ? { ...t, x, y } : t))) } });
+  const explored = await updateExplored(updated);
   publishToStory(m.storyId, { type: 'maps', storyId: m.storyId });
-  res.json({ map: toDto(updated, dm, own) });
+  res.json({ map: await dtoFor(req, explored, dm, own) });
 });
 
 /** Tür öffnen/schließen: DM jede (auch ab-/aufschließen), Spieler nur unverschlossene, sichtbare Türen */
@@ -272,8 +362,9 @@ mapsRouter.put('/:id/doors/:wallId', async (req, res) => {
   if (!door || (!dm && !playerWalls(m).some((w) => w.id === door.id))) throw notFound();
   if (!dm && (door.locked || input.locked !== undefined)) throw forbidden('door_locked', 'The door is locked');
   const updated = await prisma.storyMap.update({ where: { id: m.id }, data: { walls: JSON.stringify(walls.map((w) => (w.id === door.id ? { ...w, open: input.open, ...(dm && input.locked !== undefined ? { locked: input.locked } : {}) } : w))) } });
+  const explored = await updateExplored(updated);
   publishToStory(m.storyId, { type: 'maps', storyId: m.storyId });
-  res.json({ map: toDto(updated, dm, await ownCharacterIds(req.user!.id)) });
+  res.json({ map: await dtoFor(req, explored, dm) });
 });
 
 /** Ping: kurz eine Stelle für alle hervorheben (nichts wird gespeichert) */

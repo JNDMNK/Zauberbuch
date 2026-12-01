@@ -34,6 +34,10 @@ export const mapTokenSchema = z.object({
   size: z.number().int().min(1).max(4).default(1),
   /** Teilnehmer eines verknüpften Kampfs */
   combatantId: z.string().min(1).max(64).nullable().default(null),
+  /** Lichtquelle: helles Licht in Metern (dämmriges reicht noch einmal so weit), 0 = keine */
+  light: z.number().min(0).max(36).default(0),
+  /** Dunkelsicht in Metern für freie Figuren (Charaktere: aus dem Bogen) */
+  darkvision: z.number().min(0).max(300).default(0),
 });
 export type MapToken = z.output<typeof mapTokenSchema>;
 /** Mauer, Tür oder Fenster als Strecke (Anteile des Bildes); Türen öffnen/schließen, optional abgeschlossen */
@@ -79,6 +83,9 @@ export const mapUpdateSchema = z
     markers: z.array(mapMarkerSchema).max(200).optional(),
     tokens: z.array(mapTokenSchema).max(100).optional(),
     walls: z.array(mapWallSchema).max(2000).optional(),
+    /** automatischer Nebel aus der Sicht der Spielerfiguren */
+    autoFog: z.boolean().optional(),
+    lighting: z.enum(['bright', 'dim', 'dark']).optional(),
     /** Nebel: aufgedeckte Zellen als Base64-Bitfolge */
     fog: z.string().max(8000).optional(),
   })
@@ -106,6 +113,10 @@ export interface StoryMapDto {
   tokens: (MapToken & { mine: boolean })[];
   /** DMs: alle; Spieler: nur Türen im aufgedeckten Bereich */
   walls: MapWall[];
+  autoFog: boolean;
+  lighting: 'bright' | 'dim' | 'dark';
+  /** automatischer Nebel: gerade sichtbare Felder des Betrachters (Base64-Bitfolge), sonst leer */
+  visible: string;
   updatedAt: string;
 }
 
