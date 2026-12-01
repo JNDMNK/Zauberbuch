@@ -231,6 +231,8 @@ model Story {
   updatedAt      DateTime        @updatedAt
   members        StoryMember[]
   questBoards    QuestBoard[]
+  factions       Faction[]
+  sessionPlans   SessionPlan[]
   posts          BoardPost[]
   reads          BoardRead[]
   encounters     Encounter[]
@@ -1231,6 +1233,16 @@ model Quest {
   offerUntilYear   Int?
   offerUntilMonth  Int?
   offerUntilDay    Int?
+  /// Teilziele: JSON [{ id, text, done }]
+  objectives       String          @default("[]")
+  /// Folgequest: wird beim Abschluss angeboten bzw. ans Brett gehängt
+  nextQuestId      String?
+  /// Ruf-Änderungen beim Abschluss: JSON [{ factionId, delta }]
+  reputation       String          @default("[]")
+  /// Datum der Spielwelt beim Abschluss (für die Chronik)
+  doneYear         Int?
+  doneMonth        Int?
+  doneDay          Int?
   responses        QuestResponse[]
   createdAt        DateTime        @default(now())
   updatedAt        DateTime        @updatedAt
@@ -1267,4 +1279,34 @@ model QuestResponse {
   createdAt   DateTime @default(now())
 
   @@unique([questId, userId])
+}
+
+/// Fraktion mit Ansehen der Gruppe (−3 bis +3)
+model Faction {
+  id          String   @id @default(cuid())
+  storyId     String
+  story       Story    @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  name        String
+  description String   @default("")
+  reputation  Int      @default(0)
+  /// für Spieler sichtbar
+  public      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  @@index([storyId])
+}
+
+/// Sitzungsplan des DMs: Schritte (Karte, Kampf, Handout, Brett, Notiz) zum Durchschalten am Spielabend
+model SessionPlan {
+  id        String   @id @default(cuid())
+  storyId   String
+  story     Story    @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  title     String
+  /// JSON [{ id, kind, refId, text, done }]
+  steps     String   @default("[]")
+  current   Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([storyId])
 }

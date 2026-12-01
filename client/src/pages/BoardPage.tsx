@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { DisplayPanelButton } from '../components/display/DisplayControls';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Archive, CalendarDays, Coins, Contact, ListChecks, Hourglass, Map as MapIcon, Presentation, MessagesSquare, ScrollText, NotebookPen, Plus, Search, Settings2, Trash, Users, X } from 'lucide-react';
+import { Archive, BookOpenText, CalendarDays, Flag, ListOrdered, Coins, Contact, ListChecks, Hourglass, Map as MapIcon, Presentation, MessagesSquare, ScrollText, NotebookPen, Plus, Search, Settings2, Trash, Users, X } from 'lucide-react';
 import { BOARD_CATEGORIES, type BoardCategory, type BoardPostDto, type StoryDto } from '@zauberbuch/shared';
 import { useLiveEvent } from '../hooks/useLiveEvents';
 import { api } from '../lib/api';
@@ -23,6 +23,9 @@ import { CalendarPanel } from '../components/calendar/CalendarPanel';
 import { PartyPanel } from '../components/party/PartyPanel';
 import { HandoutsPanel } from '../components/handouts/HandoutsPanel';
 import { PollsPanel } from '../components/board/PollsPanel';
+import { FactionsPanel } from '../components/story/FactionsPanel';
+import { ChroniclePanel } from '../components/story/ChroniclePanel';
+import { SessionPlanPanel } from '../components/story/SessionPlanPanel';
 
 /** Sicherheitsnetz; neue Beiträge kommen normalerweise sofort per Live-Ereignis */
 const REFRESH_MS = 120_000;
@@ -177,7 +180,7 @@ function StoryBoard({ story, onRead }: { story: StoryDto; onRead: (id: string) =
   useEffect(() => {
     if (qParam !== null) setQ(qParam);
   }, [qParam]);
-  const tab = isDm && params_.get('tab') === 'dm' ? 'dm' : params_.get('tab') === 'dates' ? 'dates' : params_.get('tab') === 'handouts' ? 'handouts' : params_.get('tab') === 'party' ? 'party' : params_.get('tab') === 'calendar' ? 'calendar' : params_.get('tab') === 'maps' ? 'maps' : params_.get('tab') === 'npcs' ? 'npcs' : params_.get('tab') === 'quests' ? 'quests' : 'posts';
+  const tab = isDm && params_.get('tab') === 'dm' ? 'dm' : params_.get('tab') === 'dates' ? 'dates' : params_.get('tab') === 'handouts' ? 'handouts' : params_.get('tab') === 'party' ? 'party' : params_.get('tab') === 'calendar' ? 'calendar' : params_.get('tab') === 'maps' ? 'maps' : params_.get('tab') === 'npcs' ? 'npcs' : params_.get('tab') === 'quests' ? 'quests' : params_.get('tab') === 'factions' ? 'factions' : params_.get('tab') === 'chronicle' ? 'chronicle' : isDm && params_.get('tab') === 'plan' ? 'plan' : 'posts';
   const pagesRef = useRef(pages);
   pagesRef.current = pages;
 
@@ -285,8 +288,10 @@ function StoryBoard({ story, onRead }: { story: StoryDto; onRead: (id: string) =
               ['maps', MapIcon, t('maps.tab')],
               ['npcs', Contact, t('npcs.tab')],
               ['quests', ListChecks, t('quests.tab')],
+              ['factions', Flag, t('factions.tab')],
+              ['chronicle', BookOpenText, t('chronicle.tab')],
               ['party', Coins, t('party.tab')],
-              ...(isDm ? ([['dm', NotebookPen, t('dmNotes.tab')]] as const) : []),
+              ...(isDm ? ([['plan', ListOrdered, t('plan.tab')], ['dm', NotebookPen, t('dmNotes.tab')]] as const) : []),
             ] as const
           ).map(([key, Icon, label]) => (
             <button
@@ -323,6 +328,12 @@ function StoryBoard({ story, onRead }: { story: StoryDto; onRead: (id: string) =
         <NpcsPanel storyId={story.id} readOnly={readOnly} />
       ) : tab === 'quests' ? (
         <QuestsPanel storyId={story.id} readOnly={readOnly} />
+      ) : tab === 'factions' ? (
+        <FactionsPanel storyId={story.id} readOnly={readOnly} />
+      ) : tab === 'chronicle' ? (
+        <ChroniclePanel storyId={story.id} />
+      ) : tab === 'plan' ? (
+        <SessionPlanPanel storyId={story.id} />
       ) : (
         <>
           <div className="flex flex-wrap items-center gap-2">

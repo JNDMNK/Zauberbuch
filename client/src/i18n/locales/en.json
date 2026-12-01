@@ -3393,7 +3393,20 @@
       "xpFor": "XP for {{name}}"
     },
     "reward": "Reward",
-    "publicHint": "Accepted quests are also listed for the other players (with participants). Turn off if only the participants should know."
+    "publicHint": "Accepted quests are also listed for the other players (with participants). Turn off if only the participants should know.",
+    "objectives": "Objectives",
+    "objectivePlaceholder": "e.g. Find the smuggler",
+    "objectiveAdd": "Add objective",
+    "chain": {
+      "next": "Next: {{name}}",
+      "reputation": "Reputation: {{list}}",
+      "doneOn": "Completed on {{date}}",
+      "nextLabel": "Follow-up quest",
+      "none": "– none –",
+      "nextHint": "Unlocked automatically on completion (on the same board or as an offer).",
+      "repLabel": "Reputation on completion",
+      "noFactions": "Add some under “Factions” to change reputation."
+    }
   },
   "combatMap": {
     "map": "Map",
@@ -3471,5 +3484,80 @@
     "apply": "Apply damage",
     "done": "Done",
     "toCombat": "To the combat tracker"
+  },
+  "factions": {
+    "tab": "Factions",
+    "hint": "Groups, guilds and powers of the world – and how they regard you.",
+    "hintDm": "Reputation from −3 (enemies) to +3 (allies). Only you see hidden factions. Completed quests can change reputation automatically.",
+    "add": "Add faction",
+    "empty": "No known factions yet.",
+    "emptyDm": "No factions yet. Add guilds, houses or cults.",
+    "hidden": "hidden",
+    "down": "Lower reputation",
+    "up": "Raise reputation",
+    "reputation": "Reputation",
+    "levels": {
+      "l0": "enemies",
+      "l1": "hostile",
+      "l2": "wary",
+      "l3": "neutral",
+      "l4": "friendly",
+      "l5": "trusted",
+      "l6": "allies"
+    },
+    "edit": "Edit “{{name}}”",
+    "name": "Name",
+    "description": "Description",
+    "public": "Visible to players",
+    "deleteConfirm": "Delete faction “{{name}}”?"
+  },
+  "chronicle": {
+    "tab": "Chronicle",
+    "empty": "The chronicle is still empty. Session recaps, completed quests, finished fights and past events appear here.",
+    "hint": "Everything your party has been through – newest first.",
+    "kinds": {
+      "session": "Session",
+      "quest": "Quest completed",
+      "encounter": "Fight",
+      "event": "Event"
+    }
+  },
+  "plan": {
+    "tab": "Run sheet",
+    "select": "Choose session plan",
+    "none": "No plan",
+    "add": "New plan",
+    "newPrompt": "Title of the session plan",
+    "newDefault": "Session {{n}}",
+    "deleteConfirm": "Delete plan “{{name}}”?",
+    "hint": "Only visible to you. Step through it at the table.",
+    "now": "Now",
+    "prev": "Back",
+    "next": "Next",
+    "toTv": "also on the table display",
+    "shown": "Shown",
+    "goto": "Go to step {{n}}",
+    "kind": "Kind",
+    "ref": "Reference",
+    "pick": "– choose –",
+    "text": "Note",
+    "textPlaceholder": "Read-aloud text, hints, bullet points …",
+    "up": "Move up",
+    "down": "Move down",
+    "addStep": "Add step",
+    "empty": "No session plan yet. Create one and plan scenes, maps, fights and handouts.",
+    "kinds": {
+      "note": "Note",
+      "map": "Map",
+      "combat": "Fight",
+      "handout": "Handout",
+      "board": "Notice board"
+    },
+    "show": {
+      "map": "Show map",
+      "combat": "Open fight",
+      "handout": "Show handout",
+      "board": "Open board"
+    }
   }
 }

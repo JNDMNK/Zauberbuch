@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CalendarClock, Check, Coins, DoorClosed, DoorOpen, EyeOff, FilePen, Lock, Megaphone, Pencil, Pin, Plus, Send, Trash2, Trophy, Undo2, UserRound, Users, X } from 'lucide-react';
-import { QUEST_STATUSES, dayNumber, type CalendarDto, type QuestBoardDto, type QuestDto, type QuestInput, type QuestStatus } from '@zauberbuch/shared';
+import { QUEST_STATUSES, dayNumber, type CalendarDto, type FactionDto, type QuestBoardDto, type QuestDto, type QuestInput, type QuestStatus } from '@zauberbuch/shared';
 import { CorkBoard, OfferDialog, QuestNote, RespondButtons, noteTilt } from './QuestBits';
 import { ShowOnDisplayButton } from '../display/DisplayControls';
 import { LootDialog } from '../party/LootDialog';
@@ -31,6 +31,7 @@ export function QuestsPanel({ storyId, readOnly }: { storyId: string; readOnly: 
   const [npcs, setNpcs] = useState<{ id: string; name: string }[]>([]);
   const [boards, setBoards] = useState<QuestBoardDto[]>([]);
   const [characters, setCharacters] = useState<{ id: string; name: string }[]>([]);
+  const [factions, setFactions] = useState<FactionDto[]>([]);
   const [offering, setOffering] = useState<QuestDto | null>(null);
   const [boardEdit, setBoardEdit] = useState<QuestBoardDto | 'new' | null>(null);
   const [newOnBoard, setNewOnBoard] = useState<string | null>(null);
@@ -42,9 +43,10 @@ export function QuestsPanel({ storyId, readOnly }: { storyId: string; readOnly: 
   const load = useCallback(() => {
     api.quests(storyId).then((r) => (setQuests(r.quests), setCanManage(r.canManage), setNpcs(r.npcs), setBoards(r.boards), setCharacters(r.characters)), setError);
     api.calendar(storyId).then(setCal, () => setCal(null));
+    api.factions(storyId).then((r) => setFactions(r.factions), () => setFactions([]));
   }, [storyId]);
   useEffect(load, [load]);
-  useLiveEvent((e) => (e.type === 'quests' || e.type === 'calendar') && e.storyId === storyId, load);
+  useLiveEvent((e) => (e.type === 'quests' || e.type === 'calendar' || e.type === 'factions') && e.storyId === storyId, load);
   const manage = canManage && !readOnly;
 
   const replace = (q: QuestDto) => setQuests((l) => l?.map((x) => (x.id === q.id ? q : x)) ?? null);
@@ -282,6 +284,31 @@ export function QuestsPanel({ storyId, readOnly }: { storyId: string; readOnly: 
                   )}
                 </div>
                 {q.description && <Markdown className="text-sm">{q.description}</Markdown>}
+                {q.objectives.length > 0 && (
+                  <ul className="space-y-0.5 text-sm" aria-label={t('quests.objectives')}>
+                    {q.objectives.map((o) => (
+                      <li key={o.id}>
+                        <label className={`flex items-center gap-2 ${o.done ? 'text-parchment-700 line-through dark:text-parchment-400' : ''}`}>
+                          <input
+                            type="checkbox"
+                            checked={o.done}
+                            disabled={!manage}
+                            onChange={(e) => void run(api.updateQuest(q.id, { objectives: q.objectives.map((x) => (x.id === o.id ? { ...x, done: e.target.checked } : x)) }))}
+                          />
+                          {o.text}
+                        </label>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {manage && (q.nextQuestId || q.reputation.length > 0) && (
+                  <p className="text-xs text-parchment-700 dark:text-parchment-400">
+                    {q.nextQuestId && t('quests.chain.next', { name: quests.find((x) => x.id === q.nextQuestId)?.title ?? '?' })}
+                    {q.nextQuestId && q.reputation.length > 0 && ' · '}
+                    {q.reputation.length > 0 && t('quests.chain.reputation', { list: q.reputation.map((r) => `${factions.find((f) => f.id === r.factionId)?.name ?? '?'} ${r.delta > 0 ? '+' : ''}${r.delta}`).join(', ') })}
+                  </p>
+                )}
+                {q.status === 'done' && q.doneOn && <p className="text-xs text-parchment-700 dark:text-parchment-400">{t('quests.chain.doneOn', { date: dueText(q.doneOn)?.text })}</p>}
                 {q.participants.length > 0 && !manage && (
                   <p className="flex items-center gap-1 text-sm text-emerald-800 dark:text-emerald-300">
                     <Users className="h-4 w-4" />
@@ -346,6 +373,8 @@ export function QuestsPanel({ storyId, readOnly }: { storyId: string; readOnly: 
           quest={editing === 'new' ? null : editing}
           npcs={npcs}
           boards={boards}
+          quests={quests}
+          factions={factions}
           defaultBoardId={editing === 'new' ? newOnBoard : null}
           cal={cal}
           onClose={() => (setEditing(null), setNewOnBoard(null))}
@@ -378,7 +407,7 @@ export function QuestsPanel({ storyId, readOnly }: { storyId: string; readOnly: 
   );
 }
 
-function QuestForm({ storyId, quest, npcs, boards, defaultBoardId, cal, onClose, onSaved }: { storyId: string; quest: QuestDto | null; npcs: { id: string; name: string }[]; boards: QuestBoardDto[]; defaultBoardId: string | null; cal: CalendarDto | null; onClose: () => void; onSaved: (q: QuestDto) => void }) {
+function QuestForm({ storyId, quest, npcs, boards, quests, factions, defaultBoardId, cal, onClose, onSaved }: { storyId: string; quest: QuestDto | null; npcs: { id: string; name: string }[]; boards: QuestBoardDto[]; quests: QuestDto[]; factions: FactionDto[]; defaultBoardId: string | null; cal: CalendarDto | null; onClose: () => void; onSaved: (q: QuestDto) => void }) {
   const { t } = useTranslation();
   const toast = useToast();
   const [f, setF] = useState({
@@ -392,7 +421,11 @@ function QuestForm({ storyId, quest, npcs, boards, defaultBoardId, cal, onClose,
     // neue Quests ohne Brett starten als Entwurf (erst „Anbieten“ macht sie sichtbar)
     draft: quest?.draft ?? !defaultBoardId,
     boardId: quest ? quest.boardId : defaultBoardId,
+    objectives: quest?.objectives ?? [],
+    nextQuestId: quest?.nextQuestId ?? null,
+    reputation: quest?.reputation ?? [],
   });
+  const [newObjective, setNewObjective] = useState('');
   const [hasDue, setHasDue] = useState(!!quest?.due);
   const [due, setDue] = useState(quest?.due ?? (cal ? { year: cal.now.year, month: cal.now.month, day: cal.now.day } : { year: 1, month: 0, day: 1 }));
   const [busy, setBusy] = useState(false);
@@ -476,6 +509,79 @@ function QuestForm({ storyId, quest, npcs, boards, defaultBoardId, cal, onClose,
           <span className="label">{t('quests.description')}</span>
           <textarea className="input min-h-[7rem]" value={f.description} maxLength={20000} onChange={(e) => setF({ ...f, description: e.target.value })} placeholder={t('quests.descriptionPlaceholder')} />
         </label>
+        <fieldset className="space-y-1">
+          <legend className="label">{t('quests.objectives')}</legend>
+          {f.objectives.map((o) => (
+            <div key={o.id} className="flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={o.done} onChange={(e) => setF({ ...f, objectives: f.objectives.map((x) => (x.id === o.id ? { ...x, done: e.target.checked } : x)) })} aria-label={o.text} />
+              <span className="flex-1">{o.text}</span>
+              <button type="button" className="btn-icon h-7 w-7 text-red-700 dark:text-red-400" onClick={() => setF({ ...f, objectives: f.objectives.filter((x) => x.id !== o.id) })} aria-label={`${t('common.delete')}: ${o.text}`}>
+                <Trash2 className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          ))}
+          <div className="flex gap-2">
+            <input
+              className="input !py-1 text-sm"
+              value={newObjective}
+              maxLength={200}
+              placeholder={t('quests.objectivePlaceholder')}
+              onChange={(e) => setNewObjective(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && newObjective.trim()) {
+                  e.preventDefault();
+                  setF({ ...f, objectives: [...f.objectives, { id: `o${Date.now().toString(36)}`, text: newObjective.trim(), done: false }] });
+                  setNewObjective('');
+                }
+              }}
+              aria-label={t('quests.objectiveAdd')}
+            />
+            <button type="button" className="btn-secondary !py-1 text-sm" disabled={!newObjective.trim()} onClick={() => (setF({ ...f, objectives: [...f.objectives, { id: `o${Date.now().toString(36)}`, text: newObjective.trim(), done: false }] }), setNewObjective(''))}>
+              <Plus className="h-4 w-4" />
+            </button>
+          </div>
+        </fieldset>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="block">
+            <span className="label">{t('quests.chain.nextLabel')}</span>
+            <select className="input" value={f.nextQuestId ?? ''} onChange={(e) => setF({ ...f, nextQuestId: e.target.value || null })}>
+              <option value="">{t('quests.chain.none')}</option>
+              {quests.filter((x) => x.id !== quest?.id).map((x) => (
+                <option key={x.id} value={x.id}>
+                  {x.title}
+                </option>
+              ))}
+            </select>
+            <span className="mt-1 block text-xs text-parchment-700 dark:text-parchment-400">{t('quests.chain.nextHint')}</span>
+          </label>
+          <div>
+            <span className="label">{t('quests.chain.repLabel')}</span>
+            {factions.length === 0 ? (
+              <p className="text-xs text-parchment-700 dark:text-parchment-400">{t('quests.chain.noFactions')}</p>
+            ) : (
+              <div className="space-y-1">
+                {factions.map((fa) => {
+                  const cur = f.reputation.find((r) => r.factionId === fa.id)?.delta ?? 0;
+                  return (
+                    <label key={fa.id} className="flex items-center justify-between gap-2 text-sm">
+                      {fa.name}
+                      <select className="input !w-20 !py-0.5" value={cur} onChange={(e) => {
+                        const d = Number(e.target.value);
+                        setF({ ...f, reputation: [...f.reputation.filter((r) => r.factionId !== fa.id), ...(d ? [{ factionId: fa.id, delta: d }] : [])] });
+                      }}>
+                        {[-3, -2, -1, 0, 1, 2, 3].map((n) => (
+                          <option key={n} value={n}>
+                            {n > 0 ? `+${n}` : n}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
         <label className="block">
           <span className="label">{t('quests.board.select')}</span>
           <select className="input" value={f.boardId ?? ''} disabled={!boards.length} onChange={(e) => setF({ ...f, boardId: e.target.value || null, draft: e.target.value ? false : f.draft })}>

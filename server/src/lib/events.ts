@@ -33,7 +33,9 @@ export type LiveEvent =
   /** schwarzes Brett geöffnet */
   | { type: 'quest_board'; storyId: string; boardId: string }
   /** Rettungswurf angefordert (an die Spieler der betroffenen Charaktere) */
-  | { type: 'save_request'; storyId: string; encounterId: string };
+  | { type: 'save_request'; storyId: string; encounterId: string }
+  | { type: 'factions'; storyId: string }
+  | { type: 'plans'; storyId: string };
 
 interface Client {
   userId: string;

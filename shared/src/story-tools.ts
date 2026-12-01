@@ -1,0 +1,55 @@
+import { z } from 'zod';
+
+/** Fraktionen mit Ansehen der Gruppe (−3 feindlich … +3 verbündet) */
+export const factionInputSchema = z.object({
+  name: z.string().trim().min(1).max(80),
+  description: z.string().max(2000).default(''),
+  reputation: z.number().int().min(-3).max(3).default(0),
+  public: z.boolean().default(true),
+});
+export const factionUpdateSchema = factionInputSchema.partial();
+export interface FactionDto {
+  id: string;
+  name: string;
+  description: string;
+  reputation: number;
+  public: boolean;
+}
+
+/** Sitzungsplan: Schritte zum Durchschalten am Spielabend */
+export const PLAN_STEP_KINDS = ['note', 'map', 'combat', 'handout', 'board'] as const;
+export type PlanStepKind = (typeof PLAN_STEP_KINDS)[number];
+export const planStepSchema = z.object({
+  id: z.string().min(1).max(40),
+  kind: z.enum(PLAN_STEP_KINDS),
+  refId: z.string().min(1).max(64).nullable().default(null),
+  text: z.string().trim().max(500).default(''),
+  done: z.boolean().default(false),
+});
+export type PlanStep = z.infer<typeof planStepSchema>;
+export const sessionPlanInputSchema = z.object({
+  title: z.string().trim().min(1).max(120),
+  steps: z.array(planStepSchema).max(60).default([]),
+  current: z.number().int().min(0).max(59).default(0),
+});
+export const sessionPlanUpdateSchema = sessionPlanInputSchema.partial();
+export interface SessionPlanDto {
+  id: string;
+  title: string;
+  steps: PlanStep[];
+  current: number;
+  updatedAt: string;
+}
+
+/** Chronik: Ereignisse der Kampagne aus Sitzungsberichten, Quests, Kämpfen und dem Kalender */
+export interface ChronicleEntryDto {
+  id: string;
+  kind: 'session' | 'quest' | 'encounter' | 'event';
+  title: string;
+  text: string;
+  /** reales Datum (Sortierung) */
+  at: string;
+  /** Datum der Spielwelt, falls bekannt */
+  gameDate: { year: number; month: number; day: number } | null;
+  link: string | null;
+}

@@ -136,6 +136,10 @@ async function toDtos(quests: FullQuest[], dm: boolean, userId: string, storyId:
       participants: q.responses.filter((r) => r.accepted).map(label),
       responses: dm ? q.responses.map((r) => ({ name: label(r), accepted: r.accepted, reason: r.reason, at: r.createdAt.toISOString() })) : [],
       participantCharacterIds: dm ? q.responses.filter((r) => r.accepted && r.characterId).map((r) => r.characterId!) : [],
+      objectives: jsonArr<{ id: string; text: string; done: boolean }>(q.objectives),
+      nextQuestId: dm ? q.nextQuestId : null,
+      reputation: dm ? jsonArr<{ factionId: string; delta: number }>(q.reputation) : [],
+      doneOn: q.doneYear !== null && q.doneMonth !== null && q.doneDay !== null ? { year: q.doneYear, month: q.doneMonth, day: q.doneDay } : null,
       createdAt: q.createdAt.toISOString(),
       updatedAt: q.updatedAt.toISOString(),
     };
@@ -143,6 +147,14 @@ async function toDtos(quests: FullQuest[], dm: boolean, userId: string, storyId:
 }
 
 const ORDER: Record<string, number> = { active: 0, open: 1, done: 2, failed: 3 };
+const jsonArr = <T,>(raw: string): T[] => {
+  try {
+    const v = JSON.parse(raw);
+    return Array.isArray(v) ? (v as T[]) : [];
+  } catch {
+    return [];
+  }
+};
 const include = { board: true, responses: { orderBy: { createdAt: 'asc' as const } } };
 
 const boardDto = (b: QuestBoard): QuestBoardDto => ({ id: b.id, name: b.name, description: b.description, open: b.open });
@@ -169,6 +181,16 @@ questsRouter.get('/stories/:storyId', async (req, res) => {
     today,
   });
 });
+
+/** JSON-Felder (Teilziele, Ruf) für die Datenbank */
+function jsonData(input: { objectives?: unknown[]; reputation?: unknown[] }) {
+  const { objectives, reputation } = input;
+  return { ...(objectives !== undefined ? { objectives: JSON.stringify(objectives) } : {}), ...(reputation !== undefined ? { reputation: JSON.stringify(reputation) } : {}) };
+}
+async function checkNext(storyId: string, nextId: string | null | undefined, selfId?: string) {
+  if (!nextId) return;
+  if (nextId === selfId || !(await prisma.quest.findFirst({ where: { id: nextId, storyId } }))) throw badRequest('quest_not_found', 'Follow-up quest not found');
+}
 
 function dueData(due: { year: number; month: number; day: number } | null | undefined) {
   if (due === undefined) return {};
@@ -208,10 +230,11 @@ async function respondDto(req: Request, storyId: string, id: string, dm: boolean
 
 questsRouter.post('/stories/:storyId', async (req, res) => {
   const { story } = await access(req, String(req.params.storyId), true);
-  const { due, ...input } = validate(questInputSchema, req.body);
+  const { due, objectives, reputation, ...input } = validate(questInputSchema, req.body);
   await checkNpc(story.id, input.giverNpcId);
   await checkBoard(story.id, input.boardId);
-  const q = await prisma.quest.create({ data: { ...input, ...dueData(due), storyId: story.id } });
+  await checkNext(story.id, input.nextQuestId);
+  const q = await prisma.quest.create({ data: { ...input, ...jsonData({ objectives, reputation }), ...dueData(due), storyId: story.id } });
   // „Neue Quest“ nur für sofort sichtbare Quests ohne Angebot
   if (q.public && !q.draft && !q.boardId) await announce(story, req.user!, q);
   changed(story.id);
@@ -227,10 +250,12 @@ async function loadQuest(req: Request, manage = true) {
 
 questsRouter.put('/:id', async (req, res) => {
   const { q, story } = await loadQuest(req);
-  const { due, ...input } = validate(questUpdateSchema, req.body);
+  const { due, objectives, reputation, ...input } = validate(questUpdateSchema, req.body);
   await checkNpc(story.id, input.giverNpcId);
   await checkBoard(story.id, input.boardId);
-  const updated = await prisma.quest.update({ where: { id: q.id }, data: { ...input, ...dueData(due) } });
+  await checkNext(story.id, input.nextQuestId, q.id);
+  const updated = await prisma.quest.update({ where: { id: q.id }, data: { ...input, ...jsonData({ objectives, reputation }), ...dueData(due) } });
+  if (q.status !== 'done' && updated.status === 'done') await completed(story, req.user!, updated);
   const wasVisible = q.public && !q.draft && !q.boardId && !q.offeredAt;
   if (!wasVisible && updated.public && !updated.draft && !updated.boardId && !updated.offeredAt) await announce(story, req.user!, updated);
   changed(story.id);
@@ -246,29 +271,47 @@ questsRouter.delete('/:id', async (req, res) => {
 
 // ---------------------------------------------------------------- Angebote
 
+/** Angebot verschicken (an alle Spieler oder geheim an einen Charakter); Abgelehnte dürfen neu entscheiden */
+async function offerQuest(story: StoryInfo, by: { id: string; username: string }, q: Quest & { responses: QuestResponse[] }, characterId: string | null, until: GameDay | null) {
+  await prisma.questResponse.deleteMany({ where: { questId: q.id, accepted: false } });
+  await prisma.quest.update({
+    where: { id: q.id },
+    data: { draft: false, offered: true, offeredAt: new Date(), offerCharacterId: characterId, offerUntilYear: until?.year ?? null, offerUntilMonth: until?.month ?? null, offerUntilDay: until?.day ?? null },
+  });
+  const accepted = new Set(q.responses.filter((r) => r.accepted).map((r) => r.userId));
+  const recipients = (characterId ? await charUsers(characterId) : players(story, by.id)).filter((id) => !accepted.has(id) && id !== by.id);
+  const giver = q.giverNpcId ? (await prisma.storyNpc.findUnique({ where: { id: q.giverNpcId }, select: { name: true } }))?.name : q.giver;
+  await notifyUsers(recipients, characterId ? 'quest_offer_secret' : 'quest_offer', { dm: by.username, giver: giver || by.username, quest: q.title, story: story.name, link: `/board/${story.id}?tab=quests&quest=${q.id}` });
+  publishToUsers(recipients, { type: 'quest_offer', storyId: story.id, questId: q.id });
+}
+
+/**
+ * Quest abgeschlossen: Datum der Spielwelt merken (Chronik), Ruf bei Fraktionen ändern und die Folgequest freischalten –
+ * am Brett (Entwurf aufheben) oder als Angebot an alle.
+ */
+async function completed(story: StoryInfo, by: { id: string; username: string }, q: Quest) {
+  const today = await gameToday(story.id);
+  await prisma.quest.update({ where: { id: q.id }, data: { doneYear: today?.year ?? null, doneMonth: today?.month ?? null, doneDay: today?.day ?? null, offered: false } });
+  for (const r of jsonArr<{ factionId: string; delta: number }>(q.reputation)) {
+    const f = await prisma.faction.findFirst({ where: { id: r.factionId, storyId: story.id } });
+    if (f) await prisma.faction.update({ where: { id: f.id }, data: { reputation: Math.max(-3, Math.min(3, f.reputation + r.delta)) } });
+  }
+  if (q.nextQuestId) {
+    const next = await prisma.quest.findFirst({ where: { id: q.nextQuestId, storyId: story.id }, include: { responses: true } });
+    if (next && next.status !== 'done' && next.status !== 'failed') {
+      if (next.boardId) await prisma.quest.update({ where: { id: next.id }, data: { draft: false } });
+      else if (!next.offered) await offerQuest(story, by, next, null, null);
+    }
+  }
+  publishToStory(story.id, { type: 'factions', storyId: story.id });
+}
+
 /** Anbieten: an alle Spieler oder geheim an einen Charakter der Geschichte; Abgelehnte dürfen neu entscheiden */
 questsRouter.post('/:id/offer', async (req, res) => {
   const { q, story } = await loadQuest(req);
   const { characterId, until } = validate(questOfferSchema, req.body);
   if (characterId && !(await prisma.character.findFirst({ where: { id: characterId, storyId: story.id } }))) throw badRequest('character_not_found', 'Character not found');
-  await prisma.questResponse.deleteMany({ where: { questId: q.id, accepted: false } });
-  await prisma.quest.update({
-    where: { id: q.id },
-    data: {
-      draft: false,
-      offered: true,
-      offeredAt: new Date(),
-      offerCharacterId: characterId,
-      offerUntilYear: until?.year ?? null,
-      offerUntilMonth: until?.month ?? null,
-      offerUntilDay: until?.day ?? null,
-    },
-  });
-  const accepted = new Set(q.responses.filter((r) => r.accepted).map((r) => r.userId));
-  const recipients = (characterId ? await charUsers(characterId) : players(story, req.user!.id)).filter((id) => !accepted.has(id) && id !== req.user!.id);
-  const giver = q.giverNpcId ? (await prisma.storyNpc.findUnique({ where: { id: q.giverNpcId }, select: { name: true } }))?.name : q.giver;
-  await notifyUsers(recipients, characterId ? 'quest_offer_secret' : 'quest_offer', { dm: req.user!.username, giver: giver || req.user!.username, quest: q.title, story: story.name, link: `/board/${story.id}?tab=quests&quest=${q.id}` });
-  publishToUsers(recipients, { type: 'quest_offer', storyId: story.id, questId: q.id });
+  await offerQuest(story, req.user!, q, characterId, until);
   changed(story.id);
   res.json({ quest: await respondDto(req, story.id, q.id, true) });
 });
@@ -337,7 +380,8 @@ questsRouter.post('/:id/reward', async (req, res) => {
     publishToUsers([c.userId, ...c.editors.map((e) => e.userId)], { type: 'character', characterId: c.id });
     await notifyUsers([c.userId], 'quest_xp', { dm: req.user!.username, character: sheet.identity.name || c.name, xp: a.xp.toLocaleString('de-DE'), quest: q.title, story: story.name, link: `/characters/${c.id}` });
   }
-  await prisma.quest.update({ where: { id: q.id }, data: { status: 'done', offered: false } });
+  const done = await prisma.quest.update({ where: { id: q.id }, data: { status: 'done', offered: false } });
+  if (q.status !== 'done') await completed(story, req.user!, done);
   changed(story.id);
   publishToStory(story.id, { type: 'party', storyId: story.id });
   res.json({ quest: await respondDto(req, story.id, q.id, true) });

@@ -1,7 +1,7 @@
 import type { startAuthentication, startRegistration } from '@simplewebauthn/browser';
 type PublicKeyCredentialCreationOptionsJSON = Parameters<typeof startRegistration>[0]['optionsJSON'];
 type PublicKeyCredentialRequestOptionsJSON = Parameters<typeof startAuthentication>[0]['optionsJSON'];
-import type { MapLink, MapLight, LootInput, DisplaySettingsDto, DisplayState, QuestBoardDto, QuestOfferInput, QuestDto, QuestInput, MapToken, RemoteBackupDto, RemoteBackupSettingsInput, AuthSessionDto, ServerStatusDto, NpcDto, NpcInput, SessionRecapDto, SessionRecapSessionDto, StoryMapDto, CalendarConfig, CalendarDto, CalendarEventInput, GameDate, CharacterVersionDto, CombatLogDto, PasskeyDto, TotpSetupDto, PartyStateDto, PartyCoinsInput, PartyItemInput, HandoutDto, HandoutInput, CombatNotice, AutoBackupSettings, BackupFileDto, PollAnswer, PollDto, PollInput, DiceRollDto, ServerRollInput, CharacterNoteDto, CharacterNoteInput, ChatMessageDto, ChatGroupInput, ChatMessageInput, ChatStoryDto } from '@zauberbuch/shared';
+import type { FactionDto, SessionPlanDto, ChronicleEntryDto, MapLink, MapLight, LootInput, DisplaySettingsDto, DisplayState, QuestBoardDto, QuestOfferInput, QuestDto, QuestInput, MapToken, RemoteBackupDto, RemoteBackupSettingsInput, AuthSessionDto, ServerStatusDto, NpcDto, NpcInput, SessionRecapDto, SessionRecapSessionDto, StoryMapDto, CalendarConfig, CalendarDto, CalendarEventInput, GameDate, CharacterVersionDto, CombatLogDto, PasskeyDto, TotpSetupDto, PartyStateDto, PartyCoinsInput, PartyItemInput, HandoutDto, HandoutInput, CombatNotice, AutoBackupSettings, BackupFileDto, PollAnswer, PollDto, PollInput, DiceRollDto, ServerRollInput, CharacterNoteDto, CharacterNoteInput, ChatMessageDto, ChatGroupInput, ChatMessageInput, ChatStoryDto } from '@zauberbuch/shared';
 import type {
   SourceDto,
   SourceInput,
@@ -369,6 +369,15 @@ export const api = {
   restoreDmNoteVersion: (id: string, versionId: string) => request<{ note: DmNoteDto }>('POST', `/api/dm-notes/${id}/versions/${versionId}/restore`),
   quests: (storyId: string) =>
     request<{ quests: QuestDto[]; boards: QuestBoardDto[]; canManage: boolean; npcs: { id: string; name: string }[]; characters: { id: string; name: string }[]; today: { year: number; month: number; day: number } | null }>('GET', `/api/quests/stories/${storyId}`),
+  factions: (storyId: string) => request<{ factions: FactionDto[]; canManage: boolean }>('GET', `/api/story-tools/stories/${storyId}/factions`),
+  createFaction: (storyId: string, input: { name: string; description?: string; reputation?: number; public?: boolean }) => request<{ faction: FactionDto }>('POST', `/api/story-tools/stories/${storyId}/factions`, input),
+  updateFaction: (id: string, input: Partial<{ name: string; description: string; reputation: number; public: boolean }>) => request<{ faction: FactionDto }>('PUT', `/api/story-tools/factions/${id}`, input),
+  deleteFaction: (id: string) => request<void>('DELETE', `/api/story-tools/factions/${id}`),
+  plans: (storyId: string) => request<{ plans: SessionPlanDto[] }>('GET', `/api/story-tools/stories/${storyId}/plans`),
+  createPlan: (storyId: string, input: { title: string; steps?: SessionPlanDto['steps'] }) => request<{ plan: SessionPlanDto }>('POST', `/api/story-tools/stories/${storyId}/plans`, input),
+  updatePlan: (id: string, input: Partial<{ title: string; steps: SessionPlanDto['steps']; current: number }>) => request<{ plan: SessionPlanDto }>('PUT', `/api/story-tools/plans/${id}`, input),
+  deletePlan: (id: string) => request<void>('DELETE', `/api/story-tools/plans/${id}`),
+  chronicle: (storyId: string) => request<{ entries: ChronicleEntryDto[] }>('GET', `/api/story-tools/stories/${storyId}/chronicle`),
   offerQuest: (id: string, input: QuestOfferInput) => request<{ quest: QuestDto }>('POST', `/api/quests/${id}/offer`, input),
   withdrawQuest: (id: string) => request<{ quest: QuestDto }>('POST', `/api/quests/${id}/withdraw`),
   revealQuest: (id: string) => request<{ quest: QuestDto }>('POST', `/api/quests/${id}/reveal`),

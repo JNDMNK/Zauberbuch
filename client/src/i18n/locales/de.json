@@ -3393,7 +3393,20 @@
       "xpFor": "EP für {{name}}"
     },
     "reward": "Belohnung",
-    "publicHint": "Angenommene Quests sehen auch die übrigen Spieler in der Übersicht (mit Teilnehmern). Ausschalten, wenn nur die Teilnehmer davon wissen sollen."
+    "publicHint": "Angenommene Quests sehen auch die übrigen Spieler in der Übersicht (mit Teilnehmern). Ausschalten, wenn nur die Teilnehmer davon wissen sollen.",
+    "objectives": "Ziele",
+    "objectivePlaceholder": "z. B. Den Schmuggler finden",
+    "objectiveAdd": "Ziel hinzufügen",
+    "chain": {
+      "next": "Danach: {{name}}",
+      "reputation": "Ruf: {{list}}",
+      "doneOn": "Erfüllt am {{date}}",
+      "nextLabel": "Folge-Quest",
+      "none": "– keine –",
+      "nextHint": "Wird beim Abschluss automatisch freigeschaltet (am selben Brett bzw. als Angebot).",
+      "repLabel": "Ruf bei Abschluss",
+      "noFactions": "Legen Sie unter „Fraktionen“ welche an, um den Ruf zu ändern."
+    }
   },
   "combatMap": {
     "map": "Karte",
@@ -3471,5 +3484,80 @@
     "apply": "Schaden anwenden",
     "done": "Fertig",
     "toCombat": "Zur Kampfhilfe"
+  },
+  "factions": {
+    "tab": "Fraktionen",
+    "hint": "Gruppen, Gilden und Mächte der Welt – und wie sie zu euch stehen.",
+    "hintDm": "Ruf von −3 (verfeindet) bis +3 (verbündet). Verborgene Fraktionen sehen nur Sie. Abgeschlossene Quests können den Ruf automatisch ändern.",
+    "add": "Fraktion anlegen",
+    "empty": "Noch keine bekannten Fraktionen.",
+    "emptyDm": "Noch keine Fraktionen. Legen Sie Gilden, Häuser oder Kulte an.",
+    "hidden": "verborgen",
+    "down": "Ruf senken",
+    "up": "Ruf steigern",
+    "reputation": "Ruf",
+    "levels": {
+      "l0": "verfeindet",
+      "l1": "feindselig",
+      "l2": "misstrauisch",
+      "l3": "neutral",
+      "l4": "freundlich",
+      "l5": "vertraut",
+      "l6": "verbündet"
+    },
+    "edit": "„{{name}}“ bearbeiten",
+    "name": "Name",
+    "description": "Beschreibung",
+    "public": "Für Spieler sichtbar",
+    "deleteConfirm": "Fraktion „{{name}}“ löschen?"
+  },
+  "chronicle": {
+    "tab": "Chronik",
+    "empty": "Die Chronik ist noch leer. Sitzungsberichte, abgeschlossene Quests, beendete Kämpfe und vergangene Ereignisse erscheinen hier.",
+    "hint": "Alles, was eure Gruppe erlebt hat – neueste Einträge zuerst.",
+    "kinds": {
+      "session": "Sitzung",
+      "quest": "Quest erfüllt",
+      "encounter": "Kampf",
+      "event": "Ereignis"
+    }
+  },
+  "plan": {
+    "tab": "Ablauf",
+    "select": "Sitzungsplan wählen",
+    "none": "Kein Plan",
+    "add": "Neuer Plan",
+    "newPrompt": "Titel des Sitzungsplans",
+    "newDefault": "Sitzung {{n}}",
+    "deleteConfirm": "Plan „{{name}}“ löschen?",
+    "hint": "Nur für Sie sichtbar. Am Spielabend Schritt für Schritt durchschalten.",
+    "now": "Jetzt",
+    "prev": "Zurück",
+    "next": "Weiter",
+    "toTv": "auch auf der Tisch-Anzeige",
+    "shown": "Gezeigt",
+    "goto": "Zu Schritt {{n}}",
+    "kind": "Art",
+    "ref": "Verweis",
+    "pick": "– wählen –",
+    "text": "Notiz",
+    "textPlaceholder": "Vorlesetext, Hinweise, Stichpunkte …",
+    "up": "Nach oben",
+    "down": "Nach unten",
+    "addStep": "Schritt hinzufügen",
+    "empty": "Noch kein Sitzungsplan. Legen Sie einen an und planen Sie Szenen, Karten, Kämpfe und Handouts.",
+    "kinds": {
+      "note": "Notiz",
+      "map": "Karte",
+      "combat": "Kampf",
+      "handout": "Handout",
+      "board": "Schwarzes Brett"
+    },
+    "show": {
+      "map": "Karte zeigen",
+      "combat": "Kampf öffnen",
+      "handout": "Handout zeigen",
+      "board": "Brett öffnen"
+    }
   }
 }

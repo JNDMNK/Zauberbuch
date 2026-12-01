@@ -25,6 +25,12 @@ export const questInputSchema = z.object({
   draft: z.boolean().default(false),
   /** an ein schwarzes Brett geheftet */
   boardId: z.string().min(1).max(64).nullable().default(null),
+  /** Teilziele (Checkliste) */
+  objectives: z.array(z.object({ id: z.string().min(1).max(40), text: z.string().trim().min(1).max(200), done: z.boolean().default(false) })).max(30).default([]),
+  /** Folgequest: beim Abschluss angeboten bzw. ans Brett gehängt */
+  nextQuestId: z.string().min(1).max(64).nullable().default(null),
+  /** Ruf-Änderungen beim Abschluss */
+  reputation: z.array(z.object({ factionId: z.string().min(1).max(64), delta: z.number().int().min(-3).max(3) })).max(10).default([]),
 });
 export type QuestInput = z.input<typeof questInputSchema>;
 export const questUpdateSchema = questInputSchema.partial();
@@ -95,6 +101,12 @@ export interface QuestDto {
   responses: QuestResponseDto[];
   /** Charaktere der Teilnehmer – nur für den DM (Belohnung) */
   participantCharacterIds: string[];
+  objectives: { id: string; text: string; done: boolean }[];
+  /** Folgequest und Ruf-Änderungen – nur für den DM */
+  nextQuestId: string | null;
+  reputation: { factionId: string; delta: number }[];
+  /** Abschluss in der Spielwelt */
+  doneOn: { year: number; month: number; day: number } | null;
   createdAt: string;
   updatedAt: string;
 }
