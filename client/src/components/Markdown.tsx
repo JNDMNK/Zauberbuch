@@ -10,7 +10,7 @@ interface HastNode {
   children?: HastNode[];
 }
 
-/** NSC-Verweise @[Name] in Markdown-Links umwandeln (außerhalb von Code) */
+/** NPC-Verweise @[Name] in Markdown-Links umwandeln (außerhalb von Code) */
 export function withNpcLinks(text: string): string {
   if (!text.includes('@[')) return text;
   return text
@@ -19,7 +19,7 @@ export function withNpcLinks(text: string): string {
     .join('');
 }
 
-/** Klick auf einen NSC-Verweis: global geöffnetes NSC-Fenster (siehe NpcLinkPresenter) */
+/** Klick auf einen NPC-Verweis: global geöffnetes NPC-Fenster (siehe NpcLinkPresenter) */
 export const openNpcLink = (name: string) => window.dispatchEvent(new CustomEvent('zb-open-npc', { detail: { name } }));
 
 const NO_LINK_TAGS = new Set(['a', 'code', 'pre', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6']);

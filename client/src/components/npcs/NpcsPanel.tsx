@@ -23,7 +23,7 @@ const ATT_CLS: Record<NpcAttitude, string> = {
 
 type Filter = 'all' | 'dm' | 'own' | 'hidden';
 
-/** Infotafel → NSCs: freigegebene NSCs des DMs mit Bild, eigene Einträge der Spieler und private Notizen */
+/** Infotafel → NPCs: freigegebene NPCs des DMs mit Bild, eigene Einträge der Spieler und private Notizen */
 export function NpcsPanel({ storyId, readOnly }: { storyId: string; readOnly: boolean }) {
   const { t } = useTranslation();
   const toast = useToast();

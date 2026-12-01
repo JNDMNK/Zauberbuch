@@ -20,7 +20,7 @@ export const mapMarkerSchema = z.object({
 });
 export type MapMarker = z.output<typeof mapMarkerSchema>;
 
-/** Spielfigur: Charakter der Gruppe (Besitzer darf sie bewegen) oder freie Figur (Monster, NSC) */
+/** Spielfigur: Charakter der Gruppe (Besitzer darf sie bewegen) oder freie Figur (Monster, NPC) */
 export const mapTokenSchema = z.object({
   id: z.string().min(1).max(40),
   x: z.number().min(0).max(1),

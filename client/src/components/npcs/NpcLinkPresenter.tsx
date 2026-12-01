@@ -7,7 +7,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { NpcDetail } from './NpcsPanel';
 
-/** Öffnet NSC-Verweise @[Name] aus beliebigem Markdown (Infotafel, Chat, DM-Notizen) als Fenster */
+/** Öffnet NPC-Verweise @[Name] aus beliebigem Markdown (Infotafel, Chat, DM-Notizen) als Fenster */
 export function NpcLinkPresenter() {
   const { t } = useTranslation();
   const toast = useToast();

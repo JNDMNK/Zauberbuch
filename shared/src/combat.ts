@@ -138,7 +138,7 @@ export const addMonsterSchema = z.object({
   /** Ohne feste Initiative: einzeln je Monster würfeln, einmal für die ganze Gruppe oder gar nicht */
   rollInitiative: z.enum(['each', 'group', 'none']).optional().default('none'),
   hideStats: z.boolean().optional().default(true),
-  /** Verbündeter NSC statt Monster */
+  /** Verbündeter NPC statt Monster */
   allied: z.boolean().optional().default(false),
   /** Nur für DM/Admin sichtbar (z. B. aus der Monster-Datenbank) */
   attack: z.string().trim().max(1000).optional().default(''),
@@ -218,7 +218,7 @@ export const hpDeltaSchema = z.object({ delta: z.number().int().min(-9999).max(9
 /** Spielermodus der Kampfhilfe für Admins (wird im Konto gespeichert) */
 export const playerModeSchema = z.object({ asPlayer: z.boolean() });
 
-/** Initiative für Monster und NSCs würfeln: nur fehlende oder alle neu */
+/** Initiative für Monster und NPCs würfeln: nur fehlende oder alle neu */
 export const rollInitiativeSchema = z.object({ which: z.enum(['missing', 'all']) });
 
 export interface InitiativeRoll {
@@ -232,13 +232,13 @@ export const turnSchema = z.object({ direction: z.union([z.literal(1), z.literal
 
 export interface CombatantDto {
   id: string;
-  /** ally = verbündeter NSC (wird wie ein Monster vom DM gepflegt) */
+  /** ally = verbündeter NPC (wird wie ein Monster vom DM gepflegt) */
   kind: 'character' | 'monster' | 'ally';
   name: string;
   initiative: number | null;
-  /** Monster/NSC: Initiativebonus – nur für DM/Admin, sonst null */
+  /** Monster/NPC: Initiativebonus – nur für DM/Admin, sonst null */
   initiativeBonus: number | null;
-  /** Monster/NSC: Herausforderungsgrad – nur für DM/Admin, sonst null */
+  /** Monster/NPC: Herausforderungsgrad – nur für DM/Admin, sonst null */
   cr: string | null;
   /** Spielercharakter: Stufe (für die Schwierigkeit der Begegnung) */
   level: number | null;
@@ -262,14 +262,14 @@ export interface CombatantDto {
   /** Spielercharakter: Besitzer und Link zum Bogen (wenn der Betrachter ihn öffnen darf) */
   owner: string | null;
   characterId: string | null;
-  /** Monster/NSC: Angriff und Beschreibung – nur für DM/Admin, für Spieler immer null */
+  /** Monster/NPC: Angriff und Beschreibung – nur für DM/Admin, für Spieler immer null */
   attack: string | null;
   description: string | null;
-  /** Monster/NSC: Schaden wie bei Zaubern – nur für DM/Admin */
+  /** Monster/NPC: Schaden wie bei Zaubern – nur für DM/Admin */
   damage: { dice: string; type: DamageType } | null;
-  /** Monster/NSC aus der DM-Datenbank: Vorlage zum Öffnen des Werteblocks – nur für DM/Admin */
+  /** Monster/NPC aus der DM-Datenbank: Vorlage zum Öffnen des Werteblocks – nur für DM/Admin */
   templateId: string | null;
-  /** Bewegungsrate in Metern (Spielercharakter: Bogen; Monster/NSC: Werteblock, nur DM) – null = unbekannt */
+  /** Bewegungsrate in Metern (Spielercharakter: Bogen; Monster/NPC: Werteblock, nur DM) – null = unbekannt */
   speed: number | null;
   turnState: TurnState;
   /** darf Aktion/Bonus/Reaktion abhaken (DM oder Besitzer) */

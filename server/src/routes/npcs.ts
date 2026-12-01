@@ -10,8 +10,8 @@ import { publishToStory, publishToUsers } from '../lib/events';
 import { notifyUsers } from '../lib/notifications';
 
 /**
- * NSC-Verzeichnis (Infotafel → NSCs): Der DM pflegt NSCs und gibt sie frei (mit Bild); Spieler sehen freigegebene,
- * legen eigene private Einträge an und führen zu jedem NSC eine private Notiz.
+ * NPC-Verzeichnis (Infotafel → NPCs): Der DM pflegt NPCs und gibt sie frei (mit Bild); Spieler sehen freigegebene,
+ * legen eigene private Einträge an und führen zu jedem NPC eine private Notiz.
  */
 export const npcsRouter = Router();
 npcsRouter.use(requireAuth);
@@ -39,13 +39,13 @@ const toDto = (n: StoryNpc, dm: boolean, myNote: string): NpcDto => ({
   updatedAt: n.updatedAt.toISOString(),
 });
 
-/** Bild eines freigegebenen NSC für Mitglieder sichtbar machen */
+/** Bild eines freigegebenen NPC für Mitglieder sichtbar machen */
 export async function publishNpcImage(storyId: string, imageUrl: string | null) {
   const id = imageUrl && /\/api\/dm-notes\/images\/([a-z0-9]+)/.exec(imageUrl)?.[1];
   if (id) await prisma.dmNoteImage.updateMany({ where: { id, storyId }, data: { public: true } });
 }
 
-/** Spieler über einen neu freigegebenen NSC informieren */
+/** Spieler über einen neu freigegebenen NPC informieren */
 export async function announceNpc(story: { id: string; name: string; members: { userId: string }[] }, by: { id: string; username: string }, npc: StoryNpc) {
   await publishNpcImage(story.id, npc.imageUrl);
   await notifyUsers(
@@ -119,7 +119,7 @@ npcsRouter.delete('/:id', async (req, res) => {
   res.status(204).end();
 });
 
-/** Private Notiz zum NSC (jedes Mitglied, das ihn sieht); leer = löschen */
+/** Private Notiz zum NPC (jedes Mitglied, das ihn sieht); leer = löschen */
 npcsRouter.put('/:id/note', async (req, res) => {
   const { npc } = await loadNpc(req);
   const { body } = validate(npcNoteSchema, req.body);
@@ -129,7 +129,7 @@ npcsRouter.put('/:id/note', async (req, res) => {
   res.json({ ok: true });
 });
 
-/** „Erwähnt in“: Beiträge (und für DMs DM-Notizen), die den NSC mit @[Name] erwähnen */
+/** „Erwähnt in“: Beiträge (und für DMs DM-Notizen), die den NPC mit @[Name] erwähnen */
 npcsRouter.get('/:id/mentions', async (req, res) => {
   const { npc, dm } = await loadNpc(req);
   const needle = `@[${npc.name}]`;

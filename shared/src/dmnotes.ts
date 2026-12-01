@@ -47,7 +47,7 @@ export const dmNoteShareSchema = z.discriminatedUnion('to', [
   z.object({ to: z.literal('chat'), userIds: z.array(z.string().min(1).max(64)).min(1).max(50) }),
   /** Als Handout sofort anzeigen; userIds leer = alle Mitglieder */
   z.object({ to: z.literal('handout'), userIds: z.array(z.string().min(1).max(64)).max(50).optional().default([]) }),
-  /** Ins NSC-Verzeichnis übernehmen (bzw. den verknüpften Eintrag aktualisieren) und freigeben */
+  /** Ins NPC-Verzeichnis übernehmen (bzw. den verknüpften Eintrag aktualisieren) und freigeben */
   z.object({ to: z.literal('npc') }),
 ]);
 export type DmNoteShareInput = z.infer<typeof dmNoteShareSchema>;

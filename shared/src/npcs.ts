@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-/** NSC-Verzeichnis (Infotafel → NSCs): DM-Einträge (freigegeben mit Bild) und eigene Einträge der Spieler */
+/** NPC-Verzeichnis (Infotafel → NPCs): DM-Einträge (freigegeben mit Bild) und eigene Einträge der Spieler */
 export const NPC_ATTITUDES = ['unknown', 'friendly', 'neutral', 'hostile'] as const;
 export type NpcAttitude = (typeof NPC_ATTITUDES)[number];
 

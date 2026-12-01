@@ -6,7 +6,7 @@ describe('Quests', () => {
     await resetDb();
   });
 
-  it('DM pflegt Quests; Spieler sehen freigegebene; Auftraggeber-NSC; Frist im Kalender', async () => {
+  it('DM pflegt Quests; Spieler sehen freigegebene; Auftraggeber-NPC; Frist im Kalender', async () => {
     const dm = await createUser('meister', 'dungeonmaster');
     const frodo = await createUser('frodo');
     const story = (await dm.agent.post('/api/stories').set(CSRF).send({ name: 'Bree', memberIds: [frodo.user.id] })).body.story;
@@ -17,7 +17,7 @@ describe('Quests', () => {
     const q = (await dm.agent.post(base).set(CSRF).send({ title: 'Brief an Gandalf', giverNpcId: npc.id, reward: '10 GM', due: { year: 1418, month: 8, day: 30 } })).body.quest;
     expect(q).toMatchObject({ giver: 'Gerstenmann Butterblume', giverNpcId: npc.id, status: 'open' });
     await dm.agent.post(base).set(CSRF).send({ title: 'Geheimauftrag', public: false });
-    // Spieler: nur freigegeben; NSC (noch nicht freigegeben) erscheint nicht als Name
+    // Spieler: nur freigegeben; NPC (noch nicht freigegeben) erscheint nicht als Name
     let list = (await frodo.agent.get(base)).body;
     expect(list.quests).toHaveLength(1);
     expect(list.quests[0]).toMatchObject({ title: 'Brief an Gandalf', giverNpcId: null });

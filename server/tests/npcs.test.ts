@@ -3,7 +3,7 @@ import { CSRF, createUser, resetDb } from './helpers';
 
 const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
 
-describe('NSC-Verzeichnis', () => {
+describe('NPC-Verzeichnis', () => {
   beforeEach(async () => {
     await resetDb();
   });

@@ -55,7 +55,7 @@ export function CombatantCard({ c, active, manage, onUpdate, onHp, onRemove, onO
   useEffect(() => {
     if (targeted) cardRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }, [targeted]);
-  // Monster und verbündete NSCs pflegt der DM selbst; Spielercharaktere kommen aus dem Bogen
+  // Monster und verbündete NPCs pflegt der DM selbst; Spielercharaktere kommen aus dem Bogen
   const isMonster = c.kind !== 'character';
   const isAlly = c.kind === 'ally';
   const down = c.status === 'down';

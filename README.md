@@ -607,7 +607,7 @@ im jeweiligen Formular:
 
 ## Infotafel
 
-Unter **Infotafel** halten die Spieler wichtige Infos zum Spiel fest – Termine, Orte, NSCs, Quests, Gegenstände,
+Unter **Infotafel** halten die Spieler wichtige Infos zum Spiel fest – Termine, Orte, NPCs, Quests, Gegenstände,
 Lore. Jede **Geschichte** (Kampagne) hat ihre eigene Tafel, sodass mehrere Gruppen parallel spielen können.
 
 - **Geschichten** legen Admin und Moderatoren unter **Verwaltung → Geschichten** an; sie erscheinen automatisch auf
@@ -700,30 +700,30 @@ frei ergänzt. Spieler sehen dabei nur, was sie auch sonst sehen dürfen (keine 
 
 ### Quest-Übersicht
 
-Unter **Infotafel → Quests** führt der DM die Aufträge der Gruppe: Titel, **Auftraggeber** (ein NSC aus dem
-Verzeichnis – anklickbar – oder freier Text), **Belohnung**, Beschreibung (Markdown, `@[Name]` verweist auf NSCs),
+Unter **Infotafel → Quests** führt der DM die Aufträge der Gruppe: Titel, **Auftraggeber** (ein NPC aus dem
+Verzeichnis – anklickbar – oder freier Text), **Belohnung**, Beschreibung (Markdown, `@[Name]` verweist auf NPCs),
 **Status** (offen, aktiv, erledigt, gescheitert – direkt an der Karte umschaltbar) und optional eine **Frist** als
 Datum der Spielwelt. Fristen offener Quests erscheinen im **Kampagnenkalender** (ein Klick führt zur Quest) und
 zeigen „noch 8 Tage“ bzw. „überfällig“. Quests lassen sich vor Spielern verbergen; wird eine neue freigegeben,
 bekommen die Mitglieder eine Benachrichtigung. Filter: offen, abgeschlossen, alle.
 
-### NSC-Verzeichnis
+### NPC-Verzeichnis
 
-Unter **Infotafel → NSCs** steht, wen die Gruppe kennengelernt hat: Karten mit **Porträt**, Rolle, Ort und **Haltung**
+Unter **Infotafel → NPCs** steht, wen die Gruppe kennengelernt hat: Karten mit **Porträt**, Rolle, Ort und **Haltung**
 (freundlich, neutral, feindlich, unbekannt), durchsuchbar und filterbar. Ein Klick öffnet die Beschreibung mit
 großem Bild.
 
-- Der **DM** legt NSCs mit Bild an und **gibt sie frei**, wenn die Gruppe ihnen begegnet. Schneller geht es aus den
-  **DM-Notizen** über **Freigeben → Ins NSC-Verzeichnis**: Das erste Bild im Abschnitt wird zum Porträt, der übrige Text
+- Der **DM** legt NPCs mit Bild an und **gibt sie frei**, wenn die Gruppe ihnen begegnet. Schneller geht es aus den
+  **DM-Notizen** über **Freigeben → Ins NPC-Verzeichnis**: Das erste Bild im Abschnitt wird zum Porträt, der übrige Text
   zur Beschreibung (geheime Stellen werden entfernt). Erneutes Freigeben aktualisiert den Eintrag. Spieler bekommen eine
   Benachrichtigung, das Verzeichnis aktualisiert sich live.
-- **Spieler** führen zu jedem NSC eine **private Notiz** (speichert automatisch) und legen **eigene Einträge** für
+- **Spieler** führen zu jedem NPC eine **private Notiz** (speichert automatisch) und legen **eigene Einträge** für
   Personen an, die der DM (noch) nicht freigegeben hat. Eigene Einträge und Notizen sieht nur, wer sie geschrieben hat –
   auch der DM nicht.
 - **Verweise mit `@[Name]`:** In Beiträgen, Sitzungsberichten, Kommentaren, Chat und DM-Notizen wird `@[Gerstenmann
-  Butterblume]` zu einem Verweis. Ein Klick öffnet den NSC mit Bild, Beschreibung und eigener Notiz. Das NSC-Fenster
+  Butterblume]` zu einem Verweis. Ein Klick öffnet den NPC mit Bild, Beschreibung und eigener Notiz. Das NPC-Fenster
   zeigt unter **„Erwähnt in“**, in welchen Beiträgen (DMs auch: DM-Notizen) die Person vorkommt; ein Klick springt dorthin.
-  **„Verweis kopieren“** legt `@[Name]` in die Zwischenablage. Nicht freigegebene NSCs bleiben für Spieler verborgen.
+  **„Verweis kopieren“** legt `@[Name]` in die Zwischenablage. Nicht freigegebene NPCs bleiben für Spieler verborgen.
 
 ### Karten mit Nebel des Krieges
 
@@ -757,7 +757,7 @@ Nebel, Figuren und Markierungen nutzen dieses Raster, angeschnittene Felder am R
 ein- und ausblenden. Übernehmen setzt den Nebel zurück, vorhandene Figuren rasten neu ein.
 
 **Spielfiguren:** Mit dem Werkzeug **„Figur“** stellt der DM Figuren auf – verknüpft mit einem Charakter der Geschichte
-oder frei (Monster, NSC) mit Name und Farbe, auf Wunsch für Spieler verborgen. Die **Größe** folgt den SRD-Regeln:
+oder frei (Monster, NPC) mit Name und Farbe, auf Wunsch für Spieler verborgen. Die **Größe** folgt den SRD-Regeln:
 1 Feld (winzig bis mittelgroß), 2 × 2 (groß), 3 × 3 (riesig), 4 × 4 (gigantisch, z. B. ein alter Drache); Figuren
 füllen fast ihr Feld und **rasten ein** (ungerade Größen in die Feldmitte, gerade auf eine Rasterkreuzung). Figuren lassen sich ziehen, ein Klick
 bearbeitet oder entfernt sie. **Spieler bewegen die Figur ihres eigenen Charakters selbst** (auch Mitbearbeiter des
@@ -836,7 +836,7 @@ Markierungen in verdeckten Bereichen schickt der Server gar nicht erst an Spiele
 
 ### Große Karten schneller laden
 
-Bilder von Karten, Handouts, NSCs und aus dem Kampagnenbuch liefert der Server auf Wunsch verkleinert (`?w=480`,
+Bilder von Karten, Handouts, NPCs und aus dem Kampagnenbuch liefert der Server auf Wunsch verkleinert (`?w=480`,
 `960`, `1600` oder `2560`, als WebP, im Speicher zwischengespeichert). Übersichten laden nur kleine Vorschaubilder;
 eine geöffnete Karte erscheint sofort als kleine Vorschau und blendet dann die Auflösung ein, die zum Bildschirm
 passt (Fensterbreite × Pixeldichte, beim Hineinzoomen höher). Das Original bleibt erhalten und wird z. B. für das
@@ -921,7 +921,7 @@ Infotafel → **Ablauf** (nur DM): Pläne mit Schritten – Notiz/Vorlesetext, K
 ### Geschichte exportieren/importieren
 
 Auf der Infotafel bei der Geschichte (nur DM) **„Export/Import“**: Die vorbereiteten Inhalte – Kampagnenbuch mit
-Bildern, Karten (ohne Figuren der Runde), Kalender, Handouts, NSCs, Quests mit schwarzen Brettern, Fraktionen und
+Bildern, Karten (ohne Figuren der Runde), Kalender, Handouts, NPCs, Quests mit schwarzen Brettern, Fraktionen und
 Sitzungspläne – als `.zauberbuch.json` herunterladen. Beim **Import** werden die Inhalte einer solchen Datei zu der
 gewählten Geschichte hinzugefügt; alle Einträge bekommen neue Kennungen, Verweise untereinander (Bildadressen in
 Texten, Folge-Quests, Bretter, Ruf, Kartenübergänge, Schritte im Ablauf) werden umgeschrieben. So lässt sich ein
@@ -950,7 +950,7 @@ untereinander).
 - **Kapitelbaum:** Abschnitte lassen sich beliebig verschachteln (z. B. Akt → Kapitel → Szene), auf- und zuklappen
   (wird im Browser gemerkt) und innerhalb ihrer Ebene mit Pfeilen sortieren. Brotkrumen zeigen den Pfad. Beim Löschen
   rücken Unterabschnitte eine Ebene nach oben.
-- **Typ je Abschnitt** mit Symbol: Kapitel, Szene, Begegnung, Ort, NSC, Fraktion, Gegenstand, Hinweis/Rätsel, Lore,
+- **Typ je Abschnitt** mit Symbol: Kapitel, Szene, Begegnung, Ort, NPC, Fraktion, Gegenstand, Hinweis/Rätsel, Lore,
   Sitzungsprotokoll, Zufallstabelle.
 - **Status** (Vorbereitet, Aktiv, Erledigt, Verworfen – direkt im Abschnitt umschaltbar), **Schlagwörter** und
   **„Für die Sitzung anpinnen“**. Die Übersicht filtert nach Suche, Typ, Status, Schlagwort und Angepinnt.
@@ -1038,7 +1038,7 @@ Zustand wird je Browser gemerkt, ebenso bei der Schwierigkeit).
 - **Initiative** trägt der DM direkt im Kreis auf der Karte ein.
 - **Monster** legt der DM selbst an (Name, Anzahl, RK, LP, Initiative). Mehrere gleiche Monster werden
   durchnummeriert. Schaden und Heilung per Zahl + „Schaden“/„Heilung“; LP bleiben zwischen 0 und Maximum.
-- **Verbündete NSCs** („Verbündeten hinzufügen“) funktionieren genau wie Monster – Anzahl, RK, LP, Initiative,
+- **Verbündete NPCs** („Verbündeten hinzufügen“) funktionieren genau wie Monster – Anzahl, RK, LP, Initiative,
   Schaden/Heilung, Zustände, verbergbare Werte –, sind aber blau als **„Verbündet“** gekennzeichnet. Ihre Werte
   sind standardmäßig für Spieler sichtbar; bei 0 LP gelten sie (wie Spieler) als bewusstlos.
 - **Werte verbergen:** Pro Monster kann der DM RK und LP für Spieler ausblenden (Auge auf der Karte, beim Anlegen
@@ -1050,10 +1050,10 @@ Zustand wird je Browser gemerkt, ebenso bei der Schwierigkeit).
 - **Kampfzeit:** Neben der Runde steht die verstrichene Zeit (1 Runde = 6 Sekunden, 10 Runden = 1 Minute) – praktisch,
   um nachzusehen, wie lange ein Zauber noch wirkt.
 - **Farbmarkierung** am linken Kartenrand: grün = Spielercharakter, blau = Verbündeter.
-- **Initiative für Monster würfeln:** Beim Hinzufügen von Monstern/NSCs ohne feste Initiative würfelt die App
+- **Initiative für Monster würfeln:** Beim Hinzufügen von Monstern/NPCs ohne feste Initiative würfelt die App
   **W20 + Initiativebonus** – wahlweise einzeln für jedes, einmal für die ganze Gruppe oder gar nicht. Der Bonus
   wird aus der Geschicklichkeit der Vorlage übernommen (auch bei „Kampf vorbereiten“ aus den DM-Notizen) und lässt
-  sich auf der Karte ändern. Der Knopf **„Monster-Initiative würfeln“** würfelt für alle Monster und NSCs ohne
+  sich auf der Karte ändern. Der Knopf **„Monster-Initiative würfeln“** würfelt für alle Monster und NPCs ohne
   Initiative, sind alle versorgt, würfelt er sie neu. Spielercharaktere würfeln selbst. Die Würfe erscheinen als
   Meldung (z. B. „Goblin 15 (13+2)“); den Bonus sehen Spieler nicht.
 - **Zustände** (vergiftet, liegend, bewusstlos, Konzentration …) setzt der DM pro Karte.
@@ -1183,7 +1183,7 @@ steht im Kampf-Protokoll – und reichen die EP, bietet der Bogen den Stufenaufs
 
 ### Schwierigkeit von Begegnungen
 
-Der DM sieht in jedem Kampf oben den Kasten **„Schwierigkeit“**: die EP aller Monster (verbündete NSCs zählen nicht)
+Der DM sieht in jedem Kampf oben den Kasten **„Schwierigkeit“**: die EP aller Monster (verbündete NPCs zählen nicht)
 gegen das **EP-Budget der Spielercharaktere** im Kampf (je nach Stufe, SRD 5.2) mit der Einstufung *sehr leicht,
 niedrig, mittel, hoch* oder *über hoch – tödlich möglich*, einem Balken mit den drei Budgetgrenzen und den **EP je
 Charakter** zum Verteilen nach dem Kampf. Die EP kommen aus dem **Herausforderungsgrad** der Monster: Er wird aus der
@@ -1715,18 +1715,18 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `GET /api/combat/encounters` · `GET /api/combat/encounters/:id` | Mitspieler, DM/Admin | Kämpfe bzw. ein Kampf (verdeckte Monsterwerte nur für DM/Admin) |
 | `POST /api/combat/encounters` · `PATCH`/`DELETE /api/combat/encounters/:id` | DM/Admin | `{ storyId, name }` bzw. `{ name?, round?, turnCombatantId?, ended? }` |
 | `POST /api/combat/encounters/:id/turn` | DM/Admin | `{ direction: 1 \| -1 }` – nächster/vorheriger Zug |
-| `POST /api/combat/encounters/:id/characters` · `/monsters` | DM/Admin | Spielercharaktere bzw. Monster/verbündete NSCs (`allied: true`) hinzufügen; `cr` (leer = aus der Vorlage), `initiativeBonus`, `rollInitiative: each\|group\|none` würfelt fehlende Initiative |
-| `POST /api/combat/encounters/:id/initiative` | DM/Admin | Initiative für Monster/NSCs würfeln: `{ which: missing\|all }`; Würfe in `notices` |
+| `POST /api/combat/encounters/:id/characters` · `/monsters` | DM/Admin | Spielercharaktere bzw. Monster/verbündete NPCs (`allied: true`) hinzufügen; `cr` (leer = aus der Vorlage), `initiativeBonus`, `rollInitiative: each\|group\|none` würfelt fehlende Initiative |
+| `POST /api/combat/encounters/:id/initiative` | DM/Admin | Initiative für Monster/NPCs würfeln: `{ which: missing\|all }`; Würfe in `notices` |
 | `GET`/`POST /api/combat/encounters/:id/log` · `DELETE …/log/:entryId` · `POST …/log/publish` | Mitglied (schreiben: DM) | Kampf-Protokoll mit Würfen; eigener Eintrag `{ text }`; als Infotafel-Beitrag `{ title, body }` |
 | `POST /api/combat/encounters/:id/xp` | DM/Admin | EP verteilen `{ awards: [{ characterId, xp }], end? }` |
-| `PATCH /api/combat/combatants/:id` · `POST …/hp` · `DELETE …` | DM/Admin | Initiative, Zustände (`conditions`: Namen oder `{ condition, rounds?, note? }`), Monster-/NSC-Werte; `{ delta }` Schaden/Heilung. Antworten von `…/hp` und `…/turn` enthalten `notices` (abgelaufene Zustände, Konzentrationswurf) |
+| `PATCH /api/combat/combatants/:id` · `POST …/hp` · `DELETE …` | DM/Admin | Initiative, Zustände (`conditions`: Namen oder `{ condition, rounds?, note? }`), Monster-/NPC-Werte; `{ delta }` Schaden/Heilung. Antworten von `…/hp` und `…/turn` enthalten `notices` (abgelaufene Zustände, Konzentrationswurf) |
 | `GET`/`POST /api/bestiary/dm?storyId=` · `GET`/`PUT`/`DELETE /api/bestiary/dm/:id?storyId=` | DM der angegebenen Geschichte | DM-Datenbank (Vorlagen) |
 | `GET`/`POST /api/bestiary/stories/:storyId` · `PUT`/`DELETE /api/bestiary/entries/:id` | Mitspieler (DM/Admin nur `GET`) | Spieler-Datenbank je Geschichte |
 | `GET /api/combat/encounters/:id/candidates` | DM der Geschichte | Charakterbögen für „Spieler hinzufügen“ |
 | `GET/POST /api/characters/:id/notes` · `PUT/DELETE …/notes/:noteId` | Besitzer/Mitbearbeiter (DM: freigegebene lesen) | Persönliche Notizen |
 | `PUT /api/auth/me/avatar` · `GET /api/avatars/:userId?v=` | angemeldet | Eigenes Profilbild setzen (`{ avatar: Data-URL \| null }`, PNG/JPEG/WebP, im Browser auf 256 px zugeschnitten) bzw. abrufen |
 | `GET`/`POST /api/polls/stories/:storyId` · `PUT /api/polls/:id/votes` · `POST …/decide` · `POST …/status` · `DELETE /api/polls/:id` | Mitglied (anlegen/festlegen/löschen: DM) | Terminabstimmung: `{ title, note?, options: [ISO] }`, Stimmen `{ votes: { optionId: yes\|maybe\|no\|null } }`, festlegen `{ optionId }`, Status `{ status: open\|cancelled }` |
-| `GET`/`POST /api/npcs/stories/:storyId` · `PUT`/`DELETE /api/npcs/:id` · `PUT /api/npcs/:id/note` | Mitglied | NSC-Verzeichnis: `{ name, role?, location?, attitude?, description?, imageUrl?, revealed? }`. DM: Einträge für alle (sichtbar wenn `revealed`); Spieler: private eigene Einträge (ohne Bild/Freigabe). Notiz `{ body }` privat je Mitglied. DM-Notizen: `POST /api/dm-notes/:id/share` mit `{ to: "npc" }`; `GET /api/npcs/:id/mentions` listet Beiträge/DM-Notizen mit `@[Name]` |
+| `GET`/`POST /api/npcs/stories/:storyId` · `PUT`/`DELETE /api/npcs/:id` · `PUT /api/npcs/:id/note` | Mitglied | NPC-Verzeichnis: `{ name, role?, location?, attitude?, description?, imageUrl?, revealed? }`. DM: Einträge für alle (sichtbar wenn `revealed`); Spieler: private eigene Einträge (ohne Bild/Freigabe). Notiz `{ body }` privat je Mitglied. DM-Notizen: `POST /api/dm-notes/:id/share` mit `{ to: "npc" }`; `GET /api/npcs/:id/mentions` listet Beiträge/DM-Notizen mit `@[Name]` |
 | `PATCH /api/combat/encounters/:id` `{ mapId }` | DM | Karte verknüpfen (`null` = lösen); Figuren der Teilnehmer werden auf der Karte aufgestellt bzw. abgeglichen |
 | `POST /api/combat/encounters/:id/loot` | DM | Beute verteilen `{ coins: { pp, gp, ep, sp, cp }, coinsTarget: party\|split\|<Charakter-ID>, splitAmong?, items: [{ name, qty, target, magicItemId?, catalogId? }] }` |
 | `POST /api/combat/combatants/:id/death-save` | Besitzer/DM | Todesrettungswurf `{ action: "roll" }` (bei 0 TP; Besitzer oder DM) bzw. Stand setzen `{ action: "set", successes, failures }` (DM) |

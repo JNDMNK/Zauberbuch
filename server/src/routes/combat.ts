@@ -547,7 +547,7 @@ combatRouter.delete('/encounters/:id/save-request', async (req, res) => {
   await sendEncounter(req, res, e.id);
 });
 
-/** Initiative für Monster und verbündete NSCs würfeln (W20 + Bonus); Spieler würfeln selbst */
+/** Initiative für Monster und verbündete NPCs würfeln (W20 + Bonus); Spieler würfeln selbst */
 combatRouter.post('/encounters/:id/initiative', async (req, res) => {
   const e = await loadEncounter(req, String(req.params.id), { manage: true });
   const { which } = validate(rollInitiativeSchema, req.body);

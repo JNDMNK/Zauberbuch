@@ -12,7 +12,7 @@ export const PUSH_TEMPLATES: Record<'de' | 'en', Record<string, string>> = {
     "milestone_granted": "{{dm}} hat für „{{character}}“ den Meilenstein-Aufstieg auf Stufe {{level}} freigegeben.",
     "inspiration_granted": "{{dm}} gibt „{{character}}“ Inspiration ⭐ {{reason}}",
     "inspiration_removed": "{{dm}} hat die Inspiration von „{{character}}“ entfernt.",
-    "npc_revealed": "Neuer NSC im Verzeichnis von „{{story}}“: {{npc}}",
+    "npc_revealed": "Neuer NPC im Verzeichnis von „{{story}}“: {{npc}}",
     "quest_new": "Neue Quest in „{{story}}“: {{quest}}",
     "save_request": "Rettungswurf: {{ability}} SG {{dc}} {{label}} – jetzt würfeln",
     "quest_xp": "{{character}} erhält {{xp}} EP für „{{quest}}“",

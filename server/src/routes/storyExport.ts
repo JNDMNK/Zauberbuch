@@ -8,7 +8,7 @@ import { publishToStory } from "../lib/events";
 
 /**
  * Geschichte exportieren/importieren: Die vorbereiteten Inhalte des DMs (Kampagnenbuch mit Bildern, Karten, Kalender,
- * Handouts, NSCs, Quests mit Brettern, Fraktionen, Sitzungspläne) als JSON-Datei – zum Sichern, Umziehen oder um ein
+ * Handouts, NPCs, Quests mit Brettern, Fraktionen, Sitzungspläne) als JSON-Datei – zum Sichern, Umziehen oder um ein
  * Abenteuer in einer anderen Runde wiederzuverwenden. Spielerbezogenes (Charaktere, Chat, Würfe, Kämpfe, Gruppenkasse,
  * Mitglieder) bleibt draußen. Beim Import bekommen alle Einträge neue Kennungen; Verweise untereinander (auch in Texten,
  * Bildadressen und JSON-Feldern) werden umgeschrieben.
@@ -167,7 +167,7 @@ storyExportRouter.get("/stories/:storyId/export", async (req, res) => {
     prisma.storyCalendar.findUnique({ where }),
     prisma.calendarEvent.findMany({ where }),
     prisma.handout.findMany({ where }),
-    // Notizen der Spieler zu NSCs und eigene NSCs der Spieler gehören nicht dazu
+    // Notizen der Spieler zu NPCs und eigene NPCs der Spieler gehören nicht dazu
     prisma.storyNpc.findMany({ where: { ...where, ownerId: null } }),
     prisma.questBoard.findMany({ where }),
     prisma.quest.findMany({ where }),

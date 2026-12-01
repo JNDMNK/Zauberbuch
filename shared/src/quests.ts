@@ -12,7 +12,7 @@ const due = z
 export const questInputSchema = z.object({
   title: z.string().trim().min(1).max(150),
   description: z.string().max(20000).default(''),
-  /** Auftraggeber: NSC aus dem Verzeichnis oder freier Text */
+  /** Auftraggeber: NPC aus dem Verzeichnis oder freier Text */
   giverNpcId: z.string().min(1).max(64).nullable().default(null),
   giver: z.string().trim().max(120).default(''),
   reward: z.string().trim().max(300).default(''),
@@ -81,7 +81,7 @@ export interface QuestDto {
   title: string;
   description: string;
   giverNpcId: string | null;
-  /** Name des NSC (wenn verknüpft und für den Betrachter sichtbar) bzw. freier Text */
+  /** Name des NPC (wenn verknüpft und für den Betrachter sichtbar) bzw. freier Text */
   giver: string;
   reward: string;
   status: QuestStatus;

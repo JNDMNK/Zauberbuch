@@ -41,7 +41,7 @@ async function access(req: Request, storyId: string, manage = false) {
   return { story: story as StoryInfo, dm: role === 'dm' };
 }
 
-/** Namen der NSCs, die der Betrachter sieht (DM: alle DM-Einträge, Spieler: freigegebene) */
+/** Namen der NPCs, die der Betrachter sieht (DM: alle DM-Einträge, Spieler: freigegebene) */
 async function npcNames(storyId: string, dm: boolean) {
   const npcs = await prisma.storyNpc.findMany({ where: { storyId, ownerId: null, ...(dm ? {} : { revealed: true }) }, select: { id: true, name: true } });
   return new Map(npcs.map((n) => [n.id, n.name]));
