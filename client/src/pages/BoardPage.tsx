@@ -26,6 +26,7 @@ import { PollsPanel } from '../components/board/PollsPanel';
 import { FactionsPanel } from '../components/story/FactionsPanel';
 import { ChroniclePanel } from '../components/story/ChroniclePanel';
 import { SessionPlanPanel } from '../components/story/SessionPlanPanel';
+import { StoryTransferButton } from '../components/story/StoryTransfer';
 
 /** Sicherheitsnetz; neue Beiträge kommen normalerweise sofort per Live-Ereignis */
 const REFRESH_MS = 120_000;
@@ -264,6 +265,7 @@ function StoryBoard({ story, onRead }: { story: StoryDto; onRead: (id: string) =
             {story.description && <p className="mt-1 whitespace-pre-wrap">{story.description}</p>}
           </div>
           {story.archived && <span className="badge bg-parchment-200 text-parchment-900 dark:bg-night-700 dark:text-parchment-200">{t('board.archived')}</span>}
+          {isDm && <StoryTransferButton storyId={story.id} readOnly={story.archived} />}
           {isDm && !story.archived && <DisplayPanelButton storyId={story.id} />}
         </div>
         <p className="mt-2 flex flex-wrap items-center gap-1.5 text-sm text-parchment-700 dark:text-parchment-400">

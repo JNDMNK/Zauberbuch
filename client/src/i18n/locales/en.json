@@ -3575,5 +3575,33 @@
       "handout": "Show handout",
       "board": "Open board"
     }
+  },
+  "transfer": {
+    "button": "Export/Import",
+    "hint": "Back up the story content or take it over from a file",
+    "title": "Export/import story",
+    "intro": "Exports the prepared content: campaign book with images, maps, calendar, handouts, NPCs, quests with notice boards, factions and session plans. Characters, chat, rolls, fights, party stash and members are left out.",
+    "exportTitle": "Export",
+    "export": "Download as file",
+    "importTitle": "Import",
+    "importHint": "Adds the content of an export file to this story (existing entries stay). Great for running a prepared adventure with a new group – create a new story first.",
+    "import": "Choose file …",
+    "importConfirm": "Add the content of “{{name}}” to this story?",
+    "imported": "Import finished",
+    "badFile": "The file is not a valid export file.",
+    "nothing": "Nothing to import.",
+    "calendar": "Calendar",
+    "kinds": {
+      "notes": "Chapters",
+      "maps": "Maps",
+      "handouts": "Handouts",
+      "npcs": "NPCs",
+      "quests": "Quests",
+      "boards": "Boards",
+      "factions": "Factions",
+      "events": "Events",
+      "plans": "Plans",
+      "images": "Images"
+    }
   }
 }

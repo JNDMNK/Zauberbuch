@@ -34,6 +34,7 @@ import { pollsRouter } from './routes/polls';
 import { handoutsRouter } from './routes/handouts';
 import { displayRouter } from './routes/display';
 import { storyToolsRouter } from './routes/storyTools';
+import { storyExportRouter } from './routes/storyExport';
 import { partyRouter } from './routes/party';
 import { calendarRouter } from './routes/calendar';
 import { mapsRouter } from './routes/maps';
@@ -89,7 +90,7 @@ export function createApp(options: { accessLog?: boolean } = {}) {
 
   const jsonParser = express.json({ limit: '12mb' });
   // Charakter-Import parst seinen (evtl. großen) Body selbst – erst nach der Admin-Prüfung
-  app.use((req, res, next) => (LARGE_BODY_PATHS.has(req.path) ? next() : jsonParser(req, res, next)));
+  app.use((req, res, next) => (LARGE_BODY_PATHS.has(req.path) || /^\/api\/story-tools\/stories\/[^/]+\/import$/.test(req.path) ? next() : jsonParser(req, res, next)));
   app.use(cookieParser());
 
   const api = express.Router();
@@ -147,6 +148,7 @@ export function createApp(options: { accessLog?: boolean } = {}) {
   api.use('/push', pushRouter);
   api.use('/display', displayRouter);
   api.use('/story-tools', storyToolsRouter);
+  api.use('/story-tools', storyExportRouter);
   api.get('/events', requireAuth, (req, res) => addClient(req.user!, res, req.sessionId));
   // Profilbilder (für angemeldete Benutzer; die URL trägt eine Versionsangabe, daher lange zwischenspeicherbar)
   api.get('/avatars/:userId', requireAuth, async (req, res, next) => {

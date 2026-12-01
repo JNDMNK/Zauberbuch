@@ -3575,5 +3575,33 @@
       "handout": "Handout zeigen",
       "board": "Brett öffnen"
     }
+  },
+  "transfer": {
+    "button": "Export/Import",
+    "hint": "Inhalte der Geschichte sichern oder aus einer Datei übernehmen",
+    "title": "Geschichte exportieren/importieren",
+    "intro": "Gesichert werden die vorbereiteten Inhalte: Kampagnenbuch mit Bildern, Karten, Kalender, Handouts, NSCs, Quests mit schwarzen Brettern, Fraktionen und Sitzungspläne. Charaktere, Chat, Würfe, Kämpfe, Gruppenkasse und Mitglieder bleiben draußen.",
+    "exportTitle": "Exportieren",
+    "export": "Als Datei herunterladen",
+    "importTitle": "Importieren",
+    "importHint": "Fügt die Inhalte einer Export-Datei zu dieser Geschichte hinzu (vorhandene Einträge bleiben). Ideal, um ein vorbereitetes Abenteuer in einer neuen Runde zu verwenden – dafür vorher eine neue Geschichte anlegen.",
+    "import": "Datei wählen …",
+    "importConfirm": "Inhalte aus „{{name}}“ zu dieser Geschichte hinzufügen?",
+    "imported": "Import abgeschlossen",
+    "badFile": "Die Datei ist keine gültige Export-Datei.",
+    "nothing": "Nichts zu importieren.",
+    "calendar": "Kalender",
+    "kinds": {
+      "notes": "Kapitel",
+      "maps": "Karten",
+      "handouts": "Handouts",
+      "npcs": "NSCs",
+      "quests": "Quests",
+      "boards": "Bretter",
+      "factions": "Fraktionen",
+      "events": "Ereignisse",
+      "plans": "Pläne",
+      "images": "Bilder"
+    }
   }
 }

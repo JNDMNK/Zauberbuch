@@ -377,6 +377,7 @@ export const api = {
   createPlan: (storyId: string, input: { title: string; steps?: SessionPlanDto['steps'] }) => request<{ plan: SessionPlanDto }>('POST', `/api/story-tools/stories/${storyId}/plans`, input),
   updatePlan: (id: string, input: Partial<{ title: string; steps: SessionPlanDto['steps']; current: number }>) => request<{ plan: SessionPlanDto }>('PUT', `/api/story-tools/plans/${id}`, input),
   deletePlan: (id: string) => request<void>('DELETE', `/api/story-tools/plans/${id}`),
+  importStory: (storyId: string, data: unknown) => request<{ imported: Record<string, number | boolean> }>('POST', `/api/story-tools/stories/${storyId}/import`, data),
   chronicle: (storyId: string) => request<{ entries: ChronicleEntryDto[] }>('GET', `/api/story-tools/stories/${storyId}/chronicle`),
   offerQuest: (id: string, input: QuestOfferInput) => request<{ quest: QuestDto }>('POST', `/api/quests/${id}/offer`, input),
   withdrawQuest: (id: string) => request<{ quest: QuestDto }>('POST', `/api/quests/${id}/withdraw`),
