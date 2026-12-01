@@ -735,6 +735,8 @@ model StoryMap {
   markers    String      @default("[]")
   /// Spielfiguren (JSON-Liste)
   tokens     String      @default("[]")
+  /// Mauern, Türen, Fenster (JSON-Liste)
+  walls      String      @default("[]")
   encounters Encounter[]
   /// Raster in Bildbreiten (cell 0 = nicht kalibriert, Bild gleichmäßig geteilt)
   gridX0     Float       @default(0)

@@ -1,0 +1,1 @@
+ALTER TABLE "StoryMap" ADD COLUMN "walls" TEXT NOT NULL DEFAULT '[]';

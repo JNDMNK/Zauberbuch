@@ -36,6 +36,21 @@ export const mapTokenSchema = z.object({
   combatantId: z.string().min(1).max(64).nullable().default(null),
 });
 export type MapToken = z.output<typeof mapTokenSchema>;
+/** Mauer, Tür oder Fenster als Strecke (Anteile des Bildes); Türen öffnen/schließen, optional abgeschlossen */
+export const WALL_KINDS = ['wall', 'door', 'window'] as const;
+export const mapWallSchema = z.object({
+  id: z.string().min(1).max(40),
+  x1: z.number().min(0).max(1),
+  y1: z.number().min(0).max(1),
+  x2: z.number().min(0).max(1),
+  y2: z.number().min(0).max(1),
+  kind: z.enum(WALL_KINDS).default('wall'),
+  open: z.boolean().default(false),
+  locked: z.boolean().default(false),
+});
+export type MapWall = z.output<typeof mapWallSchema>;
+export const doorToggleSchema = z.object({ open: z.boolean(), locked: z.boolean().optional() });
+
 export const mapTokenMoveSchema = z.object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) });
 export const mapPingSchema = z.object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) });
 
@@ -63,6 +78,7 @@ export const mapUpdateSchema = z
     fogEnabled: z.boolean().optional(),
     markers: z.array(mapMarkerSchema).max(200).optional(),
     tokens: z.array(mapTokenSchema).max(100).optional(),
+    walls: z.array(mapWallSchema).max(2000).optional(),
     /** Nebel: aufgedeckte Zellen als Base64-Bitfolge */
     fog: z.string().max(8000).optional(),
   })
@@ -88,6 +104,8 @@ export interface StoryMapDto {
   markers: MapMarker[];
   /** mine = gehört einem eigenen Charakter (darf bewegt werden) */
   tokens: (MapToken & { mine: boolean })[];
+  /** DMs: alle; Spieler: nur Türen im aufgedeckten Bereich */
+  walls: MapWall[];
   updatedAt: string;
 }
 

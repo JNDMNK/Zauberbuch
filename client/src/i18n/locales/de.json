@@ -525,7 +525,8 @@
     "death_save_character_only": "Nur Spielercharaktere machen Todesrettungswürfe.",
     "loot_empty": "Bitte Münzen oder Gegenstände eintragen.",
     "npc_not_found": "NSC nicht gefunden.",
-    "loot_no_characters": "Keine Charaktere zum Aufteilen."
+    "loot_no_characters": "Keine Charaktere zum Aufteilen.",
+    "door_locked": "Die Tür ist abgeschlossen."
   },
   "damageType": {
     "acid": "Säure",
@@ -2698,7 +2699,8 @@
       "token": "Figur",
       "ping": "Ping",
       "grid": "Raster anpassen",
-      "measure": "Messen"
+      "measure": "Messen",
+      "walls": "Mauern & Türen"
     },
     "brush": "Pinsel",
     "revealAll": "Alles aufdecken",
@@ -2752,7 +2754,29 @@
     "gridApply": "Übernehmen",
     "gridSaved": "Raster übernommen – 1 Feld = 1,5 m.",
     "gridHint": "Ziehe einen Rahmen genau über die gewählte Anzahl Felder der aufgedruckten Karte (z. B. 3 × 3). Feinjustieren mit den Knöpfen oder Pfeiltasten (Umschalt = größere Schritte), +/− ändert die Feldgröße. Übernehmen setzt den Nebel zurück.",
-    "measureHint": "Ziehen, um eine Entfernung zu messen (1 Feld = 1,5 m, diagonal zählt jedes Feld)."
+    "measureHint": "Ziehen, um eine Entfernung zu messen (1 Feld = 1,5 m, diagonal zählt jedes Feld).",
+    "wallMode": "Art",
+    "wallModes": {
+      "wall": "Mauer",
+      "door": "Tür",
+      "window": "Fenster",
+      "room": "Raum (Rechteck)",
+      "erase": "Löschen"
+    },
+    "wallHints": {
+      "wall": "Klicken setzt Punkte einer Mauer (Linienzug); Doppelklick, Rechtsklick oder Esc beendet. Punkte rasten an Rasterecken ein.",
+      "door": "Zwei Klicks: Anfang und Ende der Tür.",
+      "window": "Zwei Klicks: Anfang und Ende des Fensters (blockiert Bewegung, nicht Sicht).",
+      "room": "Rahmen ziehen – vier Mauern um einen Raum.",
+      "erase": "Auf eine Linie klicken, um sie zu löschen."
+    },
+    "edgeSnap": "An Kanten einrasten",
+    "edgeSnapHint": "Zieht Punkte auf die nächste deutliche Linie im Bild (z. B. gezeichnete Mauern) statt auf das Raster.",
+    "door": "Tür",
+    "doorOpen": "offen",
+    "doorClosed": "geschlossen",
+    "doorLocked": "abgeschlossen",
+    "doorHintDm": "Klick öffnet/schließt, Umschalt+Klick schließt ab/auf"
   },
   "recap": {
     "button": "Sitzungsbericht",

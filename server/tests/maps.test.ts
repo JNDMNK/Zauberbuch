@@ -131,4 +131,31 @@ describe('Karten', () => {
     expect(Math.abs(((tx + 0.03) / 0.05) - Math.round((tx + 0.03) / 0.05))).toBeLessThan(1e-6);
     expect(r.body.map.tokens[0].size).toBe(4);
   });
+
+  it('Mauern und Türen: Spieler sehen nur aufgedeckte Türen und öffnen nur unverschlossene', async () => {
+    const dm = await createUser('meister', 'dungeonmaster');
+    const frodo = await createUser('frodo');
+    const story = (await dm.agent.post('/api/stories').set(CSRF).send({ name: 'Moria', memberIds: [frodo.user.id] })).body.story;
+    const { url } = (await dm.agent.post(`/api/dm-notes/stories/${story.id}/images`).set(CSRF).send({ image: PNG })).body;
+    const map = (await dm.agent.post(`/api/maps/stories/${story.id}`).set(CSRF).send({ name: 'Halle', imageUrl: url, cols: 10, rows: 10 })).body.map;
+    await dm.agent.put(`/api/maps/${map.id}`).set(CSRF).send({
+      shown: true,
+      fog: encodeFog(Array.from({ length: 100 }, (_, i) => i < 50)), // obere Hälfte aufgedeckt
+      walls: [
+        { id: 'w1', x1: 0.1, y1: 0.1, x2: 0.5, y2: 0.1 },
+        { id: 'd1', x1: 0.2, y1: 0.3, x2: 0.3, y2: 0.3, kind: 'door' },
+        { id: 'd2', x1: 0.6, y1: 0.2, x2: 0.7, y2: 0.2, kind: 'door', locked: true },
+        { id: 'd3', x1: 0.2, y1: 0.8, x2: 0.3, y2: 0.8, kind: 'door' },
+      ],
+    });
+    const pw = (await frodo.agent.get(`/api/maps/stories/${story.id}`)).body.maps[0].walls;
+    expect(pw.map((w: { id: string }) => w.id).sort()).toEqual(['d1', 'd2']);
+    expect((await dm.agent.get(`/api/maps/stories/${story.id}`)).body.maps[0].walls).toHaveLength(4);
+    expect((await frodo.agent.put(`/api/maps/${map.id}/doors/d1`).set(CSRF).send({ open: true })).body.map.walls.find((w: { id: string }) => w.id === 'd1').open).toBe(true);
+    expect((await frodo.agent.put(`/api/maps/${map.id}/doors/d2`).set(CSRF).send({ open: true })).body.error.code).toBe('door_locked');
+    expect((await frodo.agent.put(`/api/maps/${map.id}/doors/d3`).set(CSRF).send({ open: true })).status).toBe(404);
+    expect((await frodo.agent.put(`/api/maps/${map.id}/doors/w1`).set(CSRF).send({ open: true })).status).toBe(404);
+    const r = await dm.agent.put(`/api/maps/${map.id}/doors/d2`).set(CSRF).send({ open: true, locked: false });
+    expect(r.body.map.walls.find((w: { id: string }) => w.id === 'd2')).toMatchObject({ open: true, locked: false });
+  });
 });

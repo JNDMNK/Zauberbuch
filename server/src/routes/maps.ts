@@ -1,6 +1,6 @@
 import { Router, type Request } from 'express';
 import type { StoryMap } from '@prisma/client';
-import { cellIndexAt, cellRect, computeGrid, decodeFog, gridOf, mapGridSchema, snapToGrid, type MapGrid, mapCreateSchema, mapMarkerSchema, mapPingSchema, mapTokenMoveSchema, mapTokenSchema, mapUpdateSchema, type MapMarker, type MapToken, type StoryMapDto } from '@zauberbuch/shared';
+import { cellIndexAt, cellRect, computeGrid, decodeFog, gridOf, mapGridSchema, mapWallSchema, doorToggleSchema, snapToGrid, type MapWall, type MapGrid, mapCreateSchema, mapMarkerSchema, mapPingSchema, mapTokenMoveSchema, mapTokenSchema, mapUpdateSchema, type MapMarker, type MapToken, type StoryMapDto } from '@zauberbuch/shared';
 import { createHash } from 'node:crypto';
 import sharp from 'sharp';
 import { z } from 'zod';
@@ -43,6 +43,20 @@ const revealedAt = (m: StoryMap, cells: boolean[], x: number, y: number) => {
 
 /** Spielerbild: eingebrannter Nebel, versioniert nach Stand */
 const playerImageUrl = (m: StoryMap) => `/api/maps/${m.id}/image?v=${createHash('sha1').update(`${m.updatedAt.getTime()}:${m.fogEnabled}:${m.fog}`).digest('hex').slice(0, 12)}`;
+
+const wallsOf = (m: StoryMap): MapWall[] => {
+  try {
+    return z.array(mapWallSchema).parse(JSON.parse(m.walls));
+  } catch {
+    return [];
+  }
+};
+
+/** Spieler: keine Mauern, nur Türen, deren Mitte aufgedeckt ist (bei aktivem Nebel) */
+function playerWalls(m: StoryMap) {
+  const cells = decodeFog(m.fog, m.cols * m.rows);
+  return wallsOf(m).filter((w) => w.kind === 'door' && (!m.fogEnabled || revealedAt(m, cells, (w.x1 + w.x2) / 2, (w.y1 + w.y2) / 2)));
+}
 
 const tokensOf = (m: StoryMap): MapToken[] => {
   try {
@@ -89,6 +103,7 @@ const toDto = (m: StoryMap, dm: boolean, own: Set<string> = new Set()): StoryMap
   // Spieler: nur sichtbare Markierungen in aufgedeckten Bereichen, ohne DM-Notiz
   markers: dm ? markersOf(m) : playerMarkers(m),
   tokens: tokensFor(m, dm, own),
+  walls: dm ? wallsOf(m) : playerWalls(m),
   updatedAt: m.updatedAt.toISOString(),
 });
 
@@ -131,6 +146,7 @@ mapsRouter.put('/:id', async (req, res) => {
       ...(input.fog !== undefined ? { fog: input.fog } : {}),
       ...(input.markers !== undefined ? { markers: JSON.stringify(input.markers) } : {}),
       ...(input.tokens !== undefined ? { tokens: JSON.stringify(input.tokens) } : {}),
+      ...(input.walls !== undefined ? { walls: JSON.stringify(input.walls) } : {}),
     },
   });
   publishToStory(m.storyId, { type: 'maps', storyId: m.storyId });
@@ -242,6 +258,22 @@ mapsRouter.put('/:id/tokens/:tokenId', async (req, res) => {
   const updated = await prisma.storyMap.update({ where: { id: m.id }, data: { tokens: JSON.stringify(tokens.map((t) => (t.id === token.id ? { ...t, x, y } : t))) } });
   publishToStory(m.storyId, { type: 'maps', storyId: m.storyId });
   res.json({ map: toDto(updated, dm, own) });
+});
+
+/** Tür öffnen/schließen: DM jede (auch ab-/aufschließen), Spieler nur unverschlossene, sichtbare Türen */
+mapsRouter.put('/:id/doors/:wallId', async (req, res) => {
+  const m = await prisma.storyMap.findUnique({ where: { id: String(req.params.id) } });
+  if (!m) throw notFound();
+  const dm = await access(req, m.storyId);
+  if (!dm && !m.shown) throw notFound();
+  const input = validate(doorToggleSchema, req.body);
+  const walls = wallsOf(m);
+  const door = walls.find((w) => w.id === req.params.wallId && w.kind === 'door');
+  if (!door || (!dm && !playerWalls(m).some((w) => w.id === door.id))) throw notFound();
+  if (!dm && (door.locked || input.locked !== undefined)) throw forbidden('door_locked', 'The door is locked');
+  const updated = await prisma.storyMap.update({ where: { id: m.id }, data: { walls: JSON.stringify(walls.map((w) => (w.id === door.id ? { ...w, open: input.open, ...(dm && input.locked !== undefined ? { locked: input.locked } : {}) } : w))) } });
+  publishToStory(m.storyId, { type: 'maps', storyId: m.storyId });
+  res.json({ map: toDto(updated, dm, await ownCharacterIds(req.user!.id)) });
 });
 
 /** Ping: kurz eine Stelle für alle hervorheben (nichts wird gespeichert) */

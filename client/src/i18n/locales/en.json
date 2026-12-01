@@ -525,7 +525,8 @@
     "death_save_character_only": "Only player characters make death saves.",
     "loot_empty": "Please enter coins or items.",
     "npc_not_found": "NPC not found.",
-    "loot_no_characters": "No characters to split among."
+    "loot_no_characters": "No characters to split among.",
+    "door_locked": "The door is locked."
   },
   "damageType": {
     "acid": "Acid",
@@ -2698,7 +2699,8 @@
       "token": "Token",
       "ping": "Ping",
       "grid": "Adjust grid",
-      "measure": "Measure"
+      "measure": "Measure",
+      "walls": "Walls & doors"
     },
     "brush": "Brush",
     "revealAll": "Reveal all",
@@ -2752,7 +2754,29 @@
     "gridApply": "Apply",
     "gridSaved": "Grid applied – 1 square = 5 ft.",
     "gridHint": "Drag a box exactly over the chosen number of squares printed on the map (e.g. 3 × 3). Fine-tune with the buttons or arrow keys (Shift = bigger steps), +/− changes the square size. Applying resets the fog.",
-    "measureHint": "Drag to measure a distance (1 square = 5 ft / 1.5 m, every square counts diagonally)."
+    "measureHint": "Drag to measure a distance (1 square = 5 ft / 1.5 m, every square counts diagonally).",
+    "wallMode": "Kind",
+    "wallModes": {
+      "wall": "Wall",
+      "door": "Door",
+      "window": "Window",
+      "room": "Room (rectangle)",
+      "erase": "Erase"
+    },
+    "wallHints": {
+      "wall": "Click to set points of a wall (polyline); double-click, right-click or Esc ends it. Points snap to grid corners.",
+      "door": "Two clicks: start and end of the door.",
+      "window": "Two clicks: start and end of the window (blocks movement, not sight).",
+      "room": "Drag a box – four walls around a room.",
+      "erase": "Click a line to delete it."
+    },
+    "edgeSnap": "Snap to edges",
+    "edgeSnapHint": "Pulls points onto the nearest clear line in the image (e.g. drawn walls) instead of the grid.",
+    "door": "Door",
+    "doorOpen": "open",
+    "doorClosed": "closed",
+    "doorLocked": "locked",
+    "doorHintDm": "click opens/closes, Shift+click locks/unlocks"
   },
   "recap": {
     "button": "Session recap",

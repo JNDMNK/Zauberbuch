@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Brush, CircleUser, Eraser, Grid3x3, Ruler, Eye, EyeOff, Hand, MapPin, Minus, Plus, Presentation, Radio, Trash2 } from 'lucide-react';
+import { BrickWall, Brush, CircleUser, DoorClosed, DoorOpen, Eraser, Grid3x3, Lock, Ruler, Eye, EyeOff, Hand, MapPin, Minus, Plus, Presentation, Radio, Trash2 } from 'lucide-react';
 import { useLiveEventRaw } from '../../hooks/useLiveEvents';
-import { MAP_COLORS, METERS_PER_CELL, gridDistance, cellAt, cellIndexAt, decodeFog, encodeFog, gridOf, snapToGrid, type MapGrid, type MapMarker, type MapToken, type StoryMapDto } from '@zauberbuch/shared';
+import { MAP_COLORS, METERS_PER_CELL, gridDistance, cellAt, cellIndexAt, decodeFog, encodeFog, gridOf, snapToGrid, type MapGrid, type MapMarker, type MapToken, type MapWall, type StoryMapDto } from '@zauberbuch/shared';
 import { api } from '../../lib/api';
 import { errorMessage } from '../../lib/errors';
 import { useToast } from '../../context/ToastContext';
@@ -17,7 +17,9 @@ const PIN_CLS: Record<MapMarker['color'], string> = {
   black: 'bg-neutral-900',
 };
 
-type Tool = 'view' | 'reveal' | 'hide' | 'marker' | 'token' | 'ping' | 'grid' | 'measure';
+type Tool = 'view' | 'reveal' | 'hide' | 'marker' | 'token' | 'ping' | 'grid' | 'measure' | 'walls';
+type WallMode = 'wall' | 'door' | 'window' | 'room' | 'erase';
+type Pt = { x: number; y: number };
 /** Kampfinfos je Teilnehmer (verknüpfter Kampf) */
 export interface TokenCombatInfo {
   active: boolean;
@@ -84,6 +86,49 @@ export function MapViewer({
   /** gerade gezogene Figur (Position lokal, gespeichert beim Loslassen) */
   const [drag, setDrag] = useState<{ id: string; x: number; y: number; moved: boolean } | null>(null);
   const stage = useRef<HTMLDivElement>(null);
+  /** Mauern zeichnen: Art, letzter Punkt der Linie, Vorschau, Raum-Rechteck, an Kanten einrasten */
+  const [wallMode, setWallMode] = useState<WallMode>('wall');
+  const [wallStart, setWallStart] = useState<Pt | null>(null);
+  const [wallHover, setWallHover] = useState<Pt | null>(null);
+  const [roomRect, setRoomRect] = useState<{ a: Pt; b: Pt } | null>(null);
+  const [edgeSnap, setEdgeSnap] = useState(false);
+  const edges = useEdgeMap(manage && tool === 'walls' && edgeSnap ? map.imageUrl : null);
+  /** Punkt einrasten: an Kanten im Bild (wenn gewählt), sonst an Rasterecken (wenn kalibriert) */
+  const snapPoint = (p: Pt): Pt => {
+    if (edgeSnap && edges) return edges(p);
+    if (!map.calibrated) return p;
+    return { x: g.gridX0 + Math.round((p.x - g.gridX0) / g.cell) * g.cell, y: (g.gridY0 + Math.round((p.y * g.aspect - g.gridY0) / g.cell) * g.cell) / g.aspect };
+  };
+  const clamp01 = (p: Pt): Pt => ({ x: Math.min(1, Math.max(0, p.x)), y: Math.min(1, Math.max(0, p.y)) });
+  const newId = () => `w${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+  const addWalls = (segs: { a: Pt; b: Pt; kind: MapWall['kind'] }[]) => {
+    const add = segs.filter((sg) => Math.abs(sg.a.x - sg.b.x) + Math.abs(sg.a.y - sg.b.y) > 1e-4).map((sg) => ({ id: newId(), x1: sg.a.x, y1: sg.a.y, x2: sg.b.x, y2: sg.b.y, kind: sg.kind, open: false, locked: false }));
+    if (add.length) void save({ walls: [...map.walls, ...add] });
+  };
+  const eraseNear = (p: Pt) => {
+    let best = -1;
+    let bestD = 0.012;
+    map.walls.forEach((w, i) => {
+      const d = segDist(p, { x: w.x1, y: w.y1 }, { x: w.x2, y: w.y2 }, g.aspect);
+      if (d < bestD) ((bestD = d), (best = i));
+    });
+    if (best >= 0) void save({ walls: map.walls.filter((_, i) => i !== best) });
+  };
+  useEffect(() => {
+    if (tool !== 'walls') return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') (setWallStart(null), setRoomRect(null));
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [tool]);
+  const toggleDoor = async (w: MapWall, lock: boolean) => {
+    try {
+      onChange?.((await api.toggleDoor(map.id, w.id, lock ? { open: w.open, locked: !w.locked } : { open: !w.open })).map);
+    } catch (err) {
+      toast.error(errorMessage(t, err));
+    }
+  };
   /** Messen: Start und Ende (Anteile), nur lokal */
   const [measure, setMeasure] = useState<{ a: { x: number; y: number }; b: { x: number; y: number } } | null>(null);
   useLiveEventRaw((e) => {
@@ -142,6 +187,21 @@ export function MapViewer({
     return { x: Math.min(1, Math.max(0, (clientX - rect.left) / rect.width)), y: Math.min(1, Math.max(0, (clientY - rect.top) / rect.height)) };
   };
   const onPointerDown = (e: RPointerEvent<HTMLDivElement>) => {
+    if (tool === 'walls' && manage) {
+      const raw = relPos(e.clientX, e.clientY);
+      if (wallMode === 'erase') return eraseNear(raw);
+      const p = clamp01(snapPoint(raw));
+      if (wallMode === 'room') {
+        e.currentTarget.setPointerCapture(e.pointerId);
+        setRoomRect({ a: p, b: p });
+        return;
+      }
+      if (e.button === 2 || e.detail >= 2) return setWallStart(null);
+      if (wallStart) addWalls([{ a: wallStart, b: p, kind: wallMode }]);
+      // Türen und Fenster sind einzelne Strecken, Mauern werden als Linienzug fortgesetzt
+      setWallStart(wallMode === 'wall' ? p : wallStart ? null : p);
+      return;
+    }
     if (tool === 'measure') {
       e.currentTarget.setPointerCapture(e.pointerId);
       const p = snapToGrid(g, relPos(e.clientX, e.clientY).x, relPos(e.clientX, e.clientY).y, 1);
@@ -236,6 +296,7 @@ export function MapViewer({
           ['token', CircleUser, t('maps.tools.token')],
           ['ping', Radio, t('maps.tools.ping')],
           ['measure', Ruler, t('maps.tools.measure')],
+          ['walls', BrickWall, t('maps.tools.walls')],
           ['grid', Grid3x3, t('maps.tools.grid')],
         ] as const)
       : ([
@@ -259,6 +320,19 @@ export function MapViewer({
       {manage && (
         <div className="flex flex-wrap items-center gap-2 text-sm">
           {toolbar}
+          {tool === 'walls' && (
+            <div className="flex flex-wrap items-center gap-1" role="radiogroup" aria-label={t('maps.wallMode')}>
+              {(['wall', 'door', 'window', 'room', 'erase'] as const).map((m) => (
+                <button key={m} type="button" aria-pressed={wallMode === m} onClick={() => (setWallMode(m), setWallStart(null))} className={`rounded-full border px-2 py-0.5 text-xs ${wallMode === m ? 'border-parchment-800 bg-parchment-800 text-parchment-50 dark:border-parchment-300 dark:bg-parchment-300 dark:text-ink' : 'border-parchment-500/60 dark:border-night-700'}`}>
+                  {t(`maps.wallModes.${m}`)}
+                </button>
+              ))}
+              <label className="ml-1 flex items-center gap-1 text-xs" title={t('maps.edgeSnapHint')}>
+                <input type="checkbox" checked={edgeSnap} onChange={(e) => setEdgeSnap(e.target.checked)} />
+                {t('maps.edgeSnap')}
+              </label>
+            </div>
+          )}
           {(tool === 'reveal' || tool === 'hide') && (
             <label className="flex items-center gap-1">
               {t('maps.brush')}
@@ -311,6 +385,7 @@ export function MapViewer({
         )}
         {tool === 'ping' && <span className="ml-2 text-xs text-parchment-700 dark:text-parchment-400">{t('maps.pingHint')}</span>}
         {tool === 'measure' && <span className="ml-2 text-xs text-parchment-700 dark:text-parchment-400">{t('maps.measureHint')}</span>}
+        {tool === 'walls' && <span className="ml-2 text-xs text-parchment-700 dark:text-parchment-400">{t(`maps.wallHints.${wallMode}`)}</span>}
         {tool === 'token' && <span className="ml-2 text-xs text-parchment-700 dark:text-parchment-400">{t('maps.tokenHint')}</span>}
       </div>
       <div className={`${compact ? 'max-h-[70vh]' : 'max-h-[75vh]'} overflow-auto rounded-lg border border-parchment-400/60 bg-black/5 dark:border-night-700`}>
@@ -331,16 +406,35 @@ export function MapViewer({
           {showGrid && map.calibrated && tool !== 'grid' && <GridLines g={g} />}
           {tool === 'grid' && manage && <GridCalibrator map={map} imgAspect={imgAspect} stage={stage} onDone={(m) => (onChange?.(m), setTool('view'))} onCancel={() => setTool('view')} />}
           <div
-            className={`absolute inset-0 ${tool === 'measure' ? 'cursor-crosshair' : ''} ${tool === 'ping' || (manage && (tool === 'marker' || tool === 'token')) ? 'cursor-crosshair' : manage && tool !== 'view' ? 'cursor-cell' : ''}`}
+            className={`absolute inset-0 ${tool === 'measure' || tool === 'walls' ? 'cursor-crosshair' : ''} ${tool === 'ping' || (manage && (tool === 'marker' || tool === 'token')) ? 'cursor-crosshair' : manage && tool !== 'view' ? 'cursor-cell' : ''}`}
             onPointerDown={onPointerDown}
             onPointerMove={(e) => {
               if (painting.current) paint(e);
-              else if (tool === 'measure' && measure && e.buttons) {
+              else if (tool === 'walls') {
+                const p = clamp01(snapPoint(relPos(e.clientX, e.clientY)));
+                if (roomRect && e.buttons) setRoomRect({ ...roomRect, b: p });
+                else setWallHover(p);
+              } else if (tool === 'measure' && measure && e.buttons) {
                 const p = relPos(e.clientX, e.clientY);
                 setMeasure({ ...measure, b: snapToGrid(g, p.x, p.y, 1) });
               }
             }}
-            onPointerUp={() => (painting.current = false)}
+            onPointerUp={() => {
+              painting.current = false;
+              if (roomRect) {
+                const { a, b } = roomRect;
+                const c1 = { x: b.x, y: a.y };
+                const c2 = { x: a.x, y: b.y };
+                addWalls([
+                  { a, b: c1, kind: 'wall' },
+                  { a: c1, b, kind: 'wall' },
+                  { a: b, b: c2, kind: 'wall' },
+                  { a: c2, b: a, kind: 'wall' },
+                ]);
+                setRoomRect(null);
+              }
+            }}
+            onContextMenu={(e) => tool === 'walls' && (e.preventDefault(), setWallStart(null))}
             onPointerCancel={() => (painting.current = false)}
             style={{ touchAction: tool !== 'view' ? 'none' : 'auto' }}
           />
@@ -383,6 +477,7 @@ export function MapViewer({
               </button>
             );
           })}
+          <WallsLayer walls={map.walls} manage={manage} editing={tool === 'walls'} preview={tool === 'walls' && wallStart && wallHover ? { a: wallStart, b: wallHover, kind: wallMode } : null} room={roomRect} onDoor={tool === 'view' || !manage ? toggleDoor : undefined} />
           {measure && (measure.a.x !== measure.b.x || measure.a.y !== measure.b.y) && <MeasureLine g={g} a={measure.a} b={measure.b} />}
           {pings.map((p) => (
             <div key={p.id} className="pointer-events-none absolute z-30 -translate-x-1/2 -translate-y-1/2" style={{ left: `${p.x * 100}%`, top: `${p.y * 100}%` }} aria-hidden="true">
@@ -742,4 +837,107 @@ function MeasureLine({ g, a, b }: { g: MapGrid; a: { x: number; y: number }; b: 
       </span>
     </>
   );
+}
+
+/** Abstand Punkt–Strecke (in Bildbreiten) */
+function segDist(p: Pt, a: Pt, b: Pt, aspect: number) {
+  const ax = a.x;
+  const ay = a.y * aspect;
+  const bx = b.x;
+  const by = b.y * aspect;
+  const px = p.x;
+  const py = p.y * aspect;
+  const dx = bx - ax;
+  const dy = by - ay;
+  const l2 = dx * dx + dy * dy || 1e-12;
+  const tt = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / l2));
+  return Math.hypot(px - (ax + tt * dx), py - (ay + tt * dy));
+}
+
+/** Mauern (nur DM), Fenster und Türen; Türen sind anklickbar (öffnen, mit Umschalt ab-/aufschließen) */
+function WallsLayer({ walls, manage, editing, preview, room, onDoor }: { walls: MapWall[]; manage: boolean; editing: boolean; preview: { a: Pt; b: Pt; kind: WallMode } | null; room: { a: Pt; b: Pt } | null; onDoor?: (w: MapWall, lock: boolean) => void }) {
+  const { t } = useTranslation();
+  const stroke = (w: Pick<MapWall, 'kind' | 'open'>) => (w.kind === 'window' ? '#38bdf8' : w.kind === 'door' ? (w.open ? '#22c55e' : '#b45309') : '#dc2626');
+  return (
+    <>
+      <svg className="pointer-events-none absolute inset-0 z-[4] h-full w-full" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
+        {walls
+          .filter((w) => manage || w.kind === 'door')
+          .map((w) => (
+            <line key={w.id} x1={w.x1 * 1000} y1={w.y1 * 1000} x2={w.x2 * 1000} y2={w.y2 * 1000} stroke={stroke(w)} strokeOpacity={editing || w.kind === 'door' ? 0.95 : 0.55} strokeWidth={w.kind === 'door' ? 6 : editing ? 4 : 3} strokeDasharray={w.kind === 'window' ? '6 4' : w.kind === 'door' && w.open ? '3 5' : undefined} strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+          ))}
+        {preview && preview.kind !== 'erase' && preview.kind !== 'room' && <line x1={preview.a.x * 1000} y1={preview.a.y * 1000} x2={preview.b.x * 1000} y2={preview.b.y * 1000} stroke={stroke({ kind: preview.kind, open: false })} strokeWidth="3" strokeDasharray="4 4" vectorEffect="non-scaling-stroke" />}
+        {room && <rect x={Math.min(room.a.x, room.b.x) * 1000} y={Math.min(room.a.y, room.b.y) * 1000} width={Math.abs(room.b.x - room.a.x) * 1000} height={Math.abs(room.b.y - room.a.y) * 1000} fill="rgba(220,38,38,0.08)" stroke="#dc2626" strokeWidth="3" strokeDasharray="4 4" vectorEffect="non-scaling-stroke" />}
+      </svg>
+      {onDoor &&
+        walls
+          .filter((w) => w.kind === 'door')
+          .map((w) => (
+            <button
+              key={`b${w.id}`}
+              type="button"
+              className={`absolute z-[6] flex h-6 w-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white shadow ${w.open ? 'bg-emerald-600' : 'bg-amber-700'} text-white`}
+              style={{ left: `${((w.x1 + w.x2) / 2) * 100}%`, top: `${((w.y1 + w.y2) / 2) * 100}%` }}
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={(e) => onDoor(w, manage && e.shiftKey)}
+              title={`${w.open ? t('maps.doorOpen') : t('maps.doorClosed')}${w.locked ? ` · ${t('maps.doorLocked')}` : ''}${manage ? ` – ${t('maps.doorHintDm')}` : ''}`}
+              aria-label={`${t('maps.door')}: ${w.open ? t('maps.doorOpen') : t('maps.doorClosed')}${w.locked ? `, ${t('maps.doorLocked')}` : ''}`}
+            >
+              {w.locked ? <Lock className="h-3 w-3" /> : w.open ? <DoorOpen className="h-3.5 w-3.5" /> : <DoorClosed className="h-3.5 w-3.5" />}
+            </button>
+          ))}
+    </>
+  );
+}
+
+/**
+ * „An Kanten einrasten“: Bild verkleinert in ein Canvas laden, Kantenstärke (Sobel) berechnen und einen Punkt auf
+ * die stärkste Kante in seiner Nähe ziehen. Hilft beim Nachzeichnen gedruckter Mauern; der DM setzt jeden Punkt selbst.
+ */
+function useEdgeMap(url: string | null) {
+  const [fn, setFn] = useState<((p: Pt) => Pt) | null>(null);
+  useEffect(() => {
+    if (!url) return setFn(null);
+    let cancelled = false;
+    const img = new Image();
+    img.onload = () => {
+      if (cancelled) return;
+      const W = Math.min(1600, img.naturalWidth);
+      const H = Math.round((img.naturalHeight / img.naturalWidth) * W);
+      const c = document.createElement('canvas');
+      c.width = W;
+      c.height = H;
+      const ctx = c.getContext('2d', { willReadFrequently: true });
+      if (!ctx) return;
+      ctx.drawImage(img, 0, 0, W, H);
+      const px = ctx.getImageData(0, 0, W, H).data;
+      const gray = new Float32Array(W * H);
+      for (let i = 0; i < W * H; i++) gray[i] = px[i * 4] * 0.299 + px[i * 4 + 1] * 0.587 + px[i * 4 + 2] * 0.114;
+      const mag = (x: number, y: number) => {
+        if (x < 1 || y < 1 || x >= W - 1 || y >= H - 1) return 0;
+        const at = (dx: number, dy: number) => gray[(y + dy) * W + x + dx];
+        const gx = at(1, -1) + 2 * at(1, 0) + at(1, 1) - at(-1, -1) - 2 * at(-1, 0) - at(-1, 1);
+        const gy = at(-1, 1) + 2 * at(0, 1) + at(1, 1) - at(-1, -1) - 2 * at(0, -1) - at(1, -1);
+        return gx * gx + gy * gy;
+      };
+      const R = Math.max(4, Math.round(W / 120));
+      setFn(() => (p: Pt) => {
+        const cx = Math.round(p.x * W);
+        const cy = Math.round(p.y * H);
+        let best = { x: cx, y: cy, m: mag(cx, cy) * 1.2 };
+        for (let dy = -R; dy <= R; dy++)
+          for (let dx = -R; dx <= R; dx++) {
+            if (dx * dx + dy * dy > R * R) continue;
+            const m = mag(cx + dx, cy + dy);
+            if (m > best.m) best = { x: cx + dx, y: cy + dy, m };
+          }
+        return { x: best.x / W, y: best.y / H };
+      });
+    };
+    img.src = url;
+    return () => {
+      cancelled = true;
+    };
+  }, [url]);
+  return fn;
 }
