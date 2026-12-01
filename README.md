@@ -836,6 +836,27 @@ Der Link zeigt nur den gerade geschickten Inhalt (andere Karten oder Handouts si
 **„Neuer Link“** wird der alte ungültig, **„Widerrufen“** schaltet die Anzeige ab – ein offener TV zeigt dann „Link nicht
 gültig“.
 
+### Quests: Angebote, geheime Aufträge und schwarzes Brett
+
+Unter **Infotafel → Quests** legt der DM Aufträge an – neue Quests starten als **Entwurf** (nur für den DM sichtbar).
+Ausgegeben werden sie auf drei Wegen:
+
+- **Auftrag an alle:** **„Anbieten“ → An alle Spieler**. Bei allen Spielern öffnet sich sofort ein Fenster (auch
+  Benachrichtigung/Push) mit Auftraggeber, Belohnung und Beschreibung; **jeder entscheidet für sich**: *Annehmen* oder
+  *Ablehnen* (optional mit Begründung, die nur der DM sieht). Wer annimmt, ist dabei („Dabei: Frodo“), die Quest wird
+  aktiv. Der DM sieht alle Antworten an der Quest.
+- **Geheimer Auftrag:** **„Anbieten“ → Geheim an einen Charakter**. Nur dieser Charakter (Spieler und Mitbearbeiter)
+  sieht die Quest – auch nach dem Annehmen, auch nicht im Kalender. **„Für alle aufdecken“** macht sie später öffentlich.
+- **Schwarzes Brett:** Der DM legt Bretter an (z. B. „Zum tänzelnden Pony“) und heftet Quests an („Zettel anheften“).
+  **„Brett öffnen“** (die Gruppe betritt das Wirtshaus) zeigt das Korkbrett sofort bei allen Spielern; jeder nimmt
+  Zettel an oder ignoriert sie. **„Brett schließen“** (die Gruppe geht) lässt alles verschwinden, was jemand nicht
+  angenommen hat – beim nächsten Öffnen hängen die ignorierten Zettel wieder da (vorher austauschbar). Mit **„Auf
+  Tisch-Anzeige“** erscheint das Brett groß auf dem TV.
+
+Angebote können eine **Frist** nach dem Kampagnenkalender haben („der Bote wartet bis zum 5. Tag“) und verfallen danach;
+**„Zurückziehen“** beendet ein Angebot sofort, **„Erneut anbieten“** lässt Abgelehnte neu entscheiden. Quests, die
+jemand angenommen hat, sehen die übrigen Spieler in der Übersicht (mit Teilnehmern) – außer geheimen.
+
 ### Handouts
 
 Unter **Infotafel → Handouts** zeigt der DM den Spielern eine Karte, einen Brief oder ein Bild: Titel, Bild und/oder
@@ -1610,7 +1631,6 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `GET/POST /api/characters/:id/notes` · `PUT/DELETE …/notes/:noteId` | Besitzer/Mitbearbeiter (DM: freigegebene lesen) | Persönliche Notizen |
 | `PUT /api/auth/me/avatar` · `GET /api/avatars/:userId?v=` | angemeldet | Eigenes Profilbild setzen (`{ avatar: Data-URL \| null }`, PNG/JPEG/WebP, im Browser auf 256 px zugeschnitten) bzw. abrufen |
 | `GET`/`POST /api/polls/stories/:storyId` · `PUT /api/polls/:id/votes` · `POST …/decide` · `POST …/status` · `DELETE /api/polls/:id` | Mitglied (anlegen/festlegen/löschen: DM) | Terminabstimmung: `{ title, note?, options: [ISO] }`, Stimmen `{ votes: { optionId: yes\|maybe\|no\|null } }`, festlegen `{ optionId }`, Status `{ status: open\|cancelled }` |
-| `GET`/`POST /api/quests/stories/:storyId` · `PUT`/`DELETE /api/quests/:id` | Mitglied (ändern: DM) | Quests `{ title, description?, giverNpcId?, giver?, reward?, status: open\|active\|done\|failed, due?: { year, month, day }, public? }`; Fristen erscheinen im Kalender (`events[].questId`) |
 | `GET`/`POST /api/npcs/stories/:storyId` · `PUT`/`DELETE /api/npcs/:id` · `PUT /api/npcs/:id/note` | Mitglied | NSC-Verzeichnis: `{ name, role?, location?, attitude?, description?, imageUrl?, revealed? }`. DM: Einträge für alle (sichtbar wenn `revealed`); Spieler: private eigene Einträge (ohne Bild/Freigabe). Notiz `{ body }` privat je Mitglied. DM-Notizen: `POST /api/dm-notes/:id/share` mit `{ to: "npc" }`; `GET /api/npcs/:id/mentions` listet Beiträge/DM-Notizen mit `@[Name]` |
 | `PATCH /api/combat/encounters/:id` `{ mapId }` | DM | Karte verknüpfen (`null` = lösen); Figuren der Teilnehmer werden auf der Karte aufgestellt bzw. abgeglichen |
 | `POST /api/combat/encounters/:id/loot` | DM | Beute verteilen `{ coins: { pp, gp, ep, sp, cp }, coinsTarget: party\|split\|<Charakter-ID>, splitAmong?, items: [{ name, qty, target, magicItemId?, catalogId? }] }` |
@@ -1618,6 +1638,7 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `GET /api/display/stories/:storyId` · `POST`/`DELETE …/token` · `PUT …/state` | DM | Tisch-Anzeige: Link (`{ path, state }`) erzeugen/erneuern/widerrufen, Inhalt umschalten `{ kind: idle\|map\|combat\|handout, id? }` |
 | `GET /api/display/t/:token` · `…/events` · `…/maps/:id/image` · `…/handouts/:id/image` · `…/portraits/:characterId` | ohne Anmeldung (Link) | Inhalt der Tisch-Anzeige (Karte mit Gruppen-Sicht, Kampf wie für Spieler, Handout), Live-Signale (SSE) und Bilder – nur des gerade gezeigten Inhalts |
 | `GET /api/maps/portraits/:characterId` | Mitglied der Geschichte des Charakters | Charakterbild als Vorschaubild (WebP, 160 px) für Figuren; Figuren im Karten-DTO tragen dafür `portraitUrl` |
+| `GET`/`POST /api/quests/stories/:storyId` · `PUT`/`DELETE /api/quests/:id` · `POST /api/quests/:id/offer` · `…/withdraw` · `…/reveal` · `…/respond` · `POST /api/quests/stories/:storyId/boards` · `PUT`/`DELETE /api/quests/boards/:id` | Mitglied (Antworten: Spieler mit Angebot; sonst DM) | Quests mit Entwurf, Brett (`boardId`), Angebot `{ characterId?, until? }` (an alle bzw. geheim an einen Charakter, Frist als Spielwelt-Datum), Antwort `{ accept, reason? }`; Bretter `{ name, description, open }` – beim Öffnen kommen ignorierte Zettel zurück. Live-Ereignisse `quest_offer`/`quest_board` öffnen das Angebot bzw. Brett bei den Spielern |
 | `GET`/`POST /api/maps/stories/:storyId` · `PUT`/`DELETE /api/maps/:id` · `POST /api/maps/:id/present` | Mitglied (ändern: DM) | Karten: anlegen `{ name, imageUrl, cols, rows }` (Bild aus dem DM-Notizen-Upload), ändern `{ name?, shown?, fogEnabled?, fog?, markers? }` (Nebel als Base64-Bitfeld, Markierungen `{ id, x, y, label, color, visible, note }`). Spieler erhalten nur freigegebene Karten und sichtbare Markierungen in aufgedeckten Bereichen ohne Notizen; `GET /api/maps/:id/image` liefert Spielern das Bild mit eingebranntem Nebel (JPEG), DMs das Original. Figuren `tokens: [{ id, x, y, label, color, characterId, visible }]` über `PUT /api/maps/:id`; `PUT /api/maps/:id/tokens/:tokenId` `{ x, y }` bewegt (DM oder Besitzer des Charakters); `POST /api/maps/:id/ping` `{ x, y }`; `PUT /api/maps/:id/grid` `{ cell, offsetX, offsetY, aspect }` kalibriert das Raster (Bildbreiten); Mauern `walls: [{ id, x1, y1, x2, y2, kind: wall\|door\|window, open, locked }]` über `PUT /api/maps/:id`, `PUT /api/maps/:id/doors/:wallId` `{ open, locked? }` öffnet Türen (Spieler: nur unverschlossene, sichtbare); `autoFog`, `lighting: bright\|dim\|dark` und Figuren-Felder `light`/`darkvision` (m) über `PUT /api/maps/:id` – die Antwort enthält `visible` (aktuell sichtbare Zellen; Spieler: eigene Figuren, DM: ganze Gruppe); Spieler erhalten `walls` nur im aufgedeckten Bereich. Kampfteilnehmer (`GET /api/combat/encounters/:id`) enthalten `speed` (m; Monster nur für den DM) |
 | `GET /api/calendar/stories/:storyId` · `PUT …/config` · `PUT …/date` · `POST …/advance` · `POST …/events` · `PUT`/`DELETE /api/calendar/events/:id` | Mitglied (ändern: DM) | Kampagnenkalender: Monate/Wochentage `{ months: [{ name, days }], weekdays, yearSuffix }`, Datum `{ year, month, day, hour }`, Zeit vergehen `{ hours }`, Ereignis `{ title, description?, year, month, day, yearly?, public?, kind? }` |
 | `GET /api/party/stories/:storyId` · `POST …/coins` · `POST …/split` · `POST …/items` · `PATCH`/`DELETE /api/party/items/:id` · `POST …/take` | Mitglied der Geschichte | Gruppenkasse: Münzen `{ delta: { pp, gp, ep, sp, cp }, characterId?, note? }` (positiv = einzahlen), aufteilen `{ characterIds }`, Gegenstand `{ name, qty, weight, note }` oder `{ characterId, index, qty }` (aus dem Bogen), nehmen `{ characterId, qty }` |

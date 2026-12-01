@@ -79,6 +79,7 @@ model User {
   authSessions            AuthSession[]
   ownNpcs                 StoryNpc[]         @relation("NpcOwner")
   npcNotes                NpcNote[]          @relation("NpcNoteUser")
+  questResponses          QuestResponse[]
 }
 
 model Spell {
@@ -229,6 +230,7 @@ model Story {
   createdAt      DateTime        @default(now())
   updatedAt      DateTime        @updatedAt
   members        StoryMember[]
+  questBoards    QuestBoard[]
   posts          BoardPost[]
   reads          BoardRead[]
   encounters     Encounter[]
@@ -1184,22 +1186,68 @@ model AuthSession {
 
 /// Quest-Übersicht einer Geschichte (Infotafel → Quests)
 model Quest {
+  id               String          @id @default(cuid())
+  storyId          String
+  story            Story           @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  title            String
+  description      String          @default("")
+  giverNpcId       String?
+  giver            String          @default("")
+  reward           String          @default("")
+  /// open | active | done | failed
+  status           String          @default("open")
+  dueYear          Int?
+  dueMonth         Int?
+  dueDay           Int?
+  public           Boolean         @default(true)
+  /// Entwurf: nur der DM sieht die Quest
+  draft            Boolean         @default(false)
+  /// angeheftet an ein schwarzes Brett (dort angeboten, solange es offen ist)
+  boardId          String?
+  board            QuestBoard?     @relation(fields: [boardId], references: [id], onDelete: SetNull)
+  /// direktes Angebot (Auftrag an alle bzw. geheim an einen Charakter) läuft
+  offered          Boolean         @default(false)
+  offeredAt        DateTime?
+  /// geheimer Auftrag: nur dieser Charakter (Besitzer und Mitbearbeiter) sieht die Quest
+  offerCharacterId String?
+  /// Frist des Angebots (Datum der Spielwelt)
+  offerUntilYear   Int?
+  offerUntilMonth  Int?
+  offerUntilDay    Int?
+  responses        QuestResponse[]
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+
+  @@index([storyId])
+}
+
+/// Schwarzes Brett (z. B. im Wirtshaus): angeheftete Quests sind für Spieler sichtbar, solange es offen ist
+model QuestBoard {
   id          String   @id @default(cuid())
   storyId     String
   story       Story    @relation(fields: [storyId], references: [id], onDelete: Cascade)
-  title       String
+  name        String
   description String   @default("")
-  giverNpcId  String?
-  giver       String   @default("")
-  reward      String   @default("")
-  /// open | active | done | failed
-  status      String   @default("open")
-  dueYear     Int?
-  dueMonth    Int?
-  dueDay      Int?
-  public      Boolean  @default(true)
+  open        Boolean  @default(false)
+  quests      Quest[]
   createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
 
   @@index([storyId])
+}
+
+/// Antwort eines Spielers auf ein Quest-Angebot (jeder für sich)
+model QuestResponse {
+  id          String   @id @default(cuid())
+  questId     String
+  quest       Quest    @relation(fields: [questId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Charakter, mit dem der Spieler angenommen hat (Anzeigename, EP bei Abschluss)
+  characterId String?
+  accepted    Boolean
+  /// Begründung beim Ablehnen (nur für den DM)
+  reason      String   @default("")
+  createdAt   DateTime @default(now())
+
+  @@unique([questId, userId])
 }

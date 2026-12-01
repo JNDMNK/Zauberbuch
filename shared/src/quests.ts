@@ -20,9 +20,48 @@ export const questInputSchema = z.object({
   due: due.default(null),
   /** für Spieler sichtbar */
   public: z.boolean().default(true),
+  /** Entwurf: nur der DM sieht die Quest */
+  draft: z.boolean().default(false),
+  /** an ein schwarzes Brett geheftet */
+  boardId: z.string().min(1).max(64).nullable().default(null),
 });
 export type QuestInput = z.input<typeof questInputSchema>;
 export const questUpdateSchema = questInputSchema.partial();
+
+/** Angebot: an alle Spieler (characterId leer) oder geheim an einen Charakter; optional mit Frist (Spielwelt-Datum) */
+export const questOfferSchema = z.object({
+  characterId: z.string().min(1).max(64).nullable().default(null),
+  until: due.default(null),
+});
+export type QuestOfferInput = z.input<typeof questOfferSchema>;
+
+/** Antwort eines Spielers: annehmen oder ablehnen (mit Begründung, nur für den DM) */
+export const questRespondSchema = z.object({
+  accept: z.boolean(),
+  reason: z.string().trim().max(300).default(''),
+});
+
+export const questBoardInputSchema = z.object({
+  name: z.string().trim().min(1).max(80),
+  description: z.string().trim().max(500).default(''),
+});
+export const questBoardUpdateSchema = questBoardInputSchema.partial().extend({ open: z.boolean().optional() });
+
+export interface QuestBoardDto {
+  id: string;
+  name: string;
+  description: string;
+  open: boolean;
+}
+
+export interface QuestResponseDto {
+  /** Charakter- bzw. Benutzername */
+  name: string;
+  accepted: boolean;
+  /** nur für den DM */
+  reason: string;
+  at: string;
+}
 
 export interface QuestDto {
   id: string;
@@ -35,6 +74,18 @@ export interface QuestDto {
   status: QuestStatus;
   due: { year: number; month: number; day: number } | null;
   public: boolean;
+  draft: boolean;
+  boardId: string | null;
+  /** laufendes Angebot (direkt oder über ein offenes Brett) */
+  offer: { kind: 'direct' | 'board'; open: boolean; until: { year: number; month: number; day: number } | null } | null;
+  /** geheimer Auftrag an diesen Charakter (Name), sonst null */
+  secretFor: string | null;
+  /** eigene Antwort (Spieler) */
+  myResponse: 'accepted' | 'declined' | null;
+  /** wer angenommen hat */
+  participants: string[];
+  /** alle Antworten – nur für den DM */
+  responses: QuestResponseDto[];
   createdAt: string;
   updatedAt: string;
 }

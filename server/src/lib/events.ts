@@ -27,7 +27,11 @@ export type LiveEvent =
   /** Bogen wurde vom Server geändert (z. B. Gruppenkasse) – offene Bögen laden neu */
   | { type: 'character'; characterId: string }
   /** Tisch-Anzeige: anderer Inhalt oder neuer Link */
-  | { type: 'display'; storyId: string };
+  | { type: 'display'; storyId: string }
+  /** neues Quest-Angebot für diesen Spieler (öffnet sich groß) */
+  | { type: 'quest_offer'; storyId: string; questId: string }
+  /** schwarzes Brett geöffnet */
+  | { type: 'quest_board'; storyId: string; boardId: string };
 
 interface Client {
   userId: string;
@@ -46,7 +50,7 @@ interface DisplayClient {
 }
 const displays = new Set<DisplayClient>();
 /** Ereignisse, die eine Tisch-Anzeige bekommt (nur Signale; Inhalte lädt sie über ihren Link nach) */
-const DISPLAY_EVENTS = new Set<LiveEvent['type']>(['maps', 'combat', 'map_ping', 'display']);
+const DISPLAY_EVENTS = new Set<LiveEvent['type']>(['maps', 'combat', 'map_ping', 'display', 'quests']);
 
 function openStream(res: Response) {
   res.status(200);

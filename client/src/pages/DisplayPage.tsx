@@ -6,6 +6,7 @@ import { compareByInitiative, type CombatantDto, type DisplayDto } from '@zauber
 import { emitLiveEvent, type LiveEvent } from '../hooks/useLiveEvents';
 import { useAuth } from '../context/AuthContext';
 import { MapViewer, type TokenCombatInfo } from '../components/maps/MapViewer';
+import { CorkBoard, QuestNote, noteTilt } from '../components/quests/QuestBits';
 
 /**
  * Tisch-Anzeige (TV am Spieltisch): ohne Anmeldung über den geheimen Link. Zeigt, was der DM dorthin schickt, und
@@ -153,7 +154,18 @@ export function DisplayPage() {
                 {data.handout.body.trim() && <p className="max-w-4xl whitespace-pre-wrap text-center text-2xl leading-relaxed text-parchment-100">{data.handout.body}</p>}
               </div>
             )}
-            {(data.state.kind === 'idle' || (!heading && data.state.kind !== 'map')) && (
+            {data.state.kind === 'board' && data.board && (
+              <div className="mx-auto h-full max-w-[1800px] overflow-auto">
+                <CorkBoard board={data.board} large>
+                  {data.board.quests.length === 0 ? (
+                    <li className="col-span-full rounded bg-[#f6ecd2]/80 p-6 text-center text-2xl italic text-ink">{t('display.boardEmpty')}</li>
+                  ) : (
+                    data.board.quests.map((q) => <QuestNote key={q.id} quest={q} rotate={noteTilt(q.id)} large />)
+                  )}
+                </CorkBoard>
+              </div>
+            )}
+            {(data.state.kind === 'idle' || (!heading && data.state.kind !== 'map' && !(data.state.kind === 'board' && data.board))) && (
               <div className="flex h-full flex-col items-center justify-center text-center">
                 <p className="font-display text-6xl font-bold tracking-wide">{data.storyName}</p>
                 <p className="mt-4 text-lg text-parchment-400">{t('display.idle')}</p>

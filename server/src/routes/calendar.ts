@@ -49,7 +49,7 @@ async function dto(storyId: string, dm: boolean): Promise<CalendarDto> {
   const { config, now } = await load(storyId);
   const events = await prisma.calendarEvent.findMany({ where: { storyId, ...(dm ? {} : { public: true }) }, orderBy: [{ year: 'asc' }, { month: 'asc' }, { day: 'asc' }] });
   // Fristen offener Quests als (nur lesbare) Ereignisse
-  const quests = await prisma.quest.findMany({ where: { storyId, status: { in: ['open', 'active'] }, dueYear: { not: null }, ...(dm ? {} : { public: true }) } });
+  const quests = await prisma.quest.findMany({ where: { storyId, status: { in: ['open', 'active'] }, dueYear: { not: null }, ...(dm ? {} : { public: true, draft: false, offerCharacterId: null }) } });
   const deadlines: CalendarEventDto[] = quests.map((q) => ({ id: `quest:${q.id}`, questId: q.id, title: q.title, description: q.reward, year: q.dueYear!, month: q.dueMonth!, day: q.dueDay!, yearly: false, public: q.public, kind: 'deadline' }));
   return { config, now, events: [...events.map(eventDto), ...deadlines], canManage: dm };
 }

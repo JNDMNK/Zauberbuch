@@ -24,6 +24,8 @@ export type LiveEvent =
   | { type: 'map_show'; storyId: string; mapId: string; by: string }
   | { type: 'character'; characterId: string }
   | { type: 'display'; storyId: string }
+  | { type: 'quest_offer'; storyId: string; questId: string }
+  | { type: 'quest_board'; storyId: string; boardId: string }
   | { type: 'resync' };
 
 type Handler = (e: LiveEvent) => void;

@@ -10,6 +10,7 @@ import { storyRole } from '../lib/stories';
 import { addDisplayClient, closeDisplayClients, publishToDisplays, publishToStory } from '../lib/events';
 import { displayMapDto, displayMapImage, portraitThumb } from './maps';
 import { displayEncounterDto } from './combat';
+import { displayBoard } from './quests';
 
 /**
  * Tisch-Anzeige (z. B. TV am Spieltisch): Der DM erzeugt je Geschichte einen geheimen Link. Wer ihn öffnet, sieht ohne
@@ -68,7 +69,8 @@ displayRouter.put('/stories/:storyId/state', requireAuth, async (req, res) => {
   const state = validate(displayStateSchema, req.body);
   if (state.kind !== 'idle') {
     const where = { id: state.id, storyId: story.id };
-    const found = state.kind === 'map' ? await prisma.storyMap.count({ where }) : state.kind === 'combat' ? await prisma.encounter.count({ where }) : await prisma.handout.count({ where });
+    const found =
+      state.kind === 'map' ? await prisma.storyMap.count({ where }) : state.kind === 'combat' ? await prisma.encounter.count({ where }) : state.kind === 'board' ? await prisma.questBoard.count({ where }) : await prisma.handout.count({ where });
     if (!found) throw notFound();
   }
   const updated = await prisma.story.update({ where: { id: story.id }, data: { displayState: JSON.stringify(state) } });
@@ -97,7 +99,7 @@ displayRouter.get('/t/:token', async (req, res) => {
   const story = await byToken(req);
   const state = stateOf(story);
   const base = `/api/display/t/${story.displayToken}`;
-  const out: DisplayDto = { storyName: story.name, state, map: null, encounter: null, handout: null };
+  const out: DisplayDto = { storyName: story.name, state, map: null, encounter: null, handout: null, board: null };
   if (state.kind === 'combat') out.encounter = await displayEncounterDto(state.id, story.id);
   const mapId = await shownMapId(story, state);
   if (mapId) {
@@ -108,6 +110,7 @@ displayRouter.get('/t/:token', async (req, res) => {
     const h = await prisma.handout.findFirst({ where: { id: state.id, storyId: story.id } });
     if (h) out.handout = { id: h.id, title: h.title, body: h.body, imageUrl: h.imageUrl ? `${base}/handouts/${h.id}/image` : null };
   }
+  if (state.kind === 'board') out.board = await displayBoard(state.id, story.id);
   res.setHeader('Cache-Control', 'no-store');
   res.json(out);
 });
