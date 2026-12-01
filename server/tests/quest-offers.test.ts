@@ -104,4 +104,31 @@ describe('Quest-Angebote', () => {
     expect((await dm.agent.delete(`/api/quests/boards/${board.id}`).set(CSRF)).status).toBe(204);
     expect((await prisma.quest.findUnique({ where: { id: a.id } }))!.boardId).toBeNull();
   });
+
+  it('Belohnung beim Abschluss: Münzen unter Teilnehmern aufgeteilt, Gegenstand in die Gruppenkasse, EP', async () => {
+    const { dm, frodo, sam, story, fc, sc, base } = await setup();
+    const q = (await dm.agent.post(base).set(CSRF).send({ title: 'Wölfe', draft: true })).body.quest;
+    await dm.agent.post(`/api/quests/${q.id}/offer`).set(CSRF).send({});
+    await frodo.agent.post(`/api/quests/${q.id}/respond`).set(CSRF).send({ accept: true });
+    await sam.agent.post(`/api/quests/${q.id}/respond`).set(CSRF).send({ accept: true });
+    const dl = (await dm.agent.get(base)).body.quests[0];
+    expect(dl.participantCharacterIds.sort()).toEqual([fc.id, sc.id].sort());
+    expect((await frodo.agent.get(base)).body.quests[0].participantCharacterIds).toEqual([]);
+    expect((await frodo.agent.post(`/api/quests/${q.id}/reward`).set(CSRF).send({})).status).toBe(403);
+    const r = await dm.agent.post(`/api/quests/${q.id}/reward`).set(CSRF).send({
+      loot: { coins: { gp: 21 }, coinsTarget: 'split', items: [{ name: 'Wolfsfell', qty: 3, target: 'party' }] },
+      xp: [{ characterId: fc.id, xp: 100 }, { characterId: sc.id, xp: 100 }],
+    });
+    expect(r.body.quest.status).toBe('done');
+    const fs = (await frodo.agent.get(`/api/characters/${fc.id}`)).body.character.data;
+    expect(fs.coins.gp).toBe(10);
+    expect(fs.identity.xp).toBe(100);
+    const party = (await frodo.agent.get(`/api/party/stories/${story.id}`)).body;
+    expect(party.coins.gp).toBe(1);
+    expect(party.items.map((i: { name: string; qty: number }) => [i.name, i.qty])).toEqual([['Wolfsfell', 3]]);
+    expect(await prisma.notification.count({ where: { type: 'quest_xp' } })).toBe(2);
+    // nur EP, ohne Beute
+    const q2 = (await dm.agent.post(base).set(CSRF).send({ title: 'Brief' })).body.quest;
+    expect((await dm.agent.post(`/api/quests/${q2.id}/reward`).set(CSRF).send({ xp: [] })).body.quest.status).toBe('done');
+  });
 });

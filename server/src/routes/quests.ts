@@ -6,6 +6,8 @@ import {
   questInputSchema,
   questOfferSchema,
   questRespondSchema,
+  questRewardSchema,
+  characterSheetSchema,
   questUpdateSchema,
   type QuestBoardDto,
   type QuestDto,
@@ -18,6 +20,7 @@ import { requireAuth } from '../middleware/auth';
 import { storyRole } from '../lib/stories';
 import { publishToStory, publishToUsers } from '../lib/events';
 import { notifyUsers } from '../lib/notifications';
+import { distributeLoot } from './party';
 
 /**
  * Quests: DMs pflegen Aufträge (auch als Entwurf) und bieten sie an – über ein schwarzes Brett (sichtbar, solange es
@@ -132,6 +135,7 @@ async function toDtos(quests: FullQuest[], dm: boolean, userId: string, storyId:
       myResponse: mine ? (mine.accepted ? 'accepted' : 'declined') : null,
       participants: q.responses.filter((r) => r.accepted).map(label),
       responses: dm ? q.responses.map((r) => ({ name: label(r), accepted: r.accepted, reason: r.reason, at: r.createdAt.toISOString() })) : [],
+      participantCharacterIds: dm ? q.responses.filter((r) => r.accepted && r.characterId).map((r) => r.characterId!) : [],
       createdAt: q.createdAt.toISOString(),
       updatedAt: q.updatedAt.toISOString(),
     };
@@ -308,6 +312,35 @@ questsRouter.post('/:id/respond', async (req, res) => {
   await notifyUsers(dms, accept ? 'quest_accepted' : 'quest_declined', { name: who, quest: q.title, reason, story: story.name, link: `/board/${story.id}?tab=quests&quest=${q.id}` });
   changed(story.id);
   res.json({ quest: await respondDto(req, story.id, q.id, dm) });
+});
+
+// ---------------------------------------------------------------- Belohnung
+
+/** Quest abschließen und belohnen: Beute (Gruppenkasse/aufgeteilt/an Charaktere) und EP; Teilnehmer werden benachrichtigt */
+questsRouter.post('/:id/reward', async (req, res) => {
+  const { q, story } = await loadQuest(req);
+  const { loot, xp } = validate(questRewardSchema, req.body);
+  const participants = q.responses.filter((r) => r.accepted && r.characterId).map((r) => r.characterId!);
+  if (loot) await distributeLoot(story.id, req.user!, loot, `Quest: ${q.title}`, participants);
+  for (const a of xp) {
+    if (a.xp <= 0) continue;
+    const c = await prisma.character.findFirst({ where: { id: a.characterId, storyId: story.id }, include: { editors: { select: { userId: true } } } });
+    if (!c) throw badRequest('party_character_invalid', 'Character is not part of this story');
+    let sheet;
+    try {
+      sheet = characterSheetSchema.parse(JSON.parse(c.data));
+    } catch {
+      sheet = characterSheetSchema.parse({});
+    }
+    sheet.identity.xp = Math.min(10_000_000, sheet.identity.xp + a.xp);
+    await prisma.character.update({ where: { id: c.id }, data: { data: JSON.stringify(sheet) } });
+    publishToUsers([c.userId, ...c.editors.map((e) => e.userId)], { type: 'character', characterId: c.id });
+    await notifyUsers([c.userId], 'quest_xp', { dm: req.user!.username, character: sheet.identity.name || c.name, xp: a.xp.toLocaleString('de-DE'), quest: q.title, story: story.name, link: `/characters/${c.id}` });
+  }
+  await prisma.quest.update({ where: { id: q.id }, data: { status: 'done', offered: false } });
+  changed(story.id);
+  publishToStory(story.id, { type: 'party', storyId: story.id });
+  res.json({ quest: await respondDto(req, story.id, q.id, true) });
 });
 
 // ---------------------------------------------------------------- Schwarze Bretter

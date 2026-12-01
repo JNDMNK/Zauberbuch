@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { lootSchema } from './party';
 
 /** Quest-Übersicht (Infotafel → Quests) */
 export const QUEST_STATUSES = ['open', 'active', 'done', 'failed'] as const;
@@ -47,6 +48,12 @@ export const questBoardInputSchema = z.object({
 });
 export const questBoardUpdateSchema = questBoardInputSchema.partial().extend({ open: z.boolean().optional() });
 
+/** Belohnung beim Abschluss: Beute (wie nach Kämpfen) und EP je Charakter; schließt die Quest ab */
+export const questRewardSchema = z.object({
+  loot: lootSchema.nullable().default(null),
+  xp: z.array(z.object({ characterId: z.string().min(1).max(64), xp: z.number().int().min(0).max(1_000_000) })).max(30).default([]),
+});
+
 export interface QuestBoardDto {
   id: string;
   name: string;
@@ -86,6 +93,8 @@ export interface QuestDto {
   participants: string[];
   /** alle Antworten – nur für den DM */
   responses: QuestResponseDto[];
+  /** Charaktere der Teilnehmer – nur für den DM (Belohnung) */
+  participantCharacterIds: string[];
   createdAt: string;
   updatedAt: string;
 }

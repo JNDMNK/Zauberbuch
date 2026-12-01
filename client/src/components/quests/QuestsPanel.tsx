@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CalendarClock, Check, Coins, DoorClosed, DoorOpen, EyeOff, FilePen, Lock, Megaphone, Pencil, Pin, Plus, Send, Trash2, Undo2, UserRound, Users, X } from 'lucide-react';
+import { CalendarClock, Check, Coins, DoorClosed, DoorOpen, EyeOff, FilePen, Lock, Megaphone, Pencil, Pin, Plus, Send, Trash2, Trophy, Undo2, UserRound, Users, X } from 'lucide-react';
 import { QUEST_STATUSES, dayNumber, type CalendarDto, type QuestBoardDto, type QuestDto, type QuestInput, type QuestStatus } from '@zauberbuch/shared';
 import { CorkBoard, OfferDialog, QuestNote, RespondButtons, noteTilt } from './QuestBits';
 import { ShowOnDisplayButton } from '../display/DisplayControls';
+import { LootDialog } from '../party/LootDialog';
 import { api } from '../../lib/api';
 import { errorMessage } from '../../lib/errors';
 import { useToast } from '../../context/ToastContext';
@@ -76,7 +77,10 @@ export function QuestsPanel({ storyId, readOnly }: { storyId: string; readOnly: 
     if (!cal) return { text, left: null };
     return { text, left: dayNumber(cal.config, { ...d, hour: 0 }) - dayNumber(cal.config, cal.now) };
   };
+  const [rewarding, setRewarding] = useState<QuestDto | null>(null);
   const setStatus = async (q: QuestDto, status: QuestStatus) => {
+    // „Erledigt“: erst Belohnung (Beute, EP) – der Dialog schließt die Quest dann ab
+    if (status === 'done' && q.status !== 'done') return setRewarding(q);
     try {
       const r = await api.updateQuest(q.id, { status });
       setQuests((l) => l?.map((x) => (x.id === q.id ? r.quest : x)) ?? null);
@@ -288,6 +292,12 @@ export function QuestsPanel({ storyId, readOnly }: { storyId: string; readOnly: 
                 {manage && q.offer?.kind === 'direct' && q.offer.until && <p className="text-xs text-amber-800 dark:text-amber-300">{t('quests.offer.until', { date: dueText(q.offer.until)?.text })}</p>}
                 {manage && (
                   <div className="flex flex-wrap justify-end gap-1">
+                    {(q.status === 'open' || q.status === 'active') && !q.draft && (
+                      <button type="button" className="btn-secondary !py-1 text-sm" onClick={() => setRewarding(q)} title={t('quests.reward.hint')}>
+                        <Trophy className="h-4 w-4" />
+                        {t('quests.reward.button')}
+                      </button>
+                    )}
                     {(q.status === 'open' || q.status === 'active') && (
                       <button type="button" className="btn-secondary !py-1 text-sm" onClick={() => setOffering(q)} title={t('quests.offer.sendHint')}>
                         <Send className="h-4 w-4" />
@@ -319,6 +329,7 @@ export function QuestsPanel({ storyId, readOnly }: { storyId: string; readOnly: 
           })}
         </ul>
       )}
+      {rewarding && <RewardDialog storyId={storyId} quest={rewarding} characters={characters} onClose={() => setRewarding(null)} onDone={(q) => (replace(q), setRewarding(null), toast.success(t('quests.reward.done', { name: q.title })))} />}
       {offering && <OfferDialog quest={offering} characters={characters} cal={cal} onClose={() => setOffering(null)} onDone={(q) => (replace(q), setOffering(null))} />}
       {boardEdit && (
         <BoardForm
@@ -598,5 +609,57 @@ function BoardForm({ storyId, board, onClose, onSaved, onDeleted }: { storyId: s
         </div>
       </form>
     </Modal>
+  );
+}
+
+/** Abschließen mit Belohnung: Beute (wie nach Kämpfen, aufgeteilt unter den Teilnehmern) und EP je Teilnehmer */
+function RewardDialog({ storyId, quest, characters, onClose, onDone }: { storyId: string; quest: QuestDto; characters: { id: string; name: string }[]; onClose: () => void; onDone: (q: QuestDto) => void }) {
+  const { t } = useTranslation();
+  const toast = useToast();
+  const participants = characters.filter((c) => quest.participantCharacterIds.includes(c.id));
+  const [xpEach, setXpEach] = useState(0);
+  const [xp, setXp] = useState<Record<string, number>>({});
+  const xpOf = (id: string) => xp[id] ?? xpEach;
+  return (
+    <LootDialog
+      storyId={storyId}
+      title={t('quests.reward.title', { name: quest.title })}
+      chars={characters}
+      splitAmong={quest.participantCharacterIds}
+      allowEmpty
+      submitLabel={t('quests.reward.submit')}
+      intro={
+        <div className="space-y-1 text-sm">
+          {quest.reward && <p>{t('quests.offer.rewardLine', { reward: quest.reward })}</p>}
+          <p className="text-parchment-700 dark:text-parchment-400">{participants.length ? t('quests.participants', { names: participants.map((c) => c.name).join(', ') }) : t('quests.reward.noParticipants')}</p>
+        </div>
+      }
+      onClose={onClose}
+      onSubmit={async (loot) => {
+        try {
+          onDone((await api.questReward(quest.id, { loot, xp: participants.map((c) => ({ characterId: c.id, xp: xpOf(c.id) })).filter((a) => a.xp > 0) })).quest);
+        } catch (err) {
+          toast.error(errorMessage(t, err));
+        }
+      }}
+    >
+      {participants.length > 0 && (
+        <fieldset className="space-y-2">
+          <legend className="label flex items-center gap-2">
+            {t('quests.reward.xp')}
+            <input type="number" min={0} max={1000000} className="input !w-28 !py-1" value={xpEach || ''} placeholder="0" onChange={(e) => (setXpEach(Math.max(0, Math.floor(Number(e.target.value) || 0))), setXp({}))} aria-label={t('quests.reward.xpEach')} />
+            <span className="text-xs font-normal normal-case">{t('quests.reward.xpEach')}</span>
+          </legend>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {participants.map((c) => (
+              <label key={c.id} className="flex items-center justify-between gap-2 text-sm">
+                {c.name}
+                <input type="number" min={0} max={1000000} className="input !w-28 !py-1 text-right" value={xpOf(c.id) || ''} placeholder="0" onChange={(e) => setXp({ ...xp, [c.id]: Math.max(0, Math.floor(Number(e.target.value) || 0)) })} aria-label={t('quests.reward.xpFor', { name: c.name })} />
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
+    </LootDialog>
   );
 }

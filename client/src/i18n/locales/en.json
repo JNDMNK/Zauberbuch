@@ -1111,7 +1111,8 @@
       "quest_offer_secret": "Secret task from {{giver}}: {{quest}}",
       "quest_board": "The quest board “{{board}}” is open",
       "quest_accepted": "{{name}} accepted “{{quest}}”",
-      "quest_declined": "{{name}} declined “{{quest}}”"
+      "quest_declined": "{{name}} declined “{{quest}}”",
+      "quest_xp": "{{character}} receives {{xp}} XP for “{{quest}}”"
     },
     "open": "Open"
   },
@@ -3224,7 +3225,17 @@
     "giverFree": "free text …",
     "giverName": "Name",
     "giverPlaceholder": "e.g. the mayor",
-    "reward": "Reward",
+    "reward": {
+      "button": "Complete",
+      "hint": "Complete the quest and hand out the reward (loot, XP)",
+      "title": "Complete “{{name}}”",
+      "submit": "Complete and distribute",
+      "done": "“{{name}}” completed",
+      "noParticipants": "Nobody accepted the quest – loot can still go to characters or the party stash.",
+      "xp": "Experience points",
+      "xpEach": "per participant",
+      "xpFor": "XP for {{name}}"
+    },
     "rewardPlaceholder": "e.g. 50 gp and a horse",
     "hasDue": "Deadline in the game world",
     "dueDay": "Day",
