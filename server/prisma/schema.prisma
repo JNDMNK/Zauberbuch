@@ -747,6 +747,14 @@ model StoryMap {
   lighting   String      @default("bright")
   /// Mauern, Türen, Fenster (JSON-Liste)
   walls      String      @default("[]")
+  /// Übergänge zu anderen Karten (Treppen, Türen): JSON [{ id, x, y, label, targetMapId, tx, ty }]
+  links      String      @default("[]")
+  /// für alle sichtbare Zauber-Schablonen: JSON [{ id, shape, size, ox, oy, tx, ty, by, byName }]
+  templates  String      @default("[]")
+  /// schwieriges Gelände: Zellen als Base64-Bitfolge
+  terrain    String      @default("")
+  /// feste Lichtquellen: JSON [{ id, x, y, bright, on, label }]
+  lights     String      @default("[]")
   encounters Encounter[]
   /// Raster in Bildbreiten (cell 0 = nicht kalibriert, Bild gleichmäßig geteilt)
   gridX0     Float       @default(0)

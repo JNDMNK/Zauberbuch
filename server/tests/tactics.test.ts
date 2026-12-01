@@ -31,6 +31,12 @@ describe('Bewegung', () => {
     expect(door.get(idx(8, 5))).toBe(3);
     // Fenster versperren den Weg ebenfalls
     expect(reachableCells(g, [wall(7, 0, 7, 20, 'window')], at(5, 5), 9).has(idx(7, 5))).toBe(false);
+    // schwieriges Gelände ab Spalte 7: kostet doppelt → nur noch 3 statt 6 Felder weit (6 → 7 kostet 2 …)
+    const rough = reachableCells(g, [], at(5, 5), 9, undefined, (k) => k % 20 >= 7);
+    expect(rough.get(idx(6, 5))).toBe(1);
+    expect(rough.get(idx(7, 5))).toBe(3);
+    expect(rough.get(idx(8, 5))).toBe(5);
+    expect(rough.has(idx(9, 5))).toBe(false);
     // nur aufgedeckte Felder
     const fog = reachableCells(g, [], at(5, 5), 9, (k) => k % 20 <= 6);
     expect(fog.has(idx(7, 5))).toBe(false);

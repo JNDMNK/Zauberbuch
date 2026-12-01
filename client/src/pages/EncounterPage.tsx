@@ -185,7 +185,7 @@ export function EncounterPage() {
 
   // Verknüpfte Karte (Figuren der Teilnehmer, Zug und TP auf der Karte)
   const [linkedMap, setLinkedMap] = useState<StoryMapDto | null>(null);
-  const [storyMaps, setStoryMaps] = useState<{ id: string; name: string }[]>([]);
+  const [storyMaps, setStoryMaps] = useState<StoryMapDto[]>([]);
   const [mapState, setMapState] = useState<'none' | 'loading' | 'hidden' | 'ok'>('none');
   const [view, setView] = useState<'split' | 'map' | 'cards'>(() => {
     try {
@@ -207,7 +207,7 @@ export function EncounterPage() {
     if (!enc) return;
     api.maps(enc.storyId).then(
       (r) => {
-        setStoryMaps(r.maps.map((m) => ({ id: m.id, name: m.name })));
+        setStoryMaps(r.maps);
         const m = enc.mapId ? r.maps.find((x) => x.id === enc.mapId) : undefined;
         setLinkedMap(m ?? null);
         setMapState(!enc.mapId ? 'none' : m ? 'ok' : 'hidden');
@@ -570,6 +570,9 @@ export function EncounterPage() {
             manage={manage}
             storyId={enc.storyId}
             displayState={{ kind: 'combat', id: enc.id }}
+            maps={storyMaps}
+            encounterId={enc.id}
+            onTraveled={() => loadMap()}
             compact
             tall={view === 'map'}
             onChange={setLinkedMap}

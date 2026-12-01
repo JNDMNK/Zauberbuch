@@ -2716,7 +2716,10 @@
       "grid": "Raster anpassen",
       "measure": "Messen",
       "walls": "Mauern & Türen",
-      "template": "Schablone"
+      "template": "Schablone",
+      "link": "Übergang",
+      "terrain": "Gelände",
+      "light": "Licht"
     },
     "brush": "Pinsel",
     "revealAll": "Alles aufdecken",
@@ -2852,7 +2855,54 @@
     "editTools": "Bearbeiten",
     "settings": "Karten-Einstellungen",
     "show": "Zeigen",
-    "shortcutsHint": "Tastenkürzel: V Ansehen · P Ping · M Messen · T Schablone; DM: A Aufdecken · H Verdecken · N Markierung (in der Vorbereitung zusätzlich F Figur · W Mauern · R Raster)."
+    "shortcutsHint": "Tastenkürzel: V Ansehen · P Ping · M Messen · T Schablone; DM: A Aufdecken · H Verdecken · N Markierung (in der Vorbereitung zusätzlich F Figur · W Mauern · U Übergang · G Gelände · L Licht · R Raster).",
+    "link": {
+      "link": "Übergang",
+      "add": "Übergang anlegen",
+      "edit": "Übergang bearbeiten",
+      "label": "Beschriftung",
+      "labelPlaceholder": "z. B. Treppe hinab",
+      "target": "Führt zu Karte",
+      "arrival": "Ankunftspunkt auf der Zielkarte",
+      "arrivalHint": "Ins Bild klicken – dort stehen die Figuren nach der Reise.",
+      "back": "Rückweg anlegen (auf der Zielkarte zurück zu „{{name}}“)",
+      "noOtherMaps": "Lege zuerst eine weitere Karte an (z. B. das obere Stockwerk), zu der der Übergang führen soll.",
+      "hint": "Auf die Karte klicken, um einen Übergang (Treppe, Tür, Höhleneingang) zu einer anderen Karte anzulegen; vorhandene anklicken zum Bearbeiten.",
+      "travelParty": "Gruppe hinüberführen",
+      "travelCombat": "Mit dem ganzen Kampf hinüber",
+      "travelHint": "Die Spielerfiguren wechseln auf die Zielkarte (sie wird dabei freigegeben); eine Tisch-Anzeige, die diese Karte zeigt, wechselt mit.",
+      "view": "Karte „{{name}}“ ansehen",
+      "traveled_one": "{{count}} Figur ist jetzt auf „{{name}}“",
+      "traveled_other": "{{count}} Figuren sind jetzt auf „{{name}}“"
+    },
+    "terrain": {
+      "mode": "Gelände",
+      "add": "Malen",
+      "remove": "Entfernen",
+      "hint": "Schwieriges Gelände (Geröll, Sumpf, Unterholz) kostet doppelte Bewegung – die grüne Bewegungsanzeige rechnet das mit ein."
+    },
+    "light": {
+      "light": "Lichtquelle",
+      "on": "an",
+      "off": "aus",
+      "size": "Größe",
+      "sizes": {
+        "s1_5": "Kerze (1,5 m)",
+        "s6": "Fackel / Feuerschale (6 m)",
+        "s9": "Laterne (9 m)",
+        "s12": "Lagerfeuer (12 m)"
+      },
+      "hint": "Auf die Karte klicken setzt eine Lichtquelle (helles Licht plus gleich weit dämmriges); vorhandene anklicken entfernt sie. Im Kampf: Klick schaltet an/aus.",
+      "toggleHint": "Klick: an/aus",
+      "removeHint": "Klick: entfernen"
+    },
+    "sharedTemplate": {
+      "share": "Für alle zeigen",
+      "shareHint": "Die Schablone erscheint bei allen (auch auf der Tisch-Anzeige), bis sie entfernt wird.",
+      "shared": "Schablone für alle sichtbar",
+      "remove": "Schablone entfernen",
+      "removeAll": "Geteilte entfernen ({{count}})"
+    }
   },
   "recap": {
     "button": "Sitzungsbericht",

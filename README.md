@@ -792,6 +792,26 @@ Gruppe“** sieht der DM, was die Gruppe gerade sieht.
 verfügbare Höhe ein. In der Kampfhilfe mit **„Nur Karte“** nutzt die Karte fast die ganze Fensterhöhe und startet
 eingepasst.
 
+**Kartenebenen (Übergänge):** Mit **„Übergang“** (Bearbeiten-Menü, Taste U) setzt der DM eine Treppe, Tür oder einen
+Höhleneingang, der zu einer **anderen Karte** führt – mit **Ankunftspunkt** (Klick ins Vorschaubild der Zielkarte) und
+auf Wunsch gleich dem **Rückweg**. Ein Klick auf den Übergang bietet **„Gruppe hinüberführen“** (alle Spielerfiguren
+wechseln auf die Zielkarte rund um den Ankunftspunkt; die Zielkarte wird freigegeben) und in der Kampfhilfe **„Mit dem
+ganzen Kampf hinüber“** (auch die Monster ziehen mit, der Kampf ist danach mit der neuen Karte verknüpft). Eine
+Tisch-Anzeige, die die bisherige Karte zeigt, wechselt mit. Spieler sehen Übergänge im aufgedeckten Bereich und können
+die Zielkarte ansehen, sobald sie freigegeben ist.
+
+**Gemeinsame Schablonen:** Eine gelegte Zauber-Schablone lässt sich mit **„Für alle zeigen“** teilen – sie erscheint bei
+allen (auch auf der Tisch-Anzeige) mit Namen dessen, der sie gelegt hat, bis sie entfernt wird (Spieler: eigene, DM:
+jede oder alle auf einmal).
+
+**Schwieriges Gelände:** Mit **„Gelände“** (Taste G) malt der DM Geröll, Sumpf oder Unterholz (schraffiert). Jeder Schritt
+hinein kostet doppelt – die grüne Bewegungsanzeige im Kampf rechnet das mit ein. Spieler sehen Gelände im aufgedeckten
+Bereich.
+
+**Feste Lichtquellen:** Mit **„Licht“** (Taste L) setzt der DM Kerzen, Fackeln, Laternen oder Lagerfeuer (helles Licht
+plus gleich weit dämmriges). Sie zählen bei Dunkelheit für die Sicht der Gruppe; ein Klick schaltet sie an oder aus
+(auch im Kampf), mit dem Licht-Werkzeug entfernt ein Klick sie.
+
 **Charakterbild auf der Figur:** Hat ein Charakter im Bogen ein Bild (Hintergrund → Charakterbild), zeigt seine Figur
 auf der Karte dieses Bild als rundes Vorschaubild statt des Namenskürzels – auch auf der Tisch-Anzeige. Rahmen und
 Markierungen (am Zug, Ziel, eigene Figur, Zustandsbalken) bleiben; besiegte Figuren zeigen weiter den Totenkopf.
@@ -1646,6 +1666,7 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `GET /api/display/t/:token` · `…/events` · `…/maps/:id/image` · `…/handouts/:id/image` · `…/portraits/:characterId` | ohne Anmeldung (Link) | Inhalt der Tisch-Anzeige (Karte mit Gruppen-Sicht, Kampf wie für Spieler, Handout), Live-Signale (SSE) und Bilder – nur des gerade gezeigten Inhalts |
 | `GET /api/maps/portraits/:characterId` | Mitglied der Geschichte des Charakters | Charakterbild als Vorschaubild (WebP, 160 px) für Figuren; Figuren im Karten-DTO tragen dafür `portraitUrl` |
 | `GET`/`POST /api/quests/stories/:storyId` · `PUT`/`DELETE /api/quests/:id` · `POST /api/quests/:id/offer` · `…/withdraw` · `…/reveal` · `…/respond` · `POST /api/quests/stories/:storyId/boards` · `PUT`/`DELETE /api/quests/boards/:id` | Mitglied (Antworten: Spieler mit Angebot; sonst DM) | Quests mit Entwurf, Brett (`boardId`), Angebot `{ characterId?, until? }` (an alle bzw. geheim an einen Charakter, Frist als Spielwelt-Datum), Antwort `{ accept, reason? }`; Bretter `{ name, description, open }` – beim Öffnen kommen ignorierte Zettel zurück. Live-Ereignisse `quest_offer`/`quest_board` öffnen das Angebot bzw. Brett bei den Spielern; `POST /api/quests/:id/reward` `{ loot?, xp: [{ characterId, xp }] }` (DM) verteilt die Belohnung und schließt ab |
+| `POST /api/maps/:id/templates` · `DELETE /api/maps/:id/templates[/:templateId]` · `POST /api/maps/:id/links/:linkId/travel` | Mitglied (Reise: DM) | Geteilte Schablonen `{ shape, size, ox, oy, tx, ty, label? }` (Spieler entfernen eigene, DM alle); Reise über einen Übergang `{ party, encounterId? }`. Übergänge `links`, Lichter `lights` und Gelände `terrain` (Bitfolge) ändert der DM über `PUT /api/maps/:id` |
 | `GET`/`POST /api/maps/stories/:storyId` · `PUT`/`DELETE /api/maps/:id` · `POST /api/maps/:id/present` | Mitglied (ändern: DM) | Karten: anlegen `{ name, imageUrl, cols, rows }` (Bild aus dem DM-Notizen-Upload), ändern `{ name?, shown?, fogEnabled?, fog?, markers? }` (Nebel als Base64-Bitfeld, Markierungen `{ id, x, y, label, color, visible, note }`). Spieler erhalten nur freigegebene Karten und sichtbare Markierungen in aufgedeckten Bereichen ohne Notizen; `GET /api/maps/:id/image` liefert Spielern das Bild mit eingebranntem Nebel (JPEG), DMs das Original. Figuren `tokens: [{ id, x, y, label, color, characterId, visible }]` über `PUT /api/maps/:id`; `PUT /api/maps/:id/tokens/:tokenId` `{ x, y }` bewegt (DM oder Besitzer des Charakters); `POST /api/maps/:id/ping` `{ x, y }`; `PUT /api/maps/:id/grid` `{ cell, offsetX, offsetY, aspect }` kalibriert das Raster (Bildbreiten); Mauern `walls: [{ id, x1, y1, x2, y2, kind: wall\|door\|window, open, locked }]` über `PUT /api/maps/:id`, `PUT /api/maps/:id/doors/:wallId` `{ open, locked? }` öffnet Türen (Spieler: nur unverschlossene, sichtbare); `autoFog`, `lighting: bright\|dim\|dark` und Figuren-Felder `light`/`darkvision` (m) über `PUT /api/maps/:id` – die Antwort enthält `visible` (aktuell sichtbare Zellen; Spieler: eigene Figuren, DM: ganze Gruppe); Spieler erhalten `walls` nur im aufgedeckten Bereich. Kampfteilnehmer (`GET /api/combat/encounters/:id`) enthalten `speed` (m; Monster nur für den DM) |
 | `GET /api/calendar/stories/:storyId` · `PUT …/config` · `PUT …/date` · `POST …/advance` · `POST …/events` · `PUT`/`DELETE /api/calendar/events/:id` | Mitglied (ändern: DM) | Kampagnenkalender: Monate/Wochentage `{ months: [{ name, days }], weekdays, yearSuffix }`, Datum `{ year, month, day, hour }`, Zeit vergehen `{ hours }`, Ereignis `{ title, description?, year, month, day, yearly?, public?, kind? }` |
 | `GET /api/party/stories/:storyId` · `POST …/coins` · `POST …/split` · `POST …/items` · `PATCH`/`DELETE /api/party/items/:id` · `POST …/take` | Mitglied der Geschichte | Gruppenkasse: Münzen `{ delta: { pp, gp, ep, sp, cp }, characterId?, note? }` (positiv = einzahlen), aufteilen `{ characterIds }`, Gegenstand `{ name, qty, weight, note }` oder `{ characterId, index, qty }` (aus dem Bogen), nehmen `{ characterId, qty }` |

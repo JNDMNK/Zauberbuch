@@ -12,9 +12,10 @@ const parseTokens = (raw: string): MapToken[] => {
 };
 
 /** Freies Feld nahe der Kartenmitte (spiralförmig), damit neue Figuren nicht übereinander stehen */
-function freeSpot(g: MapGrid, taken: Set<string>, size: number): { x: number; y: number } {
-  const ci = Math.floor(g.cols / 2);
-  const cj = Math.floor(g.rows / 2);
+export function freeSpot(g: MapGrid, taken: Set<string>, size: number, near?: { x: number; y: number }): { x: number; y: number } {
+  const c = near ? cellAt(g, near.x, near.y) : null;
+  const ci = c ? c.i : Math.floor(g.cols / 2);
+  const cj = c ? c.j : Math.floor(g.rows / 2);
   const fits = (i: number, j: number) => {
     for (let a = 0; a < size; a++) for (let b = 0; b < size; b++) if (i + a >= g.cols || j + b >= g.rows || i + a < 0 || j + b < 0 || taken.has(`${i + a},${j + b}`)) return false;
     return true;
@@ -35,7 +36,7 @@ function freeSpot(g: MapGrid, taken: Set<string>, size: number): { x: number; y:
 }
 
 /** belegte Felder einer Figur */
-function occupy(g: MapGrid, t: MapToken, taken: Set<string>) {
+export function occupy(g: MapGrid, t: MapToken, taken: Set<string>) {
   const c = cellAt(g, t.x - ((t.size - 1) * g.cell) / 2, t.y - ((t.size - 1) * g.cell) / g.aspect / 2);
   if (!c) return;
   for (let a = 0; a < t.size; a++) for (let b = 0; b < t.size; b++) taken.add(`${c.i + a},${c.j + b}`);

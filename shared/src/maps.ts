@@ -58,6 +58,59 @@ export const doorToggleSchema = z.object({ open: z.boolean(), locked: z.boolean(
 export const mapTokenMoveSchema = z.object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) });
 export const mapPingSchema = z.object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) });
 
+const unit = z.number().min(0).max(1);
+/** Übergang zu einer anderen Karte (Treppe, Tür, Höhleneingang) mit Ankunftspunkt tx/ty auf der Zielkarte */
+export const mapLinkSchema = z.object({
+  id: z.string().min(1).max(40),
+  x: unit,
+  y: unit,
+  label: z.string().trim().max(60).default(''),
+  targetMapId: z.string().min(1).max(64),
+  tx: unit.default(0.5),
+  ty: unit.default(0.5),
+});
+export type MapLink = z.infer<typeof mapLinkSchema>;
+
+/** feste Lichtquelle (Fackel an der Wand, Lagerfeuer): helles Licht in Metern, dämmriges noch einmal so weit */
+export const mapLightSchema = z.object({
+  id: z.string().min(1).max(40),
+  x: unit,
+  y: unit,
+  bright: z.number().min(0.5).max(60).default(6),
+  on: z.boolean().default(true),
+  label: z.string().trim().max(40).default(''),
+});
+export type MapLight = z.infer<typeof mapLightSchema>;
+
+/** für alle sichtbare Zauber-Schablone (Ursprung/Ziel in Bildkoordinaten) */
+export const mapTemplateShareSchema = z.object({
+  shape: z.enum(['sphere', 'cone', 'line', 'cube']),
+  size: z.number().min(1).max(100),
+  ox: unit,
+  oy: unit,
+  tx: unit,
+  ty: unit,
+  label: z.string().trim().max(60).default(''),
+});
+export interface MapTemplateDto {
+  id: string;
+  shape: 'sphere' | 'cone' | 'line' | 'cube';
+  size: number;
+  ox: number;
+  oy: number;
+  tx: number;
+  ty: number;
+  label: string;
+  by: string;
+  byName: string;
+}
+
+/** Reise über einen Übergang: Spielerfiguren (und optional die Figuren eines Kampfs) wechseln die Karte */
+export const mapTravelSchema = z.object({
+  party: z.boolean().default(true),
+  encounterId: z.string().min(1).max(64).nullable().default(null),
+});
+
 export const mapCreateSchema = z.object({
   name: z.string().trim().min(1).max(100),
   imageUrl: z.string().regex(/^\/api\/dm-notes\/images\/[a-z0-9]{10,40}$/),
@@ -88,6 +141,10 @@ export const mapUpdateSchema = z
     lighting: z.enum(['bright', 'dim', 'dark']).optional(),
     /** Nebel: aufgedeckte Zellen als Base64-Bitfolge */
     fog: z.string().max(8000).optional(),
+    links: z.array(mapLinkSchema).max(50).optional(),
+    lights: z.array(mapLightSchema).max(100).optional(),
+    /** schwieriges Gelände: Zellen als Base64-Bitfolge */
+    terrain: z.string().max(8000).optional(),
   })
   .refine((v) => Object.values(v).some((x) => x !== undefined), { message: 'Nothing to update' });
 
@@ -118,6 +175,14 @@ export interface StoryMapDto {
   lighting: 'bright' | 'dim' | 'dark';
   /** automatischer Nebel: gerade sichtbare Felder des Betrachters (Base64-Bitfolge), sonst leer */
   visible: string;
+  /** Übergänge (Spieler: nur im aufgedeckten Bereich, mit Name der Zielkarte, falls freigegeben) */
+  links: (MapLink & { targetName: string })[];
+  /** für alle geteilte Schablonen */
+  templates: MapTemplateDto[];
+  /** schwieriges Gelände (Spieler: nur im aufgedeckten Bereich) */
+  terrain: string;
+  /** feste Lichtquellen – nur für den DM */
+  lights: MapLight[];
   updatedAt: string;
 }
 

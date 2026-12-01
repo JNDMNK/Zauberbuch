@@ -31,12 +31,13 @@ export function tokenCells(g: MapGrid, t: P & { size?: number }): number[] {
 }
 
 /**
- * Erreichbare Felder mit einer Bewegungsrate (Meter): Breitensuche über die acht Nachbarfelder, Mauern und
+ * Erreichbare Felder mit einer Bewegungsrate (Meter): kürzeste Wege über die acht Nachbarfelder (schwieriges Gelände
+ * kostet doppelt), Mauern und
  * Fenster und geschlossene Türen versperren den Schritt. `passable` schränkt zusätzlich ein (z. B. nur aufgedeckte Felder).
  * Ergebnis: Feldindex → benötigte Felder (für Größe > 1 inklusive der belegten Zellen).
  */
-export function reachableCells(g: MapGrid, walls: MapWall[], token: P & { size?: number }, speedM: number, passable?: (index: number) => boolean): Map<number, number> {
-  const steps = Math.floor(speedM / METERS_PER_CELL + 1e-9);
+export function reachableCells(g: MapGrid, walls: MapWall[], token: P & { size?: number }, speedM: number, passable?: (index: number) => boolean, difficult?: (index: number) => boolean): Map<number, number> {
+  const budget = Math.floor(speedM / METERS_PER_CELL + 1e-9);
   const size = token.size ?? 1;
   // Fenster lassen Blicke durch, aber niemanden hindurchgehen
   const idx = blockerIndex(g, walls.map((w) => (w.kind === 'window' ? { ...w, kind: 'wall' as const } : w)));
@@ -47,26 +48,35 @@ export function reachableCells(g: MapGrid, walls: MapWall[], token: P & { size?:
     for (let dj = 0; dj < size; dj++) for (let di = 0; di < size; di++) if (!passable((j + dj) * g.cols + i + di)) return false;
     return true;
   };
+  /** Schritt in ein Feld mit schwierigem Gelände kostet doppelt (bei großen Figuren: irgendeine belegte Zelle) */
+  const stepCost = (i: number, j: number) => {
+    if (!difficult) return 1;
+    for (let dj = 0; dj < size; dj++) for (let di = 0; di < size; di++) if (difficult((j + dj) * g.cols + i + di)) return 2;
+    return 1;
+  };
   const dist = new Map<number, number>([[start.j * g.cols + start.i, 0]]);
-  let frontier = [start];
+  // Kosten sind 1 oder 2 → Warteschlange je Kostenstufe
+  const buckets: { i: number; j: number }[][] = [[start]];
   const half = size / 2;
-  for (let d = 1; d <= steps && frontier.length; d++) {
-    const next: { i: number; j: number }[] = [];
-    for (const c of frontier)
+  for (let d = 0; d <= budget; d++) {
+    for (const c of buckets[d] ?? []) {
+      if (dist.get(c.j * g.cols + c.i) !== d) continue;
       for (let dj = -1; dj <= 1; dj++)
         for (let di = -1; di <= 1; di++) {
           if (!di && !dj) continue;
           const i = c.i + di;
           const j = c.j + dj;
+          if (!fits(i, j)) continue;
+          const nd = d + stepCost(i, j);
           const k = j * g.cols + i;
-          if (dist.has(k) || !fits(i, j)) continue;
+          if (nd > budget || (dist.has(k) && dist.get(k)! <= nd)) continue;
           if (!lineOfSight(idx, { x: c.i + half, y: c.j + half }, { x: i + half, y: j + half })) continue;
           // diagonal nicht durch eine Mauerecke schlüpfen
           if (di && dj && !lineOfSight(idx, { x: c.i + half, y: c.j + half }, { x: i + half, y: c.j + half }) && !lineOfSight(idx, { x: c.i + half, y: c.j + half }, { x: c.i + half, y: j + half })) continue;
-          dist.set(k, d);
-          next.push({ i, j });
+          dist.set(k, nd);
+          (buckets[nd] ??= []).push({ i, j });
         }
-    frontier = next;
+    }
   }
   const out = new Map<number, number>();
   for (const [k, d] of dist) {

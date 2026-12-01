@@ -1,7 +1,7 @@
 import type { startAuthentication, startRegistration } from '@simplewebauthn/browser';
 type PublicKeyCredentialCreationOptionsJSON = Parameters<typeof startRegistration>[0]['optionsJSON'];
 type PublicKeyCredentialRequestOptionsJSON = Parameters<typeof startAuthentication>[0]['optionsJSON'];
-import type { LootInput, DisplaySettingsDto, DisplayState, QuestBoardDto, QuestOfferInput, QuestDto, QuestInput, MapToken, RemoteBackupDto, RemoteBackupSettingsInput, AuthSessionDto, ServerStatusDto, NpcDto, NpcInput, SessionRecapDto, SessionRecapSessionDto, StoryMapDto, CalendarConfig, CalendarDto, CalendarEventInput, GameDate, CharacterVersionDto, CombatLogDto, PasskeyDto, TotpSetupDto, PartyStateDto, PartyCoinsInput, PartyItemInput, HandoutDto, HandoutInput, CombatNotice, AutoBackupSettings, BackupFileDto, PollAnswer, PollDto, PollInput, DiceRollDto, ServerRollInput, CharacterNoteDto, CharacterNoteInput, ChatMessageDto, ChatGroupInput, ChatMessageInput, ChatStoryDto } from '@zauberbuch/shared';
+import type { MapLink, MapLight, LootInput, DisplaySettingsDto, DisplayState, QuestBoardDto, QuestOfferInput, QuestDto, QuestInput, MapToken, RemoteBackupDto, RemoteBackupSettingsInput, AuthSessionDto, ServerStatusDto, NpcDto, NpcInput, SessionRecapDto, SessionRecapSessionDto, StoryMapDto, CalendarConfig, CalendarDto, CalendarEventInput, GameDate, CharacterVersionDto, CombatLogDto, PasskeyDto, TotpSetupDto, PartyStateDto, PartyCoinsInput, PartyItemInput, HandoutDto, HandoutInput, CombatNotice, AutoBackupSettings, BackupFileDto, PollAnswer, PollDto, PollInput, DiceRollDto, ServerRollInput, CharacterNoteDto, CharacterNoteInput, ChatMessageDto, ChatGroupInput, ChatMessageInput, ChatStoryDto } from '@zauberbuch/shared';
 import type {
   SourceDto,
   SourceInput,
@@ -386,7 +386,10 @@ export const api = {
   toggleDoor: (id: string, wallId: string, input: { open: boolean; locked?: boolean }) => request<{ map: StoryMapDto }>('PUT', `/api/maps/${id}/doors/${wallId}`, input),
   moveMapToken: (id: string, tokenId: string, x: number, y: number) => request<{ map: StoryMapDto }>('PUT', `/api/maps/${id}/tokens/${tokenId}`, { x, y }),
   pingMap: (id: string, x: number, y: number) => request<void>('POST', `/api/maps/${id}/ping`, { x, y }),
-  updateMap: (id: string, input: { name?: string; shown?: boolean; fogEnabled?: boolean; fog?: string; markers?: StoryMapDto['markers']; tokens?: MapToken[]; walls?: StoryMapDto['walls']; autoFog?: boolean; lighting?: StoryMapDto['lighting'] }) => request<{ map: StoryMapDto }>('PUT', `/api/maps/${id}`, input),
+  updateMap: (id: string, input: { name?: string; shown?: boolean; fogEnabled?: boolean; fog?: string; markers?: StoryMapDto['markers']; tokens?: MapToken[]; walls?: StoryMapDto['walls']; autoFog?: boolean; lighting?: StoryMapDto['lighting']; links?: MapLink[]; lights?: MapLight[]; terrain?: string }) => request<{ map: StoryMapDto }>('PUT', `/api/maps/${id}`, input),
+  travelMap: (id: string, linkId: string, input: { party: boolean; encounterId?: string | null }) => request<{ map: StoryMapDto; moved: number }>('POST', `/api/maps/${id}/links/${linkId}/travel`, input),
+  shareTemplate: (id: string, input: { shape: string; size: number; ox: number; oy: number; tx: number; ty: number; label?: string }) => request<{ map: StoryMapDto }>('POST', `/api/maps/${id}/templates`, input),
+  removeTemplate: (id: string, templateId?: string) => request<{ map: StoryMapDto }>('DELETE', `/api/maps/${id}/templates${templateId ? `/${templateId}` : ''}`),
   displaySettings: (storyId: string) => request<DisplaySettingsDto>('GET', `/api/display/stories/${storyId}`),
   createDisplayLink: (storyId: string) => request<DisplaySettingsDto>('POST', `/api/display/stories/${storyId}/token`),
   revokeDisplayLink: (storyId: string) => request<DisplaySettingsDto>('DELETE', `/api/display/stories/${storyId}/token`),

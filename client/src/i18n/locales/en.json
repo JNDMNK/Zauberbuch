@@ -2716,7 +2716,10 @@
       "grid": "Adjust grid",
       "measure": "Measure",
       "walls": "Walls & doors",
-      "template": "Template"
+      "template": "Template",
+      "link": "Transition",
+      "terrain": "Terrain",
+      "light": "Light"
     },
     "brush": "Brush",
     "revealAll": "Reveal all",
@@ -2852,7 +2855,54 @@
     "editTools": "Edit",
     "settings": "Map settings",
     "show": "Show",
-    "shortcutsHint": "Shortcuts: V View · P Ping · M Measure · T Template; DM: A Reveal · H Hide · N Marker (when preparing also F Token · W Walls · R Grid)."
+    "shortcutsHint": "Shortcuts: V View · P Ping · M Measure · T Template; DM: A Reveal · H Hide · N Marker (when preparing also F Token · W Walls · U Transition · G Terrain · L Light · R Grid).",
+    "link": {
+      "link": "Transition",
+      "add": "Add transition",
+      "edit": "Edit transition",
+      "label": "Label",
+      "labelPlaceholder": "e.g. Stairs down",
+      "target": "Leads to map",
+      "arrival": "Arrival point on the target map",
+      "arrivalHint": "Click into the image – tokens stand there after travelling.",
+      "back": "Create way back (on the target map back to “{{name}}”)",
+      "noOtherMaps": "First create another map (e.g. the upper floor) for the transition to lead to.",
+      "hint": "Click the map to add a transition (stairs, door, cave entrance) to another map; click an existing one to edit it.",
+      "travelParty": "Lead the party over",
+      "travelCombat": "Move the whole encounter over",
+      "travelHint": "Player tokens move to the target map (which is shared with players); a table display showing this map follows.",
+      "view": "View map “{{name}}”",
+      "traveled_one": "{{count}} token is now on “{{name}}”",
+      "traveled_other": "{{count}} tokens are now on “{{name}}”"
+    },
+    "terrain": {
+      "mode": "Terrain",
+      "add": "Paint",
+      "remove": "Erase",
+      "hint": "Difficult terrain (rubble, swamp, undergrowth) costs double movement – the green movement overlay accounts for it."
+    },
+    "light": {
+      "light": "Light source",
+      "on": "on",
+      "off": "off",
+      "size": "Size",
+      "sizes": {
+        "s1_5": "Candle (5 ft)",
+        "s6": "Torch / brazier (20 ft)",
+        "s9": "Lantern (30 ft)",
+        "s12": "Campfire (40 ft)"
+      },
+      "hint": "Click the map to place a light (bright light plus the same again dim); click an existing one to remove it. In combat: click toggles on/off.",
+      "toggleHint": "Click: on/off",
+      "removeHint": "Click: remove"
+    },
+    "sharedTemplate": {
+      "share": "Show to everyone",
+      "shareHint": "The template appears for everyone (also on the table display) until removed.",
+      "shared": "Template visible to everyone",
+      "remove": "Remove template",
+      "removeAll": "Remove shared ({{count}})"
+    }
   },
   "recap": {
     "button": "Session recap",

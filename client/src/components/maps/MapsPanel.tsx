@@ -81,7 +81,7 @@ export function MapsPanel({ storyId, readOnly }: { storyId: string; readOnly: bo
             </button>
           )}
         </div>
-        <MapViewer map={open} manage={manage} onChange={replace} characters={characters} storyId={storyId} />
+        <MapViewer key={open.id} map={open} manage={manage} onChange={replace} characters={characters} storyId={storyId} maps={maps} onOpenMap={(id) => setOpenId(id)} onTraveled={(m) => (replace(m), setOpenId(m.id), load())} />
       </div>
     );
   return (

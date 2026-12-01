@@ -1,14 +1,18 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BrickWall, Brush, CircleUser, DoorClosed, DoorOpen, Eraser, Grid3x3, Lock, Ruler, Eye, EyeOff, Hand, MapPin, Minus, Plus, Presentation, Pencil, Radio, Scan, Settings2, Shapes, Trash2, X } from 'lucide-react';
+import { BrickWall, Brush, CircleUser, DoorClosed, DoorOpen, Eraser, Grid3x3, Lock, Ruler, Eye, EyeOff, Hand, MapPin, Minus, Plus, Presentation, Pencil, Radio, Signpost, Mountain, Flame, Users, Scan, Settings2, Shapes, Trash2, X } from 'lucide-react';
 import { useLiveEventRaw } from '../../hooks/useLiveEvents';
-import { MAP_COLORS, METERS_PER_CELL, gridDistance, cellAt, cellIndexAt, decodeFog, encodeFog, gridOf, snapToGrid, reachableCells, templateCells, templateOrigin, tokenCells, tokenDistanceM, TEMPLATE_SHAPES, TEMPLATE_DEFAULT_SIZE, type TemplateShape, type MapGrid, type MapMarker, type MapToken, type MapWall, type DisplayState, type StoryMapDto } from '@zauberbuch/shared';
+import { MAP_COLORS, METERS_PER_CELL, gridDistance, cellAt, cellIndexAt, decodeFog, encodeFog, gridOf, snapToGrid, reachableCells, templateCells, templateOrigin, tokenCells, tokenDistanceM, TEMPLATE_SHAPES, TEMPLATE_DEFAULT_SIZE, type TemplateShape, type MapGrid, type MapMarker, type MapToken, type MapWall, type MapLink, type DisplayState, type StoryMapDto } from '@zauberbuch/shared';
 import { api } from '../../lib/api';
 import { errorMessage } from '../../lib/errors';
 import { useToast } from '../../context/ToastContext';
 import { Modal } from '../Modal';
 import { ShowOnDisplayButton } from '../display/DisplayControls';
 import { DropdownMenu as MapMenu, MENU_ITEM } from '../DropdownMenu';
+import { gridBoxStyle } from './gridStyle';
+import { LightsLayer, LinkDialog, LinksLayer, SharedTemplates, TerrainOverlay } from './MapLayers';
+import { useAuth } from '../../context/AuthContext';
+export { gridBoxStyle };
 
 const PIN_CLS: Record<MapMarker['color'], string> = {
   red: 'bg-red-600',
@@ -21,7 +25,8 @@ const PIN_CLS: Record<MapMarker['color'], string> = {
 
 const TALL_PAD = '3.5rem';
 const ZOOM_STEPS = [0.25, 0.5, 0.75, 1, 1.5, 2, 2.5, 3, 3.5, 4];
-type Tool = 'view' | 'reveal' | 'hide' | 'marker' | 'token' | 'ping' | 'grid' | 'measure' | 'walls' | 'template';
+type Tool = 'view' | 'reveal' | 'hide' | 'marker' | 'token' | 'ping' | 'grid' | 'measure' | 'walls' | 'template' | 'link' | 'terrain' | 'light';
+const LIGHT_SIZES = [1.5, 6, 9, 12];
 const TEMPLATE_SIZES = [1.5, 3, 4.5, 6, 9, 12, 18, 30];
 type WallMode = 'wall' | 'door' | 'window' | 'room' | 'erase';
 type Pt = { x: number; y: number };
@@ -54,6 +59,10 @@ export function MapViewer({
   fitHeight = '80vh',
   storyId,
   displayState,
+  maps = [],
+  onOpenMap,
+  onTraveled,
+  encounterId,
 }: {
   map: StoryMapDto;
   manage: boolean;
@@ -74,9 +83,17 @@ export function MapViewer({
   storyId?: string;
   /** was „Auf Tisch-Anzeige“ schickt (Kampfhilfe: der ganze Kampf); sonst diese Karte */
   displayState?: DisplayState;
+  /** alle Karten der Geschichte (Ziele für Übergänge) */
+  maps?: StoryMapDto[];
+  /** Übergang: Zielkarte ansehen bzw. nach der Reise öffnen */
+  onOpenMap?: (mapId: string) => void;
+  onTraveled?: (m: StoryMapDto) => void;
+  /** verknüpfter Kampf (Übergang: Kampf zieht mit) */
+  encounterId?: string;
 }) {
   const { t } = useTranslation();
   const toast = useToast();
+  const { user } = useAuth();
   const count = map.cols * map.rows;
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const g = useMemo(() => gridOf(map), [map.cols, map.rows, map.gridX0, map.gridY0, map.cell, map.aspect]);
@@ -100,6 +117,8 @@ export function MapViewer({
     }
   };
   const [cells, setCells] = useState(() => decodeFog(map.fog, count));
+  const [terrainCells, setTerrainCells] = useState(() => decodeFog(map.terrain, count));
+  useEffect(() => setTerrainCells(decodeFog(map.terrain, count)), [map.terrain, count]);
   const [tool, setTool] = useState<Tool>('view');
   const [brush, setBrush] = useState(1);
   const [zoom, setZoom] = useState(1);
@@ -158,9 +177,9 @@ export function MapViewer({
   const activeSpeed = activeTok?.combatantId ? (combat?.[activeTok.combatantId]?.speed ?? null) : null;
   const moveFor = showMove && activeTok && activeSpeed && (manage || activeTok.mine || display) && !drag ? activeTok : null;
   const reach = useMemo(
-    () => (moveFor && activeSpeed ? reachableCells(g, map.walls, moveFor, activeSpeed, !manage && map.fogEnabled ? (k) => !!cells[k] : undefined) : null),
+    () => (moveFor && activeSpeed ? reachableCells(g, map.walls, moveFor, activeSpeed, !manage && map.fogEnabled ? (k) => !!cells[k] : undefined, terrainCells.some(Boolean) ? (k) => !!terrainCells[k] : undefined) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [g, map.walls, moveFor?.x, moveFor?.y, moveFor?.size, activeSpeed, manage, map.fogEnabled, cells],
+    [g, map.walls, moveFor?.x, moveFor?.y, moveFor?.size, activeSpeed, manage, map.fogEnabled, cells, terrainCells],
   );
   const edges = useEdgeMap(manage && tool === 'walls' && edgeSnap ? map.imageUrl : null);
   /** Punkt einrasten: an Kanten im Bild (wenn gewählt), sonst an Rasterecken (wenn kalibriert) */
@@ -218,6 +237,57 @@ export function MapViewer({
     window.setTimeout(() => setPings((l) => l.filter((p) => p.id !== ping.id)), 2600);
   });
   const painting = useRef(false);
+  /** schwieriges Gelände (Pinsel: malen oder entfernen) */
+  const [terrainMode, setTerrainMode] = useState<'add' | 'remove'>('add');
+  const terrainTimer = useRef<number | undefined>(undefined);
+  const terrainLatest = useRef(terrainCells);
+  terrainLatest.current = terrainCells;
+  const paintTerrain = (e: RPointerEvent<HTMLDivElement>) => {
+    const p = relPos(e.clientX, e.clientY);
+    const c = cellAt(g, p.x, p.y);
+    if (!c) return;
+    const value = terrainMode === 'add';
+    setTerrainCells((prev) => {
+      const next = [...prev];
+      let changed = false;
+      for (let dy = -(brush - 1); dy <= brush - 1; dy++)
+        for (let dx = -(brush - 1); dx <= brush - 1; dx++) {
+          const x = c.i + dx;
+          const y = c.j + dy;
+          if (x < 0 || y < 0 || x >= map.cols || y >= map.rows) continue;
+          const i = y * map.cols + x;
+          if (next[i] !== value) ((next[i] = value), (changed = true));
+        }
+      return changed ? next : prev;
+    });
+    window.clearTimeout(terrainTimer.current);
+    terrainTimer.current = window.setTimeout(() => void save({ terrain: encodeFog(terrainLatest.current) }), 500);
+  };
+  /** Übergänge und Lichtquellen bearbeiten */
+  const [linkEdit, setLinkEdit] = useState<MapLink | null>(null);
+  const [lightSize, setLightSize] = useState(6);
+  const stripLinks = (list: StoryMapDto['links']): MapLink[] => list.map(({ targetName, ...l }) => (void targetName, l));
+  const saveLink = async (l: MapLink, back: boolean) => {
+    const own = stripLinks(map.links);
+    await save({ links: own.some((x) => x.id === l.id) ? own.map((x) => (x.id === l.id ? l : x)) : [...own, l] });
+    if (back) {
+      const target = maps.find((m) => m.id === l.targetMapId);
+      if (target)
+        await api
+          .updateMap(target.id, { links: [...stripLinks(target.links), { id: `l${Date.now().toString(36)}b`, x: l.tx, y: l.ty, label: map.name.slice(0, 60), targetMapId: map.id, tx: l.x, ty: l.y }] })
+          .catch((err) => toast.error(errorMessage(t, err)));
+    }
+    setLinkEdit(null);
+  };
+  const travel = async (l: MapLink, withCombat: boolean) => {
+    try {
+      const r = await api.travelMap(map.id, l.id, { party: true, encounterId: withCombat ? (encounterId ?? null) : null });
+      toast.success(t('maps.link.traveled', { count: r.moved, name: r.map.name }));
+      onTraveled?.(r.map);
+    } catch (err) {
+      toast.error(errorMessage(t, err));
+    }
+  };
   const saveTimer = useRef<number | undefined>(undefined);
   const latest = useRef(cells);
   latest.current = cells;
@@ -286,6 +356,22 @@ export function MapViewer({
       e.currentTarget.setPointerCapture(e.pointerId);
       const p = snapToGrid(g, relPos(e.clientX, e.clientY).x, relPos(e.clientX, e.clientY).y, 1);
       setMeasure({ a: p, b: p });
+      return;
+    }
+    if (manage && tool === 'link') {
+      const p = relPos(e.clientX, e.clientY);
+      setLinkEdit({ id: `l${Date.now().toString(36)}`, ...p, label: '', targetMapId: '', tx: 0.5, ty: 0.5 });
+      return;
+    }
+    if (manage && tool === 'light') {
+      const p = relPos(e.clientX, e.clientY);
+      void save({ lights: [...map.lights, { id: `li${Date.now().toString(36)}`, ...p, bright: lightSize, on: true, label: '' }] });
+      return;
+    }
+    if (manage && tool === 'terrain') {
+      painting.current = true;
+      e.currentTarget.setPointerCapture(e.pointerId);
+      paintTerrain(e);
       return;
     }
     if (tool === 'template') {
@@ -406,6 +492,9 @@ export function MapViewer({
           : ([
               ['token', CircleUser, t('maps.tools.token'), 'F'],
               ['walls', BrickWall, t('maps.tools.walls'), 'W'],
+              ['link', Signpost, t('maps.tools.link'), 'U'],
+              ['terrain', Mountain, t('maps.tools.terrain'), 'G'],
+              ['light', Flame, t('maps.tools.light'), 'L'],
               ['grid', Grid3x3, t('maps.tools.grid'), 'R'],
             ] as ToolDef[])),
       ];
@@ -598,13 +687,70 @@ export function MapViewer({
           </select>
         </label>
         <span className="ml-2">{hint(tpl ? (tplHit.length ? t('maps.templateHit', { names: tplHit.map((x) => x.label).join(', '), n: tplHit.length }) : t('maps.templateNone')) : t(`maps.templateHints.${tplShape}`))}</span>
+        {tpl && !display && (
+          <button
+            type="button"
+            className="btn-secondary !px-2 !py-0.5 text-xs"
+            onClick={() =>
+              void api.shareTemplate(map.id, { shape: tplShape, size: tplSize, ox: tpl.origin.x, oy: tpl.origin.y, tx: tpl.target.x, ty: tpl.target.y }).then(
+                (r) => (onChange?.(r.map), setTpl(null), toast.success(t('maps.sharedTemplate.shared'))),
+                (err) => toast.error(errorMessage(t, err)),
+              )
+            }
+            title={t('maps.sharedTemplate.shareHint')}
+          >
+            <Users className="h-3.5 w-3.5" />
+            {t('maps.sharedTemplate.share')}
+          </button>
+        )}
         {tpl && (
           <button type="button" className="btn-ghost !px-2 !py-0.5 text-xs" onClick={() => setTpl(null)}>
             <X className="h-3.5 w-3.5" />
             {t('maps.templateClear')}
           </button>
         )}
+        {map.templates.length > 0 && manage && (
+          <button type="button" className="btn-ghost !px-2 !py-0.5 text-xs text-red-700 dark:text-red-400" onClick={() => void api.removeTemplate(map.id).then((r) => onChange?.(r.map), (err) => toast.error(errorMessage(t, err)))}>
+            <Trash2 className="h-3.5 w-3.5" />
+            {t('maps.sharedTemplate.removeAll', { count: map.templates.length })}
+          </button>
+        )}
       </div>
+    ) : tool === 'terrain' && manage ? (
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        <div className="flex flex-wrap gap-1" role="radiogroup" aria-label={t('maps.terrain.mode')}>
+          {(['add', 'remove'] as const).map((m) => (
+            <button key={m} type="button" aria-pressed={terrainMode === m} onClick={() => setTerrainMode(m)} className={`rounded-full border px-2 py-0.5 text-xs ${terrainMode === m ? 'border-parchment-800 bg-parchment-800 text-parchment-50 dark:border-parchment-300 dark:bg-parchment-300 dark:text-ink' : 'border-parchment-500/60 dark:border-night-700'}`}>
+              {t(`maps.terrain.${m}`)}
+            </button>
+          ))}
+        </div>
+        <label className="flex items-center gap-1 text-xs">
+          {t('maps.brush')}
+          <select className="input !w-auto !py-0.5" value={brush} onChange={(e) => setBrush(Number(e.target.value))}>
+            <option value={1}>1</option>
+            <option value={2}>3 × 3</option>
+            <option value={3}>5 × 5</option>
+          </select>
+        </label>
+        {hint(t('maps.terrain.hint'))}
+      </div>
+    ) : tool === 'light' && manage ? (
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        <label className="flex items-center gap-1 text-xs">
+          {t('maps.light.size')}
+          <select className="input !w-auto !py-0.5" value={lightSize} onChange={(e) => setLightSize(Number(e.target.value))}>
+            {LIGHT_SIZES.map((n) => (
+              <option key={n} value={n}>
+                {t(`maps.light.sizes.s${String(n).replace('.', '_')}`)}
+              </option>
+            ))}
+          </select>
+        </label>
+        {hint(t('maps.light.hint'))}
+      </div>
+    ) : tool === 'link' && manage ? (
+      hint(t('maps.link.hint'))
     ) : tool === 'ping' ? (
       hint(t('maps.pingHint'))
     ) : tool === 'measure' ? (
@@ -666,6 +812,8 @@ export function MapViewer({
             </div>
           )}
           {showGrid && map.calibrated && tool !== 'grid' && <GridLines g={g} />}
+          <TerrainOverlay map={map} cells={terrainCells} />
+          <SharedTemplates map={map} userId={user?.id ?? null} manage={manage} onRemove={(id) => void api.removeTemplate(map.id, id).then((r) => onChange?.(r.map), (err) => toast.error(errorMessage(t, err)))} />
           {(reach || (tplCells && tool === 'template')) && (
             <div className="pointer-events-none absolute z-[4] grid" style={gridBoxStyle(g)} aria-hidden="true" data-testid="map-overlay">
               {Array.from({ length: count }, (_, i) => (
@@ -681,7 +829,7 @@ export function MapViewer({
             className={`absolute inset-0 ${tool === 'measure' || tool === 'walls' || tool === 'template' ? 'cursor-crosshair' : ''} ${tool === 'ping' || (manage && (tool === 'marker' || tool === 'token')) ? 'cursor-crosshair' : manage && tool !== 'view' ? 'cursor-cell' : ''}`}
             onPointerDown={onPointerDown}
             onPointerMove={(e) => {
-              if (painting.current) paint(e);
+              if (painting.current) (tool === 'terrain' ? paintTerrain(e) : paint(e));
               else if (tool === 'walls') {
                 const p = clamp01(snapPoint(relPos(e.clientX, e.clientY), e.altKey));
                 if (roomRect && e.buttons) setRoomRect({ ...roomRect, b: p });
@@ -764,6 +912,8 @@ export function MapViewer({
               </button>
             );
           })}
+          {manage && !display && <LightsLayer map={map} editing={tool === 'light'} onToggle={(l) => void save({ lights: map.lights.map((x) => (x.id === l.id ? { ...x, on: !x.on } : x)) })} onRemove={(l) => void save({ lights: map.lights.filter((x) => x.id !== l.id) })} />}
+          {!display && <LinksLayer map={map} manage={manage} editing={manage && tool === 'link'} inCombat={!!encounterId} onEdit={setLinkEdit} onTravel={(l, c) => void travel(l, c)} onOpenMap={onOpenMap} />}
           <WallsLayer walls={map.walls} manage={manage} editing={tool === 'walls'} preview={tool === 'walls' && wallStart && wallHover ? { a: wallStart, b: wallHover, kind: wallMode } : null} room={roomRect} onDoor={tool === 'view' || !manage ? toggleDoor : undefined} />
           {measure && (measure.a.x !== measure.b.x || measure.a.y !== measure.b.y) && <MeasureLine g={g} a={measure.a} b={measure.b} />}
           {pings.map((p) => (
@@ -807,6 +957,7 @@ export function MapViewer({
         </div>
       </div>
       </div>
+      {linkEdit && <LinkDialog map={map} maps={maps} link={linkEdit} onClose={() => setLinkEdit(null)} onSave={(l, back) => void saveLink(l, back)} onDelete={() => (void save({ links: stripLinks(map.links).filter((x) => x.id !== linkEdit.id) }), setLinkEdit(null))} />}
       {marker && <MarkerDialog marker={marker} onClose={() => setMarker(null)} onSave={saveMarker} />}
       {tokenEdit && <TokenDialog token={tokenEdit} isNew={!map.tokens.some((x) => x.id === tokenEdit.id)} characters={characters} onClose={() => setTokenEdit(null)} onSave={saveToken} onDelete={() => removeToken(tokenEdit.id)} />}
     </div>
@@ -956,16 +1107,6 @@ function TokenDialog({ token, isNew, characters, onClose, onSave, onDelete }: { 
 }
 
 /** Box des Rasters (Felder am Rand dürfen über das Bild hinausragen) */
-export function gridBoxStyle(g: MapGrid): React.CSSProperties {
-  return {
-    left: `${g.gridX0 * 100}%`,
-    top: `${(g.gridY0 / g.aspect) * 100}%`,
-    width: `${g.cols * g.cell * 100}%`,
-    height: `${((g.rows * g.cell) / g.aspect) * 100}%`,
-    gridTemplateColumns: `repeat(${g.cols}, 1fr)`,
-    gridTemplateRows: `repeat(${g.rows}, 1fr)`,
-  };
-}
 
 /** Rasterlinien über der Karte */
 function GridLines({ g }: { g: MapGrid }) {

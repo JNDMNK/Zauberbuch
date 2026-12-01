@@ -1,6 +1,6 @@
 import { Router, type Request } from 'express';
 import type { StoryMap } from '@prisma/client';
-import { characterSheetSchema, computeVisibility, darkvisionFromText, encodeFog, type Lighting, cellIndexAt, cellRect, computeGrid, decodeFog, gridOf, mapGridSchema, mapWallSchema, doorToggleSchema, snapToGrid, type MapWall, type MapGrid, mapCreateSchema, mapMarkerSchema, mapPingSchema, mapTokenMoveSchema, mapTokenSchema, mapUpdateSchema, type MapMarker, type MapToken, type StoryMapDto } from '@zauberbuch/shared';
+import { characterSheetSchema, computeVisibility, darkvisionFromText, encodeFog, type Lighting, cellIndexAt, cellRect, computeGrid, decodeFog, gridOf, mapGridSchema, mapWallSchema, doorToggleSchema, snapToGrid, type MapWall, type MapGrid, mapCreateSchema, mapMarkerSchema, mapPingSchema, mapTokenMoveSchema, mapTokenSchema, mapUpdateSchema, mapLinkSchema, mapLightSchema, mapTemplateShareSchema, mapTravelSchema, type MapLink, type MapLight, type MapTemplateDto, type MapMarker, type MapToken, type StoryMapDto } from '@zauberbuch/shared';
 import { createHash } from 'node:crypto';
 import sharp from 'sharp';
 import { z } from 'zod';
@@ -9,7 +9,9 @@ import { validate } from '../lib/validate';
 import { conflict, forbidden, notFound } from '../lib/errors';
 import { requireAuth } from '../middleware/auth';
 import { storyRole } from '../lib/stories';
-import { publishToStory } from '../lib/events';
+import { publishToDisplays, publishToStory } from '../lib/events';
+import { freeSpot, occupy } from '../lib/mapCombat';
+import { randomBytes } from 'node:crypto';
 
 /**
  * Karten je Geschichte (Infotafel → Karten): DMs laden Karten hoch, setzen Markierungen und decken den Nebel des
@@ -53,6 +55,36 @@ const wallsOf = (m: StoryMap): MapWall[] => {
 };
 
 /** Spieler: keine Mauern, nur Türen, deren Mitte aufgedeckt ist (bei aktivem Nebel) */
+const jsonList = <S extends z.ZodTypeAny>(raw: string, schema: S): z.output<S>[] => {
+  try {
+    return z.array(schema).parse(JSON.parse(raw));
+  } catch {
+    return [];
+  }
+};
+const linksOf = (m: StoryMap): MapLink[] => jsonList(m.links, mapLinkSchema);
+const lightsOf = (m: StoryMap): MapLight[] => jsonList(m.lights, mapLightSchema);
+const templatesOf = (m: StoryMap): MapTemplateDto[] => {
+  try {
+    const v = JSON.parse(m.templates);
+    return Array.isArray(v) ? (v as MapTemplateDto[]) : [];
+  } catch {
+    return [];
+  }
+};
+
+/** Spieler: nur Übergänge und Gelände im aufgedeckten Bereich */
+function playerLinks(m: StoryMap) {
+  const cells = decodeFog(m.fog, m.cols * m.rows);
+  return linksOf(m).filter((l) => !m.fogEnabled || revealedAt(m, cells, l.x, l.y));
+}
+function playerTerrain(m: StoryMap) {
+  if (!m.fogEnabled || !m.terrain) return m.terrain;
+  const n = m.cols * m.rows;
+  const fog = decodeFog(m.fog, n);
+  return encodeFog(decodeFog(m.terrain, n).map((v, i) => v && fog[i]));
+}
+
 function playerWalls(m: StoryMap) {
   const cells = decodeFog(m.fog, m.cols * m.rows);
   // Linien liegen meist genau auf einer Zellgrenze: sichtbar, sobald eine der beiden Seiten aufgedeckt ist
@@ -130,7 +162,7 @@ async function visibilityOf(m: StoryMap, who: 'party' | Set<string>): Promise<bo
     wallsOf(m),
     (m.lighting as Lighting) || 'bright',
     viewers.map((t) => ({ x: t.x, y: t.y, darkvision: Math.max(dv.get(t.characterId!) ?? 0, t.darkvision ?? 0) })),
-    tokens.filter((t) => (t.light ?? 0) > 0).map((t) => ({ x: t.x, y: t.y, bright: t.light })),
+    [...tokens.filter((t) => (t.light ?? 0) > 0).map((t) => ({ x: t.x, y: t.y, bright: t.light })), ...lightsOf(m).filter((l) => l.on).map((l) => ({ x: l.x, y: l.y, bright: l.bright }))],
   );
 }
 
@@ -197,7 +229,15 @@ export async function portraitThumb(characterId: string): Promise<Buffer | null>
   return buf;
 }
 
-const toDto = async (m: StoryMap, dm: boolean, own: Set<string> = new Set(), vis: boolean[] | null = null) => withPortraits(baseDto(m, dm, own, vis), '/api/maps');
+/** Namen der Zielkarten für Übergänge (Spieler: nur Übergänge zu freigegebenen Karten) */
+async function withLinkNames(dto: StoryMapDto, storyId: string, dm: boolean): Promise<StoryMapDto> {
+  if (!dto.links.length) return dto;
+  const targets = await prisma.storyMap.findMany({ where: { storyId, id: { in: dto.links.map((l) => l.targetMapId) } }, select: { id: true, name: true, shown: true } });
+  const byId = new Map(targets.map((t) => [t.id, t]));
+  return { ...dto, links: dto.links.filter((l) => byId.has(l.targetMapId) && (dm || byId.get(l.targetMapId)!.shown)).map((l) => ({ ...l, targetName: byId.get(l.targetMapId)!.name })) };
+}
+
+const toDto = async (m: StoryMap, dm: boolean, own: Set<string> = new Set(), vis: boolean[] | null = null) => withLinkNames(await withPortraits(baseDto(m, dm, own, vis), '/api/maps'), m.storyId, dm);
 
 const baseDto = (m: StoryMap, dm: boolean, own: Set<string> = new Set(), vis: boolean[] | null = null): StoryMapDto => ({
   id: m.id,
@@ -220,6 +260,10 @@ const baseDto = (m: StoryMap, dm: boolean, own: Set<string> = new Set(), vis: bo
   autoFog: m.autoFog,
   lighting: (m.lighting as Lighting) || 'bright',
   visible: vis ? encodeFog(vis) : '',
+  links: (dm ? linksOf(m) : playerLinks(m)).map((l) => ({ ...l, targetName: '' })),
+  templates: templatesOf(m),
+  terrain: dm ? m.terrain : playerTerrain(m),
+  lights: dm ? lightsOf(m) : [],
   updatedAt: m.updatedAt.toISOString(),
 });
 
@@ -276,6 +320,9 @@ mapsRouter.put('/:id', async (req, res) => {
       ...(input.walls !== undefined ? { walls: JSON.stringify(input.walls) } : {}),
       ...(input.autoFog !== undefined ? { autoFog: input.autoFog } : {}),
       ...(input.lighting !== undefined ? { lighting: input.lighting } : {}),
+      ...(input.links !== undefined ? { links: JSON.stringify(input.links) } : {}),
+      ...(input.lights !== undefined ? { lights: JSON.stringify(input.lights) } : {}),
+      ...(input.terrain !== undefined ? { terrain: input.terrain } : {}),
     },
   });
   const explored = await updateExplored(updated);
@@ -369,7 +416,7 @@ async function playerImage(m: StoryMap, vis: boolean[] | null): Promise<{ type: 
 /** Karte für die Tisch-Anzeige: wie für Spieler, Sicht aller Spielerfiguren; Bild über den Anzeige-Link */
 export async function displayMapDto(m: StoryMap, base: string): Promise<StoryMapDto> {
   const vis = m.autoFog && m.fogEnabled ? await visibilityOf(m, 'party') : null;
-  const dto = await withPortraits(baseDto(m, false, new Set(), vis), base);
+  const dto = await withLinkNames(await withPortraits(baseDto(m, false, new Set(), vis), base), m.storyId, false);
   return { ...dto, imageUrl: `${base}/maps/${m.id}/image${dto.imageUrl.slice(dto.imageUrl.indexOf('?'))}` };
 }
 
@@ -450,6 +497,81 @@ mapsRouter.post('/:id/ping', async (req, res) => {
   if (m.shown) publishToStory(m.storyId, event);
   else publishToStory(m.storyId, event, 'dm');
   res.status(204).end();
+});
+
+// ---------------------------------------------------------------- geteilte Schablonen
+
+/** Schablone für alle sichtbar machen (jedes Mitglied, das die Karte sieht) */
+mapsRouter.post('/:id/templates', async (req, res) => {
+  const m = await prisma.storyMap.findUnique({ where: { id: String(req.params.id) } });
+  if (!m) throw notFound();
+  const dm = await access(req, m.storyId);
+  if (!dm && !m.shown) throw notFound();
+  const input = validate(mapTemplateShareSchema, req.body);
+  const list = templatesOf(m);
+  if (list.length >= 20) throw conflict('too_many_templates', 'Too many templates');
+  const t: MapTemplateDto = { id: randomBytes(6).toString('hex'), ...input, by: req.user!.id, byName: req.user!.username };
+  const updated = await prisma.storyMap.update({ where: { id: m.id }, data: { templates: JSON.stringify([...list, t]) } });
+  publishToStory(m.storyId, { type: 'maps', storyId: m.storyId });
+  res.status(201).json({ map: await dtoFor(req, updated, dm) });
+});
+
+/** Schablone entfernen (DM: jede, Spieler: eigene); ohne ID entfernt der DM alle */
+mapsRouter.delete('/:id/templates{/:templateId}', async (req, res) => {
+  const m = await prisma.storyMap.findUnique({ where: { id: String(req.params.id) } });
+  if (!m) throw notFound();
+  const dm = await access(req, m.storyId);
+  const id = (req.params as Record<string, string | undefined>).templateId;
+  const list = templatesOf(m);
+  if (!id && !dm) throw forbidden();
+  const t = id ? list.find((x) => x.id === id) : null;
+  if (id && !t) throw notFound();
+  if (t && !dm && t.by !== req.user!.id) throw forbidden();
+  const updated = await prisma.storyMap.update({ where: { id: m.id }, data: { templates: JSON.stringify(id ? list.filter((x) => x.id !== id) : []) } });
+  publishToStory(m.storyId, { type: 'maps', storyId: m.storyId });
+  res.json({ map: await dtoFor(req, updated, dm) });
+});
+
+// ---------------------------------------------------------------- Übergänge zwischen Karten
+
+/**
+ * Über einen Übergang reisen (DM): Figuren der Spielercharaktere (und auf Wunsch die eines Kampfs) wechseln auf die
+ * Zielkarte, rund um den Ankunftspunkt. Die Zielkarte wird freigegeben, ein verknüpfter Kampf zieht mit, und eine
+ * Tisch-Anzeige, die die bisherige Karte zeigt, wechselt mit.
+ */
+mapsRouter.post('/:id/links/:linkId/travel', async (req, res) => {
+  const m = await loadMap(req);
+  const link = linksOf(m).find((l) => l.id === req.params.linkId);
+  if (!link) throw notFound();
+  const target = await prisma.storyMap.findFirst({ where: { id: link.targetMapId, storyId: m.storyId } });
+  if (!target) throw notFound('map_not_found', 'Target map not found');
+  const { party, encounterId } = validate(mapTravelSchema, req.body);
+  const enc = encounterId ? await prisma.encounter.findFirst({ where: { id: encounterId, storyId: m.storyId }, select: { id: true, combatants: { select: { id: true } } } }) : null;
+  if (encounterId && !enc) throw notFound();
+  const encIds = new Set(enc?.combatants.map((c) => c.id) ?? []);
+  const moves = (t: MapToken) => (party && !!t.characterId) || (!!t.combatantId && encIds.has(t.combatantId));
+  const source = tokensOf(m);
+  const moving = source.filter(moves);
+  // auf der Zielkarte: frühere Figuren derselben Charaktere/Teilnehmer ersetzen
+  const sameAs = (a: MapToken, b: MapToken) => (a.characterId && a.characterId === b.characterId) || (a.combatantId && a.combatantId === b.combatantId);
+  const kept = tokensOf(target).filter((t) => !moving.some((mv) => sameAs(t, mv)));
+  const g = gridOf(target);
+  const taken = new Set<string>();
+  kept.forEach((t) => occupy(g, t, taken));
+  const arrived = moving.map((t) => ({ ...t, ...freeSpot(g, taken, t.size ?? 1, { x: link.tx, y: link.ty }) }));
+  await prisma.storyMap.update({ where: { id: m.id }, data: { tokens: JSON.stringify(source.filter((t) => !moves(t))) } });
+  let updated = await prisma.storyMap.update({ where: { id: target.id }, data: { tokens: JSON.stringify([...kept, ...arrived]), ...(party ? { shown: true } : {}) } });
+  updated = await updateExplored(updated);
+  if (enc) await prisma.encounter.update({ where: { id: enc.id }, data: { mapId: target.id } });
+  // Tisch-Anzeige folgt, wenn sie die bisherige Karte zeigt
+  const story = await prisma.story.findUnique({ where: { id: m.storyId }, select: { displayState: true } });
+  if (story?.displayState.includes(`"kind":"map"`) && story.displayState.includes(`"id":"${m.id}"`)) {
+    await prisma.story.update({ where: { id: m.storyId }, data: { displayState: JSON.stringify({ kind: 'map', id: target.id }) } });
+    publishToDisplays(m.storyId, { type: 'display', storyId: m.storyId });
+  }
+  publishToStory(m.storyId, { type: 'maps', storyId: m.storyId });
+  if (enc) publishToStory(m.storyId, { type: 'combat', storyId: m.storyId });
+  res.json({ map: await toDto(updated, true), moved: arrived.length });
 });
 
 mapsRouter.delete('/:id', async (req, res) => {
