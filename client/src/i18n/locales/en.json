@@ -3442,7 +3442,8 @@
       "map": "Map",
       "combat": "Combat",
       "handout": "Handout",
-      "board": "Quest board"
+      "board": "Quest board",
+      "scene": "Mood image"
     },
     "showIdle": "Show waiting screen",
     "howTo": "Switch with “To table display” on maps, encounters and handouts.",
@@ -3457,7 +3458,22 @@
     "gone": "This table display was renewed or revoked. Please open the new link from your DM.",
     "fullscreen": "Fullscreen",
     "exitFullscreen": "Exit fullscreen",
-    "boardEmpty": "No notes on the board."
+    "boardEmpty": "No notes on the board.",
+    "rolls": "Show rolls large",
+    "rollsHint": "Public rolls briefly appear on the display.",
+    "crit": "Natural 20!",
+    "fumble": "Natural 1!",
+    "scene": {
+      "title": "Mood image",
+      "hint": "Image with a title – for scene changes, breaks or instead of the idle screen.",
+      "pickImage": "Choose image",
+      "removeImage": "Remove image",
+      "titleLabel": "Title",
+      "titlePlaceholder": "e.g. The Green Dragon Inn",
+      "subtitleLabel": "Subtitle",
+      "subtitlePlaceholder": "e.g. Break – back in 10 minutes",
+      "show": "Show on display"
+    }
   },
   "saves": {
     "request": "Request saving throw",

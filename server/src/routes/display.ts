@@ -1,6 +1,7 @@
 import { Router, type Request } from 'express';
 import type { Story } from '@prisma/client';
 import { randomBytes } from 'node:crypto';
+import { z } from 'zod';
 import { displayStateSchema, type DisplayDto, type DisplaySettingsDto, type DisplayState } from '@zauberbuch/shared';
 import { prisma } from '../lib/prisma';
 import { validate } from '../lib/validate';
@@ -39,7 +40,9 @@ async function dmStory(req: Request) {
   return story;
 }
 
-const settings = (s: Pick<Story, 'displayToken' | 'displayState'>): DisplaySettingsDto => ({ path: pathOf(s.displayToken), state: stateOf(s) });
+const settings = (s: Pick<Story, 'displayToken' | 'displayState' | 'displayRolls'>): DisplaySettingsDto => ({ path: pathOf(s.displayToken), state: stateOf(s), rolls: s.displayRolls });
+
+const imageIdOf = (url: string | null | undefined) => url?.split('/').pop() ?? null;
 
 // ---------------------------------------------------------------- DM: Link und Inhalt
 
@@ -67,7 +70,10 @@ displayRouter.delete('/stories/:storyId/token', requireAuth, async (req, res) =>
 displayRouter.put('/stories/:storyId/state', requireAuth, async (req, res) => {
   const story = await dmStory(req);
   const state = validate(displayStateSchema, req.body);
-  if (state.kind !== 'idle') {
+  if (state.kind === 'scene') {
+    const imageId = imageIdOf(state.imageUrl);
+    if (imageId && !(await prisma.dmNoteImage.count({ where: { id: imageId, storyId: story.id } }))) throw notFound();
+  } else if (state.kind !== 'idle') {
     const where = { id: state.id, storyId: story.id };
     const found =
       state.kind === 'map' ? await prisma.storyMap.count({ where }) : state.kind === 'combat' ? await prisma.encounter.count({ where }) : state.kind === 'board' ? await prisma.questBoard.count({ where }) : await prisma.handout.count({ where });
@@ -75,6 +81,15 @@ displayRouter.put('/stories/:storyId/state', requireAuth, async (req, res) => {
   }
   const updated = await prisma.story.update({ where: { id: story.id }, data: { displayState: JSON.stringify(state) } });
   publishToDisplays(story.id, { type: 'display', storyId: story.id });
+  publishToStory(story.id, { type: 'display', storyId: story.id }, 'dm');
+  res.json(settings(updated));
+});
+
+/** Würfe auf der Anzeige ein-/ausschalten */
+displayRouter.put('/stories/:storyId/rolls', requireAuth, async (req, res) => {
+  const story = await dmStory(req);
+  const { rolls } = validate(z.object({ rolls: z.boolean() }), req.body);
+  const updated = await prisma.story.update({ where: { id: story.id }, data: { displayRolls: rolls } });
   publishToStory(story.id, { type: 'display', storyId: story.id }, 'dm');
   res.json(settings(updated));
 });
@@ -99,7 +114,7 @@ displayRouter.get('/t/:token', async (req, res) => {
   const story = await byToken(req);
   const state = stateOf(story);
   const base = `/api/display/t/${story.displayToken}`;
-  const out: DisplayDto = { storyName: story.name, state, map: null, encounter: null, handout: null, board: null };
+  const out: DisplayDto = { storyName: story.name, state, map: null, encounter: null, handout: null, board: null, scene: null };
   if (state.kind === 'combat') out.encounter = await displayEncounterDto(state.id, story.id);
   const mapId = await shownMapId(story, state);
   if (mapId) {
@@ -110,6 +125,7 @@ displayRouter.get('/t/:token', async (req, res) => {
     const h = await prisma.handout.findFirst({ where: { id: state.id, storyId: story.id } });
     if (h) out.handout = { id: h.id, title: h.title, body: h.body, imageUrl: h.imageUrl ? `${base}/handouts/${h.id}/image` : null };
   }
+  if (state.kind === 'scene') out.scene = { title: state.title, subtitle: state.subtitle, imageUrl: state.imageUrl ? `${base}/scene/${imageIdOf(state.imageUrl)}` : null };
   if (state.kind === 'board') out.board = await displayBoard(state.id, story.id);
   res.setHeader('Cache-Control', 'no-store');
   res.json(out);
@@ -146,16 +162,27 @@ displayRouter.get('/t/:token/portraits/:characterId', async (req, res) => {
   res.send(buf);
 });
 
+async function sendStoryImage(res: import('express').Response, storyId: string, imageId: string | null | undefined) {
+  const img = imageId ? await prisma.dmNoteImage.findFirst({ where: { id: imageId, storyId } }) : null;
+  const m = img?.data.match(/^data:(image\/(?:png|jpeg|webp));base64,(.+)$/);
+  if (!m) throw notFound();
+  res.setHeader('Content-Type', m[1]);
+  res.setHeader('Cache-Control', 'private, max-age=3600');
+  res.send(Buffer.from(m[2], 'base64'));
+}
+
+displayRouter.get('/t/:token/scene/:imageId', async (req, res) => {
+  const story = await byToken(req);
+  const state = stateOf(story);
+  if (state.kind !== 'scene' || imageIdOf(state.imageUrl) !== req.params.imageId) throw notFound();
+  await sendStoryImage(res, story.id, imageIdOf(state.imageUrl));
+});
+
 displayRouter.get('/t/:token/handouts/:handoutId/image', async (req, res) => {
   const story = await byToken(req);
   const state = stateOf(story);
   if (state.kind !== 'handout' || state.id !== req.params.handoutId) throw notFound();
   const h = await prisma.handout.findFirst({ where: { id: state.id, storyId: story.id } });
   const imageId = h?.imageUrl?.split('/').pop();
-  const img = imageId ? await prisma.dmNoteImage.findFirst({ where: { id: imageId, storyId: story.id } }) : null;
-  const m = img?.data.match(/^data:(image\/(?:png|jpeg|webp));base64,(.+)$/);
-  if (!m) throw notFound();
-  res.setHeader('Content-Type', m[1]);
-  res.setHeader('Cache-Control', 'private, max-age=3600');
-  res.send(Buffer.from(m[2], 'base64'));
+  await sendStoryImage(res, story.id, imageId);
 });

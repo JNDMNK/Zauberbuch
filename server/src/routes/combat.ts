@@ -53,7 +53,7 @@ import { validate } from '../lib/validate';
 import { badRequest, forbidden, notFound, conflict } from '../lib/errors';
 import { requireAuth } from '../middleware/auth';
 import { storyRole, visibleStoryWhere } from '../lib/stories';
-import { publishToStory, publishToUsers } from '../lib/events';
+import { publishToStory, publishToUsers, showRollOnDisplay } from '../lib/events';
 import { logCombat, logHpChange } from '../lib/combatLog';
 import { notifyUsers } from '../lib/notifications';
 
@@ -518,6 +518,7 @@ combatRouter.post('/encounters/:id/save-request/roll', async (req, res) => {
   Object.assign(entry, { roll, bonus, total: roll + bonus, success: roll + bonus >= sr.dc });
   await prisma.encounter.update({ where: { id: e.id }, data: { saveRequest: JSON.stringify(sr) } });
   publishToStory(e.storyId, { type: 'combat', storyId: e.storyId });
+  if (c.kind === 'character') void showRollOnDisplay(e.storyId, { id: `sv${Date.now()}`, name: c.name, label: `Rettungswurf SG ${sr.dc}`, expression: `1W20 ${bonus >= 0 ? '+' : '−'} ${Math.abs(bonus)}`, mode: 'normal', dice: [{ sides: 20, value: roll }], total: roll + bonus, success: roll + bonus >= sr.dc });
   await sendEncounter(req, res, e.id);
 });
 
@@ -739,6 +740,7 @@ combatRouter.post('/combatants/:id/death-save', async (req, res) => {
     // im Würfelverlauf der Geschichte (öffentlich) und im Protokoll
     await prisma.diceRoll.create({ data: { storyId: e.storyId, userId: req.user!.id, characterName: name, label: 'Todesrettungswurf', expression: '1W20', dice: JSON.stringify([{ sides: 20, value: roll }]), total: roll, visibility: 'public' } });
     publishToStory(e.storyId, { type: 'dice', storyId: e.storyId });
+    void showRollOnDisplay(e.storyId, { id: `ds${Date.now()}`, name, label: 'Todesrettungswurf', expression: '1W20', mode: 'normal', dice: [{ sides: 20, value: roll }], total: roll, success: roll >= 10 });
     await logCombat(e.id, 'death_save', { name, roll, result: r.result, successes: r.successes, failures: r.failures }, { round: e.round });
   }
   await prisma.character.update({ where: { id: c.character.id }, data: { data: JSON.stringify(sheet) } });

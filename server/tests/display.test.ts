@@ -19,7 +19,7 @@ describe('Tisch-Anzeige', () => {
     const base = `/api/display/stories/${story.id}`;
     // nur DMs
     expect((await frodo.agent.post(`${base}/token`).set(CSRF)).status).toBe(403);
-    expect((await dm.agent.get(base)).body).toEqual({ path: null, state: { kind: 'idle' } });
+    expect((await dm.agent.get(base)).body).toEqual({ path: null, state: { kind: 'idle' }, rolls: true });
     const { path } = (await dm.agent.post(`${base}/token`).set(CSRF)).body;
     expect(path).toMatch(/^\/tisch\/[A-Za-z0-9_-]{32}$/);
     const token = path.split('/').pop();
@@ -102,5 +102,22 @@ describe('Tisch-Anzeige', () => {
     await dm.agent.delete(`${base}/token`).set(CSRF);
     expect((await request(app).get(`/api/display/t/${renewed.split('/').pop()}`)).status).toBe(404);
     expect((await prisma.story.findUnique({ where: { id: story.id } }))!.displayToken).toBeNull();
+  });
+
+  it('Stimmungsbild und Würfel-Einblendung', async () => {
+    const dm = await createUser('meister', 'dungeonmaster');
+    const story = (await dm.agent.post('/api/stories').set(CSRF).send({ name: 'Moria' })).body.story;
+    const other = (await dm.agent.post('/api/stories').set(CSRF).send({ name: 'Andere' })).body.story;
+    const base = `/api/display/stories/${story.id}`;
+    const token = (await dm.agent.post(`${base}/token`).set(CSRF)).body.path.split('/').pop();
+    const { url } = (await dm.agent.post(`/api/dm-notes/stories/${story.id}/images`).set(CSRF).send({ image: PNG })).body;
+    const foreign = (await dm.agent.post(`/api/dm-notes/stories/${other.id}/images`).set(CSRF).send({ image: PNG })).body.url;
+    // Bild einer anderen Geschichte geht nicht
+    expect((await dm.agent.put(`${base}/state`).set(CSRF).send({ kind: 'scene', imageUrl: foreign, title: 'X', subtitle: '' })).status).toBe(404);
+    expect((await dm.agent.put(`${base}/state`).set(CSRF).send({ kind: 'scene', imageUrl: url, title: 'Taverne', subtitle: 'Pause' })).status).toBe(200);
+    const d = (await request(app).get(`/api/display/t/${token}`)).body;
+    expect(d.scene).toMatchObject({ title: 'Taverne', subtitle: 'Pause' });
+    expect((await request(app).get(d.scene.imageUrl)).status).toBe(200);
+    expect((await dm.agent.put(`${base}/rolls`).set(CSRF).send({ rolls: false })).body.rolls).toBe(false);
   });
 });

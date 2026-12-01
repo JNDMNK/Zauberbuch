@@ -3442,7 +3442,8 @@
       "map": "Karte",
       "combat": "Kampf",
       "handout": "Handout",
-      "board": "Schwarzes Brett"
+      "board": "Schwarzes Brett",
+      "scene": "Stimmungsbild"
     },
     "showIdle": "Wartebild zeigen",
     "howTo": "Umschalten mit „Auf Tisch-Anzeige“ bei Karten, Kämpfen und Handouts.",
@@ -3457,7 +3458,22 @@
     "gone": "Diese Tisch-Anzeige wurde erneuert oder widerrufen. Bitte den neuen Link vom DM öffnen.",
     "fullscreen": "Vollbild",
     "exitFullscreen": "Vollbild beenden",
-    "boardEmpty": "Keine Zettel am Brett."
+    "boardEmpty": "Keine Zettel am Brett.",
+    "rolls": "Würfe groß einblenden",
+    "rollsHint": "Öffentliche Würfe erscheinen kurz auf der Anzeige.",
+    "crit": "Natürliche 20!",
+    "fumble": "Natürliche 1!",
+    "scene": {
+      "title": "Stimmungsbild",
+      "hint": "Bild mit Titel – für Ortswechsel, Pausen oder statt des Wartebilds.",
+      "pickImage": "Bild wählen",
+      "removeImage": "Bild entfernen",
+      "titleLabel": "Titel",
+      "titlePlaceholder": "z. B. Die Taverne zum Grünen Drachen",
+      "subtitleLabel": "Untertitel",
+      "subtitlePlaceholder": "z. B. Pause – weiter in 10 Minuten",
+      "show": "Auf der Anzeige zeigen"
+    }
   },
   "saves": {
     "request": "Rettungswurf anfordern",

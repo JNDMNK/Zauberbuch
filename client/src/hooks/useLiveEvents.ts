@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import type { DisplayRollDto } from '@zauberbuch/shared';
 import { useAuth } from '../context/AuthContext';
 
 /**
@@ -29,6 +30,7 @@ export type LiveEvent =
   | { type: 'save_request'; storyId: string; encounterId: string }
   | { type: 'factions'; storyId: string }
   | { type: 'plans'; storyId: string }
+  | { type: 'display_roll'; storyId: string; roll: DisplayRollDto }
   | { type: 'resync' };
 
 type Handler = (e: LiveEvent) => void;

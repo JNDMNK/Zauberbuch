@@ -227,6 +227,7 @@ model Story {
    */
   displayToken   String?         @unique
   displayState   String          @default("")
+  displayRolls   Boolean         @default(true)
   createdAt      DateTime        @default(now())
   updatedAt      DateTime        @updatedAt
   members        StoryMember[]

@@ -407,6 +407,7 @@ export const api = {
   displaySettings: (storyId: string) => request<DisplaySettingsDto>('GET', `/api/display/stories/${storyId}`),
   createDisplayLink: (storyId: string) => request<DisplaySettingsDto>('POST', `/api/display/stories/${storyId}/token`),
   revokeDisplayLink: (storyId: string) => request<DisplaySettingsDto>('DELETE', `/api/display/stories/${storyId}/token`),
+  setDisplayRolls: (storyId: string, rolls: boolean) => request<DisplaySettingsDto>('PUT', `/api/display/stories/${storyId}/rolls`, { rolls }),
   setDisplay: (storyId: string, state: DisplayState) => request<DisplaySettingsDto>('PUT', `/api/display/stories/${storyId}/state`, state),
   presentMap: (id: string) => request<{ map: StoryMapDto }>('POST', `/api/maps/${id}/present`),
   deleteMap: (id: string) => request<void>('DELETE', `/api/maps/${id}`),

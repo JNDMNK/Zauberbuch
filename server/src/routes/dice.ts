@@ -7,7 +7,7 @@ import { validate } from '../lib/validate';
 import { badRequest, notFound } from '../lib/errors';
 import { requireAuth } from '../middleware/auth';
 import { dmStoryIds, storyRole } from '../lib/stories';
-import { publishToStory, publishToUsers } from '../lib/events';
+import { publishToStory, publishToUsers, showRollOnDisplay } from '../lib/events';
 
 /**
  * Gemeinsamer Würfelverlauf je Geschichte. Gewürfelt wird auf dem Server (kryptografischer Zufall) – das Ergebnis
@@ -82,7 +82,10 @@ diceRouter.post('/stories/:storyId', async (req, res) => {
   // ältere Würfe der Geschichte entfernen
   const old = await prisma.diceRoll.findMany({ where: { storyId }, orderBy: { createdAt: 'desc' }, skip: KEEP, select: { id: true } });
   if (old.length) await prisma.diceRoll.deleteMany({ where: { id: { in: old.map((o) => o.id) } } });
-  if (input.visibility === 'public') publishToStory(storyId, { type: 'dice', storyId });
+  if (input.visibility === 'public') {
+    publishToStory(storyId, { type: 'dice', storyId });
+    void showRollOnDisplay(storyId, { id: roll.id, name: roll.characterName || roll.user.username, label: roll.label, expression, mode: input.mode, dice, total });
+  }
   else {
     // verdeckt: nur DMs der Geschichte und wer gewürfelt hat
     const dms = await prisma.storyMember.findMany({ where: { storyId, role: 'dm' }, select: { userId: true } });

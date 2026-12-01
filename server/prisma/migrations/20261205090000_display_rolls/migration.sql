@@ -1,0 +1,1 @@
+ALTER TABLE "Story" ADD COLUMN "displayRolls" BOOLEAN NOT NULL DEFAULT true;

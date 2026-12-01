@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Maximize, Minimize, Skull } from 'lucide-react';
-import { compareByInitiative, type CombatantDto, type DisplayDto } from '@zauberbuch/shared';
+import { compareByInitiative, type CombatantDto, type DisplayDto, type DisplayRollDto } from '@zauberbuch/shared';
 import { emitLiveEvent, type LiveEvent } from '../hooks/useLiveEvents';
 import { useAuth } from '../context/AuthContext';
 import { MapViewer, type TokenCombatInfo } from '../components/maps/MapViewer';
@@ -17,6 +17,12 @@ export function DisplayPage() {
   const { t } = useTranslation();
   const [data, setData] = useState<DisplayDto | null>(null);
   const [gone, setGone] = useState(false);
+  // Würfe: groß einblenden, nach 7 s wieder weg (bis zu drei gleichzeitig)
+  const [rolls, setRolls] = useState<DisplayRollDto[]>([]);
+  const addRoll = useCallback((r: DisplayRollDto) => {
+    setRolls((l) => [...l.filter((x) => x.id !== r.id), r].slice(-3));
+    window.setTimeout(() => setRolls((l) => l.filter((x) => x.id !== r.id)), 7000);
+  }, []);
   const base = `/api/display/t/${encodeURIComponent(token)}`;
   // Ist im selben Browser jemand angemeldet (z. B. zweites Fenster des DMs), kommen Pings schon über dessen Verbindung
   const { user } = useAuth();
@@ -54,7 +60,8 @@ export function DisplayPage() {
           const e = JSON.parse((m as MessageEvent<string>).data) as LiveEvent;
           if (e.type === 'map_ping') {
             if (!viaSession.current) emitLiveEvent(e);
-          } else soon();
+          } else if (e.type === 'display_roll') addRoll(e.roll);
+          else soon();
         } catch {
           /* ignorieren */
         }
@@ -72,7 +79,7 @@ export function DisplayPage() {
       if (retry !== null) window.clearTimeout(retry);
       window.clearInterval(poll);
     };
-  }, [base, load]);
+  }, [base, load, addRoll]);
 
   // Bildschirm wach halten (wo der Browser es kann)
   useEffect(() => {
@@ -165,7 +172,8 @@ export function DisplayPage() {
                 </CorkBoard>
               </div>
             )}
-            {(data.state.kind === 'idle' || (!heading && data.state.kind !== 'map' && !(data.state.kind === 'board' && data.board))) && (
+            {data.state.kind === 'scene' && data.scene && <Scene scene={data.scene} />}
+            {(data.state.kind === 'idle' || (!heading && data.state.kind !== 'map' && data.state.kind !== 'scene' && !(data.state.kind === 'board' && data.board))) && (
               <div className="flex h-full flex-col items-center justify-center text-center">
                 <p className="font-display text-6xl font-bold tracking-wide">{data.storyName}</p>
                 <p className="mt-4 text-lg text-parchment-400">{t('display.idle')}</p>
@@ -173,6 +181,13 @@ export function DisplayPage() {
             )}
           </main>
         </>
+      )}
+      {rolls.length > 0 && (
+        <div className="pointer-events-none fixed inset-x-0 top-16 z-50 flex flex-wrap items-start justify-center gap-4 px-4" aria-live="polite" data-testid="display-rolls">
+          {rolls.map((r) => (
+            <RollCard key={r.id} roll={r} />
+          ))}
+        </div>
       )}
       <button
         type="button"
@@ -213,5 +228,40 @@ function InitiativeList({ list, activeId, large }: { list: CombatantDto[]; activ
         );
       })}
     </ol>
+  );
+}
+
+/** Stimmungsbild: Bild bildschirmfüllend mit Titel und Untertitel */
+function Scene({ scene }: { scene: NonNullable<DisplayDto['scene']> }) {
+  return (
+    <div className="relative -mx-3 -mb-3 h-[calc(100%+0.75rem)] overflow-hidden" data-testid="display-scene">
+      {scene.imageUrl && <img src={scene.imageUrl} alt="" className="absolute inset-0 h-full w-full animate-[scene-zoom_40s_ease-in-out_infinite_alternate] object-cover" />}
+      <div className={`absolute inset-0 flex flex-col items-center justify-end p-10 text-center ${scene.imageUrl ? 'bg-gradient-to-t from-black/80 via-black/10 to-transparent' : 'justify-center'}`}>
+        {scene.title && <p className="font-display text-6xl font-bold tracking-wide drop-shadow-[0_2px_12px_rgba(0,0,0,0.9)]">{scene.title}</p>}
+        {scene.subtitle && <p className="mt-4 max-w-4xl text-2xl text-parchment-200 drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">{scene.subtitle}</p>}
+      </div>
+    </div>
+  );
+}
+
+/** Ein Wurf, groß eingeblendet */
+function RollCard({ roll }: { roll: DisplayRollDto }) {
+  const { t } = useTranslation();
+  const nat = roll.dice.length === 1 && roll.dice[0].sides === 20 ? roll.dice[0].value : null;
+  const tone = roll.success === true || nat === 20 ? 'border-emerald-400 shadow-[0_0_40px_rgba(52,211,153,0.5)]' : roll.success === false || nat === 1 ? 'border-red-500 shadow-[0_0_40px_rgba(239,68,68,0.5)]' : 'border-amber-400 shadow-[0_0_40px_rgba(251,191,36,0.4)]';
+  return (
+    <div className={`min-w-[18rem] animate-[roll-in_0.35s_ease-out] rounded-2xl border-4 bg-[#1a120c]/95 px-8 py-5 text-center ${tone}`} data-testid="display-roll">
+      <p className="truncate text-xl font-semibold text-sky-300">{roll.name}</p>
+      {roll.label && <p className="truncate text-lg text-parchment-300">{roll.label}</p>}
+      <p className="font-display text-8xl font-bold leading-none tabular-nums">{roll.total}</p>
+      <p className="mt-2 text-base text-parchment-400">
+        {roll.expression}
+        {roll.mode !== 'normal' && ` · ${t(`dice.${roll.mode}`)}`}
+        {roll.dice.length <= 8 && ` · [${roll.dice.map((d) => (d.dropped !== undefined ? `${d.value}/${d.dropped}` : d.value)).join(', ')}]`}
+      </p>
+      {nat === 20 && <p className="mt-1 text-lg font-bold text-emerald-300">{t('display.crit')}</p>}
+      {nat === 1 && <p className="mt-1 text-lg font-bold text-red-400">{t('display.fumble')}</p>}
+      {roll.success !== undefined && roll.success !== null && <p className={`mt-1 text-lg font-bold ${roll.success ? 'text-emerald-300' : 'text-red-400'}`}>{t(roll.success ? 'saves.success' : 'saves.fail')}</p>}
+    </div>
   );
 }

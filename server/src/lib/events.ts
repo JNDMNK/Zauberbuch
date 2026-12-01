@@ -1,6 +1,7 @@
 import type { Response } from 'express';
 import { prisma } from './prisma';
 import { logger } from './logger';
+import type { DisplayRollDto } from '@zauberbuch/shared';
 
 /**
  * Live-Aktualisierung per Server-Sent Events.
@@ -35,7 +36,9 @@ export type LiveEvent =
   /** Rettungswurf angefordert (an die Spieler der betroffenen Charaktere) */
   | { type: 'save_request'; storyId: string; encounterId: string }
   | { type: 'factions'; storyId: string }
-  | { type: 'plans'; storyId: string };
+  | { type: 'plans'; storyId: string }
+  /** nur an Tisch-Anzeigen: Wurf groß einblenden */
+  | { type: 'display_roll'; storyId: string; roll: DisplayRollDto };
 
 interface Client {
   userId: string;
@@ -54,7 +57,7 @@ interface DisplayClient {
 }
 const displays = new Set<DisplayClient>();
 /** Ereignisse, die eine Tisch-Anzeige bekommt (nur Signale; Inhalte lädt sie über ihren Link nach) */
-const DISPLAY_EVENTS = new Set<LiveEvent['type']>(['maps', 'combat', 'map_ping', 'display', 'quests']);
+const DISPLAY_EVENTS = new Set<LiveEvent['type']>(['maps', 'combat', 'map_ping', 'display', 'quests', 'display_roll']);
 
 function openStream(res: Response) {
   res.status(200);
@@ -187,4 +190,10 @@ export function closeAllClients() {
   clients.clear();
   for (const d of displays) d.res.end();
   displays.clear();
+}
+
+/** Öffentlichen Wurf kurz groß auf den Tisch-Anzeigen der Geschichte zeigen (falls eingeschaltet) */
+export async function showRollOnDisplay(storyId: string, roll: DisplayRollDto) {
+  const story = await prisma.story.findUnique({ where: { id: storyId }, select: { displayToken: true, displayRolls: true } });
+  if (story?.displayToken && story.displayRolls) publishToDisplays(storyId, { type: 'display_roll', storyId, roll });
 }

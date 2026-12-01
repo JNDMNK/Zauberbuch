@@ -6,7 +6,7 @@ import type { StoryMapDto } from './maps';
  * Tisch-Anzeige: ein Bildschirm am Spieltisch (z. B. TV), der über einen geheimen Link ohne Anmeldung zeigt, was der
  * DM dorthin schickt – Karte (Sicht der Gruppe), Kampf, Handout oder ein Wartebild.
  */
-export const DISPLAY_KINDS = ['idle', 'map', 'combat', 'handout', 'board'] as const;
+export const DISPLAY_KINDS = ['idle', 'map', 'combat', 'handout', 'board', 'scene'] as const;
 export type DisplayKind = (typeof DISPLAY_KINDS)[number];
 
 export const displayStateSchema = z.discriminatedUnion('kind', [
@@ -15,6 +15,13 @@ export const displayStateSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('combat'), id: z.string().min(1).max(64) }),
   z.object({ kind: z.literal('handout'), id: z.string().min(1).max(64) }),
   z.object({ kind: z.literal('board'), id: z.string().min(1).max(64) }),
+  /** Stimmungsbild: Bild (aus den Bildern der Geschichte) mit Titel und Untertitel, z. B. Szene oder Pause */
+  z.object({
+    kind: z.literal('scene'),
+    imageUrl: z.string().regex(/^\/api\/dm-notes\/images\/[a-z0-9]{10,40}$/).nullable(),
+    title: z.string().trim().max(120),
+    subtitle: z.string().trim().max(300),
+  }),
 ]);
 export type DisplayState = z.infer<typeof displayStateSchema>;
 
@@ -23,6 +30,21 @@ export interface DisplaySettingsDto {
   /** Pfad der Tisch-Anzeige (null = kein Link) */
   path: string | null;
   state: DisplayState;
+  /** öffentliche Würfe groß auf der Anzeige einblenden */
+  rolls: boolean;
+}
+
+/** Wurf, der kurz groß auf der Tisch-Anzeige erscheint */
+export interface DisplayRollDto {
+  id: string;
+  name: string;
+  label: string;
+  expression: string;
+  mode: 'normal' | 'advantage' | 'disadvantage';
+  dice: { sides: number; value: number; dropped?: number }[];
+  total: number;
+  /** Erfolg/Fehlschlag, falls bekannt (z. B. Rettungswurf gegen SG) */
+  success?: boolean | null;
 }
 
 /** Was die Tisch-Anzeige lädt */
@@ -33,5 +55,7 @@ export interface DisplayDto {
   encounter: EncounterDto | null;
   handout: { id: string; title: string; body: string; imageUrl: string | null } | null;
   /** schwarzes Brett mit seinen Zetteln (wie Spieler es sehen) */
+  /** Stimmungsbild (Bildadresse über den Anzeige-Link) */
+  scene: { title: string; subtitle: string; imageUrl: string | null } | null;
   board: { id: string; name: string; description: string; open: boolean; quests: { id: string; title: string; description: string; giver: string; reward: string; participants: string[] }[] } | null;
 }
