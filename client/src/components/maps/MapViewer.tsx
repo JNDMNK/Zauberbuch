@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BrickWall, Brush, CircleUser, DoorClosed, DoorOpen, Eraser, Grid3x3, Lock, Ruler, Eye, EyeOff, Hand, MapPin, Minus, Plus, Presentation, Radio, Shapes, Trash2, X } from 'lucide-react';
+import { BrickWall, Brush, CircleUser, DoorClosed, DoorOpen, Eraser, Grid3x3, Lock, Ruler, Eye, EyeOff, Hand, MapPin, Minus, Plus, Presentation, Radio, Scan, Shapes, Trash2, X } from 'lucide-react';
 import { useLiveEventRaw } from '../../hooks/useLiveEvents';
 import { MAP_COLORS, METERS_PER_CELL, gridDistance, cellAt, cellIndexAt, decodeFog, encodeFog, gridOf, snapToGrid, reachableCells, templateCells, templateOrigin, tokenCells, tokenDistanceM, TEMPLATE_SHAPES, TEMPLATE_DEFAULT_SIZE, type TemplateShape, type MapGrid, type MapMarker, type MapToken, type MapWall, type StoryMapDto } from '@zauberbuch/shared';
 import { api } from '../../lib/api';
@@ -18,6 +18,7 @@ const PIN_CLS: Record<MapMarker['color'], string> = {
   black: 'bg-neutral-900',
 };
 
+const ZOOM_STEPS = [0.25, 0.5, 0.75, 1, 1.5, 2, 2.5, 3, 3.5, 4];
 type Tool = 'view' | 'reveal' | 'hide' | 'marker' | 'token' | 'ping' | 'grid' | 'measure' | 'walls' | 'template';
 const TEMPLATE_SIZES = [1.5, 3, 4.5, 6, 9, 12, 18, 30];
 type WallMode = 'wall' | 'door' | 'window' | 'room' | 'erase';
@@ -47,6 +48,7 @@ export function MapViewer({
   onSelectCombatant,
   compact = false,
   display = false,
+  tall = false,
   fitHeight = '80vh',
   storyId,
 }: {
@@ -60,6 +62,8 @@ export function MapViewer({
   onSelectCombatant?: (id: string) => void;
   /** kleinere Höhe (neben den Kampfkarten) */
   compact?: boolean;
+  /** fast die ganze Fensterhöhe nutzen (Kampf: „Nur Karte“) */
+  tall?: boolean;
   /** Tisch-Anzeige: ohne Bedienelemente, ganze Karte in der verfügbaren Höhe */
   display?: boolean;
   fitHeight?: string;
@@ -94,6 +98,32 @@ export function MapViewer({
   const [tool, setTool] = useState<Tool>('view');
   const [brush, setBrush] = useState(1);
   const [zoom, setZoom] = useState(1);
+  /** „Ganze Karte“: Karte vollständig in die verfügbare Höhe einpassen */
+  const [fit, setFit] = useState(tall);
+  useEffect(() => setFit(tall), [tall]);
+  const maxH = tall ? 'calc(100vh - 15rem)' : compact ? '70vh' : '75vh';
+  const zoomBy = (dir: 1 | -1) => {
+    setFit(false);
+    setZoom((z) => {
+      const i = ZOOM_STEPS.findIndex((x) => x >= z - 1e-6);
+      return ZOOM_STEPS[Math.max(0, Math.min(ZOOM_STEPS.length - 1, (i < 0 ? ZOOM_STEPS.length - 1 : i) + dir))];
+    });
+  };
+  // Strg/⌘ + Mausrad zoomt (nicht passiv, sonst zoomt der Browser die ganze Seite)
+  const scroller = useRef<HTMLDivElement>(null);
+  const zoomByRef = useRef(zoomBy);
+  zoomByRef.current = zoomBy;
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el || display) return;
+    const onWheel = (e: WheelEvent) => {
+      if (!e.ctrlKey && !e.metaKey) return;
+      e.preventDefault();
+      zoomByRef.current(e.deltaY < 0 ? 1 : -1);
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, [display]);
   const [marker, setMarker] = useState<MapMarker | null>(null);
   const [openPin, setOpenPin] = useState<string | null>(null);
   const [tokenEdit, setTokenEdit] = useState<MapToken | null>(null);
@@ -449,12 +479,16 @@ export function MapViewer({
       {!display && (
       <div className="flex flex-wrap items-center gap-1 text-sm">
         {!manage && <span className="mr-2">{toolbar}</span>}
-        <button type="button" className="btn-icon h-8 w-8" onClick={() => setZoom((z) => Math.max(1, z - 0.5))} aria-label={t('maps.zoomOut')} disabled={zoom <= 1}>
+        <button type="button" className="btn-icon h-8 w-8" onClick={() => zoomBy(-1)} aria-label={t('maps.zoomOut')} disabled={!fit && zoom <= ZOOM_STEPS[0]}>
           <Minus className="h-4 w-4" />
         </button>
-        <span className="w-12 text-center tabular-nums">{Math.round(zoom * 100)} %</span>
-        <button type="button" className="btn-icon h-8 w-8" onClick={() => setZoom((z) => Math.min(4, z + 0.5))} aria-label={t('maps.zoomIn')} disabled={zoom >= 4}>
+        <span className="w-12 text-center tabular-nums" title={t('maps.zoomHint')}>{fit ? t('maps.fitShort') : `${Math.round(zoom * 100)} %`}</span>
+        <button type="button" className="btn-icon h-8 w-8" onClick={() => zoomBy(1)} aria-label={t('maps.zoomIn')} disabled={!fit && zoom >= ZOOM_STEPS[ZOOM_STEPS.length - 1]}>
           <Plus className="h-4 w-4" />
+        </button>
+        <button type="button" aria-pressed={fit} className={`ml-1 flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs ${fit ? 'border-parchment-800 bg-parchment-800 text-parchment-50 dark:border-parchment-300 dark:bg-parchment-300 dark:text-ink' : 'border-parchment-500/60 dark:border-night-700'}`} onClick={() => (setFit(!fit), setZoom(1))} title={t('maps.zoomHint')}>
+          <Scan className="h-3.5 w-3.5" />
+          {t('maps.fit')}
         </button>
         {manage && fogOn && <span className="ml-2 text-xs text-parchment-700 dark:text-parchment-400">{t('maps.dmFogHint')}</span>}
         {map.calibrated && (
@@ -503,8 +537,12 @@ export function MapViewer({
           )}
         </div>
       )}
-      <div className={display ? '' : `${compact ? 'max-h-[70vh]' : 'max-h-[75vh]'} overflow-auto rounded-lg border border-parchment-400/60 bg-black/5 dark:border-night-700`}>
-        <div ref={stage} className={`relative select-none ${display ? 'mx-auto' : ''}`} style={{ width: display ? `min(100%, calc(${fitHeight} / ${imgAspect || 0.66}))` : `${zoom * 100}%` }}>
+      <div ref={scroller} className={display ? '' : 'overflow-auto rounded-lg border border-parchment-400/60 bg-black/5 dark:border-night-700'} style={display ? undefined : { maxHeight: maxH }}>
+        <div
+          ref={stage}
+          className={`relative select-none ${display || fit || zoom < 1 ? 'mx-auto' : ''}`}
+          style={{ width: display ? `min(100%, calc(${fitHeight} / ${imgAspect || 0.66}))` : fit ? `min(100%, calc((${maxH} - 2px) / ${imgAspect || 0.66}))` : `${zoom * 100}%` }}
+        >
           <img src={map.imageUrl} alt={map.name} className="block w-full" draggable={false} ref={(el) => {
               if (el?.complete && el.naturalWidth) setImgAspect((a) => (Math.abs(a - el.naturalHeight / el.naturalWidth) > 1e-6 ? el.naturalHeight / el.naturalWidth : a));
             }}

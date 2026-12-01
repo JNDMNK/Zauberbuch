@@ -2827,7 +2827,10 @@
       "grid": "Grid",
       "edges": "Image edges",
       "free": "Free"
-    }
+    },
+    "fit": "Whole map",
+    "fitShort": "Fit",
+    "zoomHint": "Zoom with − / + or Ctrl/⌘ + mouse wheel; “Whole map” fits the entire map."
   },
   "recap": {
     "button": "Session recap",

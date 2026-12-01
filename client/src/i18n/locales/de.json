@@ -2827,7 +2827,10 @@
       "grid": "Raster",
       "edges": "Kanten im Bild",
       "free": "Frei"
-    }
+    },
+    "fit": "Ganze Karte",
+    "fitShort": "Ganz",
+    "zoomHint": "Zoomen mit − / + oder Strg/⌘ + Mausrad; „Ganze Karte“ passt die Karte vollständig ein."
   },
   "recap": {
     "button": "Sitzungsbericht",

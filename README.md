@@ -775,6 +775,10 @@ Dunkelsicht kommt aus dem Charakterbogen (Merkmale → „Dunkelsicht (m)“; le
 z. B. „Dunkelsicht 18 m“ oder „Darkvision 60 ft“); freie Figuren bekommen sie im Figuren-Dialog. Mit **„Sicht der
 Gruppe“** sieht der DM, was die Gruppe gerade sieht.
 
+**Zoomen:** − / + (25 % bis 400 %) oder **Strg/⌘ + Mausrad**; **„Ganze Karte“** passt die Karte vollständig in die
+verfügbare Höhe ein. In der Kampfhilfe mit **„Nur Karte“** nutzt die Karte fast die ganze Fensterhöhe und startet
+eingepasst.
+
 **Charakterbild auf der Figur:** Hat ein Charakter im Bogen ein Bild (Hintergrund → Charakterbild), zeigt seine Figur
 auf der Karte dieses Bild als rundes Vorschaubild statt des Namenskürzels – auch auf der Tisch-Anzeige. Rahmen und
 Markierungen (am Zug, Ziel, eigene Figur, Zustandsbalken) bleiben; besiegte Figuren zeigen weiter den Totenkopf.

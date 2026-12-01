@@ -485,6 +485,7 @@ export function EncounterPage() {
             manage={manage}
             storyId={enc.storyId}
             compact
+            tall={view === 'map'}
             onChange={setLinkedMap}
             combat={combatInfo}
             selectedCombatantId={targetId}
