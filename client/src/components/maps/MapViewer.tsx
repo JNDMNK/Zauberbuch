@@ -419,9 +419,9 @@ export function MapViewer({
     return () => window.removeEventListener('keydown', onKey);
   }, [display]);
   const toolBtn = ([k, Icon, label, key]: ToolDef) => (
-    <button key={k} type="button" aria-pressed={tool === k} disabled={toolDisabled(k)} onClick={() => setTool(k)} title={`${label} (${key})`} className={`flex items-center gap-1 px-2.5 py-1 disabled:opacity-40 ${tool === k ? 'bg-parchment-800 text-parchment-50 dark:bg-parchment-300 dark:text-ink' : 'hover:bg-parchment-200 dark:hover:bg-night-700'}`}>
+    <button key={k} type="button" aria-pressed={tool === k} disabled={toolDisabled(k)} onClick={() => setTool(k)} title={`${label} (${key})`} aria-label={label} className={`flex items-center gap-1 px-2.5 py-1 disabled:opacity-40 ${tool === k ? 'bg-parchment-800 text-parchment-50 dark:bg-parchment-300 dark:text-ink' : 'hover:bg-parchment-200 dark:hover:bg-night-700'}`}>
       <Icon className="h-4 w-4" />
-      {label}
+      <span className="hidden sm:inline">{label}</span>
     </button>
   );
   const activeMore = moreTools.find((d) => d[0] === tool);
@@ -434,6 +434,7 @@ export function MapViewer({
           label={activeMore ? activeMore[2] : t(battle ? 'maps.moreTools' : 'maps.editTools')}
           icon={<ActiveMoreIcon className="h-4 w-4" />}
           active={!!activeMore}
+          labelClass="hidden sm:inline"
           buttonClass={`rounded-r-full border-l border-parchment-500/60 px-2.5 py-1 dark:border-night-700 ${activeMore ? 'bg-parchment-800 text-parchment-50 dark:bg-parchment-300 dark:text-ink' : 'hover:bg-parchment-200 dark:hover:bg-night-700'}`}
         >
           {(close) =>
@@ -519,7 +520,7 @@ export function MapViewer({
     </MapMenu>
   );
   const showMenu = manage && (
-    <MapMenu label={t('maps.show')} icon={<Presentation className="h-4 w-4" />} buttonClass="btn-secondary !py-1">
+    <MapMenu label={t('maps.show')} icon={<Presentation className="h-4 w-4" />} labelClass="hidden sm:inline" buttonClass="btn-secondary !py-1">
       {(close) => (
         <>
           <button type="button" role="menuitem" className={MENU_ITEM} onClick={() => (close(), void api.presentMap(map.id).then((r) => (onChange?.(r.map), toast.success(t('maps.presented'))), (err) => toast.error(errorMessage(t, err))))}>
@@ -615,7 +616,7 @@ export function MapViewer({
           </button>
           <button type="button" aria-pressed={fit} className={`flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs ${fit ? 'border-parchment-800 bg-parchment-800 text-parchment-50 dark:border-parchment-300 dark:bg-parchment-300 dark:text-ink' : 'border-parchment-500/60 dark:border-night-700'}`} onClick={() => (setFit(!fit), setZoom(1))} title={t('maps.zoomHint')}>
             <Scan className="h-3.5 w-3.5" />
-            {t('maps.fit')}
+            <span className="hidden sm:inline">{t('maps.fit')}</span>
           </button>
           {showMenu}
           {settings}
@@ -627,13 +628,15 @@ export function MapViewer({
   return (
     <div className="space-y-2">
       {!display && !tall && controls}
+      {/* „Nur Karte“: auf dem Handy über der Karte, ab Tablet-Breite schwebend auf der Karte */}
+      {!display && tall && <div className="sm:hidden">{controls}</div>}
       <div className="relative">
         {!display && tall && (
-          <div className="absolute inset-x-2 top-2 z-30 rounded-xl border border-parchment-400/60 bg-parchment-50/90 p-1.5 shadow-lg backdrop-blur-sm dark:border-night-700 dark:bg-night-900/90" data-testid="floating-toolbar">
+          <div className="absolute inset-x-2 top-2 z-30 hidden sm:block rounded-xl border border-parchment-400/60 bg-parchment-50/90 p-1.5 shadow-lg backdrop-blur-sm dark:border-night-700 dark:bg-night-900/90" data-testid="floating-toolbar">
             {controls}
           </div>
         )}
-      <div ref={scroller} className={display ? '' : 'overflow-auto rounded-lg border border-parchment-400/60 bg-black/5 dark:border-night-700'} style={display ? undefined : { maxHeight: maxH, paddingTop: tall ? TALL_PAD : undefined }}>
+      <div ref={scroller} className={display ? '' : `overflow-auto rounded-lg border border-parchment-400/60 bg-black/5 dark:border-night-700 ${tall ? 'sm:pt-14' : ''}`} style={display ? undefined : { maxHeight: maxH }}>
         <div
           ref={stage}
           className={`relative select-none ${display || fit || zoom < 1 ? 'mx-auto' : ''}`}

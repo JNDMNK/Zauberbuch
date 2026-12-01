@@ -305,7 +305,7 @@ export function EncounterPage() {
         // direkt am <body>, sonst verschiebt ein Eltern-Element mit Transformation die feste Position (Spalt unter dem Kopf)
         <div className="turn-bar-in fixed inset-x-0 z-[39] border-b border-parchment-400/60 bg-parchment-100/90 shadow-sm backdrop-blur dark:border-night-700 dark:bg-night-900/90" style={{ top: headerH }} data-testid="turn-bar">
           <div className="mx-auto flex max-w-[2200px] flex-wrap items-center gap-x-4 gap-y-1 px-4 py-1.5 text-sm">
-            <span className="truncate font-display font-bold">{enc.name}</span>
+            <span className="hidden truncate font-display font-bold sm:inline">{enc.name}</span>
             <span className="inline-flex items-center gap-2 rounded-full border border-parchment-400/70 bg-parchment-50/80 px-3 py-0.5 dark:border-night-700 dark:bg-night-800/80">
               <span>
                 {t('combat.round')} <strong className="tabular-nums">{enc.round}</strong>
@@ -319,9 +319,9 @@ export function EncounterPage() {
             </span>
             {manage && (
               <div className="ml-auto flex gap-2">
-                <button type="button" className="btn-secondary !py-1" onClick={() => act(() => api.encounterTurn(enc.id, -1))} disabled={!current}>
+                <button type="button" className="btn-secondary !py-1" onClick={() => act(() => api.encounterTurn(enc.id, -1))} disabled={!current} aria-label={t('combat.prevTurn')}>
                   <ChevronLeft className="h-4 w-4" />
-                  {t('combat.prevTurn')}
+                  <span className="hidden sm:inline">{t('combat.prevTurn')}</span>
                 </button>
                 <button type="button" className="btn-primary !py-1" onClick={() => act(() => api.encounterTurn(enc.id, 1))} disabled={enc.combatants.length === 0}>
                   {current ? t('combat.nextTurn') : t('combat.startTurns')}
@@ -365,7 +365,7 @@ export function EncounterPage() {
         </div>
       </div>
 
-      <p className="-mt-2 text-right text-xs text-parchment-700 dark:text-parchment-400">{t('combat.timeScale', { time: formatCombatTime(enc.round * SECONDS_PER_ROUND), round: enc.round })}</p>
+      <p className="-mt-2 hidden text-right text-xs text-parchment-700 sm:block dark:text-parchment-400">{t('combat.timeScale', { time: formatCombatTime(enc.round * SECONDS_PER_ROUND), round: enc.round })}</p>
 
       {manage && (
         <div className="flex flex-wrap items-center gap-2">
@@ -386,7 +386,7 @@ export function EncounterPage() {
               {t('combat.startTurns')}
             </button>
           )}
-          <DropdownMenu label={t('combat.menuRound')} icon={<RotateCcw className="h-4 w-4" />} buttonClass="btn-secondary" align="left">
+          <DropdownMenu label={t('combat.menuRound')} icon={<RotateCcw className="h-4 w-4" />} labelClass="hidden sm:inline" buttonClass="btn-secondary" align="left">
             {(close) => (
               <>
                 <button type="button" role="menuitem" className={MENU_ITEM} onClick={() => (close(), void act(() => api.updateEncounter(enc.id, { round: 1, turnCombatantId: null })))}>
@@ -402,10 +402,10 @@ export function EncounterPage() {
               </>
             )}
           </DropdownMenu>
-          <button type="button" className="btn-icon" onClick={hotkeys.openHelp} title={t('hotkeys.title')} aria-label={t('hotkeys.title')}>
+          <button type="button" className="btn-icon hidden sm:inline-flex" onClick={hotkeys.openHelp} title={t('hotkeys.title')} aria-label={t('hotkeys.title')}>
             <Keyboard className="h-4 w-4" />
           </button>
-          <DropdownMenu label={t('combat.menuAdd')} icon={<Plus className="h-4 w-4" />} buttonClass="btn-secondary" align="left">
+          <DropdownMenu label={t('combat.menuAdd')} icon={<Plus className="h-4 w-4" />} labelClass="hidden sm:inline" buttonClass="btn-secondary" align="left">
             {(close) => (
               <>
                 <button type="button" role="menuitem" className={MENU_ITEM} onClick={() => (close(), setDialog('players'))}>
@@ -423,10 +423,10 @@ export function EncounterPage() {
               </>
             )}
           </DropdownMenu>
-          <div className="ml-auto flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2 sm:ml-auto">
             {/* mit verknüpfter Karte steckt „Auf Tisch-Anzeige“ im „Zeigen“-Menü der Karte */}
             {!(linkedMap && mapState === 'ok' && view !== 'cards') && <ShowOnDisplayButton storyId={enc.storyId} state={{ kind: 'combat', id: enc.id }} className="btn-secondary" />}
-            <DropdownMenu label={t('combat.menuCombat')} icon={<Flag className="h-4 w-4" />} buttonClass="btn-secondary">
+            <DropdownMenu label={t('combat.menuCombat')} icon={<Flag className="h-4 w-4" />} labelClass="hidden sm:inline" buttonClass="btn-secondary">
               {(close) => (
                 <>
                   <button type="button" role="menuitem" className={MENU_ITEM} onClick={() => (close(), setDialog('loot'))}>
@@ -484,12 +484,12 @@ export function EncounterPage() {
       <div className="flex flex-wrap items-center gap-2 text-sm">
         {(manage || enc.mapId) && (
           <>
-          <MapIcon className="h-4 w-4" />
+          <MapIcon className="hidden h-4 w-4 sm:block" />
             {manage ? (
-              <label className="flex items-center gap-1.5">
+              <label className="flex min-w-0 max-w-full items-center gap-1.5">
                 {t('combatMap.map')}
                 <select
-                  className="input !w-auto !py-1"
+                  className="input min-w-0 !w-auto max-w-full !py-1"
                   value={enc.mapId ?? ''}
                   onChange={(e) => void act(() => api.updateEncounter(enc.id, { mapId: e.target.value || null }))}
                   aria-label={t('combatMap.map')}
@@ -520,7 +520,7 @@ export function EncounterPage() {
           </>
         )}
         {manage && missingInitiative > 0 && <span className="text-amber-800 dark:text-amber-300">{t('combat.missingInitiative', { count: missingInitiative })}</span>}
-        <span className="ml-auto text-xs text-parchment-700 dark:text-parchment-400">{t('combat.liveHint')}</span>
+        <span className="ml-auto hidden text-xs text-parchment-700 sm:inline dark:text-parchment-400">{t('combat.liveHint')}</span>
         <DropdownMenu label={t('combat.settings')} icon={<Settings2 className="h-4 w-4" />} iconOnly buttonClass="btn-icon h-8 w-8" panel>
           {() => (
             <div className="w-64 space-y-2 p-3 text-sm">

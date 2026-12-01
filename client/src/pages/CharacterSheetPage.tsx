@@ -292,7 +292,7 @@ export function CharacterSheetPage() {
           <ArrowLeft className="h-4 w-4" />
           {canEdit ? t('characters.back') : t('characters.backAdmin')}
         </Link>
-        <div className="ml-auto flex items-center gap-3">
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
           {canEdit && !character.isOwner && (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-sm text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200">
               {t('characters.coEditing', { owner: character.owner?.username ?? '' })}

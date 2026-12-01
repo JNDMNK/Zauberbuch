@@ -734,7 +734,8 @@ Figuren richtet man in der Vorbereitung ein). Rechts Zoom und **„Ganze Karte�
 Auf Tisch-Anzeige) und das **Zahnrad** mit den Karten-Einstellungen (Für Spieler freigegeben, Nebel des Krieges,
 Automatischer Nebel, Sicht der Gruppe, Licht, Raster anzeigen, Bewegung anzeigen, Figuren anderer Kämpfe entfernen).
 Zusatzoptionen (Pinsel, Mauer-Art, Schablonen-Form) erscheinen nur beim gewählten Werkzeug darunter. Bei „Nur Karte“
-in der Kampfhilfe schwebt die Leiste über der Karte. **Tastenkürzel:** V Ansehen · P Ping · M Messen · T Schablone;
+in der Kampfhilfe schwebt die Leiste über der Karte (auf dem Handy steht sie darüber). Auf schmalen Bildschirmen zeigen
+Werkzeuge und Menüs nur Symbole (Beschriftung als Tooltip), damit nichts über den Rand ragt. **Tastenkürzel:** V Ansehen · P Ping · M Messen · T Schablone;
 DM: A Aufdecken · H Verdecken · N Markierung, in der Vorbereitung zusätzlich F Figur · W Mauern · R Raster.
 
 Unter **Infotafel → Karten** lädt der DM Bilder hoch (Dungeon-, Stadt- oder Weltkarte). Über jede Karte liegt ein
