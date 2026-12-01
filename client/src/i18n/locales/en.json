@@ -901,7 +901,13 @@
     "backToBoard": "Back to info board",
     "reactions": "Reactions",
     "like": "Like",
-    "dislike": "Dislike"
+    "dislike": "Dislike",
+    "tabs": {
+      "dates": "Dates",
+      "world": "World",
+      "npcsFactions": "NPCs & factions",
+      "dm": "DM"
+    }
   },
   "combat": {
     "heading": "Combat",

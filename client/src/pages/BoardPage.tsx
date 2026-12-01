@@ -181,7 +181,17 @@ function StoryBoard({ story, onRead }: { story: StoryDto; onRead: (id: string) =
   useEffect(() => {
     if (qParam !== null) setQ(qParam);
   }, [qParam]);
-  const tab = isDm && params_.get('tab') === 'dm' ? 'dm' : params_.get('tab') === 'dates' ? 'dates' : params_.get('tab') === 'handouts' ? 'handouts' : params_.get('tab') === 'party' ? 'party' : params_.get('tab') === 'calendar' ? 'calendar' : params_.get('tab') === 'maps' ? 'maps' : params_.get('tab') === 'npcs' ? 'npcs' : params_.get('tab') === 'quests' ? 'quests' : params_.get('tab') === 'factions' ? 'factions' : params_.get('tab') === 'chronicle' ? 'chronicle' : isDm && params_.get('tab') === 'plan' ? 'plan' : 'posts';
+  // Reiter: Hauptbereiche mit Unterpunkten; alte Adressen (?tab=npcs, ?tab=factions …) gelten weiter
+  const SUBS = ['posts', 'chronicle', 'dates', 'calendar', 'maps', 'npcs', 'handouts', 'quests', 'party', 'plan', 'dm'] as const;
+  type Sub = (typeof SUBS)[number];
+  const rawTab = params_.get('tab') === 'factions' ? 'npcs' : params_.get('tab');
+  const tab: Sub = SUBS.includes(rawTab as Sub) && (isDm || (rawTab !== 'plan' && rawTab !== 'dm')) ? (rawTab as Sub) : 'posts';
+  // Spieler: leere Bereiche ausblenden (DM sieht alles, um Inhalte anzulegen)
+  const [counts, setCounts] = useState<{ handouts: number; factions: number } | null>(null);
+  useEffect(() => {
+    if (isDm) return setCounts(null);
+    void Promise.all([api.handouts(story.id).then((r) => r.handouts.length, () => 1), api.factions(story.id).then((r) => r.factions.length, () => 1)]).then(([handouts, factions]) => setCounts({ handouts, factions }));
+  }, [story.id, isDm]);
   const pagesRef = useRef(pages);
   pagesRef.current = pages;
 
@@ -280,38 +290,7 @@ function StoryBoard({ story, onRead }: { story: StoryDto; onRead: (id: string) =
       </section>
 
       {(
-        <nav className="flex gap-1 overflow-x-auto border-b border-parchment-400/60 dark:border-night-700" aria-label={t('board.heading')}>
-          {(
-            [
-              ['posts', MessagesSquare, t('dmNotes.tabPosts')],
-              ['dates', CalendarDays, t('polls.tab')],
-              ['calendar', Hourglass, t('calendar.tab')],
-              ['handouts', Presentation, t('handouts.tab')],
-              ['maps', MapIcon, t('maps.tab')],
-              ['npcs', Contact, t('npcs.tab')],
-              ['quests', ListChecks, t('quests.tab')],
-              ['factions', Flag, t('factions.tab')],
-              ['chronicle', BookOpenText, t('chronicle.tab')],
-              ['party', Coins, t('party.tab')],
-              ...(isDm ? ([['plan', ListOrdered, t('plan.tab')], ['dm', NotebookPen, t('dmNotes.tab')]] as const) : []),
-            ] as const
-          ).map(([key, Icon, label]) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => setParams(key === 'posts' ? {} : { tab: key }, { replace: true })}
-              aria-pressed={tab === key}
-              className={`flex items-center gap-1.5 whitespace-nowrap border-b-2 px-2.5 py-2 font-display text-sm 2xl:gap-2 2xl:px-4 font-semibold ${
-                tab === key
-                  ? 'border-parchment-800 text-ink dark:border-parchment-300 dark:text-parchment-50'
-                  : 'border-transparent text-parchment-700 hover:text-ink dark:text-parchment-400 dark:hover:text-parchment-100'
-              }`}
-            >
-              <Icon className="h-4 w-4" />
-              {label}
-            </button>
-          ))}
-        </nav>
+        <BoardTabs tab={tab} isDm={isDm} counts={counts} onPick={(key) => setParams(key === 'posts' ? {} : { tab: key }, { replace: true })} />
       )}
 
       {tab === 'dm' ? (
@@ -327,11 +306,20 @@ function StoryBoard({ story, onRead }: { story: StoryDto; onRead: (id: string) =
       ) : tab === 'maps' ? (
         <MapsPanel storyId={story.id} readOnly={readOnly} />
       ) : tab === 'npcs' ? (
-        <NpcsPanel storyId={story.id} readOnly={readOnly} />
+        <div className="space-y-8">
+          <NpcsPanel storyId={story.id} readOnly={readOnly} />
+          {(isDm || (counts?.factions ?? 0) > 0) && (
+            <section className="space-y-3" id="factions">
+              <h2 className="flex items-center gap-2 border-b border-parchment-400/60 pb-1 font-display text-xl font-bold dark:border-night-700">
+                <Flag className="h-5 w-5" />
+                {t('factions.tab')}
+              </h2>
+              <FactionsPanel storyId={story.id} readOnly={readOnly} />
+            </section>
+          )}
+        </div>
       ) : tab === 'quests' ? (
         <QuestsPanel storyId={story.id} readOnly={readOnly} />
-      ) : tab === 'factions' ? (
-        <FactionsPanel storyId={story.id} readOnly={readOnly} />
       ) : tab === 'chronicle' ? (
         <ChroniclePanel storyId={story.id} />
       ) : tab === 'plan' ? (
@@ -448,5 +436,66 @@ function CategoryChip({ active, onClick, label }: { active: boolean; onClick: ()
     >
       {label}
     </button>
+  );
+}
+
+type TabKey = 'posts' | 'chronicle' | 'dates' | 'calendar' | 'maps' | 'npcs' | 'handouts' | 'quests' | 'party' | 'plan' | 'dm';
+type TabIcon = typeof MessagesSquare;
+
+/** Hauptreiter der Infotafel mit Unterpunkten (zweite Zeile nur, wenn es mehr als einen gibt) */
+function BoardTabs({ tab, isDm, counts, onPick }: { tab: TabKey; isDm: boolean; counts: { handouts: number; factions: number } | null; onPick: (k: TabKey) => void }) {
+  const { t } = useTranslation();
+  const groups: { key: string; icon: TabIcon; label: string; subs: [TabKey, TabIcon, string][] }[] = [
+    { key: 'posts', icon: MessagesSquare, label: t('dmNotes.tabPosts'), subs: [['posts', MessagesSquare, t('dmNotes.tabPosts')], ['chronicle', BookOpenText, t('chronicle.tab')]] },
+    { key: 'dates', icon: CalendarDays, label: t('board.tabs.dates'), subs: [['dates', CalendarDays, t('polls.tab')], ['calendar', Hourglass, t('calendar.tab')]] },
+    {
+      key: 'world',
+      icon: MapIcon,
+      label: t('board.tabs.world'),
+      subs: [['maps', MapIcon, t('maps.tab')], ['npcs', Contact, isDm || (counts?.factions ?? 0) > 0 ? t('board.tabs.npcsFactions') : t('npcs.tab')], ...(isDm || (counts?.handouts ?? 1) > 0 ? ([['handouts', Presentation, t('handouts.tab')]] as [TabKey, TabIcon, string][]) : [])],
+    },
+    { key: 'quests', icon: ListChecks, label: t('quests.tab'), subs: [['quests', ListChecks, t('quests.tab')]] },
+    { key: 'party', icon: Coins, label: t('party.tab'), subs: [['party', Coins, t('party.tab')]] },
+    ...(isDm ? [{ key: 'dm', icon: NotebookPen, label: t('board.tabs.dm'), subs: [['plan', ListOrdered, t('plan.tab')], ['dm', NotebookPen, t('dmNotes.tab')]] as [TabKey, TabIcon, string][] }] : []),
+  ];
+  const active = groups.find((g) => g.subs.some(([k]) => k === tab)) ?? groups[0];
+  return (
+    <div className="space-y-2">
+      <nav className="flex gap-1 overflow-x-auto border-b border-parchment-400/60 dark:border-night-700" aria-label={t('board.heading')}>
+        {groups.map((g) => (
+          <button
+            key={g.key}
+            type="button"
+            onClick={() => onPick(g.subs[0][0])}
+            aria-pressed={g === active}
+            aria-label={g.label}
+            title={g.label}
+            className={`flex items-center gap-2 whitespace-nowrap border-b-2 px-3 py-2 font-display text-sm font-semibold sm:px-4 ${
+              g === active ? 'border-parchment-800 text-ink dark:border-parchment-300 dark:text-parchment-50' : 'border-transparent text-parchment-700 hover:text-ink dark:text-parchment-400 dark:hover:text-parchment-100'
+            }`}
+          >
+            <g.icon className="h-4 w-4" />
+            <span className={g === active ? '' : 'hidden sm:inline'}>{g.label}</span>
+          </button>
+        ))}
+      </nav>
+      {active.subs.length > 1 && (
+        <div className="flex flex-wrap gap-1.5" role="tablist" aria-label={active.label}>
+          {active.subs.map(([k, Icon, label]) => (
+            <button
+              key={k}
+              type="button"
+              role="tab"
+              aria-selected={tab === k}
+              onClick={() => onPick(k)}
+              className={`flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm ${tab === k ? 'border-parchment-800 bg-parchment-800 text-parchment-50 dark:border-parchment-300 dark:bg-parchment-300 dark:text-ink' : 'border-parchment-500/60 hover:bg-parchment-200 dark:border-night-700 dark:hover:bg-night-700'}`}
+            >
+              <Icon className="h-3.5 w-3.5" />
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }

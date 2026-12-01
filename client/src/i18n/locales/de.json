@@ -901,7 +901,13 @@
     "backToBoard": "Zur Infotafel",
     "reactions": "Reaktionen",
     "like": "Gefällt mir",
-    "dislike": "Gefällt mir nicht"
+    "dislike": "Gefällt mir nicht",
+    "tabs": {
+      "dates": "Termine",
+      "world": "Welt",
+      "npcsFactions": "NPCs & Fraktionen",
+      "dm": "DM"
+    }
   },
   "combat": {
     "heading": "Kampf",
