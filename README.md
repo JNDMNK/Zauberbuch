@@ -816,7 +816,9 @@ erzeugt der DM einen **geheimen Link** samt QR-Code. Am TV öffnen (QR-Code scan
 „In neuem Fenster öffnen“ ein Fenster auf den zweiten Bildschirm ziehen; **„Vollbild“** unten rechts. Eine Anmeldung
 am TV ist nicht nötig, es braucht kein extra Benutzerkonto.
 
-Umgeschaltet wird mit **„Auf Tisch-Anzeige“** bei einer Karte, im Kampf und bei Handouts; im Dialog geht es zurück zum
+Umgeschaltet wird mit **„Auf Tisch-Anzeige“** bei einer Karte (Menü „Zeigen“), im Kampf und bei Handouts – in der
+Kampfhilfe mit verknüpfter Karte steckt es im „Zeigen“-Menü der Karte und schickt dort den ganzen Kampf (Karte und
+Initiative), ohne Karte ist es ein Knopf oben; im Dialog geht es zurück zum
 **Wartebild** (Name der Geschichte). Der TV wechselt sofort (Live-Verbindung, verbindet sich nach WLAN-Aussetzern
 selbst neu und fragt zusätzlich jede Minute nach) und hält den Bildschirm wach, wo der Browser das kann.
 

@@ -364,7 +364,8 @@ export function EncounterPage() {
             {t('combat.addAlly')}
           </button>
           <div className="ml-auto flex flex-wrap gap-2">
-            <ShowOnDisplayButton storyId={enc.storyId} state={{ kind: 'combat', id: enc.id }} className="btn-secondary" />
+            {/* mit verknüpfter Karte steckt „Auf Tisch-Anzeige“ im „Zeigen“-Menü der Karte */}
+            {!(linkedMap && mapState === 'ok' && view !== 'cards') && <ShowOnDisplayButton storyId={enc.storyId} state={{ kind: 'combat', id: enc.id }} className="btn-secondary" />}
             <DisplayPanelButton storyId={enc.storyId} />
             <button type="button" className="btn-secondary" onClick={() => setDialog('loot')}>
               <Coins className="h-4 w-4" />
@@ -484,6 +485,7 @@ export function EncounterPage() {
             map={linkedMap}
             manage={manage}
             storyId={enc.storyId}
+            displayState={{ kind: 'combat', id: enc.id }}
             compact
             tall={view === 'map'}
             onChange={setLinkedMap}

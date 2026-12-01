@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEven
 import { useTranslation } from 'react-i18next';
 import { BrickWall, Brush, CircleUser, DoorClosed, DoorOpen, Eraser, Grid3x3, Lock, Ruler, Eye, EyeOff, Hand, MapPin, Minus, Plus, Presentation, Pencil, Radio, Scan, Settings2, ChevronDown, Shapes, Trash2, X } from 'lucide-react';
 import { useLiveEventRaw } from '../../hooks/useLiveEvents';
-import { MAP_COLORS, METERS_PER_CELL, gridDistance, cellAt, cellIndexAt, decodeFog, encodeFog, gridOf, snapToGrid, reachableCells, templateCells, templateOrigin, tokenCells, tokenDistanceM, TEMPLATE_SHAPES, TEMPLATE_DEFAULT_SIZE, type TemplateShape, type MapGrid, type MapMarker, type MapToken, type MapWall, type StoryMapDto } from '@zauberbuch/shared';
+import { MAP_COLORS, METERS_PER_CELL, gridDistance, cellAt, cellIndexAt, decodeFog, encodeFog, gridOf, snapToGrid, reachableCells, templateCells, templateOrigin, tokenCells, tokenDistanceM, TEMPLATE_SHAPES, TEMPLATE_DEFAULT_SIZE, type TemplateShape, type MapGrid, type MapMarker, type MapToken, type MapWall, type DisplayState, type StoryMapDto } from '@zauberbuch/shared';
 import { api } from '../../lib/api';
 import { errorMessage } from '../../lib/errors';
 import { useToast } from '../../context/ToastContext';
@@ -53,6 +53,7 @@ export function MapViewer({
   tall = false,
   fitHeight = '80vh',
   storyId,
+  displayState,
 }: {
   map: StoryMapDto;
   manage: boolean;
@@ -71,6 +72,8 @@ export function MapViewer({
   fitHeight?: string;
   /** Geschichte (DM: Knopf „Auf Tisch-Anzeige“) */
   storyId?: string;
+  /** was „Auf Tisch-Anzeige“ schickt (Kampfhilfe: der ganze Kampf); sonst diese Karte */
+  displayState?: DisplayState;
 }) {
   const { t } = useTranslation();
   const toast = useToast();
@@ -523,7 +526,7 @@ export function MapViewer({
             <Presentation className="h-4 w-4" />
             {t('maps.present')}
           </button>
-          {storyId && <ShowOnDisplayButton storyId={storyId} state={{ kind: 'map', id: map.id }} className={MENU_ITEM} />}
+          {storyId && <ShowOnDisplayButton storyId={storyId} state={displayState ?? { kind: 'map', id: map.id }} className={MENU_ITEM} />}
         </>
       )}
     </MapMenu>
