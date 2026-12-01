@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { DisplayPanelDialog, ShowOnDisplayButton } from '../components/display/DisplayControls';
@@ -299,15 +300,21 @@ export function EncounterPage() {
         </Link>
       </div>
 
-      {stuck && (
-        <div className="fixed inset-x-0 z-30 border-b border-parchment-400/60 bg-parchment-100 shadow-md dark:border-night-700 dark:bg-night-900" style={{ top: headerH }} data-testid="turn-bar">
+      {stuck &&
+        createPortal(
+        // direkt am <body>, sonst verschiebt ein Eltern-Element mit Transformation die feste Position (Spalt unter dem Kopf)
+        <div className="turn-bar-in fixed inset-x-0 z-[39] border-b border-parchment-400/60 bg-parchment-100/90 shadow-sm backdrop-blur dark:border-night-700 dark:bg-night-900/90" style={{ top: headerH }} data-testid="turn-bar">
           <div className="mx-auto flex max-w-[2200px] flex-wrap items-center gap-x-4 gap-y-1 px-4 py-1.5 text-sm">
             <span className="truncate font-display font-bold">{enc.name}</span>
-            <span>
-              {t('combat.round')} <strong className="tabular-nums">{enc.round}</strong>
+            <span className="inline-flex items-center gap-2 rounded-full border border-parchment-400/70 bg-parchment-50/80 px-3 py-0.5 dark:border-night-700 dark:bg-night-800/80">
+              <span>
+                {t('combat.round')} <strong className="tabular-nums">{enc.round}</strong>
+              </span>
+              <span className="h-3 border-l border-parchment-400 dark:border-night-700" />
+              <span className="tabular-nums">{formatCombatTime(enc.round * SECONDS_PER_ROUND)}</span>
             </span>
-            <span className="tabular-nums">{formatCombatTime(enc.round * SECONDS_PER_ROUND)}</span>
-            <span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2 w-2 rounded-full bg-red-600" aria-hidden="true" />
               {t('combat.currentTurn')}: <strong>{current?.name ?? '—'}</strong>
             </span>
             {manage && (
@@ -323,7 +330,8 @@ export function EncounterPage() {
               </div>
             )}
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
 
       <div className="flex flex-wrap items-start gap-3">

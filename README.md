@@ -932,7 +932,8 @@ zurücksetzen, Monster-Initiative würfeln/neu würfeln), das Tastatur-Symbol f�
 Monster, Verbündete) und rechts **„Kampf ▾“** (Beute, EP verteilen, Kampf beenden/fortsetzen, Tisch-Anzeige, Kampf
 löschen). Die **Schwierigkeit** ist eine schmale, aufklappbare Zeile; Karte und Ansicht stehen in einer Zeile, rechts
 das **Zahnrad „Kampf-Einstellungen“** (Sortierung nach Initiative oder Alphabet, „Monsterwürfe offen zeigen“). Beim
-Scrollen bleibt oben eine **Zug-Leiste** mit Runde, Zeit, wer am Zug ist und den Zug-Knöpfen sichtbar. Nach **„Kampf
+Scrollen gleitet direkt unter dem App-Kopf eine **Zug-Leiste** herein (als zweite Kopfzeile) mit Kampfname, Runde
+und Zeit, wer am Zug ist und den Zug-Knöpfen. Nach **„Kampf
 beenden“** erinnert ein Hinweis an **Beute** und **EP verteilen**. Das **Kampf-Protokoll** lässt sich einklappen (der
 Zustand wird je Browser gemerkt, ebenso bei der Schwierigkeit).
 

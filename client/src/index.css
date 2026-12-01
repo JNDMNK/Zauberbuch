@@ -416,3 +416,23 @@
 .npc-link {
   @apply inline rounded bg-violet-100 px-1 font-semibold text-violet-900 underline decoration-dotted underline-offset-2 hover:bg-violet-200 dark:bg-violet-950 dark:text-violet-200 dark:hover:bg-violet-900;
 }
+
+/* Mitlaufende Zug-Leiste der Kampfhilfe: gleitet unter dem App-Kopf herein */
+@keyframes turn-bar-in {
+  from {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+.turn-bar-in {
+  animation: turn-bar-in 160ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .turn-bar-in {
+    animation: none;
+  }
+}
