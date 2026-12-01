@@ -32,13 +32,14 @@ export function tokenCells(g: MapGrid, t: P & { size?: number }): number[] {
 
 /**
  * Erreichbare Felder mit einer Bewegungsrate (Meter): Breitensuche über die acht Nachbarfelder, Mauern und
- * geschlossene Türen versperren den Schritt. `passable` schränkt zusätzlich ein (z. B. nur aufgedeckte Felder).
+ * Fenster und geschlossene Türen versperren den Schritt. `passable` schränkt zusätzlich ein (z. B. nur aufgedeckte Felder).
  * Ergebnis: Feldindex → benötigte Felder (für Größe > 1 inklusive der belegten Zellen).
  */
 export function reachableCells(g: MapGrid, walls: MapWall[], token: P & { size?: number }, speedM: number, passable?: (index: number) => boolean): Map<number, number> {
   const steps = Math.floor(speedM / METERS_PER_CELL + 1e-9);
   const size = token.size ?? 1;
-  const idx = blockerIndex(g, walls);
+  // Fenster lassen Blicke durch, aber niemanden hindurchgehen
+  const idx = blockerIndex(g, walls.map((w) => (w.kind === 'window' ? { ...w, kind: 'wall' as const } : w)));
   const start = tokenAnchor(g, token);
   const fits = (i: number, j: number) => {
     if (i < 0 || j < 0 || i + size > g.cols || j + size > g.rows) return false;

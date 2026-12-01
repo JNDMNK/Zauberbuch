@@ -2767,14 +2767,12 @@
       "erase": "Löschen"
     },
     "wallHints": {
-      "wall": "Klicken setzt Punkte einer Mauer (Linienzug); Doppelklick, Rechtsklick oder Esc beendet. Punkte rasten an Rasterecken ein.",
+      "wall": "Klicken setzt Punkte einer Mauer (Linienzug); Doppelklick, Rechtsklick oder Esc beendet.",
       "door": "Zwei Klicks: Anfang und Ende der Tür.",
       "window": "Zwei Klicks: Anfang und Ende des Fensters (blockiert Bewegung, nicht Sicht).",
       "room": "Rahmen ziehen – vier Mauern um einen Raum.",
       "erase": "Auf eine Linie klicken, um sie zu löschen."
     },
-    "edgeSnap": "An Kanten einrasten",
-    "edgeSnapHint": "Zieht Punkte auf die nächste deutliche Linie im Bild (z. B. gezeichnete Mauern) statt auf das Raster.",
     "door": "Tür",
     "doorOpen": "offen",
     "doorClosed": "geschlossen",
@@ -2800,7 +2798,7 @@
     "tokenDarkvision": "Dunkelsicht",
     "none": "keine",
     "movement": "Bewegung {{name}}: {{m}} m ({{cells}} Felder)",
-    "moveHint": "Grün = in diesem Zug erreichbar (Bewegungsrate aus Bogen bzw. Werteblock, Mauern und geschlossene Türen versperren).",
+    "moveHint": "Grün = in diesem Zug erreichbar (Bewegungsrate aus Bogen bzw. Werteblock, Mauern, Fenster und geschlossene Türen versperren).",
     "templateShape": "Form",
     "templateShapes": {
       "sphere": "Kugel/Radius",
@@ -2822,7 +2820,14 @@
     },
     "templateHit": "Betroffen ({{n}}): {{names}}",
     "templateNone": "Keine Figur betroffen.",
-    "templateClear": "Entfernen"
+    "templateClear": "Entfernen",
+    "snap": "Einrasten",
+    "snapHint": "Raster: Punkte auf Rasterecken. Kanten im Bild: auf die nächste deutliche Linie (z. B. gezeichnete Mauern). Frei: genau dort, wo du klickst. Enden vorhandener Linien rasten immer ein; Alt gedrückt halten = vorübergehend frei.",
+    "snapModes": {
+      "grid": "Raster",
+      "edges": "Kanten im Bild",
+      "free": "Frei"
+    }
   },
   "recap": {
     "button": "Sitzungsbericht",

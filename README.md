@@ -756,8 +756,9 @@ pulsiert dort kurz ein Ring mit dem eigenen Namen. Auf nicht freigegebenen Karte
 **Mauern, Türen und Fenster:** Mit **„Mauern & Türen“** zeichnet der DM die Wände der Karte nach – Grundlage für die
 Sichtberechnung. Arten: **Mauer** (Linienzug: Punkte nacheinander anklicken, Doppelklick/Rechtsklick/Esc beendet),
 **Tür** und **Fenster** (je zwei Klicks), **Raum** (Rahmen ziehen = vier Mauern) und **Löschen** (Linie anklicken).
-Punkte rasten an den **Rasterecken** ein; mit **„An Kanten einrasten“** zieht die Zeichenhilfe sie stattdessen auf die
-nächste deutliche Linie im Bild (z. B. gedruckte Mauern ohne Raster). Mauern zeichnet die App nur für den DM; Spieler erhalten die Linien im aufgedeckten Bereich nur für die
+**Einrasten** wählbar: **Raster** (Rasterecken), **Kanten im Bild** (nächste deutliche Linie, z. B. gedruckte Mauern
+ohne Raster) oder **Frei** (genau dort, wo man klickt – auch abseits des Rasters und schräg). Enden vorhandener Linien
+rasten immer ein, damit Mauern lückenlos anschließen; **Alt** gedrückt halten zeichnet vorübergehend frei. Mauern zeichnet die App nur für den DM; Spieler erhalten die Linien im aufgedeckten Bereich nur für die
 Bewegungsanzeige. **Türen** erscheinen
 als Knopf: ein Klick öffnet/schließt sie, **Umschalt+Klick** schließt ab bzw. auf. Spieler sehen Türen im aufgedeckten
 Bereich und öffnen unverschlossene selbst. Eine automatische Erkennung von Mauern gibt es bewusst nicht – gedruckte
@@ -776,7 +777,7 @@ Gruppe“** sieht der DM, was die Gruppe gerade sieht.
 
 **Taktik im Kampf:** Ist eine Karte mit dem Kampf verknüpft, zeigt sie für den Teilnehmer am Zug die **erreichbaren
 Felder** grün an (Bewegungsrate aus dem Charakterbogen bzw. dem Monster-Werteblock, z. B. „9 m“ oder „30 ft.“; 1,5 m je
-Feld, diagonal gleich; Mauern und geschlossene Türen versperren den Weg, für Spieler zählen nur aufgedeckte Felder).
+Feld, diagonal gleich; Mauern, Fenster und geschlossene Türen versperren den Weg, für Spieler zählen nur aufgedeckte Felder).
 Spieler sehen das nur für ihre eigene Figur, der DM für alle; abschaltbar über das Häkchen „Bewegung …“. Fährt man über
 eine andere Figur, steht neben ihrem Namen der **Abstand** zur Figur am Zug (Kante zu Kante, angrenzend = 1,5 m) –
 beim gewählten Ziel immer. Das Werkzeug **„Schablone“** (für alle) legt Zauberflächen auf die Karte: **Kugel/Radius**

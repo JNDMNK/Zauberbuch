@@ -2767,14 +2767,12 @@
       "erase": "Erase"
     },
     "wallHints": {
-      "wall": "Click to set points of a wall (polyline); double-click, right-click or Esc ends it. Points snap to grid corners.",
+      "wall": "Click to set points of a wall (polyline); double-click, right-click or Esc ends it.",
       "door": "Two clicks: start and end of the door.",
       "window": "Two clicks: start and end of the window (blocks movement, not sight).",
       "room": "Drag a box – four walls around a room.",
       "erase": "Click a line to delete it."
     },
-    "edgeSnap": "Snap to edges",
-    "edgeSnapHint": "Pulls points onto the nearest clear line in the image (e.g. drawn walls) instead of the grid.",
     "door": "Door",
     "doorOpen": "open",
     "doorClosed": "closed",
@@ -2800,7 +2798,7 @@
     "tokenDarkvision": "Darkvision",
     "none": "none",
     "movement": "Movement {{name}}: {{m}} m ({{cells}} squares)",
-    "moveHint": "Green = reachable this turn (speed from sheet or stat block; walls and closed doors block).",
+    "moveHint": "Green = reachable this turn (speed from sheet or stat block; walls, windows and closed doors block).",
     "templateShape": "Shape",
     "templateShapes": {
       "sphere": "Sphere/radius",
@@ -2822,7 +2820,14 @@
     },
     "templateHit": "Affected ({{n}}): {{names}}",
     "templateNone": "No token affected.",
-    "templateClear": "Remove"
+    "templateClear": "Remove",
+    "snap": "Snap",
+    "snapHint": "Grid: points snap to grid corners. Image edges: to the nearest clear line (e.g. drawn walls). Free: exactly where you click. Ends of existing lines always snap; hold Alt = temporarily free.",
+    "snapModes": {
+      "grid": "Grid",
+      "edges": "Image edges",
+      "free": "Free"
+    }
   },
   "recap": {
     "button": "Session recap",

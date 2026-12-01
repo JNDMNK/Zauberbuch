@@ -106,7 +106,9 @@ export function MapViewer({
   const [wallStart, setWallStart] = useState<Pt | null>(null);
   const [wallHover, setWallHover] = useState<Pt | null>(null);
   const [roomRect, setRoomRect] = useState<{ a: Pt; b: Pt } | null>(null);
-  const [edgeSnap, setEdgeSnap] = useState(false);
+  /** Einrasten beim Zeichnen: Rasterecken, Kanten im Bild oder frei (Alt-Taste: vorübergehend frei) */
+  const [snapMode, setSnapMode] = useState<'grid' | 'edges' | 'free'>(() => (map.calibrated ? 'grid' : 'free'));
+  const edgeSnap = snapMode === 'edges';
   /** Zauber-Schablone (nur lokal): Form, Größe, Ursprung und Zielpunkt */
   const [tplShape, setTplShape] = useState<TemplateShape>('sphere');
   const [tplSize, setTplSize] = useState(TEMPLATE_DEFAULT_SIZE.sphere);
@@ -125,7 +127,17 @@ export function MapViewer({
   );
   const edges = useEdgeMap(manage && tool === 'walls' && edgeSnap ? map.imageUrl : null);
   /** Punkt einrasten: an Kanten im Bild (wenn gewählt), sonst an Rasterecken (wenn kalibriert) */
-  const snapPoint = (p: Pt): Pt => {
+  const snapPoint = (p: Pt, free = false): Pt => {
+    // Enden vorhandener Linien haben Vorrang, damit Mauern lückenlos anschließen
+    let best: Pt | null = null;
+    let bestD = 0.008;
+    for (const w of map.walls)
+      for (const q of [{ x: w.x1, y: w.y1 }, { x: w.x2, y: w.y2 }]) {
+        const d = Math.hypot(q.x - p.x, (q.y - p.y) * imgAspect);
+        if (d < bestD) ((bestD = d), (best = q));
+      }
+    if (best) return best;
+    if (free || snapMode === 'free') return p;
     if (edgeSnap && edges) return edges(p);
     if (!map.calibrated) return p;
     return { x: g.gridX0 + Math.round((p.x - g.gridX0) / g.cell) * g.cell, y: (g.gridY0 + Math.round((p.y * g.aspect - g.gridY0) / g.cell) * g.cell) / g.aspect };
@@ -221,7 +233,7 @@ export function MapViewer({
     if (tool === 'walls' && manage) {
       const raw = relPos(e.clientX, e.clientY);
       if (wallMode === 'erase') return eraseNear(raw);
-      const p = clamp01(snapPoint(raw));
+      const p = clamp01(snapPoint(raw, e.altKey));
       if (wallMode === 'room') {
         e.currentTarget.setPointerCapture(e.pointerId);
         setRoomRect({ a: p, b: p });
@@ -367,9 +379,13 @@ export function MapViewer({
                   {t(`maps.wallModes.${m}`)}
                 </button>
               ))}
-              <label className="ml-1 flex items-center gap-1 text-xs" title={t('maps.edgeSnapHint')}>
-                <input type="checkbox" checked={edgeSnap} onChange={(e) => setEdgeSnap(e.target.checked)} />
-                {t('maps.edgeSnap')}
+              <label className="ml-1 flex items-center gap-1 text-xs" title={t('maps.snapHint')}>
+                {t('maps.snap')}
+                <select className="input !w-auto !py-0.5 text-xs" value={snapMode} onChange={(e) => setSnapMode(e.target.value as typeof snapMode)}>
+                  {map.calibrated && <option value="grid">{t('maps.snapModes.grid')}</option>}
+                  <option value="edges">{t('maps.snapModes.edges')}</option>
+                  <option value="free">{t('maps.snapModes.free')}</option>
+                </select>
               </label>
             </div>
           )}
@@ -520,7 +536,7 @@ export function MapViewer({
             onPointerMove={(e) => {
               if (painting.current) paint(e);
               else if (tool === 'walls') {
-                const p = clamp01(snapPoint(relPos(e.clientX, e.clientY)));
+                const p = clamp01(snapPoint(relPos(e.clientX, e.clientY), e.altKey));
                 if (roomRect && e.buttons) setRoomRect({ ...roomRect, b: p });
                 else setWallHover(p);
               } else if (tool === 'template' && tpl && e.buttons && tplShape !== 'sphere') {

@@ -29,6 +29,8 @@ describe('Bewegung', () => {
     // Tür offen → durch
     const door = reachableCells(g, [wall(7, 0, 7, 5), { ...wall(7, 5, 7, 6, 'door'), open: true }, wall(7, 6, 7, 20)], at(5, 5), 9);
     expect(door.get(idx(8, 5))).toBe(3);
+    // Fenster versperren den Weg ebenfalls
+    expect(reachableCells(g, [wall(7, 0, 7, 20, 'window')], at(5, 5), 9).has(idx(7, 5))).toBe(false);
     // nur aufgedeckte Felder
     const fog = reachableCells(g, [], at(5, 5), 9, (k) => k % 20 <= 6);
     expect(fog.has(idx(7, 5))).toBe(false);
