@@ -831,6 +831,14 @@ Der Nebel ist **serverseitig eingebrannt**: Spieler bekommen nie das Originalbil
 Bild, in dem verdeckte Bereiche schwarz sind (auch über die direkte Bildadresse lässt sich nichts aufdecken).
 Markierungen in verdeckten Bereichen schickt der Server gar nicht erst an Spieler. Nur der DM sieht das Original.
 
+### Große Karten schneller laden
+
+Bilder von Karten, Handouts, NSCs und aus dem Kampagnenbuch liefert der Server auf Wunsch verkleinert (`?w=480`,
+`960`, `1600` oder `2560`, als WebP, im Speicher zwischengespeichert). Übersichten laden nur kleine Vorschaubilder;
+eine geöffnete Karte erscheint sofort als kleine Vorschau und blendet dann die Auflösung ein, die zum Bildschirm
+passt (Fensterbreite × Pixeldichte, beim Hineinzoomen höher). Das Original bleibt erhalten und wird z. B. für das
+Einrasten von Mauern weiter verwendet.
+
 ### Tisch-Anzeige (TV am Spieltisch)
 
 Für Runden am selben Tisch: Ein zweiter Bildschirm (TV, Beamer, Tablet) zeigt, was der DM dorthin schickt – der DM
@@ -1720,6 +1728,7 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `POST /api/combat/encounters/:id/loot` | DM | Beute verteilen `{ coins: { pp, gp, ep, sp, cp }, coinsTarget: party\|split\|<Charakter-ID>, splitAmong?, items: [{ name, qty, target, magicItemId?, catalogId? }] }` |
 | `POST /api/combat/combatants/:id/death-save` | Besitzer/DM | Todesrettungswurf `{ action: "roll" }` (bei 0 TP; Besitzer oder DM) bzw. Stand setzen `{ action: "set", successes, failures }` (DM) |
 | `GET /api/display/stories/:storyId` · `POST`/`DELETE …/token` · `PUT …/state` · `PUT …/rolls` | DM | Tisch-Anzeige: Link (`{ path, state, rolls }`) erzeugen/erneuern/widerrufen, Inhalt umschalten `{ kind: idle\|map\|combat\|handout\|board, id? }` bzw. Stimmungsbild `{ kind: 'scene', imageUrl, title, subtitle }`, Würfe einblenden `{ rolls }` (Live-Ereignis `display_roll` nur an Anzeigen) |
+| `GET /api/dm-notes/images/:id?w=` · `GET /api/maps/:id/image?w=` · `GET /api/display/t/:token/maps/:id/image?w=` | wie das Bild | verkleinerte Fassung (Breitenstufen 480/960/1600/2560, WebP); kleinere Bilder kommen unverändert |
 | `GET /api/display/t/:token` · `…/events` · `…/maps/:id/image` · `…/handouts/:id/image` · `…/scene/:imageId` · `…/portraits/:characterId` | ohne Anmeldung (Link) | Inhalt der Tisch-Anzeige (Karte mit Gruppen-Sicht, Kampf wie für Spieler, Handout), Live-Signale (SSE) und Bilder – nur des gerade gezeigten Inhalts |
 | `GET /api/maps/portraits/:characterId` | Mitglied der Geschichte des Charakters | Charakterbild als Vorschaubild (WebP, 160 px) für Figuren; Figuren im Karten-DTO tragen dafür `portraitUrl` |
 | `GET`/`POST /api/quests/stories/:storyId` · `PUT`/`DELETE /api/quests/:id` · `POST /api/quests/:id/offer` · `…/withdraw` · `…/reveal` · `…/respond` · `POST /api/quests/stories/:storyId/boards` · `PUT`/`DELETE /api/quests/boards/:id` | Mitglied (Antworten: Spieler mit Angebot; sonst DM) | Quests mit Entwurf, Brett (`boardId`), Angebot `{ characterId?, until? }` (an alle bzw. geheim an einen Charakter, Frist als Spielwelt-Datum), Antwort `{ accept, reason? }`; Bretter `{ name, description, open }` – beim Öffnen kommen ignorierte Zettel zurück. Live-Ereignisse `quest_offer`/`quest_board` öffnen das Angebot bzw. Brett bei den Spielern; `POST /api/quests/:id/reward` `{ loot?, xp: [{ characterId, xp }] }` (DM) verteilt die Belohnung und schließt ab |

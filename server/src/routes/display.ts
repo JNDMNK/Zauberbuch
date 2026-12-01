@@ -11,6 +11,7 @@ import { storyRole } from '../lib/stories';
 import { addDisplayClient, closeDisplayClients, publishToDisplays, publishToStory } from '../lib/events';
 import { displayMapDto, displayMapImage, portraitThumb } from './maps';
 import { displayEncounterDto } from './combat';
+import { requestedWidth } from '../lib/imageSizes';
 import { displayBoard } from './quests';
 
 /**
@@ -141,7 +142,7 @@ displayRouter.get('/t/:token/maps/:mapId/image', async (req, res) => {
   const mapId = String(req.params.mapId);
   if ((await shownMapId(story, stateOf(story))) !== mapId) throw notFound();
   const m = await prisma.storyMap.findFirst({ where: { id: mapId, storyId: story.id } });
-  const img = m ? await displayMapImage(m) : null;
+  const img = m ? await displayMapImage(m, requestedWidth(req.query.w)) : null;
   if (!img) throw notFound();
   res.setHeader('Content-Type', img.type);
   res.setHeader('Cache-Control', 'private, max-age=31536000, immutable');

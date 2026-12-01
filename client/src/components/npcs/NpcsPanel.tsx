@@ -12,6 +12,7 @@ import { ConfirmDialog } from '../ConfirmDialog';
 import { Markdown } from '../Markdown';
 import { Modal } from '../Modal';
 import { Alert, PageSpinner, Spinner } from '../ui';
+import { withWidth } from '../../lib/imageSize';
 
 const ATT_CLS: Record<NpcAttitude, string> = {
   unknown: 'bg-parchment-200 text-parchment-900 dark:bg-night-700 dark:text-parchment-200',
@@ -154,7 +155,7 @@ export function NpcsPanel({ storyId, readOnly }: { storyId: string; readOnly: bo
 
 function Portrait({ npc, className }: { npc: Pick<NpcDto, 'imageUrl' | 'name'>; className: string }) {
   return npc.imageUrl ? (
-    <img src={npc.imageUrl} alt="" loading="lazy" className={`${className} shrink-0 rounded-lg object-cover shadow`} />
+    <img src={withWidth(npc.imageUrl, 480)} alt="" loading="lazy" className={`${className} shrink-0 rounded-lg object-cover shadow`} />
   ) : (
     <span className={`${className} flex shrink-0 items-center justify-center rounded-lg bg-parchment-300/70 text-parchment-800 dark:bg-night-700 dark:text-parchment-300`} aria-hidden="true">
       <UserRound className="h-1/2 w-1/2" />

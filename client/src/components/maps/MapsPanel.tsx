@@ -10,6 +10,7 @@ import { resizeImage } from '../sheet/ImageField';
 import { ConfirmDialog } from '../ConfirmDialog';
 import { Alert, PageSpinner, Spinner } from '../ui';
 import { FogOverlay, MapViewer } from './MapViewer';
+import { withWidth } from '../../lib/imageSize';
 
 /** Infotafel → Karten: Liste und Ansicht; DMs laden Karten hoch */
 export function MapsPanel({ storyId, readOnly }: { storyId: string; readOnly: boolean }) {
@@ -107,7 +108,7 @@ export function MapsPanel({ storyId, readOnly }: { storyId: string; readOnly: bo
               <button type="button" className="block w-full" onClick={() => setOpenId(m.id)} aria-label={`${t('maps.open')}: ${m.name}`}>
                 <div className="h-44 overflow-hidden">
                   <div className="relative">
-                    <img src={m.imageUrl} alt="" loading="lazy" className="block w-full" />
+                    <img src={withWidth(m.imageUrl, 960)} alt="" loading="lazy" className="block w-full" />
                     {/* Vorschau mit Nebel, damit Spieler nicht mehr sehen als auf der Karte */}
                     {m.fogEnabled && !manage && <FogOverlay map={m} />}
                   </div>

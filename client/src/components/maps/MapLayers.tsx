@@ -4,6 +4,7 @@ import { Flame, FlameKindling, Signpost, Trash2, X } from 'lucide-react';
 import { gridOf, templateCells, type MapLight, type MapLink, type StoryMapDto } from '@zauberbuch/shared';
 import { Modal } from '../Modal';
 import { gridBoxStyle } from './gridStyle';
+import { withWidth } from '../../lib/imageSize';
 
 type Pt = { x: number; y: number };
 
@@ -135,7 +136,7 @@ export function LinkDialog({
                 }}
                 data-testid="arrival-picker"
               >
-                <img src={target.imageUrl} alt={target.name} className="block max-h-72 w-full object-contain" draggable={false} />
+                <img src={withWidth(target.imageUrl, 960)} alt={target.name} className="block max-h-72 w-full object-contain" draggable={false} />
                 <span className="pointer-events-none absolute h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-indigo-700 shadow" style={{ left: `${l.tx * 100}%`, top: `${l.ty * 100}%` }} />
               </div>
               <p className="mt-1 text-xs text-parchment-700 dark:text-parchment-400">{t('maps.link.arrivalHint')}</p>

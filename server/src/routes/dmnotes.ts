@@ -20,6 +20,7 @@ import {
 } from '@zauberbuch/shared';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma';
+import { requestedWidth, sizedImage } from '../lib/imageSizes';
 import { validate } from '../lib/validate';
 import { badRequest, forbidden, notFound } from '../lib/errors';
 import { requireAuth } from '../middleware/auth';
@@ -233,15 +234,20 @@ dmNotesRouter.post('/stories/:storyId/images', async (req, res) => {
 
 /** Bild abrufen: DMs der Geschichte; nach einer Freigabe auch alle Mitglieder */
 dmNotesRouter.get('/images/:imageId', async (req, res) => {
-  const img = await prisma.dmNoteImage.findUnique({ where: { id: String(req.params.imageId) } });
+  const img = await prisma.dmNoteImage.findUnique({ where: { id: String(req.params.imageId) }, select: { id: true, storyId: true, public: true } });
   if (!img) throw notFound();
   const role = await storyRole(req.user!, img.storyId);
   if (!role || (role !== 'dm' && !img.public)) throw notFound();
-  const m = img.data.match(/^data:(image\/(?:png|jpeg|webp));base64,(.+)$/);
-  if (!m) throw notFound();
-  res.setHeader('Content-Type', m[1]);
+  // große Bilder (Karten) erst laden, wenn die gewünschte Größe nicht schon im Speicher liegt
+  const out = await sizedImage(`o:${img.id}`, requestedWidth(req.query.w), async () => {
+    const { data } = await prisma.dmNoteImage.findUniqueOrThrow({ where: { id: img.id }, select: { data: true } });
+    const m = data.match(/^data:(image\/(?:png|jpeg|webp));base64,(.+)$/);
+    return m ? { type: m[1], data: Buffer.from(m[2], 'base64') } : null;
+  });
+  if (!out) throw notFound();
+  res.setHeader('Content-Type', out.type);
   res.setHeader('Cache-Control', 'private, max-age=31536000, immutable');
-  res.send(Buffer.from(m[2], 'base64'));
+  res.send(out.data);
 });
 
 // ---------------------------------------------------------------- Freigeben

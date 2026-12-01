@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import sharp from 'sharp';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma';
+import { requestedWidth, sizedImage } from '../lib/imageSizes';
 import { validate } from '../lib/validate';
 import { conflict, forbidden, notFound } from '../lib/errors';
 import { requireAuth } from '../middleware/auth';
@@ -420,16 +421,20 @@ export async function displayMapDto(m: StoryMap, base: string): Promise<StoryMap
   return { ...dto, imageUrl: `${base}/maps/${m.id}/image${dto.imageUrl.slice(dto.imageUrl.indexOf('?'))}` };
 }
 
-export async function displayMapImage(m: StoryMap) {
-  return playerImage(m, m.autoFog && m.fogEnabled ? await visibilityOf(m, 'party') : null);
+export async function displayMapImage(m: StoryMap, width?: number) {
+  const vis = m.autoFog && m.fogEnabled ? await visibilityOf(m, 'party') : null;
+  return sizedImage(playerKey(m, vis), width, () => playerImage(m, vis));
 }
+
+const playerKey = (m: StoryMap, vis: boolean[] | null) => `p:${m.id}:${m.updatedAt.getTime()}:${m.fogEnabled}:${m.fog}:${vis ? encodeFog(vis) : ''}`;
 
 mapsRouter.get('/:id/image', async (req, res) => {
   const m = await prisma.storyMap.findUnique({ where: { id: String(req.params.id) } });
   if (!m) throw notFound();
   const dm = await access(req, m.storyId);
   if (!dm && !m.shown) throw notFound();
-  const img = dm ? await originalImage(m) : await playerImage(m, m.autoFog && m.fogEnabled ? await visibilityOf(m, await ownCharacterIds(req.user!.id)) : null);
+  const vis = !dm && m.autoFog && m.fogEnabled ? await visibilityOf(m, await ownCharacterIds(req.user!.id)) : null;
+  const img = await sizedImage(dm ? `o:${m.imageUrl.split('/').pop()}` : playerKey(m, vis), requestedWidth(req.query.w), () => (dm ? originalImage(m) : playerImage(m, vis)));
   if (!img) throw notFound();
   res.setHeader('Cache-Control', 'private, max-age=31536000, immutable');
   res.setHeader('Content-Type', img.type);

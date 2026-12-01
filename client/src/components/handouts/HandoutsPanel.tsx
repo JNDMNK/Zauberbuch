@@ -14,6 +14,7 @@ import { ConfirmDialog } from '../ConfirmDialog';
 import { Alert, PageSpinner, Spinner } from '../ui';
 import { HandoutViewer } from './HandoutViewer';
 import { ShowOnDisplayButton } from '../display/DisplayControls';
+import { withWidth } from '../../lib/imageSize';
 
 /**
  * Infotafel → Handouts: DMs zeigen Bilder und Texte, die sich bei den Spielern sofort groß öffnen. Alle sehen hier
@@ -75,7 +76,7 @@ export function HandoutsPanel({ storyId, readOnly }: { storyId: string; readOnly
           <li key={h.id} className="parchment flex flex-col overflow-hidden">
             <button type="button" className="group block text-left" onClick={() => setOpen(h)} aria-label={`${t('handouts.open')}: ${h.title}`}>
               {h.imageUrl ? (
-                <img src={h.imageUrl} alt="" loading="lazy" className="h-44 w-full object-cover transition group-hover:opacity-90" />
+                <img src={withWidth(h.imageUrl, 480)} alt="" loading="lazy" className="h-44 w-full object-cover transition group-hover:opacity-90" />
               ) : (
                 <div className="line-clamp-6 h-44 overflow-hidden whitespace-pre-wrap bg-parchment-100/60 p-4 font-serif text-sm italic dark:bg-night-900/50">{h.body}</div>
               )}

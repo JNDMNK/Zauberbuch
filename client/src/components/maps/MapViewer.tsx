@@ -9,6 +9,7 @@ import { useToast } from '../../context/ToastContext';
 import { Modal } from '../Modal';
 import { ShowOnDisplayButton } from '../display/DisplayControls';
 import { DropdownMenu as MapMenu, MENU_ITEM } from '../DropdownMenu';
+import { screenWidth, withWidth } from '../../lib/imageSize';
 import { gridBoxStyle } from './gridStyle';
 import { CONDITION_ICONS } from './conditionIcons';
 import { LightsLayer, LinkDialog, LinksLayer, SharedTemplates, TerrainOverlay } from './MapLayers';
@@ -130,6 +131,11 @@ export function MapViewer({
   const [tool, setTool] = useState<Tool>('view');
   const [brush, setBrush] = useState(1);
   const [zoom, setZoom] = useState(1);
+  // Auflösung des Kartenbilds: nach Bildschirm und Zoom (nur aufwärts, damit beim Herauszoomen nichts neu lädt)
+  const [hiWidth, setHiWidth] = useState(() => screenWidth());
+  useEffect(() => setHiWidth((w) => Math.max(w, screenWidth(display ? 1 : zoom))), [zoom, display]);
+  const hiUrl = withWidth(map.imageUrl, hiWidth);
+  const [hiLoaded, setHiLoaded] = useState<string | null>(null);
   /** „Ganze Karte“: Karte vollständig in die verfügbare Höhe einpassen */
   const [fit, setFit] = useState(tall);
   useEffect(() => setFit(tall), [tall]);
@@ -862,11 +868,14 @@ export function MapViewer({
           className={`relative select-none ${display || fit || zoom < 1 ? 'mx-auto' : ''}`}
           style={{ width: display ? `min(100%, calc(${fitHeight} / ${imgAspect || 0.66}))` : fit ? `min(100%, calc((${maxH} - ${tall ? TALL_PAD : '0px'} - 2px) / ${imgAspect || 0.66}))` : `${zoom * 100}%` }}
         >
-          <img src={map.imageUrl} alt={map.name} className="block w-full" draggable={false} ref={(el) => {
+          {/* große Karten: erst eine kleine Vorschau, darüber die für dieses Gerät passende Auflösung */}
+          <img src={withWidth(map.imageUrl, 480)} alt={map.name} className="block w-full" draggable={false} ref={(el) => {
               if (el?.complete && el.naturalWidth) setImgAspect((a) => (Math.abs(a - el.naturalHeight / el.naturalWidth) > 1e-6 ? el.naturalHeight / el.naturalWidth : a));
             }}
             onLoad={(e) => e.currentTarget.naturalWidth && setImgAspect(e.currentTarget.naturalHeight / e.currentTarget.naturalWidth)}
           />
+          {hiLoaded && hiLoaded !== hiUrl && <img src={hiLoaded} alt="" aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full" draggable={false} />}
+          <img src={hiUrl} alt="" aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full transition-opacity duration-300" style={{ opacity: hiLoaded === hiUrl ? 1 : 0 }} draggable={false} onLoad={() => setHiLoaded(hiUrl)} data-testid="map-image-hi" />
           {/* Nebel: deckend für Spieler, halbdurchsichtig für den DM */}
           {fogOn && (
             <div className="pointer-events-none absolute grid" style={gridBoxStyle(g)} aria-hidden="true">
