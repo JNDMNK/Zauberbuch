@@ -591,7 +591,9 @@ export function MapViewer({
                 aria-label={`${t('maps.token')}: ${tk.label}`}
                 title={tk.label}
               >
-                <span style={{ fontSize: `clamp(9px, ${tokenPct(tk.size ?? 1) * 0.35}vw, 28px)` }} className={`flex aspect-square w-full min-w-[1.25rem] items-center justify-center rounded-full border-2 font-bold text-white shadow-lg ${PIN_CLS[tk.color]} ${hit ? 'border-orange-500 ring-4 ring-orange-500/80' : info?.active ? 'border-red-600 ring-4 ring-red-600/70' : selected ? 'border-amber-400 ring-4 ring-amber-400/70' : tk.mine ? 'border-yellow-300 ring-2 ring-yellow-300/60' : 'border-white'} ${!tk.visible ? 'opacity-60 outline-dashed outline-2 outline-white' : ''} ${info?.status === 'down' ? 'opacity-60' : ''}`}>{info?.status === 'down' ? '💀' : initials}</span>
+                <span style={{ fontSize: `clamp(9px, ${tokenPct(tk.size ?? 1) * 0.35}vw, 28px)` }} className={`flex aspect-square w-full min-w-[1.25rem] items-center justify-center rounded-full border-2 font-bold text-white shadow-lg ${PIN_CLS[tk.color]} ${hit ? 'border-orange-500 ring-4 ring-orange-500/80' : info?.active ? 'border-red-600 ring-4 ring-red-600/70' : selected ? 'border-amber-400 ring-4 ring-amber-400/70' : tk.mine ? 'border-yellow-300 ring-2 ring-yellow-300/60' : 'border-white'} ${!tk.visible ? 'opacity-60 outline-dashed outline-2 outline-white' : ''} ${info?.status === 'down' ? 'opacity-60' : ''} ${tk.portraitUrl ? 'overflow-hidden' : ''}`}>
+                  {info?.status === 'down' ? '💀' : tk.portraitUrl ? <img src={tk.portraitUrl} alt="" className="h-full w-full object-cover" draggable={false} /> : initials}
+                </span>
                 {info && info.status !== 'down' && (
                   <span className="pointer-events-none absolute -bottom-1 left-[10%] h-1.5 w-[80%] overflow-hidden rounded-full bg-black/60" aria-hidden="true">
                     <span className={`block h-full ${info.status === 'unharmed' ? 'bg-emerald-500' : info.status === 'injured' ? 'bg-amber-400' : 'bg-red-500'}`} style={{ width: `${info.hpPct ?? (info.status === 'unharmed' ? 100 : info.status === 'injured' ? 70 : 35)}%` }} />

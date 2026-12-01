@@ -8,7 +8,7 @@ import { conflict, forbidden, notFound } from '../lib/errors';
 import { requireAuth } from '../middleware/auth';
 import { storyRole } from '../lib/stories';
 import { addDisplayClient, closeDisplayClients, publishToDisplays, publishToStory } from '../lib/events';
-import { displayMapDto, displayMapImage } from './maps';
+import { displayMapDto, displayMapImage, portraitThumb } from './maps';
 import { displayEncounterDto } from './combat';
 
 /**
@@ -127,6 +127,20 @@ displayRouter.get('/t/:token/maps/:mapId/image', async (req, res) => {
   res.setHeader('Content-Type', img.type);
   res.setHeader('Cache-Control', 'private, max-age=31536000, immutable');
   res.send(img.data);
+});
+
+/** Charakterbild einer Figur auf der gerade gezeigten Karte */
+displayRouter.get('/t/:token/portraits/:characterId', async (req, res) => {
+  const story = await byToken(req);
+  const mapId = await shownMapId(story, stateOf(story));
+  const m = mapId ? await prisma.storyMap.findFirst({ where: { id: mapId, storyId: story.id }, select: { tokens: true } }) : null;
+  const cid = String(req.params.characterId);
+  if (!m || !m.tokens.includes(`"characterId":"${cid}"`)) throw notFound();
+  const buf = await portraitThumb(cid);
+  if (!buf) throw notFound();
+  res.setHeader('Content-Type', 'image/webp');
+  res.setHeader('Cache-Control', 'private, max-age=31536000, immutable');
+  res.send(buf);
 });
 
 displayRouter.get('/t/:token/handouts/:handoutId/image', async (req, res) => {

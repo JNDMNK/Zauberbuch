@@ -110,7 +110,8 @@ export interface StoryMapDto {
   fog: string;
   markers: MapMarker[];
   /** mine = gehört einem eigenen Charakter (darf bewegt werden) */
-  tokens: (MapToken & { mine: boolean })[];
+  /** portraitUrl: Vorschaubild des Charakterbilds aus dem Bogen (falls vorhanden) */
+  tokens: (MapToken & { mine: boolean; portraitUrl?: string })[];
   /** DMs: alle; Spieler: nur Türen im aufgedeckten Bereich */
   walls: MapWall[];
   autoFog: boolean;

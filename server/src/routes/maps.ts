@@ -149,13 +149,57 @@ async function updateExplored(m: StoryMap): Promise<StoryMap> {
 /** DTO für den Anfragenden (Spieler mit automatischem Nebel: eigene Sicht) */
 async function dtoFor(req: Request, m: StoryMap, dm: boolean, own?: Set<string>): Promise<StoryMapDto> {
   const mine = own ?? (await ownCharacterIds(req.user!.id));
-  if (!m.autoFog || !m.fogEnabled) return toDto(m, dm, mine, null);
+  if (!m.autoFog || !m.fogEnabled) return await toDto(m, dm, mine, null);
   // DM: Sicht der ganzen Gruppe (Vorschau), Spieler: eigene Sicht
-  if (dm) return { ...toDto(m, true, mine, null), visible: encodeFog(await visibilityOf(m, 'party')) };
-  return toDto(m, false, mine, await visibilityOf(m, mine));
+  if (dm) return { ...(await toDto(m, true, mine, null)), visible: encodeFog(await visibilityOf(m, 'party')) };
+  return await toDto(m, false, mine, await visibilityOf(m, mine));
 }
 
-const toDto = (m: StoryMap, dm: boolean, own: Set<string> = new Set(), vis: boolean[] | null = null): StoryMapDto => ({
+// ---------------------------------------------------------------- Charakterbilder auf den Figuren
+
+/** Bild-Kennung (Hash) je Charakter mit Bild im Bogen */
+async function portraitHashes(ids: string[]): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  if (!ids.length) return out;
+  const chars = await prisma.character.findMany({ where: { id: { in: ids }, data: { contains: '"portrait":"data:image/' } }, select: { id: true, data: true } });
+  for (const c of chars) {
+    const p = portraitOf(c.data);
+    if (p) out.set(c.id, createHash('sha1').update(p).digest('hex').slice(0, 12));
+  }
+  return out;
+}
+const portraitOf = (raw: string): string | null => {
+  const p = (safeParse(raw) as { portrait?: unknown }).portrait;
+  return typeof p === 'string' && /^data:image\/(png|jpeg|webp);base64,/.test(p) ? p : null;
+};
+
+/** Figuren mit Bild-Adresse versehen (prefix: /api/maps oder der Pfad der Tisch-Anzeige) */
+export async function withPortraits(dto: StoryMapDto, prefix: string): Promise<StoryMapDto> {
+  const hashes = await portraitHashes([...new Set(dto.tokens.map((t) => t.characterId).filter((x): x is string => !!x))]);
+  if (!hashes.size) return dto;
+  return { ...dto, tokens: dto.tokens.map((t) => (t.characterId && hashes.has(t.characterId) ? { ...t, portraitUrl: `${prefix}/portraits/${t.characterId}?v=${hashes.get(t.characterId)}` } : t)) };
+}
+
+const thumbs = new Map<string, Buffer>();
+/** Rundes Vorschaubild (WebP, 160 px) des Charakterbilds */
+export async function portraitThumb(characterId: string): Promise<Buffer | null> {
+  const c = await prisma.character.findUnique({ where: { id: characterId }, select: { data: true } });
+  const p = c ? portraitOf(c.data) : null;
+  if (!p) return null;
+  const key = `${characterId}:${createHash('sha1').update(p).digest('hex')}`;
+  let buf = thumbs.get(key);
+  if (!buf) {
+    buf = await sharp(Buffer.from(p.slice(p.indexOf(',') + 1), 'base64')).resize(160, 160, { fit: 'cover', position: 'attention' }).webp({ quality: 80 }).toBuffer();
+    for (const k of thumbs.keys()) if (k.startsWith(`${characterId}:`)) thumbs.delete(k);
+    thumbs.set(key, buf);
+    while (thumbs.size > 200) thumbs.delete(thumbs.keys().next().value!);
+  }
+  return buf;
+}
+
+const toDto = async (m: StoryMap, dm: boolean, own: Set<string> = new Set(), vis: boolean[] | null = null) => withPortraits(baseDto(m, dm, own, vis), '/api/maps');
+
+const baseDto = (m: StoryMap, dm: boolean, own: Set<string> = new Set(), vis: boolean[] | null = null): StoryMapDto => ({
   id: m.id,
   name: m.name,
   // DMs sehen das Original, Spieler ein Bild mit eingebranntem Nebel (das Original bleibt verborgen)
@@ -190,13 +234,24 @@ mapsRouter.get('/stories/:storyId', async (req, res) => {
   res.json({ maps: await Promise.all(maps.map((m) => dtoFor(req, m, dm, own))), canManage: dm, characters });
 });
 
+/** Charakterbild einer Figur: für Mitglieder der Geschichte des Charakters */
+mapsRouter.get('/portraits/:characterId', async (req, res) => {
+  const c = await prisma.character.findUnique({ where: { id: String(req.params.characterId) }, select: { storyId: true } });
+  if (!c?.storyId || !(await storyRole(req.user!, c.storyId))) throw notFound();
+  const buf = await portraitThumb(String(req.params.characterId));
+  if (!buf) throw notFound();
+  res.setHeader('Content-Type', 'image/webp');
+  res.setHeader('Cache-Control', 'private, max-age=31536000, immutable');
+  res.send(buf);
+});
+
 mapsRouter.post('/stories/:storyId', async (req, res) => {
   const storyId = String(req.params.storyId);
   await access(req, storyId, true);
   const input = validate(mapCreateSchema, req.body);
   const m = await prisma.storyMap.create({ data: { storyId, ...input, aspect: input.aspect ?? 0 } });
   publishToStory(storyId, { type: 'maps', storyId });
-  res.status(201).json({ map: toDto(m, true) });
+  res.status(201).json({ map: await toDto(m, true) });
 });
 
 async function loadMap(req: Request) {
@@ -225,7 +280,7 @@ mapsRouter.put('/:id', async (req, res) => {
   });
   const explored = await updateExplored(updated);
   publishToStory(m.storyId, { type: 'maps', storyId: m.storyId });
-  res.json({ map: toDto(explored, true) });
+  res.json({ map: await toDto(explored, true) });
 });
 
 /** Karte bei allen Mitgliedern groß öffnen (gibt sie dabei frei) */
@@ -234,7 +289,7 @@ mapsRouter.post('/:id/present', async (req, res) => {
   const updated = m.shown ? m : await prisma.storyMap.update({ where: { id: m.id }, data: { shown: true } });
   publishToStory(m.storyId, { type: 'maps', storyId: m.storyId });
   publishToStory(m.storyId, { type: 'map_show', storyId: m.storyId, mapId: m.id, by: req.user!.id });
-  res.json({ map: toDto(updated, true) });
+  res.json({ map: await toDto(updated, true) });
 });
 
 // ---------------------------------------------------------------- Kartenbild mit eingebranntem Nebel
@@ -314,7 +369,7 @@ async function playerImage(m: StoryMap, vis: boolean[] | null): Promise<{ type: 
 /** Karte für die Tisch-Anzeige: wie für Spieler, Sicht aller Spielerfiguren; Bild über den Anzeige-Link */
 export async function displayMapDto(m: StoryMap, base: string): Promise<StoryMapDto> {
   const vis = m.autoFog && m.fogEnabled ? await visibilityOf(m, 'party') : null;
-  const dto = toDto(m, false, new Set(), vis);
+  const dto = await withPortraits(baseDto(m, false, new Set(), vis), base);
   return { ...dto, imageUrl: `${base}/maps/${m.id}/image${dto.imageUrl.slice(dto.imageUrl.indexOf('?'))}` };
 }
 
@@ -345,7 +400,7 @@ mapsRouter.put('/:id/grid', async (req, res) => {
     data: { cols: g.cols, rows: g.rows, gridX0: g.gridX0, gridY0: g.gridY0, cell: g.cell, aspect: g.aspect, fog: '', tokens: JSON.stringify(tokens) },
   });
   publishToStory(m.storyId, { type: 'maps', storyId: m.storyId });
-  res.json({ map: toDto(updated, true, await ownCharacterIds(req.user!.id)) });
+  res.json({ map: await toDto(updated, true, await ownCharacterIds(req.user!.id)) });
 });
 
 /** Figur bewegen: DM jede, Spieler nur die ihres eigenen Charakters (auf freigegebenen Karten) */

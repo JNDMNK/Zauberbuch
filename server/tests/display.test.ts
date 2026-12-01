@@ -55,6 +55,22 @@ describe('Tisch-Anzeige', () => {
     const img = await request(app).get(d.map.imageUrl);
     expect(img.status).toBe(200);
     expect(img.headers['content-type']).toBe('image/jpeg');
+    // Charakterbild auf der Figur (Mitglieder und Tisch-Anzeige), ohne Bild weiter das Kürzel
+    const full = (await frodo.agent.get(`/api/characters/${f.id}`)).body.character;
+    await frodo.agent.put(`/api/characters/${f.id}`).set(CSRF).send({ data: { ...full.data, portrait: PNG } });
+    const pm = (await sam.agent.get(`/api/maps/stories/${story.id}`)).body.maps.find((x: { id: string }) => x.id === map.id) ?? (await dm.agent.get(`/api/maps/stories/${story.id}`)).body.maps.find((x: { id: string }) => x.id === map.id);
+    const ft = pm.tokens.find((t: { label: string }) => t.label === 'Frodo');
+    expect(ft.portraitUrl).toMatch(new RegExp(`^/api/maps/portraits/${f.id}\\?v=`));
+    expect(pm.tokens.find((t: { label: string }) => t.label === 'Sam').portraitUrl).toBeUndefined();
+    const pic = await sam.agent.get(ft.portraitUrl);
+    expect(pic.status).toBe(200);
+    expect(pic.headers['content-type']).toBe('image/webp');
+    const fremd = await createUser('fremd');
+    expect((await fremd.agent.get(ft.portraitUrl)).status).toBe(404);
+    const dt = (await request(app).get(pub)).body.map.tokens.find((t: { label: string }) => t.label === 'Frodo');
+    expect(dt.portraitUrl.startsWith(`${pub}/portraits/${f.id}?v=`)).toBe(true);
+    expect((await request(app).get(dt.portraitUrl)).status).toBe(200);
+    expect((await request(app).get(`${pub}/portraits/${s.id}`)).status).toBe(404);
     // andere Karten nicht über den Link
     expect((await request(app).get(`${pub}/maps/${other.id}/image`)).status).toBe(404);
 
