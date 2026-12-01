@@ -37,6 +37,7 @@ import {
   applyDeathSave,
   deathSaveSchema,
   lootSchema,
+  speedMeters,
 } from '@zauberbuch/shared';
 import { distributeLoot } from './party';
 import { syncEncounterTokens } from '../lib/mapCombat';
@@ -75,12 +76,12 @@ combatRouter.use((req, res, next) => {
 });
 const isDm = (req: Request) => encDm.get(req) === true;
 
-type CombatantWithCharacter = Combatant & { character: (Character & { user: Pick<User, 'id' | 'username'> }) | null };
+type CombatantWithCharacter = Combatant & { character: (Character & { user: Pick<User, 'id' | 'username'> }) | null; template?: { stats: string } | null };
 type EncounterFull = Encounter & { story: Pick<Story, 'name'>; combatants: CombatantWithCharacter[] };
 
 const fullInclude = {
   story: { select: { name: true } },
-  combatants: { include: { character: { include: { user: { select: { id: true, username: true } } } } }, orderBy: { createdAt: 'asc' } },
+  combatants: { include: { character: { include: { user: { select: { id: true, username: true } } } }, template: { select: { stats: true } } }, orderBy: { createdAt: 'asc' } },
 } satisfies Prisma.EncounterInclude;
 
 function parseSheet(raw: string): CharacterSheet {
@@ -96,6 +97,15 @@ function parseConditions(raw: string): ConditionEntry[] {
     return normalizeConditions(JSON.parse(raw));
   } catch {
     return [];
+  }
+}
+
+function monsterSpeed(stats: string | undefined): number | null {
+  if (!stats) return null;
+  try {
+    return speedMeters(monsterStatsSchema.parse(JSON.parse(stats)).speed);
+  } catch {
+    return null;
   }
 }
 
@@ -137,6 +147,7 @@ function toCombatantDto(req: Request, c: CombatantWithCharacter): CombatantDto {
       description: null,
       damage: null,
       templateId: null,
+      speed: speedMeters(sheet.combat.speed),
     };
   }
   const hidden = c.hideStats && !isDm(req);
@@ -166,6 +177,7 @@ function toCombatantDto(req: Request, c: CombatantWithCharacter): CombatantDto {
     description: isDm(req) ? c.description : null,
     damage: isDm(req) && c.damageDice && c.damageType ? { dice: c.damageDice, type: c.damageType as DamageType } : null,
     templateId: isDm(req) ? c.templateId : null,
+    speed: isDm(req) ? monsterSpeed(c.template?.stats) : null,
   };
 }
 

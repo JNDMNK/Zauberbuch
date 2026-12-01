@@ -207,5 +207,18 @@ export function gridDistance(g: MapGrid, a: { x: number; y: number }, b: { x: nu
   return Math.max(di, dj);
 }
 
+/**
+ * Bewegungsrate aus Freitext in Metern („9 m“, „30 ft.“, „9 m, Fliegen 18 m“ → erste Angabe). Reine Zahlen bis 24
+ * gelten als Meter, größere als Fuß. null = nicht erkennbar.
+ */
+export function speedMeters(text: string | null | undefined): number | null {
+  const m = /(\d{1,3}(?:[.,]\d)?)\s*(m\b|meter|ft|feet|fuß)?/i.exec(text ?? '');
+  if (!m) return null;
+  const n = Number(m[1].replace(',', '.'));
+  if (!n) return null;
+  const feet = m[2] ? /ft|feet|fuß/i.test(m[2]) : n > 24;
+  return feet ? Math.round(n * 0.3 * 2) / 2 : n;
+}
+
 /** Größenklasse (SRD) → Felder */
 export const sizeToCells = (size: string | null | undefined) => (size === 'large' ? 2 : size === 'huge' ? 3 : size === 'gargantuan' ? 4 : 1);

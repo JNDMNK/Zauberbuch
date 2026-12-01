@@ -55,12 +55,13 @@ const wallsOf = (m: StoryMap): MapWall[] => {
 /** Spieler: keine Mauern, nur Türen, deren Mitte aufgedeckt ist (bei aktivem Nebel) */
 function playerWalls(m: StoryMap) {
   const cells = decodeFog(m.fog, m.cols * m.rows);
-  // Türen liegen meist genau auf einer Zellgrenze: sichtbar, sobald eine der beiden Seiten aufgedeckt ist
+  // Linien liegen meist genau auf einer Zellgrenze: sichtbar, sobald eine der beiden Seiten aufgedeckt ist
   const side = (w: MapWall, d: number) => {
     const dx = w.x2 - w.x1, dy = w.y2 - w.y1, len = Math.hypot(dx, dy) || 1;
     return revealedAt(m, cells, (w.x1 + w.x2) / 2 - (dy / len) * d, (w.y1 + w.y2) / 2 + (dx / len) * d);
   };
-  return wallsOf(m).filter((w) => w.kind === 'door' && (!m.fogEnabled || side(w, 0.005) || side(w, -0.005)));
+  // Spieler bekommen Linien im aufgedeckten Bereich (für die Bewegungsanzeige); gezeichnet werden nur Türen
+  return wallsOf(m).filter((w) => !m.fogEnabled || side(w, 0.005) || side(w, -0.005));
 }
 
 const tokensOf = (m: StoryMap): MapToken[] => {

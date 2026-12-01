@@ -1,0 +1,145 @@
+import type { MapGrid, MapWall } from './maps';
+import { METERS_PER_CELL } from './maps';
+import { blockerIndex, lineOfSight, toCell } from './vision';
+
+/**
+ * Taktische Hilfen auf der Karte (SRD 5.1, Raster mit 1,5 m je Feld, Diagonalen zählen wie gerade Felder):
+ * erreichbare Felder im Zug, Flächen von Zauber-Schablonen und Abstände zwischen Figuren.
+ */
+
+type P = { x: number; y: number };
+
+/** linke obere Zelle einer Figur (Mitte bei ungerader, Rasterkreuzung bei gerader Größe) */
+export function tokenAnchor(g: MapGrid, t: P & { size?: number }): { i: number; j: number } {
+  const c = toCell(g, t.x, t.y);
+  const s = t.size ?? 1;
+  return { i: Math.round(c.x - s / 2), j: Math.round(c.y - s / 2) };
+}
+
+/** alle Zellen, die eine Figur belegt */
+export function tokenCells(g: MapGrid, t: P & { size?: number }): number[] {
+  const a = tokenAnchor(g, t);
+  const s = t.size ?? 1;
+  const out: number[] = [];
+  for (let dj = 0; dj < s; dj++)
+    for (let di = 0; di < s; di++) {
+      const i = a.i + di;
+      const j = a.j + dj;
+      if (i >= 0 && j >= 0 && i < g.cols && j < g.rows) out.push(j * g.cols + i);
+    }
+  return out;
+}
+
+/**
+ * Erreichbare Felder mit einer Bewegungsrate (Meter): Breitensuche über die acht Nachbarfelder, Mauern und
+ * geschlossene Türen versperren den Schritt. `passable` schränkt zusätzlich ein (z. B. nur aufgedeckte Felder).
+ * Ergebnis: Feldindex → benötigte Felder (für Größe > 1 inklusive der belegten Zellen).
+ */
+export function reachableCells(g: MapGrid, walls: MapWall[], token: P & { size?: number }, speedM: number, passable?: (index: number) => boolean): Map<number, number> {
+  const steps = Math.floor(speedM / METERS_PER_CELL + 1e-9);
+  const size = token.size ?? 1;
+  const idx = blockerIndex(g, walls);
+  const start = tokenAnchor(g, token);
+  const fits = (i: number, j: number) => {
+    if (i < 0 || j < 0 || i + size > g.cols || j + size > g.rows) return false;
+    if (!passable) return true;
+    for (let dj = 0; dj < size; dj++) for (let di = 0; di < size; di++) if (!passable((j + dj) * g.cols + i + di)) return false;
+    return true;
+  };
+  const dist = new Map<number, number>([[start.j * g.cols + start.i, 0]]);
+  let frontier = [start];
+  const half = size / 2;
+  for (let d = 1; d <= steps && frontier.length; d++) {
+    const next: { i: number; j: number }[] = [];
+    for (const c of frontier)
+      for (let dj = -1; dj <= 1; dj++)
+        for (let di = -1; di <= 1; di++) {
+          if (!di && !dj) continue;
+          const i = c.i + di;
+          const j = c.j + dj;
+          const k = j * g.cols + i;
+          if (dist.has(k) || !fits(i, j)) continue;
+          if (!lineOfSight(idx, { x: c.i + half, y: c.j + half }, { x: i + half, y: j + half })) continue;
+          // diagonal nicht durch eine Mauerecke schlüpfen
+          if (di && dj && !lineOfSight(idx, { x: c.i + half, y: c.j + half }, { x: i + half, y: c.j + half }) && !lineOfSight(idx, { x: c.i + half, y: c.j + half }, { x: c.i + half, y: j + half })) continue;
+          dist.set(k, d);
+          next.push({ i, j });
+        }
+    frontier = next;
+  }
+  const out = new Map<number, number>();
+  for (const [k, d] of dist) {
+    const i = k % g.cols;
+    const j = Math.floor(k / g.cols);
+    for (let dj = 0; dj < size; dj++)
+      for (let di = 0; di < size; di++) {
+        const kk = (j + dj) * g.cols + i + di;
+        if (!out.has(kk) || out.get(kk)! > d) out.set(kk, d);
+      }
+  }
+  return out;
+}
+
+export const TEMPLATE_SHAPES = ['sphere', 'cone', 'line', 'cube'] as const;
+export type TemplateShape = (typeof TEMPLATE_SHAPES)[number];
+/** übliche Größen (m) je Form – Feuerball, Brennende Hände, Blitz, Donnerwoge */
+export const TEMPLATE_DEFAULT_SIZE: Record<TemplateShape, number> = { sphere: 6, cone: 4.5, line: 30, cube: 4.5 };
+
+/** Ursprung einer Schablone: Kugel und Würfel an Rasterkreuzungen, Linie aus der Feldmitte, Kegel im Halbfeld-Raster (Ecke, Kantenmitte, Mitte) */
+export function templateOrigin(g: MapGrid, shape: TemplateShape, x: number, y: number): P {
+  const c = toCell(g, x, y);
+  const p =
+    shape === 'line' ? { x: Math.floor(c.x) + 0.5, y: Math.floor(c.y) + 0.5 } : shape === 'cone' ? { x: Math.round(c.x * 2) / 2, y: Math.round(c.y * 2) / 2 } : { x: Math.round(c.x), y: Math.round(c.y) };
+  return { x: g.gridX0 + p.x * g.cell, y: (g.gridY0 + p.y * g.cell) / g.aspect };
+}
+
+/**
+ * Felder, die eine Schablone trifft (Feldmitte liegt in der Fläche). Kugel: Radius um den Ursprung; Kegel: Länge,
+ * Breite am Ende = Länge (halber Öffnungswinkel ≈ 26,6°); Linie: Länge × 1,5 m; Würfel: Kantenlänge vom Ursprung
+ * in Richtung des Zielpunkts. origin/target in Bildkoordinaten.
+ */
+export function templateCells(g: MapGrid, shape: TemplateShape, origin: P, target: P, sizeM: number): Set<number> {
+  const o = toCell(g, origin.x, origin.y);
+  const tg = toCell(g, target.x, target.y);
+  const L = sizeM / METERS_PER_CELL;
+  let dx = tg.x - o.x;
+  let dy = tg.y - o.y;
+  const len = Math.hypot(dx, dy);
+  if (len < 1e-6) ((dx = 1), (dy = 0));
+  else ((dx /= len), (dy /= len));
+  const out = new Set<number>();
+  const eps = 1e-6;
+  const halfCone = Math.atan(0.5);
+  const sx = tg.x >= o.x ? 1 : -1;
+  const sy = tg.y >= o.y ? 1 : -1;
+  for (let j = 0; j < g.rows; j++)
+    for (let i = 0; i < g.cols; i++) {
+      const cx = i + 0.5 - o.x;
+      const cy = j + 0.5 - o.y;
+      const d = Math.hypot(cx, cy);
+      let hit = false;
+      if (shape === 'sphere') hit = d <= L + eps;
+      else if (shape === 'cone') hit = d > eps && d <= L + eps && Math.acos(Math.max(-1, Math.min(1, (cx * dx + cy * dy) / d))) <= halfCone + 0.02;
+      else if (shape === 'line') {
+        const along = cx * dx + cy * dy;
+        const perp = Math.abs(-cx * dy + cy * dx);
+        hit = along > -0.5 + eps && along <= L - 0.5 + eps && perp < 0.5 - eps;
+      } else {
+        const u = cx * sx;
+        const v = cy * sy;
+        hit = u > 0 && u < L && v > 0 && v < L;
+      }
+      if (hit) out.add(j * g.cols + i);
+    }
+  return out;
+}
+
+/** Abstand zweier Figuren in Metern (Kante zu Kante wie bei Reichweiten, angrenzend = 1,5 m) */
+export function tokenDistanceM(g: MapGrid, a: P & { size?: number }, b: P & { size?: number }): number {
+  const ca = tokenAnchor(g, a);
+  const cb = tokenAnchor(g, b);
+  const sa = a.size ?? 1;
+  const sb = b.size ?? 1;
+  const gap = (a0: number, as: number, b0: number, bs: number) => Math.max(0, b0 - (a0 + as - 1), a0 - (b0 + bs - 1));
+  return Math.max(gap(ca.i, sa, cb.i, sb), gap(ca.j, sa, cb.j, sb)) * METERS_PER_CELL;
+}

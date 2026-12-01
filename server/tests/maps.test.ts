@@ -132,7 +132,7 @@ describe('Karten', () => {
     expect(r.body.map.tokens[0].size).toBe(4);
   });
 
-  it('Mauern und Türen: Spieler sehen nur aufgedeckte Türen und öffnen nur unverschlossene', async () => {
+  it('Mauern und Türen: Spieler erhalten nur Linien im aufgedeckten Bereich und öffnen nur unverschlossene', async () => {
     const dm = await createUser('meister', 'dungeonmaster');
     const frodo = await createUser('frodo');
     const story = (await dm.agent.post('/api/stories').set(CSRF).send({ name: 'Moria', memberIds: [frodo.user.id] })).body.story;
@@ -149,7 +149,7 @@ describe('Karten', () => {
       ],
     });
     const pw = (await frodo.agent.get(`/api/maps/stories/${story.id}`)).body.maps[0].walls;
-    expect(pw.map((w: { id: string }) => w.id).sort()).toEqual(['d1', 'd2']);
+    expect(pw.map((w: { id: string }) => w.id).sort()).toEqual(['d1', 'd2', 'w1']);
     expect((await dm.agent.get(`/api/maps/stories/${story.id}`)).body.maps[0].walls).toHaveLength(4);
     expect((await frodo.agent.put(`/api/maps/${map.id}/doors/d1`).set(CSRF).send({ open: true })).body.map.walls.find((w: { id: string }) => w.id === 'd1').open).toBe(true);
     expect((await frodo.agent.put(`/api/maps/${map.id}/doors/d2`).set(CSRF).send({ open: true })).body.error.code).toBe('door_locked');

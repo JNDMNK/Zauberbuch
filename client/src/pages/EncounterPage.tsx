@@ -200,7 +200,7 @@ export function EncounterPage() {
   useLiveEvent((e) => e.type === 'maps' && !!enc && e.storyId === enc.storyId, loadMap);
   const combatInfo = useMemo(() => {
     const out: Record<string, TokenCombatInfo> = {};
-    for (const c of enc?.combatants ?? []) out[c.id] = { active: c.id === enc?.turnCombatantId, status: c.status, hpPct: c.hpCurrent !== null && c.hpMax ? Math.max(0, Math.min(100, Math.round((c.hpCurrent / c.hpMax) * 100))) : null, conditions: c.conditions.map((x) => t(`combat.conditions.${x}`)) };
+    for (const c of enc?.combatants ?? []) out[c.id] = { active: c.id === enc?.turnCombatantId, status: c.status, hpPct: c.hpCurrent !== null && c.hpMax ? Math.max(0, Math.min(100, Math.round((c.hpCurrent / c.hpMax) * 100))) : null, conditions: c.conditions.map((x) => t(`combat.conditions.${x}`)), speed: c.speed };
     return out;
   }, [enc, t]);
 

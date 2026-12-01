@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BrickWall, Brush, CircleUser, DoorClosed, DoorOpen, Eraser, Grid3x3, Lock, Ruler, Eye, EyeOff, Hand, MapPin, Minus, Plus, Presentation, Radio, Trash2 } from 'lucide-react';
+import { BrickWall, Brush, CircleUser, DoorClosed, DoorOpen, Eraser, Grid3x3, Lock, Ruler, Eye, EyeOff, Hand, MapPin, Minus, Plus, Presentation, Radio, Shapes, Trash2, X } from 'lucide-react';
 import { useLiveEventRaw } from '../../hooks/useLiveEvents';
-import { MAP_COLORS, METERS_PER_CELL, gridDistance, cellAt, cellIndexAt, decodeFog, encodeFog, gridOf, snapToGrid, type MapGrid, type MapMarker, type MapToken, type MapWall, type StoryMapDto } from '@zauberbuch/shared';
+import { MAP_COLORS, METERS_PER_CELL, gridDistance, cellAt, cellIndexAt, decodeFog, encodeFog, gridOf, snapToGrid, reachableCells, templateCells, templateOrigin, tokenCells, tokenDistanceM, TEMPLATE_SHAPES, TEMPLATE_DEFAULT_SIZE, type TemplateShape, type MapGrid, type MapMarker, type MapToken, type MapWall, type StoryMapDto } from '@zauberbuch/shared';
 import { api } from '../../lib/api';
 import { errorMessage } from '../../lib/errors';
 import { useToast } from '../../context/ToastContext';
@@ -17,7 +17,8 @@ const PIN_CLS: Record<MapMarker['color'], string> = {
   black: 'bg-neutral-900',
 };
 
-type Tool = 'view' | 'reveal' | 'hide' | 'marker' | 'token' | 'ping' | 'grid' | 'measure' | 'walls';
+type Tool = 'view' | 'reveal' | 'hide' | 'marker' | 'token' | 'ping' | 'grid' | 'measure' | 'walls' | 'template';
+const TEMPLATE_SIZES = [1.5, 3, 4.5, 6, 9, 12, 18, 30];
 type WallMode = 'wall' | 'door' | 'window' | 'room' | 'erase';
 type Pt = { x: number; y: number };
 /** Kampfinfos je Teilnehmer (verknüpfter Kampf) */
@@ -26,6 +27,8 @@ export interface TokenCombatInfo {
   status: 'unharmed' | 'injured' | 'bloodied' | 'down';
   hpPct: number | null;
   conditions: string[];
+  /** Bewegungsrate in Metern (null = unbekannt) */
+  speed?: number | null;
 }
 type Ping = { id: string; x: number; y: number; by: string };
 
@@ -57,7 +60,8 @@ export function MapViewer({
   const { t } = useTranslation();
   const toast = useToast();
   const count = map.cols * map.rows;
-  const g = gridOf(map);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const g = useMemo(() => gridOf(map), [map.cols, map.rows, map.gridX0, map.gridY0, map.cell, map.aspect]);
   /** echtes Seitenverhältnis des Bildes (für die Kalibrierung) */
   const [imgAspect, setImgAspect] = useState(map.aspect);
   const visibleCells = map.visible ? decodeFog(map.visible, count) : null;
@@ -94,6 +98,22 @@ export function MapViewer({
   const [wallHover, setWallHover] = useState<Pt | null>(null);
   const [roomRect, setRoomRect] = useState<{ a: Pt; b: Pt } | null>(null);
   const [edgeSnap, setEdgeSnap] = useState(false);
+  /** Zauber-Schablone (nur lokal): Form, Größe, Ursprung und Zielpunkt */
+  const [tplShape, setTplShape] = useState<TemplateShape>('sphere');
+  const [tplSize, setTplSize] = useState(TEMPLATE_DEFAULT_SIZE.sphere);
+  const [tpl, setTpl] = useState<{ origin: Pt; target: Pt } | null>(null);
+  const tplCells = useMemo(() => (tpl ? templateCells(g, tplShape, tpl.origin, tpl.target, tplSize) : null), [g, tpl, tplShape, tplSize]);
+  const tplHit = useMemo(() => (tplCells ? map.tokens.filter((tk) => tokenCells(g, tk).some((k) => tplCells.has(k))) : []), [g, map.tokens, tplCells]);
+  /** Bewegung im Zug: Figur des aktiven Teilnehmers, erreichbare Felder */
+  const [showMove, setShowMove] = useState(true);
+  const activeTok = combat ? map.tokens.find((tk) => tk.combatantId && combat[tk.combatantId]?.active) : undefined;
+  const activeSpeed = activeTok?.combatantId ? (combat?.[activeTok.combatantId]?.speed ?? null) : null;
+  const moveFor = showMove && activeTok && activeSpeed && (manage || activeTok.mine) && !drag ? activeTok : null;
+  const reach = useMemo(
+    () => (moveFor && activeSpeed ? reachableCells(g, map.walls, moveFor, activeSpeed, !manage && map.fogEnabled ? (k) => !!cells[k] : undefined) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [g, map.walls, moveFor?.x, moveFor?.y, moveFor?.size, activeSpeed, manage, map.fogEnabled, cells],
+  );
   const edges = useEdgeMap(manage && tool === 'walls' && edgeSnap ? map.imageUrl : null);
   /** Punkt einrasten: an Kanten im Bild (wenn gewählt), sonst an Rasterecken (wenn kalibriert) */
   const snapPoint = (p: Pt): Pt => {
@@ -210,6 +230,13 @@ export function MapViewer({
       setMeasure({ a: p, b: p });
       return;
     }
+    if (tool === 'template') {
+      e.currentTarget.setPointerCapture(e.pointerId);
+      const p = relPos(e.clientX, e.clientY);
+      const origin = templateOrigin(g, tplShape, p.x, p.y);
+      setTpl({ origin, target: tplShape === 'sphere' ? origin : p });
+      return;
+    }
     if (tool === 'ping') {
       const { x, y } = relPos(e.clientX, e.clientY);
       void api.pingMap(map.id, x, y).catch((err) => toast.error(errorMessage(t, err)));
@@ -253,7 +280,7 @@ export function MapViewer({
     setTokenEdit(null);
   };
   const tokenDown = (e: RPointerEvent<HTMLButtonElement>, tk: StoryMapDto['tokens'][number]) => {
-    if (tool === 'ping' || tool === 'measure') return;
+    if (tool === 'ping' || tool === 'measure' || tool === 'template') return;
     if (!(manage || tk.mine)) {
       if (tk.combatantId && onSelectCombatant) onSelectCombatant(tk.combatantId);
       return;
@@ -298,6 +325,7 @@ export function MapViewer({
           ['token', CircleUser, t('maps.tools.token')],
           ['ping', Radio, t('maps.tools.ping')],
           ['measure', Ruler, t('maps.tools.measure')],
+          ['template', Shapes, t('maps.tools.template')],
           ['walls', BrickWall, t('maps.tools.walls')],
           ['grid', Grid3x3, t('maps.tools.grid')],
         ] as const)
@@ -305,6 +333,7 @@ export function MapViewer({
           ['view', Hand, t('maps.tools.view')],
           ['ping', Radio, t('maps.tools.ping')],
           ['measure', Ruler, t('maps.tools.measure')],
+          ['template', Shapes, t('maps.tools.template')],
         ] as const)
   ) as readonly (readonly [Tool, typeof Hand, string])[];
   const toolbar = (
@@ -411,7 +440,41 @@ export function MapViewer({
         {tool === 'measure' && <span className="ml-2 text-xs text-parchment-700 dark:text-parchment-400">{t('maps.measureHint')}</span>}
         {tool === 'walls' && <span className="ml-2 text-xs text-parchment-700 dark:text-parchment-400">{t(`maps.wallHints.${wallMode}`)}</span>}
         {tool === 'token' && <span className="ml-2 text-xs text-parchment-700 dark:text-parchment-400">{t('maps.tokenHint')}</span>}
+        {activeTok && activeSpeed && (manage || activeTok.mine) && (
+          <label className="ml-2 flex items-center gap-1 text-xs" title={t('maps.moveHint')}>
+            <input type="checkbox" checked={showMove} onChange={(e) => setShowMove(e.target.checked)} />
+            {t('maps.movement', { name: activeTok.label, m: activeSpeed.toLocaleString(), cells: Math.floor(activeSpeed / METERS_PER_CELL) })}
+          </label>
+        )}
       </div>
+      {tool === 'template' && (
+        <div className="flex flex-wrap items-center gap-1 text-sm">
+          <div className="flex flex-wrap items-center gap-1" role="radiogroup" aria-label={t('maps.templateShape')}>
+            {TEMPLATE_SHAPES.map((sh) => (
+              <button key={sh} type="button" aria-pressed={tplShape === sh} onClick={() => (setTplShape(sh), setTplSize(TEMPLATE_DEFAULT_SIZE[sh]), setTpl(null))} className={`rounded-full border px-2 py-0.5 text-xs ${tplShape === sh ? 'border-parchment-800 bg-parchment-800 text-parchment-50 dark:border-parchment-300 dark:bg-parchment-300 dark:text-ink' : 'border-parchment-500/60 dark:border-night-700'}`}>
+                {t(`maps.templateShapes.${sh}`)}
+              </button>
+            ))}
+          </div>
+          <label className="ml-1 flex items-center gap-1 text-xs">
+            {t(`maps.templateSize.${tplShape}`)}
+            <select className="input !w-auto !py-0.5" value={tplSize} onChange={(e) => setTplSize(Number(e.target.value))}>
+              {TEMPLATE_SIZES.map((n) => (
+                <option key={n} value={n}>
+                  {n.toLocaleString()} m
+                </option>
+              ))}
+            </select>
+          </label>
+          <span className="ml-2 text-xs text-parchment-700 dark:text-parchment-400">{tpl ? (tplHit.length ? t('maps.templateHit', { names: tplHit.map((x) => x.label).join(', '), n: tplHit.length }) : t('maps.templateNone')) : t(`maps.templateHints.${tplShape}`)}</span>
+          {tpl && (
+            <button type="button" className="btn-ghost !px-2 !py-0.5 text-xs" onClick={() => setTpl(null)}>
+              <X className="h-3.5 w-3.5" />
+              {t('maps.templateClear')}
+            </button>
+          )}
+        </div>
+      )}
       <div className={`${compact ? 'max-h-[70vh]' : 'max-h-[75vh]'} overflow-auto rounded-lg border border-parchment-400/60 bg-black/5 dark:border-night-700`}>
         <div ref={stage} className="relative select-none" style={{ width: `${zoom * 100}%` }}>
           <img src={map.imageUrl} alt={map.name} className="block w-full" draggable={false} ref={(el) => {
@@ -428,9 +491,19 @@ export function MapViewer({
             </div>
           )}
           {showGrid && map.calibrated && tool !== 'grid' && <GridLines g={g} />}
+          {(reach || (tplCells && tool === 'template')) && (
+            <div className="pointer-events-none absolute z-[4] grid" style={gridBoxStyle(g)} aria-hidden="true" data-testid="map-overlay">
+              {Array.from({ length: count }, (_, i) => (
+                <div key={i} className={tool === 'template' && tplCells?.has(i) ? 'bg-orange-500/45 outline outline-1 outline-orange-600/60' : reach?.has(i) ? 'bg-emerald-400/25' : ''} data-reach={reach?.has(i) ? '' : undefined} data-tpl={tool === 'template' && tplCells?.has(i) ? '' : undefined} />
+              ))}
+            </div>
+          )}
+          {tool === 'template' && tpl && (
+            <span className="pointer-events-none absolute z-[6] h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-orange-600" style={{ left: `${tpl.origin.x * 100}%`, top: `${tpl.origin.y * 100}%` }} aria-hidden="true" />
+          )}
           {tool === 'grid' && manage && <GridCalibrator map={map} imgAspect={imgAspect} stage={stage} onDone={(m) => (onChange?.(m), setTool('view'))} onCancel={() => setTool('view')} />}
           <div
-            className={`absolute inset-0 ${tool === 'measure' || tool === 'walls' ? 'cursor-crosshair' : ''} ${tool === 'ping' || (manage && (tool === 'marker' || tool === 'token')) ? 'cursor-crosshair' : manage && tool !== 'view' ? 'cursor-cell' : ''}`}
+            className={`absolute inset-0 ${tool === 'measure' || tool === 'walls' || tool === 'template' ? 'cursor-crosshair' : ''} ${tool === 'ping' || (manage && (tool === 'marker' || tool === 'token')) ? 'cursor-crosshair' : manage && tool !== 'view' ? 'cursor-cell' : ''}`}
             onPointerDown={onPointerDown}
             onPointerMove={(e) => {
               if (painting.current) paint(e);
@@ -438,6 +511,8 @@ export function MapViewer({
                 const p = clamp01(snapPoint(relPos(e.clientX, e.clientY)));
                 if (roomRect && e.buttons) setRoomRect({ ...roomRect, b: p });
                 else setWallHover(p);
+              } else if (tool === 'template' && tpl && e.buttons && tplShape !== 'sphere') {
+                setTpl({ ...tpl, target: relPos(e.clientX, e.clientY) });
               } else if (tool === 'measure' && measure && e.buttons) {
                 const p = relPos(e.clientX, e.clientY);
                 setMeasure({ ...measure, b: snapToGrid(g, p.x, p.y, 1) });
@@ -464,9 +539,11 @@ export function MapViewer({
           />
           {map.tokens.map((tk) => {
             const pos = drag?.id === tk.id ? drag : tk;
-            const movable = (manage || tk.mine) && tool !== 'ping' && tool !== 'measure';
+            const movable = (manage || tk.mine) && tool !== 'ping' && tool !== 'measure' && tool !== 'template';
             const info = tk.combatantId ? combat?.[tk.combatantId] : undefined;
             const selected = !!tk.combatantId && tk.combatantId === selectedCombatantId;
+            const hit = tool === 'template' && tplHit.includes(tk);
+            const dist = activeTok && activeTok.id !== tk.id && !drag ? tokenDistanceM(g, activeTok, tk) : null;
             const initials = tk.label
               .split(/\s+/)
               .map((w) => w[0])
@@ -481,12 +558,12 @@ export function MapViewer({
                 onPointerMove={tokenMove}
                 onPointerUp={() => void tokenUp(tk)}
                 onPointerCancel={() => setDrag(null)}
-                className={`absolute z-[5] -translate-x-1/2 -translate-y-1/2 ${movable || onSelectCombatant ? 'cursor-grab active:cursor-grabbing' : 'pointer-events-none'} ${drag?.id === tk.id ? 'z-20 scale-110' : ''} ${info?.status === 'down' ? 'grayscale' : ''}`}
+                className={`group absolute z-[5] -translate-x-1/2 -translate-y-1/2 ${(movable || onSelectCombatant) && tool !== 'template' && tool !== 'measure' ? 'cursor-grab active:cursor-grabbing' : 'pointer-events-none'} ${drag?.id === tk.id ? 'z-20 scale-110' : ''} ${info?.status === 'down' ? 'grayscale' : ''}`}
                 style={{ left: `${pos.x * 100}%`, top: `${pos.y * 100}%`, width: `${tokenPct(tk.size ?? 1)}%`, touchAction: 'none' }}
                 aria-label={`${t('maps.token')}: ${tk.label}`}
                 title={tk.label}
               >
-                <span style={{ fontSize: `clamp(9px, ${tokenPct(tk.size ?? 1) * 0.35}vw, 28px)` }} className={`flex aspect-square w-full min-w-[1.25rem] items-center justify-center rounded-full border-2 font-bold text-white shadow-lg ${PIN_CLS[tk.color]} ${info?.active ? 'border-red-600 ring-4 ring-red-600/70' : selected ? 'border-amber-400 ring-4 ring-amber-400/70' : tk.mine ? 'border-yellow-300 ring-2 ring-yellow-300/60' : 'border-white'} ${!tk.visible ? 'opacity-60 outline-dashed outline-2 outline-white' : ''} ${info?.status === 'down' ? 'opacity-60' : ''}`}>{info?.status === 'down' ? '💀' : initials}</span>
+                <span style={{ fontSize: `clamp(9px, ${tokenPct(tk.size ?? 1) * 0.35}vw, 28px)` }} className={`flex aspect-square w-full min-w-[1.25rem] items-center justify-center rounded-full border-2 font-bold text-white shadow-lg ${PIN_CLS[tk.color]} ${hit ? 'border-orange-500 ring-4 ring-orange-500/80' : info?.active ? 'border-red-600 ring-4 ring-red-600/70' : selected ? 'border-amber-400 ring-4 ring-amber-400/70' : tk.mine ? 'border-yellow-300 ring-2 ring-yellow-300/60' : 'border-white'} ${!tk.visible ? 'opacity-60 outline-dashed outline-2 outline-white' : ''} ${info?.status === 'down' ? 'opacity-60' : ''}`}>{info?.status === 'down' ? '💀' : initials}</span>
                 {info && info.status !== 'down' && (
                   <span className="pointer-events-none absolute -bottom-1 left-[10%] h-1.5 w-[80%] overflow-hidden rounded-full bg-black/60" aria-hidden="true">
                     <span className={`block h-full ${info.status === 'unharmed' ? 'bg-emerald-500' : info.status === 'injured' ? 'bg-amber-400' : 'bg-red-500'}`} style={{ width: `${info.hpPct ?? (info.status === 'unharmed' ? 100 : info.status === 'injured' ? 70 : 35)}%` }} />
@@ -497,7 +574,14 @@ export function MapViewer({
                     {info.conditions.length}
                   </span>
                 )}
-                <span className="pointer-events-none absolute left-1/2 top-full mt-1.5 -translate-x-1/2 whitespace-nowrap rounded bg-black/70 px-1 text-[10px] font-semibold text-white">{tk.label}</span>
+                <span className="pointer-events-none absolute left-1/2 top-full mt-1.5 -translate-x-1/2 whitespace-nowrap rounded bg-black/70 px-1 text-[10px] font-semibold text-white">
+                  {tk.label}
+                  {dist !== null && (
+                    <span className={`${selected ? '' : 'hidden group-hover:inline'} ml-1 text-amber-300`} data-testid="token-distance">
+                      · {dist.toLocaleString()} m
+                    </span>
+                  )}
+                </span>
               </button>
             );
           })}

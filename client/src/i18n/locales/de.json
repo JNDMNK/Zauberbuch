@@ -2702,7 +2702,8 @@
       "ping": "Ping",
       "grid": "Raster anpassen",
       "measure": "Messen",
-      "walls": "Mauern & Türen"
+      "walls": "Mauern & Türen",
+      "template": "Schablone"
     },
     "brush": "Pinsel",
     "revealAll": "Alles aufdecken",
@@ -2797,7 +2798,31 @@
       "l12": "Tageslicht-ähnlich (12 m)"
     },
     "tokenDarkvision": "Dunkelsicht",
-    "none": "keine"
+    "none": "keine",
+    "movement": "Bewegung {{name}}: {{m}} m ({{cells}} Felder)",
+    "moveHint": "Grün = in diesem Zug erreichbar (Bewegungsrate aus Bogen bzw. Werteblock, Mauern und geschlossene Türen versperren).",
+    "templateShape": "Form",
+    "templateShapes": {
+      "sphere": "Kugel/Radius",
+      "cone": "Kegel",
+      "line": "Linie",
+      "cube": "Würfel"
+    },
+    "templateSize": {
+      "sphere": "Radius",
+      "cone": "Länge",
+      "line": "Länge",
+      "cube": "Kante"
+    },
+    "templateHints": {
+      "sphere": "Auf eine Rasterkreuzung klicken – Mittelpunkt.",
+      "cone": "Am Ursprung drücken und in die Richtung ziehen.",
+      "line": "Im Startfeld drücken und in die Richtung ziehen (1,5 m breit).",
+      "cube": "An einer Ecke drücken und zur gegenüberliegenden Seite ziehen."
+    },
+    "templateHit": "Betroffen ({{n}}): {{names}}",
+    "templateNone": "Keine Figur betroffen.",
+    "templateClear": "Entfernen"
   },
   "recap": {
     "button": "Sitzungsbericht",

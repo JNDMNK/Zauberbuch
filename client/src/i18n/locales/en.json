@@ -2702,7 +2702,8 @@
       "ping": "Ping",
       "grid": "Adjust grid",
       "measure": "Measure",
-      "walls": "Walls & doors"
+      "walls": "Walls & doors",
+      "template": "Template"
     },
     "brush": "Brush",
     "revealAll": "Reveal all",
@@ -2797,7 +2798,31 @@
       "l12": "Daylight-like (40 ft)"
     },
     "tokenDarkvision": "Darkvision",
-    "none": "none"
+    "none": "none",
+    "movement": "Movement {{name}}: {{m}} m ({{cells}} squares)",
+    "moveHint": "Green = reachable this turn (speed from sheet or stat block; walls and closed doors block).",
+    "templateShape": "Shape",
+    "templateShapes": {
+      "sphere": "Sphere/radius",
+      "cone": "Cone",
+      "line": "Line",
+      "cube": "Cube"
+    },
+    "templateSize": {
+      "sphere": "Radius",
+      "cone": "Length",
+      "line": "Length",
+      "cube": "Side"
+    },
+    "templateHints": {
+      "sphere": "Click a grid intersection – the centre.",
+      "cone": "Press at the origin and drag in the direction.",
+      "line": "Press in the starting square and drag in the direction (5 ft wide).",
+      "cube": "Press at a corner and drag towards the opposite side."
+    },
+    "templateHit": "Affected ({{n}}): {{names}}",
+    "templateNone": "No token affected.",
+    "templateClear": "Remove"
   },
   "recap": {
     "button": "Session recap",

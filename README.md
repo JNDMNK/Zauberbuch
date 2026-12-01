@@ -757,7 +757,8 @@ pulsiert dort kurz ein Ring mit dem eigenen Namen. Auf nicht freigegebenen Karte
 Sichtberechnung. Arten: **Mauer** (Linienzug: Punkte nacheinander anklicken, Doppelklick/Rechtsklick/Esc beendet),
 **Tür** und **Fenster** (je zwei Klicks), **Raum** (Rahmen ziehen = vier Mauern) und **Löschen** (Linie anklicken).
 Punkte rasten an den **Rasterecken** ein; mit **„An Kanten einrasten“** zieht die Zeichenhilfe sie stattdessen auf die
-nächste deutliche Linie im Bild (z. B. gedruckte Mauern ohne Raster). Mauern sieht nur der DM. **Türen** erscheinen
+nächste deutliche Linie im Bild (z. B. gedruckte Mauern ohne Raster). Mauern zeichnet die App nur für den DM; Spieler erhalten die Linien im aufgedeckten Bereich nur für die
+Bewegungsanzeige. **Türen** erscheinen
 als Knopf: ein Klick öffnet/schließt sie, **Umschalt+Klick** schließt ab bzw. auf. Spieler sehen Türen im aufgedeckten
 Bereich und öffnen unverschlossene selbst. Eine automatische Erkennung von Mauern gibt es bewusst nicht – gedruckte
 Karten sind dafür zu unterschiedlich (Texturen, Schatten, Möbel).
@@ -772,6 +773,17 @@ beleuchtet wird (Figur bearbeiten: Kerze 1,5 m, Fackel/Licht 6 m, Laterne 9 m he
 Dunkelsicht kommt aus dem Charakterbogen (Merkmale → „Dunkelsicht (m)“; leer = aus „Sinne“/Volksmerkmalen gelesen,
 z. B. „Dunkelsicht 18 m“ oder „Darkvision 60 ft“); freie Figuren bekommen sie im Figuren-Dialog. Mit **„Sicht der
 Gruppe“** sieht der DM, was die Gruppe gerade sieht.
+
+**Taktik im Kampf:** Ist eine Karte mit dem Kampf verknüpft, zeigt sie für den Teilnehmer am Zug die **erreichbaren
+Felder** grün an (Bewegungsrate aus dem Charakterbogen bzw. dem Monster-Werteblock, z. B. „9 m“ oder „30 ft.“; 1,5 m je
+Feld, diagonal gleich; Mauern und geschlossene Türen versperren den Weg, für Spieler zählen nur aufgedeckte Felder).
+Spieler sehen das nur für ihre eigene Figur, der DM für alle; abschaltbar über das Häkchen „Bewegung …“. Fährt man über
+eine andere Figur, steht neben ihrem Namen der **Abstand** zur Figur am Zug (Kante zu Kante, angrenzend = 1,5 m) –
+beim gewählten Ziel immer. Das Werkzeug **„Schablone“** (für alle) legt Zauberflächen auf die Karte: **Kugel/Radius**
+(Rasterkreuzung anklicken), **Kegel** (Ursprung drücken und in Richtung ziehen; am Ende so breit wie lang),
+**Linie** (1,5 m breit) und **Würfel**, Größe wählbar (Vorgaben wie Feuerball 6 m, Brennende Hände 4,5 m, Blitz 30 m,
+Donnerwoge 4,5 m). Getroffene Felder werden orange, betroffene Figuren hervorgehoben und mit Namen aufgelistet.
+Schablonen sind nur lokal sichtbar.
 
 Der Nebel ist **serverseitig eingebrannt**: Spieler bekommen nie das Originalbild, sondern ein vom Server erzeugtes
 Bild, in dem verdeckte Bereiche schwarz sind (auch über die direkte Bildadresse lässt sich nichts aufdecken).
@@ -1540,7 +1552,7 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `PATCH /api/combat/encounters/:id` `{ mapId }` | DM | Karte verknüpfen (`null` = lösen); Figuren der Teilnehmer werden auf der Karte aufgestellt bzw. abgeglichen |
 | `POST /api/combat/encounters/:id/loot` | DM | Beute verteilen `{ coins: { pp, gp, ep, sp, cp }, coinsTarget: party\|split\|<Charakter-ID>, splitAmong?, items: [{ name, qty, target, magicItemId?, catalogId? }] }` |
 | `POST /api/combat/combatants/:id/death-save` | Besitzer/DM | Todesrettungswurf `{ action: "roll" }` (bei 0 TP; Besitzer oder DM) bzw. Stand setzen `{ action: "set", successes, failures }` (DM) |
-| `GET`/`POST /api/maps/stories/:storyId` · `PUT`/`DELETE /api/maps/:id` · `POST /api/maps/:id/present` | Mitglied (ändern: DM) | Karten: anlegen `{ name, imageUrl, cols, rows }` (Bild aus dem DM-Notizen-Upload), ändern `{ name?, shown?, fogEnabled?, fog?, markers? }` (Nebel als Base64-Bitfeld, Markierungen `{ id, x, y, label, color, visible, note }`). Spieler erhalten nur freigegebene Karten und sichtbare Markierungen in aufgedeckten Bereichen ohne Notizen; `GET /api/maps/:id/image` liefert Spielern das Bild mit eingebranntem Nebel (JPEG), DMs das Original. Figuren `tokens: [{ id, x, y, label, color, characterId, visible }]` über `PUT /api/maps/:id`; `PUT /api/maps/:id/tokens/:tokenId` `{ x, y }` bewegt (DM oder Besitzer des Charakters); `POST /api/maps/:id/ping` `{ x, y }`; `PUT /api/maps/:id/grid` `{ cell, offsetX, offsetY, aspect }` kalibriert das Raster (Bildbreiten); Mauern `walls: [{ id, x1, y1, x2, y2, kind: wall\|door\|window, open, locked }]` über `PUT /api/maps/:id`, `PUT /api/maps/:id/doors/:wallId` `{ open, locked? }` öffnet Türen (Spieler: nur unverschlossene, sichtbare); `autoFog`, `lighting: bright\|dim\|dark` und Figuren-Felder `light`/`darkvision` (m) über `PUT /api/maps/:id` – die Antwort enthält `visible` (aktuell sichtbare Zellen; Spieler: eigene Figuren, DM: ganze Gruppe) |
+| `GET`/`POST /api/maps/stories/:storyId` · `PUT`/`DELETE /api/maps/:id` · `POST /api/maps/:id/present` | Mitglied (ändern: DM) | Karten: anlegen `{ name, imageUrl, cols, rows }` (Bild aus dem DM-Notizen-Upload), ändern `{ name?, shown?, fogEnabled?, fog?, markers? }` (Nebel als Base64-Bitfeld, Markierungen `{ id, x, y, label, color, visible, note }`). Spieler erhalten nur freigegebene Karten und sichtbare Markierungen in aufgedeckten Bereichen ohne Notizen; `GET /api/maps/:id/image` liefert Spielern das Bild mit eingebranntem Nebel (JPEG), DMs das Original. Figuren `tokens: [{ id, x, y, label, color, characterId, visible }]` über `PUT /api/maps/:id`; `PUT /api/maps/:id/tokens/:tokenId` `{ x, y }` bewegt (DM oder Besitzer des Charakters); `POST /api/maps/:id/ping` `{ x, y }`; `PUT /api/maps/:id/grid` `{ cell, offsetX, offsetY, aspect }` kalibriert das Raster (Bildbreiten); Mauern `walls: [{ id, x1, y1, x2, y2, kind: wall\|door\|window, open, locked }]` über `PUT /api/maps/:id`, `PUT /api/maps/:id/doors/:wallId` `{ open, locked? }` öffnet Türen (Spieler: nur unverschlossene, sichtbare); `autoFog`, `lighting: bright\|dim\|dark` und Figuren-Felder `light`/`darkvision` (m) über `PUT /api/maps/:id` – die Antwort enthält `visible` (aktuell sichtbare Zellen; Spieler: eigene Figuren, DM: ganze Gruppe); Spieler erhalten `walls` nur im aufgedeckten Bereich. Kampfteilnehmer (`GET /api/combat/encounters/:id`) enthalten `speed` (m; Monster nur für den DM) |
 | `GET /api/calendar/stories/:storyId` · `PUT …/config` · `PUT …/date` · `POST …/advance` · `POST …/events` · `PUT`/`DELETE /api/calendar/events/:id` | Mitglied (ändern: DM) | Kampagnenkalender: Monate/Wochentage `{ months: [{ name, days }], weekdays, yearSuffix }`, Datum `{ year, month, day, hour }`, Zeit vergehen `{ hours }`, Ereignis `{ title, description?, year, month, day, yearly?, public?, kind? }` |
 | `GET /api/party/stories/:storyId` · `POST …/coins` · `POST …/split` · `POST …/items` · `PATCH`/`DELETE /api/party/items/:id` · `POST …/take` | Mitglied der Geschichte | Gruppenkasse: Münzen `{ delta: { pp, gp, ep, sp, cp }, characterId?, note? }` (positiv = einzahlen), aufteilen `{ characterIds }`, Gegenstand `{ name, qty, weight, note }` oder `{ characterId, index, qty }` (aus dem Bogen), nehmen `{ characterId, qty }` |
 | `GET`/`POST /api/handouts/stories/:storyId` · `GET /api/handouts/:id` · `POST …/show` · `DELETE /api/handouts/:id` | Mitglied (anlegen/zeigen/löschen: DM) | Handouts: `{ title, body?, imageUrl? (/api/dm-notes/images/…), recipientIds? }` – leere Empfängerliste = alle |

@@ -233,6 +233,8 @@ export interface CombatantDto {
   damage: { dice: string; type: DamageType } | null;
   /** Monster/NSC aus der DM-Datenbank: Vorlage zum Öffnen des Werteblocks – nur für DM/Admin */
   templateId: string | null;
+  /** Bewegungsrate in Metern (Spielercharakter: Bogen; Monster/NSC: Werteblock, nur DM) – null = unbekannt */
+  speed: number | null;
 }
 
 export interface EncounterSummaryDto {
