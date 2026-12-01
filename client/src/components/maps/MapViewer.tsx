@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEven
 import { useTranslation } from 'react-i18next';
 import { BrickWall, Brush, CircleUser, DoorClosed, DoorOpen, Eraser, Grid3x3, Lock, Ruler, Eye, EyeOff, Hand, MapPin, Minus, Plus, Presentation, Pencil, Radio, Signpost, Mountain, Flame, Users, Scan, Settings2, Shapes, Trash2, X } from 'lucide-react';
 import { useLiveEventRaw } from '../../hooks/useLiveEvents';
-import { MAP_COLORS, METERS_PER_CELL, gridDistance, cellAt, cellIndexAt, decodeFog, encodeFog, gridOf, snapToGrid, reachableCells, templateCells, templateOrigin, tokenCells, tokenDistanceM, TEMPLATE_SHAPES, TEMPLATE_DEFAULT_SIZE, type TemplateShape, type MapGrid, type MapMarker, type MapToken, type MapWall, type MapLink, type DisplayState, type StoryMapDto } from '@zauberbuch/shared';
+import { MAP_COLORS, METERS_PER_CELL, gridDistance, cellAt, cellIndexAt, decodeFog, encodeFog, gridOf, snapToGrid, reachableCells, templateCells, templateOrigin, tokenCells, tokenDistanceM, TEMPLATE_SHAPES, TEMPLATE_DEFAULT_SIZE, type TemplateShape, type MapGrid, type MapMarker, type MapToken, type MapWall, type MapLink, type DisplayState, type Condition, type StoryMapDto } from '@zauberbuch/shared';
 import { api } from '../../lib/api';
 import { errorMessage } from '../../lib/errors';
 import { useToast } from '../../context/ToastContext';
@@ -10,6 +10,7 @@ import { Modal } from '../Modal';
 import { ShowOnDisplayButton } from '../display/DisplayControls';
 import { DropdownMenu as MapMenu, MENU_ITEM } from '../DropdownMenu';
 import { gridBoxStyle } from './gridStyle';
+import { CONDITION_ICONS } from './conditionIcons';
 import { LightsLayer, LinkDialog, LinksLayer, SharedTemplates, TerrainOverlay } from './MapLayers';
 import { useAuth } from '../../context/AuthContext';
 export { gridBoxStyle };
@@ -36,6 +37,8 @@ export interface TokenCombatInfo {
   status: 'unharmed' | 'injured' | 'bloodied' | 'down';
   hpPct: number | null;
   conditions: string[];
+  /** Zustände als Schlüssel (für Symbole) */
+  conditionKeys?: Condition[];
   /** Bewegungsrate in Metern (null = unbekannt) */
   speed?: number | null;
 }
@@ -60,6 +63,7 @@ export function MapViewer({
   storyId,
   displayState,
   maps = [],
+  initiative,
   onOpenMap,
   onTraveled,
   encounterId,
@@ -83,6 +87,8 @@ export function MapViewer({
   storyId?: string;
   /** was „Auf Tisch-Anzeige“ schickt (Kampfhilfe: der ganze Kampf); sonst diese Karte */
   displayState?: DisplayState;
+  /** Kampf: Zugreihenfolge für die Leiste über der Karte */
+  initiative?: { id: string; name: string; active: boolean; down: boolean; kind: 'character' | 'monster' | 'ally' }[];
   /** alle Karten der Geschichte (Ziele für Übergänge) */
   maps?: StoryMapDto[];
   /** Übergang: Zielkarte ansehen bzw. nach der Reise öffnen */
@@ -137,6 +143,38 @@ export function MapViewer({
   const scroller = useRef<HTMLDivElement>(null);
   const zoomByRef = useRef(zoomBy);
   zoomByRef.current = zoomBy;
+  // Handy: mit zwei Fingern zoomen (der Browser zoomt dabei nicht die ganze Seite)
+  const zoomRef = useRef(zoom);
+  zoomRef.current = zoom;
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el || display) return;
+    let start: { dist: number; zoom: number } | null = null;
+    const dist = (t: TouchList) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+    const onStart = (e: TouchEvent) => {
+      if (e.touches.length === 2) start = { dist: dist(e.touches), zoom: zoomRef.current };
+    };
+    const onMove = (e: TouchEvent) => {
+      if (!start || e.touches.length !== 2) return;
+      e.preventDefault();
+      const z = Math.min(4, Math.max(0.25, start.zoom * (dist(e.touches) / start.dist)));
+      setFit(false);
+      setZoom(Math.round(z * 20) / 20);
+    };
+    const onEnd = (e: TouchEvent) => {
+      if (e.touches.length < 2) start = null;
+    };
+    el.addEventListener('touchstart', onStart, { passive: true });
+    el.addEventListener('touchmove', onMove, { passive: false });
+    el.addEventListener('touchend', onEnd);
+    el.addEventListener('touchcancel', onEnd);
+    return () => {
+      el.removeEventListener('touchstart', onStart);
+      el.removeEventListener('touchmove', onMove);
+      el.removeEventListener('touchend', onEnd);
+      el.removeEventListener('touchcancel', onEnd);
+    };
+  }, [display]);
   useEffect(() => {
     const el = scroller.current;
     if (!el || display) return;
@@ -779,6 +817,28 @@ export function MapViewer({
         </div>
       </div>
       {subRow && <div className="text-sm">{subRow}</div>}
+      {initiative && initiative.length > 0 && (
+        <ol className="flex gap-1.5 overflow-x-auto pb-0.5 text-xs" aria-label={t('maps.initiative')} data-testid="initiative-strip">
+          {initiative.map((c) => {
+            const tk = map.tokens.find((x) => x.combatantId === c.id);
+            return (
+              <li key={c.id}>
+                <button
+                  type="button"
+                  onClick={() => onSelectCombatant?.(c.id)}
+                  className={`flex items-center gap-1 whitespace-nowrap rounded-full border py-0.5 pl-0.5 pr-2 ${c.active ? 'border-red-600 bg-red-600 text-white' : selectedCombatantId === c.id ? 'border-amber-500 bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200' : 'border-parchment-500/60 bg-parchment-50/80 dark:border-night-700 dark:bg-night-800/80'} ${c.down ? 'opacity-50 line-through' : ''}`}
+                  aria-current={c.active ? 'true' : undefined}
+                >
+                  <span className={`flex h-5 w-5 items-center justify-center overflow-hidden rounded-full text-[9px] font-bold text-white ${c.kind === 'character' ? 'bg-blue-600' : c.kind === 'ally' ? 'bg-emerald-600' : 'bg-red-700'}`}>
+                    {tk?.portraitUrl ? <img src={tk.portraitUrl} alt="" className="h-full w-full object-cover" /> : c.name.slice(0, 2).toUpperCase()}
+                  </span>
+                  {c.name}
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      )}
     </div>
   );
   return (
@@ -858,7 +918,7 @@ export function MapViewer({
             }}
             onContextMenu={(e) => tool === 'walls' && (e.preventDefault(), setWallStart(null))}
             onPointerCancel={() => (painting.current = false)}
-            style={{ touchAction: tool !== 'view' ? 'none' : 'auto' }}
+            style={{ touchAction: tool !== 'view' ? 'none' : 'pan-x pan-y' }}
           />
           {map.tokens.map((tk) => {
             const pos = drag?.id === tk.id ? drag : tk;
@@ -897,8 +957,12 @@ export function MapViewer({
                   </span>
                 )}
                 {info && info.conditions.length > 0 && (
-                  <span className="pointer-events-none absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-violet-700 px-1 text-[9px] font-bold text-white" title={info.conditions.join(', ')}>
-                    {info.conditions.length}
+                  <span className="pointer-events-none absolute -right-2 -top-2 flex items-center gap-px rounded-full bg-violet-800/90 px-0.5 py-px text-white shadow" title={info.conditions.join(', ')} aria-label={info.conditions.join(', ')} data-testid="token-conditions">
+                    {(info.conditionKeys ?? []).slice(0, 3).map((k) => {
+                      const Icon = CONDITION_ICONS[k];
+                      return Icon ? <Icon key={k} className="h-3 w-3" /> : null;
+                    })}
+                    {(!info.conditionKeys || info.conditionKeys.length > 3) && <span className="px-0.5 text-[9px] font-bold">{info.conditionKeys ? `+${info.conditionKeys.length - 3}` : info.conditions.length}</span>}
                   </span>
                 )}
                 <span className={`pointer-events-none absolute left-1/2 top-full z-10 mt-1.5 -translate-x-1/2 whitespace-nowrap rounded bg-black/70 px-1 text-[10px] font-semibold text-white ${nameAlways ? '' : 'hidden sm:block'}`}>

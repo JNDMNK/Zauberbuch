@@ -1035,6 +1035,11 @@ einen **TP-Balken** (bei verborgenen Monstern nur grob), die Zahl der **Zuständ
 Totenkopf. Ein Klick auf eine Figur macht sie zum Ziel der Tastenkürzel. Spieler sehen die Karte, sobald sie
 freigegeben ist, und ziehen ihre eigene Figur.
 
+**Zustände als Symbole und Zugreihenfolge:** Figuren zeigen ihre Zustände als kleine Symbole (z. B. liegend, vergiftet,
+verängstigt, bis zu drei, dann „+n“; Namen beim Drüberfahren). Über der Karte läuft eine **Initiative-Leiste** mit
+Porträts bzw. Kürzeln in Zugreihenfolge – wer am Zug ist, ist rot; ein Klick wählt das Ziel. Auf dem **Handy** zoomt
+man die Karte mit **zwei Fingern** (die Seite selbst zoomt dabei nicht mit).
+
 **Mehrere Kämpfe auf einer Karte:** Figuren eines anderen Kampfs erscheinen blasser; ein Klick öffnet den
 Figuren-Dialog (bearbeiten oder löschen), und **„… Figuren aus anderen Kämpfen entfernen“** räumt alle auf einmal ab.
 Wird ein Kampf mit einer anderen Karte verknüpft, von der Karte gelöst oder gelöscht, verschwinden seine Figuren

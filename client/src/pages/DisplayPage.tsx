@@ -115,7 +115,7 @@ export function DisplayPage() {
   const enc = data?.state.kind === 'combat' ? data.encounter : null;
   const combatInfo = useMemo(() => {
     const out: Record<string, TokenCombatInfo> = {};
-    for (const c of enc?.combatants ?? []) out[c.id] = { active: c.id === enc?.turnCombatantId, status: c.status, hpPct: hpPct(c), conditions: c.conditions.map((x) => t(`combat.conditions.${x}`)), speed: c.speed };
+    for (const c of enc?.combatants ?? []) out[c.id] = { active: c.id === enc?.turnCombatantId, status: c.status, hpPct: hpPct(c), conditions: c.conditions.map((x) => t(`combat.conditions.${x}`)), conditionKeys: c.conditions, speed: c.speed };
     return out;
   }, [enc, t]);
 

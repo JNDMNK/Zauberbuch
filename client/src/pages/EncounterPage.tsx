@@ -220,7 +220,7 @@ export function EncounterPage() {
   useLiveEvent((e) => e.type === 'maps' && !!enc && e.storyId === enc.storyId, loadMap);
   const combatInfo = useMemo(() => {
     const out: Record<string, TokenCombatInfo> = {};
-    for (const c of enc?.combatants ?? []) out[c.id] = { active: c.id === enc?.turnCombatantId, status: c.status, hpPct: c.hpCurrent !== null && c.hpMax ? Math.max(0, Math.min(100, Math.round((c.hpCurrent / c.hpMax) * 100))) : null, conditions: c.conditions.map((x) => t(`combat.conditions.${x}`)), speed: c.speed };
+    for (const c of enc?.combatants ?? []) out[c.id] = { active: c.id === enc?.turnCombatantId, status: c.status, hpPct: c.hpCurrent !== null && c.hpMax ? Math.max(0, Math.min(100, Math.round((c.hpCurrent / c.hpMax) * 100))) : null, conditions: c.conditions.map((x) => t(`combat.conditions.${x}`)), conditionKeys: c.conditions, speed: c.speed };
     return out;
   }, [enc, t]);
 
@@ -572,6 +572,7 @@ export function EncounterPage() {
             displayState={{ kind: 'combat', id: enc.id }}
             maps={storyMaps}
             encounterId={enc.id}
+            initiative={[...enc.combatants].sort(compareByInitiative).filter((c) => c.initiative !== null).map((c) => ({ id: c.id, name: c.name, active: c.id === enc.turnCombatantId, down: c.status === 'down', kind: c.kind }))}
             onTraveled={() => loadMap()}
             compact
             tall={view === 'map'}

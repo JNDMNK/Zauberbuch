@@ -2902,7 +2902,8 @@
       "shared": "Template visible to everyone",
       "remove": "Remove template",
       "removeAll": "Remove shared ({{count}})"
-    }
+    },
+    "initiative": "Turn order"
   },
   "recap": {
     "button": "Session recap",

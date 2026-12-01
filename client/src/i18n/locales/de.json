@@ -2902,7 +2902,8 @@
       "shared": "Schablone für alle sichtbar",
       "remove": "Schablone entfernen",
       "removeAll": "Geteilte entfernen ({{count}})"
-    }
+    },
+    "initiative": "Zugreihenfolge"
   },
   "recap": {
     "button": "Sitzungsbericht",
