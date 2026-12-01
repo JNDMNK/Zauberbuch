@@ -727,6 +727,16 @@ großem Bild.
 
 ### Karten mit Nebel des Krieges
 
+**Werkzeugleiste (eine Zeile):** links **Ansehen, Ping, Messen, Schablone** (für alle); die DM-Werkzeuge liegen im
+Dropdown – unter Infotafel → Karten **„Bearbeiten“** (Aufdecken, Verdecken, Markierung, Figur, Mauern & Türen, Raster
+anpassen), in der Kampfhilfe nur **„Nebel & Markierung“** (Aufdecken, Verdecken, Markierung; Raster, Mauern und freie
+Figuren richtet man in der Vorbereitung ein). Rechts Zoom und **„Ganze Karte“**, **„Zeigen“** (Den Spielern zeigen,
+Auf Tisch-Anzeige) und das **Zahnrad** mit den Karten-Einstellungen (Für Spieler freigegeben, Nebel des Krieges,
+Automatischer Nebel, Sicht der Gruppe, Licht, Raster anzeigen, Bewegung anzeigen, Figuren anderer Kämpfe entfernen).
+Zusatzoptionen (Pinsel, Mauer-Art, Schablonen-Form) erscheinen nur beim gewählten Werkzeug darunter. Bei „Nur Karte“
+in der Kampfhilfe schwebt die Leiste über der Karte. **Tastenkürzel:** V Ansehen · P Ping · M Messen · T Schablone;
+DM: A Aufdecken · H Verdecken · N Markierung, in der Vorbereitung zusätzlich F Figur · W Mauern · R Raster.
+
 Unter **Infotafel → Karten** lädt der DM Bilder hoch (Dungeon-, Stadt- oder Weltkarte). Über jede Karte liegt ein
 Raster als **Nebel des Krieges**: Mit dem Pinsel **„Aufdecken“** (1, 3 × 3 oder 5 × 5 Felder) zieht der DM über die
 Bereiche, die die Gruppe entdeckt hat, mit **„Verdecken“** nimmt er sie zurück; **„Alles aufdecken/verdecken“** geht in

@@ -2834,7 +2834,12 @@
     "removeForeign_one": "{{count}} Figur aus anderem Kampf entfernen",
     "removeForeign_other": "{{count}} Figuren aus anderen Kämpfen entfernen",
     "removeForeignHint": "Figuren, die zu einem anderen Kampf auf dieser Karte gehören, von der Karte nehmen. Einzelne Figuren: anklicken → Entfernen.",
-    "foreignToken": "aus einem anderen Kampf (anklicken zum Bearbeiten oder Entfernen)"
+    "foreignToken": "aus einem anderen Kampf (anklicken zum Bearbeiten oder Entfernen)",
+    "moreTools": "Nebel & Markierung",
+    "editTools": "Bearbeiten",
+    "settings": "Karten-Einstellungen",
+    "show": "Zeigen",
+    "shortcutsHint": "Tastenkürzel: V Ansehen · P Ping · M Messen · T Schablone; DM: A Aufdecken · H Verdecken · N Markierung (in der Vorbereitung zusätzlich F Figur · W Mauern · R Raster)."
   },
   "recap": {
     "button": "Sitzungsbericht",

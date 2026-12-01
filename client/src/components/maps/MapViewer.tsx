@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BrickWall, Brush, CircleUser, DoorClosed, DoorOpen, Eraser, Grid3x3, Lock, Ruler, Eye, EyeOff, Hand, MapPin, Minus, Plus, Presentation, Radio, Scan, Shapes, Trash2, X } from 'lucide-react';
+import { BrickWall, Brush, CircleUser, DoorClosed, DoorOpen, Eraser, Grid3x3, Lock, Ruler, Eye, EyeOff, Hand, MapPin, Minus, Plus, Presentation, Pencil, Radio, Scan, Settings2, ChevronDown, Shapes, Trash2, X } from 'lucide-react';
 import { useLiveEventRaw } from '../../hooks/useLiveEvents';
 import { MAP_COLORS, METERS_PER_CELL, gridDistance, cellAt, cellIndexAt, decodeFog, encodeFog, gridOf, snapToGrid, reachableCells, templateCells, templateOrigin, tokenCells, tokenDistanceM, TEMPLATE_SHAPES, TEMPLATE_DEFAULT_SIZE, type TemplateShape, type MapGrid, type MapMarker, type MapToken, type MapWall, type StoryMapDto } from '@zauberbuch/shared';
 import { api } from '../../lib/api';
@@ -18,6 +18,8 @@ const PIN_CLS: Record<MapMarker['color'], string> = {
   black: 'bg-neutral-900',
 };
 
+const TALL_PAD = '3.5rem';
+const MENU_ITEM = 'flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-parchment-200/70 disabled:opacity-40 dark:hover:bg-night-700';
 const ZOOM_STEPS = [0.25, 0.5, 0.75, 1, 1.5, 2, 2.5, 3, 3.5, 4];
 type Tool = 'view' | 'reveal' | 'hide' | 'marker' | 'token' | 'ping' | 'grid' | 'measure' | 'walls' | 'template';
 const TEMPLATE_SIZES = [1.5, 3, 4.5, 6, 9, 12, 18, 30];
@@ -101,7 +103,7 @@ export function MapViewer({
   /** „Ganze Karte“: Karte vollständig in die verfügbare Höhe einpassen */
   const [fit, setFit] = useState(tall);
   useEffect(() => setFit(tall), [tall]);
-  const maxH = tall ? 'calc(100vh - 15rem)' : compact ? '70vh' : '75vh';
+  const maxH = tall ? 'calc(100vh - 7rem)' : compact ? '70vh' : '75vh';
   const zoomBy = (dir: 1 | -1) => {
     setFit(false);
     setZoom((z) => {
@@ -369,118 +371,139 @@ export function MapViewer({
   /** Figurbreite in % der Bildbreite (fast ein Feld je Größenstufe; ohne Kalibrierung fest) */
   const tokenPct = (size: number) => (map.calibrated ? size * g.cell * 92 : 2.2 * Math.max(1, size));
   const fogOn = map.fogEnabled;
-  const tools = (
-    manage
-      ? ([
-          ['view', Hand, t('maps.tools.view')],
-          ['reveal', Brush, t('maps.tools.reveal')],
-          ['hide', Eraser, t('maps.tools.hide')],
-          ['marker', MapPin, t('maps.tools.marker')],
-          ['token', CircleUser, t('maps.tools.token')],
-          ['ping', Radio, t('maps.tools.ping')],
-          ['measure', Ruler, t('maps.tools.measure')],
-          ['template', Shapes, t('maps.tools.template')],
-          ['walls', BrickWall, t('maps.tools.walls')],
-          ['grid', Grid3x3, t('maps.tools.grid')],
-        ] as const)
-      : ([
-          ['view', Hand, t('maps.tools.view')],
-          ['ping', Radio, t('maps.tools.ping')],
-          ['measure', Ruler, t('maps.tools.measure')],
-          ['template', Shapes, t('maps.tools.template')],
-        ] as const)
-  ) as readonly (readonly [Tool, typeof Hand, string])[];
+  const fogOnRef = useRef(fogOn);
+  fogOnRef.current = fogOn;
+  /** Werkzeuge: immer sichtbar Ansehen/Ping/Messen/Schablone; DM-Werkzeuge im Dropdown (im Kampf nur Nebel und Markierung) */
+  type ToolDef = readonly [Tool, typeof Hand, string, string];
+  const primaryTools: ToolDef[] = [
+    ['view', Hand, t('maps.tools.view'), 'V'],
+    ['ping', Radio, t('maps.tools.ping'), 'P'],
+    ['measure', Ruler, t('maps.tools.measure'), 'M'],
+    ['template', Shapes, t('maps.tools.template'), 'T'],
+  ];
+  const battle = !!combat;
+  const moreTools: ToolDef[] = !manage
+    ? []
+    : [
+        ['reveal', Brush, t('maps.tools.reveal'), 'A'],
+        ['hide', Eraser, t('maps.tools.hide'), 'H'],
+        ['marker', MapPin, t('maps.tools.marker'), 'N'],
+        ...(battle
+          ? []
+          : ([
+              ['token', CircleUser, t('maps.tools.token'), 'F'],
+              ['walls', BrickWall, t('maps.tools.walls'), 'W'],
+              ['grid', Grid3x3, t('maps.tools.grid'), 'R'],
+            ] as ToolDef[])),
+      ];
+  const toolDisabled = (k: Tool) => !fogOn && (k === 'reveal' || k === 'hide');
+  // Werkzeug-Tastenkürzel (nicht in Eingabefeldern, nicht mit Strg/⌘/Alt; K und Z gehören der Kampfhilfe)
+  const toolKeys = useRef<ToolDef[]>([]);
+  toolKeys.current = [...primaryTools, ...moreTools];
+  useEffect(() => {
+    if (display) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+      const el = e.target as HTMLElement | null;
+      if (el && (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName))) return;
+      if (document.querySelector('[role="dialog"]')) return;
+      const def = toolKeys.current.find((d) => d[3] === e.key.toUpperCase());
+      if (!def || (!fogOnRef.current && (def[0] === 'reveal' || def[0] === 'hide'))) return;
+      e.preventDefault();
+      setTool(def[0]);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [display]);
+  const toolBtn = ([k, Icon, label, key]: ToolDef) => (
+    <button key={k} type="button" aria-pressed={tool === k} disabled={toolDisabled(k)} onClick={() => setTool(k)} title={`${label} (${key})`} className={`flex items-center gap-1 px-2.5 py-1 disabled:opacity-40 ${tool === k ? 'bg-parchment-800 text-parchment-50 dark:bg-parchment-300 dark:text-ink' : 'hover:bg-parchment-200 dark:hover:bg-night-700'}`}>
+      <Icon className="h-4 w-4" />
+      {label}
+    </button>
+  );
+  const activeMore = moreTools.find((d) => d[0] === tool);
+  const ActiveMoreIcon = activeMore?.[1] ?? (battle ? Brush : Pencil);
   const toolbar = (
-    <div role="radiogroup" aria-label={t('maps.tool')} className="flex overflow-hidden rounded-full border border-parchment-500/60 dark:border-night-700">
-      {tools.map(([k, Icon, label]) => (
-        <button key={k} type="button" aria-pressed={tool === k} disabled={!fogOn && (k === 'reveal' || k === 'hide')} onClick={() => setTool(k)} className={`flex items-center gap-1 px-2.5 py-1 disabled:opacity-40 ${tool === k ? 'bg-parchment-800 text-parchment-50 dark:bg-parchment-300 dark:text-ink' : 'hover:bg-parchment-200 dark:hover:bg-night-700'}`}>
-          <Icon className="h-4 w-4" />
-          {label}
-        </button>
-      ))}
+    <div role="radiogroup" aria-label={t('maps.tool')} className="flex rounded-full border border-parchment-500/60 dark:border-night-700">
+      <div className="flex overflow-hidden rounded-l-full">{primaryTools.map(toolBtn)}</div>
+      {moreTools.length > 0 && (
+        <MapMenu
+          label={activeMore ? activeMore[2] : t(battle ? 'maps.moreTools' : 'maps.editTools')}
+          icon={<ActiveMoreIcon className="h-4 w-4" />}
+          active={!!activeMore}
+          buttonClass={`rounded-r-full border-l border-parchment-500/60 px-2.5 py-1 dark:border-night-700 ${activeMore ? 'bg-parchment-800 text-parchment-50 dark:bg-parchment-300 dark:text-ink' : 'hover:bg-parchment-200 dark:hover:bg-night-700'}`}
+        >
+          {(close) =>
+            moreTools.map(([k, Icon, label, key]) => (
+              <button key={k} type="button" role="menuitemradio" aria-checked={tool === k} disabled={toolDisabled(k)} onClick={() => (setTool(k), close())} className={`${MENU_ITEM} ${tool === k ? 'font-semibold' : ''}`}>
+                <Icon className="h-4 w-4" />
+                <span className="flex-1">{label}</span>
+                <kbd className="rounded border border-parchment-400/70 px-1 text-[10px] text-parchment-700 dark:border-night-700 dark:text-parchment-400">{key}</kbd>
+              </button>
+            ))
+          }
+        </MapMenu>
+      )}
     </div>
   );
-  return (
-    <div className="space-y-2">
-      {manage && (
-        <div className="flex flex-wrap items-center gap-2 text-sm">
-          {toolbar}
-          {tool === 'walls' && (
-            <div className="flex flex-wrap items-center gap-1" role="radiogroup" aria-label={t('maps.wallMode')}>
-              {(['wall', 'door', 'window', 'room', 'erase'] as const).map((m) => (
-                <button key={m} type="button" aria-pressed={wallMode === m} onClick={() => (setWallMode(m), setWallStart(null))} className={`rounded-full border px-2 py-0.5 text-xs ${wallMode === m ? 'border-parchment-800 bg-parchment-800 text-parchment-50 dark:border-parchment-300 dark:bg-parchment-300 dark:text-ink' : 'border-parchment-500/60 dark:border-night-700'}`}>
-                  {t(`maps.wallModes.${m}`)}
-                </button>
-              ))}
-              <label className="ml-1 flex items-center gap-1 text-xs" title={t('maps.snapHint')}>
-                {t('maps.snap')}
-                <select className="input !w-auto !py-0.5 text-xs" value={snapMode} onChange={(e) => setSnapMode(e.target.value as typeof snapMode)}>
-                  {map.calibrated && <option value="grid">{t('maps.snapModes.grid')}</option>}
-                  <option value="edges">{t('maps.snapModes.edges')}</option>
-                  <option value="free">{t('maps.snapModes.free')}</option>
+  const showMoveOption = !!(activeTok && activeSpeed && (manage || activeTok.mine));
+  const settings = (
+    <MapMenu label={t('maps.settings')} icon={<Settings2 className="h-4 w-4" />} iconOnly buttonClass="btn-icon h-8 w-8" panel>
+      {() => (
+        <div className="w-72 space-y-2 p-3 text-sm">
+          {manage && (
+            <>
+              <label className="flex items-center gap-2">
+                <input type="checkbox" checked={map.shown} onChange={(e) => void save({ shown: e.target.checked })} />
+                {t('maps.shown')}
+              </label>
+              <label className="flex items-center gap-2">
+                <input type="checkbox" checked={fogOn} onChange={(e) => void save({ fogEnabled: e.target.checked })} />
+                {t('maps.fog')}
+              </label>
+              {fogOn && (
+                <label className="flex items-center gap-2 pl-5" title={t('maps.autoFogHint')}>
+                  <input type="checkbox" checked={map.autoFog} onChange={(e) => void save({ autoFog: e.target.checked })} />
+                  {t('maps.autoFog')}
+                </label>
+              )}
+              {map.autoFog && fogOn && (
+                <label className="flex items-center gap-2 pl-5">
+                  <input type="checkbox" checked={partyPreview} onChange={(e) => setPartyPreview(e.target.checked)} />
+                  {t('maps.partyPreview')}
+                </label>
+              )}
+              <label className="flex items-center justify-between gap-2">
+                {t('maps.lighting')}
+                <select className="input !w-auto !py-0.5" value={map.lighting} onChange={(e) => void save({ lighting: e.target.value as StoryMapDto['lighting'] })}>
+                  {(['bright', 'dim', 'dark'] as const).map((l) => (
+                    <option key={l} value={l}>
+                      {t(`maps.lightings.${l}`)}
+                    </option>
+                  ))}
                 </select>
               </label>
-            </div>
-          )}
-          {(tool === 'reveal' || tool === 'hide') && (
-            <label className="flex items-center gap-1">
-              {t('maps.brush')}
-              <select className="input !w-auto !py-0.5" value={brush} onChange={(e) => setBrush(Number(e.target.value))}>
-                <option value={1}>1</option>
-                <option value={2}>3 × 3</option>
-                <option value={3}>5 × 5</option>
-              </select>
-            </label>
-          )}
-          {fogOn && (
-            <>
-              <button type="button" className="btn-ghost !px-2 !py-0.5" onClick={() => all(true)}>
-                {t('maps.revealAll')}
-              </button>
-              <button type="button" className="btn-ghost !px-2 !py-0.5" onClick={() => all(false)}>
-                {t('maps.hideAll')}
-              </button>
+              {fogOn && <p className="text-xs text-parchment-700 dark:text-parchment-400">{t('maps.dmFogHint')}</p>}
+              <hr className="border-parchment-400/50 dark:border-night-700" />
             </>
           )}
-          <label className="flex items-center gap-1.5">
-            <input type="checkbox" checked={fogOn} onChange={(e) => void save({ fogEnabled: e.target.checked })} />
-            {t('maps.fog')}
-          </label>
-          <label className="flex items-center gap-1.5">
-            <input type="checkbox" checked={map.shown} onChange={(e) => void save({ shown: e.target.checked })} />
-            {t('maps.shown')}
-          </label>
-          {fogOn && (
-            <label className="flex items-center gap-1.5" title={t('maps.autoFogHint')}>
-              <input type="checkbox" checked={map.autoFog} onChange={(e) => void save({ autoFog: e.target.checked })} />
-              {t('maps.autoFog')}
+          {map.calibrated && (
+            <label className="flex items-center gap-2">
+              <input type="checkbox" checked={showGrid} onChange={(e) => toggleGrid(e.target.checked)} />
+              {t('maps.showGrid')}
             </label>
           )}
-          <label className="flex items-center gap-1">
-            {t('maps.lighting')}
-            <select className="input !w-auto !py-0.5" value={map.lighting} onChange={(e) => void save({ lighting: e.target.value as StoryMapDto['lighting'] })}>
-              {(['bright', 'dim', 'dark'] as const).map((l) => (
-                <option key={l} value={l}>
-                  {t(`maps.lightings.${l}`)}
-                </option>
-              ))}
-            </select>
-          </label>
-          {map.autoFog && fogOn && (
-            <label className="flex items-center gap-1.5">
-              <input type="checkbox" checked={partyPreview} onChange={(e) => setPartyPreview(e.target.checked)} />
-              {t('maps.partyPreview')}
+          {showMoveOption && activeTok && activeSpeed && (
+            <label className="flex items-center gap-2" title={t('maps.moveHint')}>
+              <input type="checkbox" checked={showMove} onChange={(e) => setShowMove(e.target.checked)} />
+              {t('maps.movement', { name: activeTok.label, m: activeSpeed.toLocaleString(), cells: Math.floor(activeSpeed / METERS_PER_CELL) })}
             </label>
           )}
-          <button type="button" className="btn-secondary !py-1" onClick={() => void api.presentMap(map.id).then((r) => (onChange?.(r.map), toast.success(t('maps.presented'))), (err) => toast.error(errorMessage(t, err)))}>
-            <Presentation className="h-4 w-4" />
-            {t('maps.present')}
-          </button>
-          {storyId && <ShowOnDisplayButton storyId={storyId} state={{ kind: 'map', id: map.id }} />}
-          {foreign.length > 0 && (
+          <p className="text-xs text-parchment-700 dark:text-parchment-400">{t('maps.shortcutsHint')}</p>
+          {manage && foreign.length > 0 && (
             <button
               type="button"
-              className="btn-ghost !py-1 text-red-700 dark:text-red-400"
+              className="btn-ghost w-full justify-start !px-2 !py-1 text-red-700 dark:text-red-400"
               title={t('maps.removeForeignHint')}
               onClick={() => void save({ tokens: map.tokens.filter((x) => !foreign.includes(x)).map(({ mine, portraitUrl, ...rest }) => (void mine, void portraitUrl, rest)) })}
             >
@@ -490,72 +513,128 @@ export function MapViewer({
           )}
         </div>
       )}
-      {!display && (
+    </MapMenu>
+  );
+  const showMenu = manage && (
+    <MapMenu label={t('maps.show')} icon={<Presentation className="h-4 w-4" />} buttonClass="btn-secondary !py-1">
+      {(close) => (
+        <>
+          <button type="button" role="menuitem" className={MENU_ITEM} onClick={() => (close(), void api.presentMap(map.id).then((r) => (onChange?.(r.map), toast.success(t('maps.presented'))), (err) => toast.error(errorMessage(t, err))))}>
+            <Presentation className="h-4 w-4" />
+            {t('maps.present')}
+          </button>
+          {storyId && <ShowOnDisplayButton storyId={storyId} state={{ kind: 'map', id: map.id }} className={MENU_ITEM} />}
+        </>
+      )}
+    </MapMenu>
+  );
+  const hint = (text: string) => <span className="text-xs text-parchment-700 dark:text-parchment-400">{text}</span>;
+  const subRow =
+    tool === 'walls' && manage ? (
+      <div className="flex flex-wrap items-center gap-1" role="radiogroup" aria-label={t('maps.wallMode')}>
+        {(['wall', 'door', 'window', 'room', 'erase'] as const).map((m) => (
+          <button key={m} type="button" aria-pressed={wallMode === m} onClick={() => (setWallMode(m), setWallStart(null))} className={`rounded-full border px-2 py-0.5 text-xs ${wallMode === m ? 'border-parchment-800 bg-parchment-800 text-parchment-50 dark:border-parchment-300 dark:bg-parchment-300 dark:text-ink' : 'border-parchment-500/60 dark:border-night-700'}`}>
+            {t(`maps.wallModes.${m}`)}
+          </button>
+        ))}
+        <label className="ml-1 flex items-center gap-1 text-xs" title={t('maps.snapHint')}>
+          {t('maps.snap')}
+          <select className="input !w-auto !py-0.5 text-xs" value={snapMode} onChange={(e) => setSnapMode(e.target.value as typeof snapMode)}>
+            {map.calibrated && <option value="grid">{t('maps.snapModes.grid')}</option>}
+            <option value="edges">{t('maps.snapModes.edges')}</option>
+            <option value="free">{t('maps.snapModes.free')}</option>
+          </select>
+        </label>
+        <span className="ml-1">{hint(t(`maps.wallHints.${wallMode}`))}</span>
+      </div>
+    ) : (tool === 'reveal' || tool === 'hide') && manage ? (
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        <label className="flex items-center gap-1 text-xs">
+          {t('maps.brush')}
+          <select className="input !w-auto !py-0.5" value={brush} onChange={(e) => setBrush(Number(e.target.value))}>
+            <option value={1}>1</option>
+            <option value={2}>3 × 3</option>
+            <option value={3}>5 × 5</option>
+          </select>
+        </label>
+        <button type="button" className="btn-ghost !px-2 !py-0.5 text-xs" onClick={() => all(true)}>
+          {t('maps.revealAll')}
+        </button>
+        <button type="button" className="btn-ghost !px-2 !py-0.5 text-xs" onClick={() => all(false)}>
+          {t('maps.hideAll')}
+        </button>
+      </div>
+    ) : tool === 'template' ? (
       <div className="flex flex-wrap items-center gap-1 text-sm">
-        {!manage && <span className="mr-2">{toolbar}</span>}
-        <button type="button" className="btn-icon h-8 w-8" onClick={() => zoomBy(-1)} aria-label={t('maps.zoomOut')} disabled={!fit && zoom <= ZOOM_STEPS[0]}>
-          <Minus className="h-4 w-4" />
-        </button>
-        <span className="w-12 text-center tabular-nums" title={t('maps.zoomHint')}>{fit ? t('maps.fitShort') : `${Math.round(zoom * 100)} %`}</span>
-        <button type="button" className="btn-icon h-8 w-8" onClick={() => zoomBy(1)} aria-label={t('maps.zoomIn')} disabled={!fit && zoom >= ZOOM_STEPS[ZOOM_STEPS.length - 1]}>
-          <Plus className="h-4 w-4" />
-        </button>
-        <button type="button" aria-pressed={fit} className={`ml-1 flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs ${fit ? 'border-parchment-800 bg-parchment-800 text-parchment-50 dark:border-parchment-300 dark:bg-parchment-300 dark:text-ink' : 'border-parchment-500/60 dark:border-night-700'}`} onClick={() => (setFit(!fit), setZoom(1))} title={t('maps.zoomHint')}>
-          <Scan className="h-3.5 w-3.5" />
-          {t('maps.fit')}
-        </button>
-        {manage && fogOn && <span className="ml-2 text-xs text-parchment-700 dark:text-parchment-400">{t('maps.dmFogHint')}</span>}
-        {map.calibrated && (
-          <label className="ml-2 flex items-center gap-1 text-xs">
-            <input type="checkbox" checked={showGrid} onChange={(e) => toggleGrid(e.target.checked)} />
-            {t('maps.showGrid')}
-          </label>
-        )}
-        {tool === 'ping' && <span className="ml-2 text-xs text-parchment-700 dark:text-parchment-400">{t('maps.pingHint')}</span>}
-        {tool === 'measure' && <span className="ml-2 text-xs text-parchment-700 dark:text-parchment-400">{t('maps.measureHint')}</span>}
-        {tool === 'walls' && <span className="ml-2 text-xs text-parchment-700 dark:text-parchment-400">{t(`maps.wallHints.${wallMode}`)}</span>}
-        {tool === 'token' && <span className="ml-2 text-xs text-parchment-700 dark:text-parchment-400">{t('maps.tokenHint')}</span>}
-        {activeTok && activeSpeed && (manage || activeTok.mine) && (
-          <label className="ml-2 flex items-center gap-1 text-xs" title={t('maps.moveHint')}>
-            <input type="checkbox" checked={showMove} onChange={(e) => setShowMove(e.target.checked)} />
-            {t('maps.movement', { name: activeTok.label, m: activeSpeed.toLocaleString(), cells: Math.floor(activeSpeed / METERS_PER_CELL) })}
-          </label>
+        <div className="flex flex-wrap items-center gap-1" role="radiogroup" aria-label={t('maps.templateShape')}>
+          {TEMPLATE_SHAPES.map((sh) => (
+            <button key={sh} type="button" aria-pressed={tplShape === sh} onClick={() => (setTplShape(sh), setTplSize(TEMPLATE_DEFAULT_SIZE[sh]), setTpl(null))} className={`rounded-full border px-2 py-0.5 text-xs ${tplShape === sh ? 'border-parchment-800 bg-parchment-800 text-parchment-50 dark:border-parchment-300 dark:bg-parchment-300 dark:text-ink' : 'border-parchment-500/60 dark:border-night-700'}`}>
+              {t(`maps.templateShapes.${sh}`)}
+            </button>
+          ))}
+        </div>
+        <label className="ml-1 flex items-center gap-1 text-xs">
+          {t(`maps.templateSize.${tplShape}`)}
+          <select className="input !w-auto !py-0.5" value={tplSize} onChange={(e) => setTplSize(Number(e.target.value))}>
+            {TEMPLATE_SIZES.map((n) => (
+              <option key={n} value={n}>
+                {n.toLocaleString()} m
+              </option>
+            ))}
+          </select>
+        </label>
+        <span className="ml-2">{hint(tpl ? (tplHit.length ? t('maps.templateHit', { names: tplHit.map((x) => x.label).join(', '), n: tplHit.length }) : t('maps.templateNone')) : t(`maps.templateHints.${tplShape}`))}</span>
+        {tpl && (
+          <button type="button" className="btn-ghost !px-2 !py-0.5 text-xs" onClick={() => setTpl(null)}>
+            <X className="h-3.5 w-3.5" />
+            {t('maps.templateClear')}
+          </button>
         )}
       </div>
-      )}
-      {tool === 'template' && (
-        <div className="flex flex-wrap items-center gap-1 text-sm">
-          <div className="flex flex-wrap items-center gap-1" role="radiogroup" aria-label={t('maps.templateShape')}>
-            {TEMPLATE_SHAPES.map((sh) => (
-              <button key={sh} type="button" aria-pressed={tplShape === sh} onClick={() => (setTplShape(sh), setTplSize(TEMPLATE_DEFAULT_SIZE[sh]), setTpl(null))} className={`rounded-full border px-2 py-0.5 text-xs ${tplShape === sh ? 'border-parchment-800 bg-parchment-800 text-parchment-50 dark:border-parchment-300 dark:bg-parchment-300 dark:text-ink' : 'border-parchment-500/60 dark:border-night-700'}`}>
-                {t(`maps.templateShapes.${sh}`)}
-              </button>
-            ))}
-          </div>
-          <label className="ml-1 flex items-center gap-1 text-xs">
-            {t(`maps.templateSize.${tplShape}`)}
-            <select className="input !w-auto !py-0.5" value={tplSize} onChange={(e) => setTplSize(Number(e.target.value))}>
-              {TEMPLATE_SIZES.map((n) => (
-                <option key={n} value={n}>
-                  {n.toLocaleString()} m
-                </option>
-              ))}
-            </select>
-          </label>
-          <span className="ml-2 text-xs text-parchment-700 dark:text-parchment-400">{tpl ? (tplHit.length ? t('maps.templateHit', { names: tplHit.map((x) => x.label).join(', '), n: tplHit.length }) : t('maps.templateNone')) : t(`maps.templateHints.${tplShape}`)}</span>
-          {tpl && (
-            <button type="button" className="btn-ghost !px-2 !py-0.5 text-xs" onClick={() => setTpl(null)}>
-              <X className="h-3.5 w-3.5" />
-              {t('maps.templateClear')}
-            </button>
-          )}
+    ) : tool === 'ping' ? (
+      hint(t('maps.pingHint'))
+    ) : tool === 'measure' ? (
+      hint(t('maps.measureHint'))
+    ) : tool === 'token' ? (
+      hint(t('maps.tokenHint'))
+    ) : null;
+  const controls = (
+    <div className="space-y-1.5">
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        {toolbar}
+        <div className="ml-auto flex flex-wrap items-center gap-1">
+          <button type="button" className="btn-icon h-8 w-8" onClick={() => zoomBy(-1)} aria-label={t('maps.zoomOut')} disabled={!fit && zoom <= ZOOM_STEPS[0]}>
+            <Minus className="h-4 w-4" />
+          </button>
+          <span className="w-12 text-center tabular-nums" title={t('maps.zoomHint')}>{fit ? t('maps.fitShort') : `${Math.round(zoom * 100)} %`}</span>
+          <button type="button" className="btn-icon h-8 w-8" onClick={() => zoomBy(1)} aria-label={t('maps.zoomIn')} disabled={!fit && zoom >= ZOOM_STEPS[ZOOM_STEPS.length - 1]}>
+            <Plus className="h-4 w-4" />
+          </button>
+          <button type="button" aria-pressed={fit} className={`flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs ${fit ? 'border-parchment-800 bg-parchment-800 text-parchment-50 dark:border-parchment-300 dark:bg-parchment-300 dark:text-ink' : 'border-parchment-500/60 dark:border-night-700'}`} onClick={() => (setFit(!fit), setZoom(1))} title={t('maps.zoomHint')}>
+            <Scan className="h-3.5 w-3.5" />
+            {t('maps.fit')}
+          </button>
+          {showMenu}
+          {settings}
         </div>
-      )}
-      <div ref={scroller} className={display ? '' : 'overflow-auto rounded-lg border border-parchment-400/60 bg-black/5 dark:border-night-700'} style={display ? undefined : { maxHeight: maxH }}>
+      </div>
+      {subRow && <div className="text-sm">{subRow}</div>}
+    </div>
+  );
+  return (
+    <div className="space-y-2">
+      {!display && !tall && controls}
+      <div className="relative">
+        {!display && tall && (
+          <div className="absolute inset-x-2 top-2 z-30 rounded-xl border border-parchment-400/60 bg-parchment-50/90 p-1.5 shadow-lg backdrop-blur-sm dark:border-night-700 dark:bg-night-900/90" data-testid="floating-toolbar">
+            {controls}
+          </div>
+        )}
+      <div ref={scroller} className={display ? '' : 'overflow-auto rounded-lg border border-parchment-400/60 bg-black/5 dark:border-night-700'} style={display ? undefined : { maxHeight: maxH, paddingTop: tall ? TALL_PAD : undefined }}>
         <div
           ref={stage}
           className={`relative select-none ${display || fit || zoom < 1 ? 'mx-auto' : ''}`}
-          style={{ width: display ? `min(100%, calc(${fitHeight} / ${imgAspect || 0.66}))` : fit ? `min(100%, calc((${maxH} - 2px) / ${imgAspect || 0.66}))` : `${zoom * 100}%` }}
+          style={{ width: display ? `min(100%, calc(${fitHeight} / ${imgAspect || 0.66}))` : fit ? `min(100%, calc((${maxH} - ${tall ? TALL_PAD : '0px'} - 2px) / ${imgAspect || 0.66}))` : `${zoom * 100}%` }}
         >
           <img src={map.imageUrl} alt={map.name} className="block w-full" draggable={false} ref={(el) => {
               if (el?.complete && el.naturalWidth) setImgAspect((a) => (Math.abs(a - el.naturalHeight / el.naturalWidth) > 1e-6 ? el.naturalHeight / el.naturalWidth : a));
@@ -708,6 +787,7 @@ export function MapViewer({
             );
           })}
         </div>
+      </div>
       </div>
       {marker && <MarkerDialog marker={marker} onClose={() => setMarker(null)} onSave={saveMarker} />}
       {tokenEdit && <TokenDialog token={tokenEdit} isNew={!map.tokens.some((x) => x.id === tokenEdit.id)} characters={characters} onClose={() => setTokenEdit(null)} onSave={saveToken} onDelete={() => removeToken(tokenEdit.id)} />}
@@ -1154,4 +1234,32 @@ function useEdgeMap(url: string | null) {
     };
   }, [url]);
   return fn;
+}
+
+/** Aufklappmenü der Kartenleiste (schließt bei Klick daneben und mit Esc) */
+function MapMenu({ label, icon, iconOnly = false, active = false, buttonClass, panel = false, children }: { label: string; icon: ReactNode; iconOnly?: boolean; active?: boolean; buttonClass: string; panel?: boolean; children: (close: () => void) => ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => (document.removeEventListener('mousedown', onDown), document.removeEventListener('keydown', onKey));
+  }, [open]);
+  return (
+    <div ref={ref} className="relative">
+      <button type="button" className={`flex items-center gap-1 ${buttonClass}`} aria-haspopup={panel ? 'dialog' : 'menu'} aria-expanded={open} aria-label={iconOnly ? label : undefined} title={label} data-active={active || undefined} onClick={() => setOpen((o) => !o)}>
+        {icon}
+        {!iconOnly && <span>{label}</span>}
+        {!iconOnly && <ChevronDown className="h-3.5 w-3.5 opacity-70" />}
+      </button>
+      {open && (
+        <div role={panel ? 'group' : 'menu'} aria-label={label} className="parchment absolute right-0 top-full z-50 mt-1 min-w-[13rem] overflow-hidden py-1 shadow-xl">
+          {children(() => setOpen(false))}
+        </div>
+      )}
+    </div>
+  );
 }

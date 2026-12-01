@@ -2834,7 +2834,12 @@
     "removeForeign_one": "Remove {{count}} token from another encounter",
     "removeForeign_other": "Remove {{count}} tokens from other encounters",
     "removeForeignHint": "Take tokens belonging to another encounter on this map off the map. Single tokens: click → Remove.",
-    "foreignToken": "from another encounter (click to edit or remove)"
+    "foreignToken": "from another encounter (click to edit or remove)",
+    "moreTools": "Fog & markers",
+    "editTools": "Edit",
+    "settings": "Map settings",
+    "show": "Show",
+    "shortcutsHint": "Shortcuts: V View · P Ping · M Measure · T Template; DM: A Reveal · H Hide · N Marker (when preparing also F Token · W Walls · R Grid)."
   },
   "recap": {
     "button": "Session recap",
