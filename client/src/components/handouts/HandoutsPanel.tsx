@@ -13,6 +13,7 @@ import { MarkdownEditor } from '../MarkdownEditor';
 import { ConfirmDialog } from '../ConfirmDialog';
 import { Alert, PageSpinner, Spinner } from '../ui';
 import { HandoutViewer } from './HandoutViewer';
+import { ShowOnDisplayButton } from '../display/DisplayControls';
 
 /**
  * Infotafel → Handouts: DMs zeigen Bilder und Texte, die sich bei den Spielern sofort groß öffnen. Alle sehen hier
@@ -97,6 +98,7 @@ export function HandoutsPanel({ storyId, readOnly }: { storyId: string; readOnly
                       <Presentation className="h-4 w-4" />
                       {t('handouts.showAgain')}
                     </button>
+                    <ShowOnDisplayButton storyId={storyId} state={{ kind: 'handout', id: h.id }} className="btn-ghost !px-2 !py-1 text-sm" />
                     <button type="button" className="btn-icon ml-auto text-red-700 dark:text-red-400" onClick={() => setConfirm(h)} title={t('common.delete')} aria-label={`${t('common.delete')}: ${h.title}`}>
                       <Trash2 className="h-4 w-4" />
                     </button>

@@ -3218,5 +3218,41 @@
     "hiddenForPlayers": "The DM hasn't shared the map yet.",
     "notShown": "Players see the map once it is shared under Board → Maps.",
     "noMaps": "No maps in this story yet (Board → Maps)."
+  },
+  "display": {
+    "title": "Table display",
+    "panel": "Table display",
+    "panelHint": "Screen at the table (e.g. TV) via a secret link",
+    "intro": "A screen at the table (e.g. a TV) shows – via a secret link, without signing in – whatever you send there: the map with the whole party's view, combat, a handout or a waiting screen. Your DM view on the laptop stays as it is.",
+    "create": "Create link",
+    "link": "Table display link",
+    "copy": "Copy",
+    "copied": "Link copied",
+    "openWindow": "Open in new window",
+    "renew": "New link",
+    "renewConfirm": "Create a new link? The current one will stop working.",
+    "revoke": "Revoke",
+    "revokeConfirm": "Revoke the link? The table display will show nothing any more.",
+    "linkHint": "Open it on the TV (scan the QR code with a phone or type the link) or drag the new window onto the second screen and press “Fullscreen”. Anyone with the link sees what you show – don't share it.",
+    "current": "Currently showing",
+    "kinds": {
+      "idle": "Waiting screen",
+      "map": "Map",
+      "combat": "Combat",
+      "handout": "Handout"
+    },
+    "showIdle": "Show waiting screen",
+    "howTo": "Switch with “To table display” on maps, encounters and handouts.",
+    "show": "To table display",
+    "showHint": "Show on the screen at the table",
+    "shown": "On the table display",
+    "shownNoLink": "Saved – create a link under “Table display” for the screen.",
+    "round": "Round {{n}}",
+    "idle": "We'll continue shortly …",
+    "initiative": "Initiative",
+    "goneTitle": "Link not valid",
+    "gone": "This table display was renewed or revoked. Please open the new link from your DM.",
+    "fullscreen": "Fullscreen",
+    "exitFullscreen": "Exit fullscreen"
   }
 }

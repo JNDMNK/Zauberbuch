@@ -81,7 +81,7 @@ export function MapsPanel({ storyId, readOnly }: { storyId: string; readOnly: bo
             </button>
           )}
         </div>
-        <MapViewer map={open} manage={manage} onChange={replace} characters={characters} />
+        <MapViewer map={open} manage={manage} onChange={replace} characters={characters} storyId={storyId} />
       </div>
     );
   return (

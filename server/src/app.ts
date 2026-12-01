@@ -32,6 +32,7 @@ import { chatRouter } from './routes/chat';
 import { diceRouter } from './routes/dice';
 import { pollsRouter } from './routes/polls';
 import { handoutsRouter } from './routes/handouts';
+import { displayRouter } from './routes/display';
 import { partyRouter } from './routes/party';
 import { calendarRouter } from './routes/calendar';
 import { mapsRouter } from './routes/maps';
@@ -143,6 +144,7 @@ export function createApp(options: { accessLog?: boolean } = {}) {
   api.use('/npcs', npcsRouter);
   api.use('/quests', questsRouter);
   api.use('/push', pushRouter);
+  api.use('/display', displayRouter);
   api.get('/events', requireAuth, (req, res) => addClient(req.user!, res, req.sessionId));
   // Profilbilder (für angemeldete Benutzer; die URL trägt eine Versionsangabe, daher lange zwischenspeicherbar)
   api.get('/avatars/:userId', requireAuth, async (req, res, next) => {

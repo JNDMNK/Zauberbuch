@@ -27,3 +27,4 @@ export * from './npcs';
 export * from './quests';
 export * from './vision';
 export * from './tactics';
+export * from './display';

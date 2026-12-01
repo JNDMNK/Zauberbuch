@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { DisplayPanelButton, ShowOnDisplayButton } from '../components/display/DisplayControls';
 import { ArrowDownAZ, ArrowDownWideNarrow, ArrowLeft, BookMarked, ChevronLeft, Award, ChevronRight, Dices, Flag, Coins, Gauge, Handshake, Keyboard, Map as MapIcon, Pencil, Play, RotateCcw, Skull, Trash2, UserPlus } from 'lucide-react';
 import {
   compareByInitiative,
@@ -362,7 +363,9 @@ export function EncounterPage() {
             <Handshake className="h-4 w-4" />
             {t('combat.addAlly')}
           </button>
-          <div className="ml-auto flex gap-2">
+          <div className="ml-auto flex flex-wrap gap-2">
+            <ShowOnDisplayButton storyId={enc.storyId} state={{ kind: 'combat', id: enc.id }} className="btn-secondary" />
+            <DisplayPanelButton storyId={enc.storyId} />
             <button type="button" className="btn-secondary" onClick={() => setDialog('loot')}>
               <Coins className="h-4 w-4" />
               {t('loot.button')}
@@ -480,6 +483,7 @@ export function EncounterPage() {
           <MapViewer
             map={linkedMap}
             manage={manage}
+            storyId={enc.storyId}
             compact
             onChange={setLinkedMap}
             combat={combatInfo}

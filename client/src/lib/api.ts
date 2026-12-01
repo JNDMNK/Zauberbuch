@@ -1,7 +1,7 @@
 import type { startAuthentication, startRegistration } from '@simplewebauthn/browser';
 type PublicKeyCredentialCreationOptionsJSON = Parameters<typeof startRegistration>[0]['optionsJSON'];
 type PublicKeyCredentialRequestOptionsJSON = Parameters<typeof startAuthentication>[0]['optionsJSON'];
-import type { QuestDto, QuestInput, MapToken, RemoteBackupDto, RemoteBackupSettingsInput, AuthSessionDto, ServerStatusDto, NpcDto, NpcInput, SessionRecapDto, SessionRecapSessionDto, StoryMapDto, CalendarConfig, CalendarDto, CalendarEventInput, GameDate, CharacterVersionDto, CombatLogDto, PasskeyDto, TotpSetupDto, PartyStateDto, PartyCoinsInput, PartyItemInput, HandoutDto, HandoutInput, CombatNotice, AutoBackupSettings, BackupFileDto, PollAnswer, PollDto, PollInput, DiceRollDto, ServerRollInput, CharacterNoteDto, CharacterNoteInput, ChatMessageDto, ChatGroupInput, ChatMessageInput, ChatStoryDto } from '@zauberbuch/shared';
+import type { DisplaySettingsDto, DisplayState, QuestDto, QuestInput, MapToken, RemoteBackupDto, RemoteBackupSettingsInput, AuthSessionDto, ServerStatusDto, NpcDto, NpcInput, SessionRecapDto, SessionRecapSessionDto, StoryMapDto, CalendarConfig, CalendarDto, CalendarEventInput, GameDate, CharacterVersionDto, CombatLogDto, PasskeyDto, TotpSetupDto, PartyStateDto, PartyCoinsInput, PartyItemInput, HandoutDto, HandoutInput, CombatNotice, AutoBackupSettings, BackupFileDto, PollAnswer, PollDto, PollInput, DiceRollDto, ServerRollInput, CharacterNoteDto, CharacterNoteInput, ChatMessageDto, ChatGroupInput, ChatMessageInput, ChatStoryDto } from '@zauberbuch/shared';
 import type {
   SourceDto,
   SourceInput,
@@ -378,6 +378,10 @@ export const api = {
   moveMapToken: (id: string, tokenId: string, x: number, y: number) => request<{ map: StoryMapDto }>('PUT', `/api/maps/${id}/tokens/${tokenId}`, { x, y }),
   pingMap: (id: string, x: number, y: number) => request<void>('POST', `/api/maps/${id}/ping`, { x, y }),
   updateMap: (id: string, input: { name?: string; shown?: boolean; fogEnabled?: boolean; fog?: string; markers?: StoryMapDto['markers']; tokens?: MapToken[]; walls?: StoryMapDto['walls']; autoFog?: boolean; lighting?: StoryMapDto['lighting'] }) => request<{ map: StoryMapDto }>('PUT', `/api/maps/${id}`, input),
+  displaySettings: (storyId: string) => request<DisplaySettingsDto>('GET', `/api/display/stories/${storyId}`),
+  createDisplayLink: (storyId: string) => request<DisplaySettingsDto>('POST', `/api/display/stories/${storyId}/token`),
+  revokeDisplayLink: (storyId: string) => request<DisplaySettingsDto>('DELETE', `/api/display/stories/${storyId}/token`),
+  setDisplay: (storyId: string, state: DisplayState) => request<DisplaySettingsDto>('PUT', `/api/display/stories/${storyId}/state`, state),
   presentMap: (id: string) => request<{ map: StoryMapDto }>('POST', `/api/maps/${id}/present`),
   deleteMap: (id: string) => request<void>('DELETE', `/api/maps/${id}`),
   calendar: (storyId: string) => request<CalendarDto>('GET', `/api/calendar/stories/${storyId}`),

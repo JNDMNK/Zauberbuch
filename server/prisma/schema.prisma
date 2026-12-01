@@ -221,6 +221,11 @@ model Story {
    * Erlaubte Quellen (JSON string[] mit Quellen-IDs und „homebrew“); leer = alle Quellen
    */
   sources        String          @default("")
+  /**
+   * Tisch-Anzeige (TV): geheimer Link-Schlüssel (null = aus) und was gerade gezeigt wird (JSON { kind, id })
+   */
+  displayToken   String?         @unique
+  displayState   String          @default("")
   createdAt      DateTime        @default(now())
   updatedAt      DateTime        @updatedAt
   members        StoryMember[]

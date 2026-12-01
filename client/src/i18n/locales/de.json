@@ -3218,5 +3218,41 @@
     "hiddenForPlayers": "Der DM hat die Karte noch nicht freigegeben.",
     "notShown": "Spieler sehen die Karte erst, wenn sie unter Infotafel → Karten freigegeben ist.",
     "noMaps": "Noch keine Karten in dieser Geschichte (Infotafel → Karten)."
+  },
+  "display": {
+    "title": "Tisch-Anzeige",
+    "panel": "Tisch-Anzeige",
+    "panelHint": "Bildschirm am Spieltisch (z. B. TV) über einen geheimen Link",
+    "intro": "Ein Bildschirm am Spieltisch (z. B. ein TV) zeigt über einen geheimen Link – ohne Anmeldung –, was du dorthin schickst: Karte mit der Sicht der ganzen Gruppe, Kampf, Handout oder ein Wartebild. Deine DM-Ansicht am Laptop bleibt davon unberührt.",
+    "create": "Link erzeugen",
+    "link": "Link der Tisch-Anzeige",
+    "copy": "Kopieren",
+    "copied": "Link kopiert",
+    "openWindow": "In neuem Fenster öffnen",
+    "renew": "Neuer Link",
+    "renewConfirm": "Neuen Link erzeugen? Der bisherige funktioniert dann nicht mehr.",
+    "revoke": "Widerrufen",
+    "revokeConfirm": "Link widerrufen? Die Tisch-Anzeige zeigt dann nichts mehr.",
+    "linkHint": "Am TV öffnen (QR-Code mit dem Handy scannen oder Link eintippen) oder das neue Fenster auf den zweiten Bildschirm ziehen und mit „Vollbild“ vergrößern. Wer den Link kennt, sieht, was du zeigst – nicht weitergeben.",
+    "current": "Zeigt gerade",
+    "kinds": {
+      "idle": "Wartebild",
+      "map": "Karte",
+      "combat": "Kampf",
+      "handout": "Handout"
+    },
+    "showIdle": "Wartebild zeigen",
+    "howTo": "Umschalten mit „Auf Tisch-Anzeige“ bei Karten, Kämpfen und Handouts.",
+    "show": "Auf Tisch-Anzeige",
+    "showHint": "Auf dem Bildschirm am Spieltisch zeigen",
+    "shown": "Auf der Tisch-Anzeige",
+    "shownNoLink": "Gemerkt – erzeuge unter „Tisch-Anzeige“ noch einen Link für den Bildschirm.",
+    "round": "Runde {{n}}",
+    "idle": "Gleich geht’s weiter …",
+    "initiative": "Initiative",
+    "goneTitle": "Link nicht gültig",
+    "gone": "Diese Tisch-Anzeige wurde erneuert oder widerrufen. Bitte den neuen Link vom DM öffnen.",
+    "fullscreen": "Vollbild",
+    "exitFullscreen": "Vollbild beenden"
   }
 }

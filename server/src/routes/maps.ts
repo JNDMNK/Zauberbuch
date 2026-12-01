@@ -293,21 +293,12 @@ export async function bakeFog(image: Buffer, g: MapGrid, fog: string, vis: boole
   return sharp(image).composite([{ input: svg, top: 0, left: 0 }]).flatten({ background: '#0b0806' }).jpeg({ quality: 82, mozjpeg: true }).toBuffer();
 }
 
-mapsRouter.get('/:id/image', async (req, res) => {
-  const m = await prisma.storyMap.findUnique({ where: { id: String(req.params.id) } });
-  if (!m) throw notFound();
-  const dm = await access(req, m.storyId);
-  if (!dm && !m.shown) throw notFound();
+/** Spielerbild mit eingebranntem Nebel (vis = gerade sichtbare Felder bei automatischem Nebel) */
+async function playerImage(m: StoryMap, vis: boolean[] | null): Promise<{ type: string; data: Buffer } | null> {
   const original = await originalImage(m);
-  if (!original) throw notFound();
-  res.setHeader('Cache-Control', 'private, max-age=31536000, immutable');
-  if (dm || !m.fogEnabled) {
-    res.setHeader('Content-Type', original.type);
-    return void res.send(original.data);
-  }
-  const vis = m.autoFog ? await visibilityOf(m, await ownCharacterIds(req.user!.id)) : null;
-  const visKey = vis ? encodeFog(vis) : '';
-  const key = `${m.id}:${m.updatedAt.getTime()}:${m.fog}:${visKey}`;
+  if (!original) return null;
+  if (!m.fogEnabled) return original;
+  const key = `${m.id}:${m.updatedAt.getTime()}:${m.fog}:${vis ? encodeFog(vis) : ''}`;
   let baked = cache.get(key);
   if (!baked) {
     baked = await bakeFog(original.data, gridOf(m), m.fog, vis);
@@ -315,8 +306,32 @@ mapsRouter.get('/:id/image', async (req, res) => {
     cache.set(key, baked);
     while (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value!);
   }
-  res.setHeader('Content-Type', 'image/jpeg');
-  res.send(baked);
+  return { type: 'image/jpeg', data: baked };
+}
+
+// ---------------------------------------------------------------- Tisch-Anzeige (Sicht der ganzen Gruppe)
+
+/** Karte für die Tisch-Anzeige: wie für Spieler, Sicht aller Spielerfiguren; Bild über den Anzeige-Link */
+export async function displayMapDto(m: StoryMap, base: string): Promise<StoryMapDto> {
+  const vis = m.autoFog && m.fogEnabled ? await visibilityOf(m, 'party') : null;
+  const dto = toDto(m, false, new Set(), vis);
+  return { ...dto, imageUrl: `${base}/maps/${m.id}/image${dto.imageUrl.slice(dto.imageUrl.indexOf('?'))}` };
+}
+
+export async function displayMapImage(m: StoryMap) {
+  return playerImage(m, m.autoFog && m.fogEnabled ? await visibilityOf(m, 'party') : null);
+}
+
+mapsRouter.get('/:id/image', async (req, res) => {
+  const m = await prisma.storyMap.findUnique({ where: { id: String(req.params.id) } });
+  if (!m) throw notFound();
+  const dm = await access(req, m.storyId);
+  if (!dm && !m.shown) throw notFound();
+  const img = dm ? await originalImage(m) : await playerImage(m, m.autoFog && m.fogEnabled ? await visibilityOf(m, await ownCharacterIds(req.user!.id)) : null);
+  if (!img) throw notFound();
+  res.setHeader('Cache-Control', 'private, max-age=31536000, immutable');
+  res.setHeader('Content-Type', img.type);
+  res.send(img.data);
 });
 
 /** Raster an die aufgedruckte Karte anpassen (DM); der Nebel wird dabei zurückgesetzt, Figuren rasten neu ein */

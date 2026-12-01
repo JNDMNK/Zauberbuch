@@ -23,11 +23,14 @@ export type LiveEvent =
   | { type: 'map_ping'; storyId: string; mapId: string; x: number; y: number; by: string; userId: string }
   | { type: 'map_show'; storyId: string; mapId: string; by: string }
   | { type: 'character'; characterId: string }
+  | { type: 'display'; storyId: string }
   | { type: 'resync' };
 
 type Handler = (e: LiveEvent) => void;
 const handlers = new Set<Handler>();
 const emit = (e: LiveEvent) => handlers.forEach((h) => h(e));
+/** Ereignisse aus einer eigenen Verbindung einspeisen (Tisch-Anzeige ohne Anmeldung) */
+export const emitLiveEvent = emit;
 
 interface Connection {
   close: () => void;

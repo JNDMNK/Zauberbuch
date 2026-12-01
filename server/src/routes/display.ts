@@ -1,0 +1,144 @@
+import { Router, type Request } from 'express';
+import type { Story } from '@prisma/client';
+import { randomBytes } from 'node:crypto';
+import { displayStateSchema, type DisplayDto, type DisplaySettingsDto, type DisplayState } from '@zauberbuch/shared';
+import { prisma } from '../lib/prisma';
+import { validate } from '../lib/validate';
+import { conflict, forbidden, notFound } from '../lib/errors';
+import { requireAuth } from '../middleware/auth';
+import { storyRole } from '../lib/stories';
+import { addDisplayClient, closeDisplayClients, publishToDisplays, publishToStory } from '../lib/events';
+import { displayMapDto, displayMapImage } from './maps';
+import { displayEncounterDto } from './combat';
+
+/**
+ * Tisch-Anzeige (z. B. TV am Spieltisch): Der DM erzeugt je Geschichte einen geheimen Link. Wer ihn öffnet, sieht ohne
+ * Anmeldung nur, was der DM dorthin schickt – Karte mit der Sicht der ganzen Gruppe, Kampf (wie ein Spieler ihn
+ * sieht), ein Handout oder ein Wartebild. Der Link lässt sich jederzeit erneuern oder widerrufen.
+ */
+export const displayRouter = Router();
+
+const IDLE: DisplayState = { kind: 'idle' };
+const stateOf = (s: Pick<Story, 'displayState'>): DisplayState => {
+  try {
+    const r = displayStateSchema.safeParse(JSON.parse(s.displayState));
+    return r.success ? r.data : IDLE;
+  } catch {
+    return IDLE;
+  }
+};
+const pathOf = (token: string | null) => (token ? `/tisch/${token}` : null);
+
+async function dmStory(req: Request) {
+  const storyId = String(req.params.storyId);
+  const story = await prisma.story.findUnique({ where: { id: storyId } });
+  const role = story ? await storyRole(req.user!, storyId) : null;
+  if (!story || !role) throw notFound('story_not_found', 'Story not found');
+  if (role !== 'dm') throw forbidden();
+  return story;
+}
+
+const settings = (s: Pick<Story, 'displayToken' | 'displayState'>): DisplaySettingsDto => ({ path: pathOf(s.displayToken), state: stateOf(s) });
+
+// ---------------------------------------------------------------- DM: Link und Inhalt
+
+displayRouter.get('/stories/:storyId', requireAuth, async (req, res) => {
+  res.json(settings(await dmStory(req)));
+});
+
+/** Neuen Link erzeugen (ein alter wird ungültig, verbundene Anzeigen werden getrennt) */
+displayRouter.post('/stories/:storyId/token', requireAuth, async (req, res) => {
+  const story = await dmStory(req);
+  if (story.archived) throw conflict('story_archived', 'Story is archived');
+  closeDisplayClients(story.id);
+  const updated = await prisma.story.update({ where: { id: story.id }, data: { displayToken: randomBytes(24).toString('base64url') } });
+  res.json(settings(updated));
+});
+
+displayRouter.delete('/stories/:storyId/token', requireAuth, async (req, res) => {
+  const story = await dmStory(req);
+  closeDisplayClients(story.id);
+  const updated = await prisma.story.update({ where: { id: story.id }, data: { displayToken: null } });
+  res.json(settings(updated));
+});
+
+/** Inhalt umschalten: Karte, Kampf oder Handout dieser Geschichte bzw. Wartebild */
+displayRouter.put('/stories/:storyId/state', requireAuth, async (req, res) => {
+  const story = await dmStory(req);
+  const state = validate(displayStateSchema, req.body);
+  if (state.kind !== 'idle') {
+    const where = { id: state.id, storyId: story.id };
+    const found = state.kind === 'map' ? await prisma.storyMap.count({ where }) : state.kind === 'combat' ? await prisma.encounter.count({ where }) : await prisma.handout.count({ where });
+    if (!found) throw notFound();
+  }
+  const updated = await prisma.story.update({ where: { id: story.id }, data: { displayState: JSON.stringify(state) } });
+  publishToDisplays(story.id, { type: 'display', storyId: story.id });
+  publishToStory(story.id, { type: 'display', storyId: story.id }, 'dm');
+  res.json(settings(updated));
+});
+
+// ---------------------------------------------------------------- Anzeige (ohne Anmeldung, nur mit Link)
+
+async function byToken(req: Request) {
+  const token = String(req.params.token);
+  const story = token.length >= 20 ? await prisma.story.findUnique({ where: { displayToken: token } }) : null;
+  if (!story) throw notFound('display_not_found', 'Display link not found');
+  return story;
+}
+
+/** Karte, die gerade gezeigt wird (direkt oder als Karte des gezeigten Kampfs) */
+async function shownMapId(story: Story, state: DisplayState): Promise<string | null> {
+  if (state.kind === 'map') return state.id;
+  if (state.kind === 'combat') return (await prisma.encounter.findFirst({ where: { id: state.id, storyId: story.id }, select: { mapId: true } }))?.mapId ?? null;
+  return null;
+}
+
+displayRouter.get('/t/:token', async (req, res) => {
+  const story = await byToken(req);
+  const state = stateOf(story);
+  const base = `/api/display/t/${story.displayToken}`;
+  const out: DisplayDto = { storyName: story.name, state, map: null, encounter: null, handout: null };
+  if (state.kind === 'combat') out.encounter = await displayEncounterDto(state.id, story.id);
+  const mapId = await shownMapId(story, state);
+  if (mapId) {
+    const m = await prisma.storyMap.findFirst({ where: { id: mapId, storyId: story.id } });
+    if (m) out.map = await displayMapDto(m, base);
+  }
+  if (state.kind === 'handout') {
+    const h = await prisma.handout.findFirst({ where: { id: state.id, storyId: story.id } });
+    if (h) out.handout = { id: h.id, title: h.title, body: h.body, imageUrl: h.imageUrl ? `${base}/handouts/${h.id}/image` : null };
+  }
+  res.setHeader('Cache-Control', 'no-store');
+  res.json(out);
+});
+
+displayRouter.get('/t/:token/events', async (req, res) => {
+  const story = await byToken(req);
+  addDisplayClient(story.id, res);
+});
+
+displayRouter.get('/t/:token/maps/:mapId/image', async (req, res) => {
+  const story = await byToken(req);
+  const mapId = String(req.params.mapId);
+  if ((await shownMapId(story, stateOf(story))) !== mapId) throw notFound();
+  const m = await prisma.storyMap.findFirst({ where: { id: mapId, storyId: story.id } });
+  const img = m ? await displayMapImage(m) : null;
+  if (!img) throw notFound();
+  res.setHeader('Content-Type', img.type);
+  res.setHeader('Cache-Control', 'private, max-age=31536000, immutable');
+  res.send(img.data);
+});
+
+displayRouter.get('/t/:token/handouts/:handoutId/image', async (req, res) => {
+  const story = await byToken(req);
+  const state = stateOf(story);
+  if (state.kind !== 'handout' || state.id !== req.params.handoutId) throw notFound();
+  const h = await prisma.handout.findFirst({ where: { id: state.id, storyId: story.id } });
+  const imageId = h?.imageUrl?.split('/').pop();
+  const img = imageId ? await prisma.dmNoteImage.findFirst({ where: { id: imageId, storyId: story.id } }) : null;
+  const m = img?.data.match(/^data:(image\/(?:png|jpeg|webp));base64,(.+)$/);
+  if (!m) throw notFound();
+  res.setHeader('Content-Type', m[1]);
+  res.setHeader('Cache-Control', 'private, max-age=3600');
+  res.send(Buffer.from(m[2], 'base64'));
+});

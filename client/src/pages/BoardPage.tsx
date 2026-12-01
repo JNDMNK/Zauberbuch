@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { DisplayPanelButton } from '../components/display/DisplayControls';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Archive, CalendarDays, Coins, Contact, ListChecks, Hourglass, Map as MapIcon, Presentation, MessagesSquare, ScrollText, NotebookPen, Plus, Search, Settings2, Trash, Users, X } from 'lucide-react';
@@ -260,6 +261,7 @@ function StoryBoard({ story, onRead }: { story: StoryDto; onRead: (id: string) =
             {story.description && <p className="mt-1 whitespace-pre-wrap">{story.description}</p>}
           </div>
           {story.archived && <span className="badge bg-parchment-200 text-parchment-900 dark:bg-night-700 dark:text-parchment-200">{t('board.archived')}</span>}
+          {isDm && !story.archived && <DisplayPanelButton storyId={story.id} />}
         </div>
         <p className="mt-2 flex flex-wrap items-center gap-1.5 text-sm text-parchment-700 dark:text-parchment-400">
           <Users className="h-4 w-4" />

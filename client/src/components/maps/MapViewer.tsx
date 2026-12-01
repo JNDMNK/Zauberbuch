@@ -7,6 +7,7 @@ import { api } from '../../lib/api';
 import { errorMessage } from '../../lib/errors';
 import { useToast } from '../../context/ToastContext';
 import { Modal } from '../Modal';
+import { ShowOnDisplayButton } from '../display/DisplayControls';
 
 const PIN_CLS: Record<MapMarker['color'], string> = {
   red: 'bg-red-600',
@@ -45,6 +46,9 @@ export function MapViewer({
   selectedCombatantId,
   onSelectCombatant,
   compact = false,
+  display = false,
+  fitHeight = '80vh',
+  storyId,
 }: {
   map: StoryMapDto;
   manage: boolean;
@@ -56,6 +60,11 @@ export function MapViewer({
   onSelectCombatant?: (id: string) => void;
   /** kleinere Höhe (neben den Kampfkarten) */
   compact?: boolean;
+  /** Tisch-Anzeige: ohne Bedienelemente, ganze Karte in der verfügbaren Höhe */
+  display?: boolean;
+  fitHeight?: string;
+  /** Geschichte (DM: Knopf „Auf Tisch-Anzeige“) */
+  storyId?: string;
 }) {
   const { t } = useTranslation();
   const toast = useToast();
@@ -108,7 +117,7 @@ export function MapViewer({
   const [showMove, setShowMove] = useState(true);
   const activeTok = combat ? map.tokens.find((tk) => tk.combatantId && combat[tk.combatantId]?.active) : undefined;
   const activeSpeed = activeTok?.combatantId ? (combat?.[activeTok.combatantId]?.speed ?? null) : null;
-  const moveFor = showMove && activeTok && activeSpeed && (manage || activeTok.mine) && !drag ? activeTok : null;
+  const moveFor = showMove && activeTok && activeSpeed && (manage || activeTok.mine || display) && !drag ? activeTok : null;
   const reach = useMemo(
     () => (moveFor && activeSpeed ? reachableCells(g, map.walls, moveFor, activeSpeed, !manage && map.fogEnabled ? (k) => !!cells[k] : undefined) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -418,8 +427,10 @@ export function MapViewer({
             <Presentation className="h-4 w-4" />
             {t('maps.present')}
           </button>
+          {storyId && <ShowOnDisplayButton storyId={storyId} state={{ kind: 'map', id: map.id }} />}
         </div>
       )}
+      {!display && (
       <div className="flex flex-wrap items-center gap-1 text-sm">
         {!manage && <span className="mr-2">{toolbar}</span>}
         <button type="button" className="btn-icon h-8 w-8" onClick={() => setZoom((z) => Math.max(1, z - 0.5))} aria-label={t('maps.zoomOut')} disabled={zoom <= 1}>
@@ -447,6 +458,7 @@ export function MapViewer({
           </label>
         )}
       </div>
+      )}
       {tool === 'template' && (
         <div className="flex flex-wrap items-center gap-1 text-sm">
           <div className="flex flex-wrap items-center gap-1" role="radiogroup" aria-label={t('maps.templateShape')}>
@@ -475,8 +487,8 @@ export function MapViewer({
           )}
         </div>
       )}
-      <div className={`${compact ? 'max-h-[70vh]' : 'max-h-[75vh]'} overflow-auto rounded-lg border border-parchment-400/60 bg-black/5 dark:border-night-700`}>
-        <div ref={stage} className="relative select-none" style={{ width: `${zoom * 100}%` }}>
+      <div className={display ? '' : `${compact ? 'max-h-[70vh]' : 'max-h-[75vh]'} overflow-auto rounded-lg border border-parchment-400/60 bg-black/5 dark:border-night-700`}>
+        <div ref={stage} className={`relative select-none ${display ? 'mx-auto' : ''}`} style={{ width: display ? `min(100%, calc(${fitHeight} / ${imgAspect || 0.66}))` : `${zoom * 100}%` }}>
           <img src={map.imageUrl} alt={map.name} className="block w-full" draggable={false} ref={(el) => {
               if (el?.complete && el.naturalWidth) setImgAspect((a) => (Math.abs(a - el.naturalHeight / el.naturalWidth) > 1e-6 ? el.naturalHeight / el.naturalWidth : a));
             }}

@@ -204,6 +204,14 @@ function toEncounterDto(req: Request, e: EncounterFull): EncounterDto {
   };
 }
 
+/** Kampf für die Tisch-Anzeige: Sicht eines unbeteiligten Spielers (keine DM-Werte, keine Bogen-Links) */
+export async function displayEncounterDto(id: string, storyId: string): Promise<EncounterDto | null> {
+  const e = await prisma.encounter.findFirst({ where: { id, storyId }, include: fullInclude });
+  if (!e) return null;
+  const viewer = { user: { id: '', role: 'user' } } as unknown as Request;
+  return { ...toEncounterDto(viewer, e), canManage: false };
+}
+
 /** Geschichten, deren Kämpfe der Benutzer sehen darf */
 function storyFilter(req: Request): Prisma.StoryWhereInput {
   return visibleStoryWhere(req.user!);

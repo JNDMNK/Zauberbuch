@@ -36,6 +36,7 @@ const BoardTrashPage = lazyPage(() => import('./pages/BoardTrashPage'), 'BoardTr
 const CombatPage = lazyPage(() => import('./pages/CombatPage'), 'CombatPage');
 const EncounterPage = lazyPage(() => import('./pages/EncounterPage'), 'EncounterPage');
 const BestiaryPage = lazyPage(() => import('./pages/BestiaryPage'), 'BestiaryPage');
+const DisplayPage = lazyPage(() => import('./pages/DisplayPage'), 'DisplayPage');
 const SpellbooksPage = lazyPage(() => import('./pages/admin/SpellbooksPage'), 'SpellbooksPage');
 const UserSpellbookPage = lazyPage(() => import('./pages/admin/SpellbooksPage'), 'UserSpellbookPage');
 
@@ -47,6 +48,8 @@ export default function App() {
   return (
     <WikiLinkProvider>
       <Routes location={background ?? location}>
+        {/* Tisch-Anzeige (TV): ohne Anmeldung und ohne App-Rahmen, nur mit geheimem Link */}
+        <Route path="tisch/:token" element={<DisplayPage />} />
         <Route element={<Layout />}>
           {/* Einzige öffentliche Seite: ohne Anmeldung landet man immer hier */}
           <Route path="login" element={<LoginPage />} />

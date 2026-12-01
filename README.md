@@ -789,6 +789,29 @@ Der Nebel ist **serverseitig eingebrannt**: Spieler bekommen nie das Originalbil
 Bild, in dem verdeckte Bereiche schwarz sind (auch über die direkte Bildadresse lässt sich nichts aufdecken).
 Markierungen in verdeckten Bereichen schickt der Server gar nicht erst an Spieler. Nur der DM sieht das Original.
 
+### Tisch-Anzeige (TV am Spieltisch)
+
+Für Runden am selben Tisch: Ein zweiter Bildschirm (TV, Beamer, Tablet) zeigt, was der DM dorthin schickt – der DM
+behält am Laptop seine DM-Ansicht. Unter **Infotafel → Geschichte → „Tisch-Anzeige“** (auch in der Kampfhilfe)
+erzeugt der DM einen **geheimen Link** samt QR-Code. Am TV öffnen (QR-Code scannen oder Link eintippen) oder per
+„In neuem Fenster öffnen“ ein Fenster auf den zweiten Bildschirm ziehen; **„Vollbild“** unten rechts. Eine Anmeldung
+am TV ist nicht nötig, es braucht kein extra Benutzerkonto.
+
+Umgeschaltet wird mit **„Auf Tisch-Anzeige“** bei einer Karte, im Kampf und bei Handouts; im Dialog geht es zurück zum
+**Wartebild** (Name der Geschichte). Der TV wechselt sofort (Live-Verbindung, verbindet sich nach WLAN-Aussetzern
+selbst neu und fragt zusätzlich jede Minute nach) und hält den Bildschirm wach, wo der Browser das kann.
+
+- **Karte:** ganze Karte bildschirmfüllend, wie Spieler sie sehen, bei automatischem Nebel mit der **Sicht der ganzen
+  Gruppe** (alle Spielerfiguren zusammen); Figuren, Türen, Markierungen und Pings live.
+- **Kampf:** die verknüpfte Karte (Figuren mit Zug, grobem Zustand und Bewegungsanzeige) und daneben die
+  **Initiative-Reihenfolge** mit Runde, Teilnehmer am Zug, Zustandsbalken und Zuständen – Monsterwerte bleiben
+  verborgen wie für Spieler. Ohne Karte nur die Initiative, groß.
+- **Handout:** Bild und Text groß.
+
+Der Link zeigt nur den gerade geschickten Inhalt (andere Karten oder Handouts sind darüber nicht abrufbar). Mit
+**„Neuer Link“** wird der alte ungültig, **„Widerrufen“** schaltet die Anzeige ab – ein offener TV zeigt dann „Link nicht
+gültig“.
+
 ### Handouts
 
 Unter **Infotafel → Handouts** zeigt der DM den Spielern eine Karte, einen Brief oder ein Bild: Titel, Bild und/oder
@@ -1552,6 +1575,8 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `PATCH /api/combat/encounters/:id` `{ mapId }` | DM | Karte verknüpfen (`null` = lösen); Figuren der Teilnehmer werden auf der Karte aufgestellt bzw. abgeglichen |
 | `POST /api/combat/encounters/:id/loot` | DM | Beute verteilen `{ coins: { pp, gp, ep, sp, cp }, coinsTarget: party\|split\|<Charakter-ID>, splitAmong?, items: [{ name, qty, target, magicItemId?, catalogId? }] }` |
 | `POST /api/combat/combatants/:id/death-save` | Besitzer/DM | Todesrettungswurf `{ action: "roll" }` (bei 0 TP; Besitzer oder DM) bzw. Stand setzen `{ action: "set", successes, failures }` (DM) |
+| `GET /api/display/stories/:storyId` · `POST`/`DELETE …/token` · `PUT …/state` | DM | Tisch-Anzeige: Link (`{ path, state }`) erzeugen/erneuern/widerrufen, Inhalt umschalten `{ kind: idle\|map\|combat\|handout, id? }` |
+| `GET /api/display/t/:token` · `…/events` · `…/maps/:id/image` · `…/handouts/:id/image` | ohne Anmeldung (Link) | Inhalt der Tisch-Anzeige (Karte mit Gruppen-Sicht, Kampf wie für Spieler, Handout), Live-Signale (SSE) und Bilder – nur des gerade gezeigten Inhalts |
 | `GET`/`POST /api/maps/stories/:storyId` · `PUT`/`DELETE /api/maps/:id` · `POST /api/maps/:id/present` | Mitglied (ändern: DM) | Karten: anlegen `{ name, imageUrl, cols, rows }` (Bild aus dem DM-Notizen-Upload), ändern `{ name?, shown?, fogEnabled?, fog?, markers? }` (Nebel als Base64-Bitfeld, Markierungen `{ id, x, y, label, color, visible, note }`). Spieler erhalten nur freigegebene Karten und sichtbare Markierungen in aufgedeckten Bereichen ohne Notizen; `GET /api/maps/:id/image` liefert Spielern das Bild mit eingebranntem Nebel (JPEG), DMs das Original. Figuren `tokens: [{ id, x, y, label, color, characterId, visible }]` über `PUT /api/maps/:id`; `PUT /api/maps/:id/tokens/:tokenId` `{ x, y }` bewegt (DM oder Besitzer des Charakters); `POST /api/maps/:id/ping` `{ x, y }`; `PUT /api/maps/:id/grid` `{ cell, offsetX, offsetY, aspect }` kalibriert das Raster (Bildbreiten); Mauern `walls: [{ id, x1, y1, x2, y2, kind: wall\|door\|window, open, locked }]` über `PUT /api/maps/:id`, `PUT /api/maps/:id/doors/:wallId` `{ open, locked? }` öffnet Türen (Spieler: nur unverschlossene, sichtbare); `autoFog`, `lighting: bright\|dim\|dark` und Figuren-Felder `light`/`darkvision` (m) über `PUT /api/maps/:id` – die Antwort enthält `visible` (aktuell sichtbare Zellen; Spieler: eigene Figuren, DM: ganze Gruppe); Spieler erhalten `walls` nur im aufgedeckten Bereich. Kampfteilnehmer (`GET /api/combat/encounters/:id`) enthalten `speed` (m; Monster nur für den DM) |
 | `GET /api/calendar/stories/:storyId` · `PUT …/config` · `PUT …/date` · `POST …/advance` · `POST …/events` · `PUT`/`DELETE /api/calendar/events/:id` | Mitglied (ändern: DM) | Kampagnenkalender: Monate/Wochentage `{ months: [{ name, days }], weekdays, yearSuffix }`, Datum `{ year, month, day, hour }`, Zeit vergehen `{ hours }`, Ereignis `{ title, description?, year, month, day, yearly?, public?, kind? }` |
 | `GET /api/party/stories/:storyId` · `POST …/coins` · `POST …/split` · `POST …/items` · `PATCH`/`DELETE /api/party/items/:id` · `POST …/take` | Mitglied der Geschichte | Gruppenkasse: Münzen `{ delta: { pp, gp, ep, sp, cp }, characterId?, note? }` (positiv = einzahlen), aufteilen `{ characterIds }`, Gegenstand `{ name, qty, weight, note }` oder `{ characterId, index, qty }` (aus dem Bogen), nehmen `{ characterId, qty }` |

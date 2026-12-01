@@ -25,7 +25,9 @@ export type LiveEvent =
   /** Karte bei den Spielern groß öffnen */
   | { type: 'map_show'; storyId: string; mapId: string; by: string }
   /** Bogen wurde vom Server geändert (z. B. Gruppenkasse) – offene Bögen laden neu */
-  | { type: 'character'; characterId: string };
+  | { type: 'character'; characterId: string }
+  /** Tisch-Anzeige: anderer Inhalt oder neuer Link */
+  | { type: 'display'; storyId: string };
 
 interface Client {
   userId: string;
@@ -36,6 +38,66 @@ interface Client {
 
 const HEARTBEAT_MS = 25_000;
 const clients = new Set<Client>();
+
+/** Tisch-Anzeigen (ohne Anmeldung, über den geheimen Link einer Geschichte) */
+interface DisplayClient {
+  storyId: string;
+  res: Response;
+}
+const displays = new Set<DisplayClient>();
+/** Ereignisse, die eine Tisch-Anzeige bekommt (nur Signale; Inhalte lädt sie über ihren Link nach) */
+const DISPLAY_EVENTS = new Set<LiveEvent['type']>(['maps', 'combat', 'map_ping', 'display']);
+
+function openStream(res: Response) {
+  res.status(200);
+  res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-cache, no-transform');
+  res.setHeader('Connection', 'keep-alive');
+  res.setHeader('X-Accel-Buffering', 'no');
+  res.flushHeaders();
+  res.write('retry: 5000\n\n');
+  res.write('event: ready\ndata: {}\n\n');
+  const beat = setInterval(() => res.write(': ping\n\n'), HEARTBEAT_MS);
+  beat.unref();
+  return beat;
+}
+
+/** Live-Verbindung einer Tisch-Anzeige registrieren */
+export function addDisplayClient(storyId: string, res: Response) {
+  const beat = openStream(res);
+  const client: DisplayClient = { storyId, res };
+  displays.add(client);
+  const close = () => {
+    clearInterval(beat);
+    displays.delete(client);
+  };
+  res.on('close', close);
+  res.on('error', close);
+}
+
+/** Tisch-Anzeigen einer Geschichte trennen (Link widerrufen oder erneuert) */
+export function closeDisplayClients(storyId: string) {
+  for (const d of [...displays]) {
+    if (d.storyId !== storyId) continue;
+    displays.delete(d);
+    d.res.end();
+  }
+}
+
+export function publishToDisplays(storyId: string, event: LiveEvent) {
+  if (!DISPLAY_EVENTS.has(event.type)) return;
+  // Pings ohne Benutzerkennung weitergeben
+  const safe = event.type === 'map_ping' ? { ...event, userId: '' } : event;
+  const payload = `event: change\ndata: ${JSON.stringify(safe)}\n\n`;
+  for (const d of displays) {
+    if (d.storyId !== storyId) continue;
+    try {
+      d.res.write(payload);
+    } catch (err) {
+      logger.warn(`Live-Ereignis (Tisch-Anzeige) konnte nicht gesendet werden: ${String(err)}`);
+    }
+  }
+}
 
 /** Neue SSE-Verbindung registrieren (bleibt offen, bis der Browser sie schließt) */
 export function addClient(user: { id: string; role: string }, res: Response, sessionId?: string) {
@@ -94,6 +156,7 @@ export function publishToUsers(userIds: Iterable<string>, event: LiveEvent) {
 
 /** An alle, die eine Geschichte sehen: Mitglieder und Admins (Admins sehen jede Geschichte) */
 export function publishToStory(storyId: string, event: LiveEvent, only?: 'dm') {
+  if (!only && displays.size > 0) publishToDisplays(storyId, event);
   if (clients.size === 0) return;
   prisma.storyMember
     .findMany({ where: { storyId, ...(only ? { role: only } : {}) }, select: { userId: true } })
@@ -114,4 +177,6 @@ export const liveClientCount = () => clients.size;
 export function closeAllClients() {
   for (const c of clients) c.res.end();
   clients.clear();
+  for (const d of displays) d.res.end();
+  displays.clear();
 }
