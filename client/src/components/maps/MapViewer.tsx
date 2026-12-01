@@ -340,12 +340,21 @@ export function MapViewer({
   const tokenDown = (e: RPointerEvent<HTMLButtonElement>, tk: StoryMapDto['tokens'][number]) => {
     if (tool === 'ping' || tool === 'measure' || tool === 'template') return;
     if (!(manage || tk.mine)) {
+      showName(tk.id);
       if (tk.combatantId && onSelectCombatant && combat?.[tk.combatantId]) onSelectCombatant(tk.combatantId);
       return;
     }
     e.stopPropagation();
     e.currentTarget.setPointerCapture(e.pointerId);
     setDrag({ id: tk.id, x: tk.x, y: tk.y, moved: false });
+  };
+  /** Handy: Namen der Figuren nur beim Antippen (sonst überlappen die Schilder auf kleinen Karten) */
+  const [peek, setPeek] = useState<string | null>(null);
+  const peekTimer = useRef<number | undefined>(undefined);
+  const showName = (id: string) => {
+    setPeek(id);
+    window.clearTimeout(peekTimer.current);
+    peekTimer.current = window.setTimeout(() => setPeek(null), 3000);
   };
   const tokenMove = (e: RPointerEvent<HTMLButtonElement>) => {
     if (!drag) return;
@@ -357,6 +366,7 @@ export function MapViewer({
     setDrag(null);
     if (!d) return;
     if (!d.moved) {
+      showName(tk.id);
       // Klick ohne Ziehen: im Kampf Teilnehmer wählen, sonst bearbeitet der DM die Figur
       // nur Teilnehmer dieses Kampfs; Figuren anderer Kämpfe öffnen wie freie Figuren den Dialog (z. B. zum Entfernen)
       if (tk.combatantId && onSelectCombatant && combat?.[tk.combatantId]) return onSelectCombatant(tk.combatantId);
@@ -709,6 +719,8 @@ export function MapViewer({
             const selected = !!tk.combatantId && tk.combatantId === selectedCombatantId;
             const hit = tool === 'template' && tplHit.includes(tk);
             const dist = activeTok && activeTok.id !== tk.id && !drag ? tokenDistanceM(g, activeTok, tk) : null;
+            // auf dem Handy nur am Zug, Ziel, eigene Figur oder kurz nach dem Antippen
+            const nameAlways = display || info?.active || selected || tk.mine || peek === tk.id || drag?.id === tk.id;
             const initials = tk.label
               .split(/\s+/)
               .map((w) => w[0])
@@ -723,7 +735,7 @@ export function MapViewer({
                 onPointerMove={tokenMove}
                 onPointerUp={() => void tokenUp(tk)}
                 onPointerCancel={() => setDrag(null)}
-                className={`group absolute z-[5] -translate-x-1/2 -translate-y-1/2 ${(movable || onSelectCombatant) && tool !== 'template' && tool !== 'measure' ? 'cursor-grab active:cursor-grabbing' : 'pointer-events-none'} ${drag?.id === tk.id ? 'z-20 scale-110' : ''} ${info?.status === 'down' ? 'grayscale' : ''}`}
+                className={`group absolute z-[5] -translate-x-1/2 -translate-y-1/2 ${tool === 'template' || tool === 'measure' || display ? 'pointer-events-none' : movable || onSelectCombatant ? 'cursor-grab active:cursor-grabbing' : tool === 'view' ? 'cursor-pointer' : 'pointer-events-none'} ${drag?.id === tk.id ? 'z-20 scale-110' : peek === tk.id ? 'z-20' : ''} ${info?.status === 'down' ? 'grayscale' : ''}`}
                 style={{ left: `${pos.x * 100}%`, top: `${pos.y * 100}%`, width: `${tokenPct(tk.size ?? 1)}%`, touchAction: 'none' }}
                 aria-label={`${t('maps.token')}: ${tk.label}`}
                 title={foreign.includes(tk) ? `${tk.label} – ${t('maps.foreignToken')}` : tk.label}
@@ -741,7 +753,7 @@ export function MapViewer({
                     {info.conditions.length}
                   </span>
                 )}
-                <span className="pointer-events-none absolute left-1/2 top-full mt-1.5 -translate-x-1/2 whitespace-nowrap rounded bg-black/70 px-1 text-[10px] font-semibold text-white">
+                <span className={`pointer-events-none absolute left-1/2 top-full z-10 mt-1.5 -translate-x-1/2 whitespace-nowrap rounded bg-black/70 px-1 text-[10px] font-semibold text-white ${nameAlways ? '' : 'hidden sm:block'}`}>
                   {tk.label}
                   {dist !== null && (
                     <span className={`${selected ? '' : 'hidden group-hover:inline'} ml-1 text-amber-300`} data-testid="token-distance">
