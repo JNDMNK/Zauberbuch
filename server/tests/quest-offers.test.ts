@@ -131,4 +131,17 @@ describe('Quest-Angebote', () => {
     const q2 = (await dm.agent.post(base).set(CSRF).send({ title: 'Brief' })).body.quest;
     expect((await dm.agent.post(`/api/quests/${q2.id}/reward`).set(CSRF).send({ xp: [] })).body.quest.status).toBe('done');
   });
+
+  it('Mehrere Bretter: jede Quest gibt es nur an ihrem Brett', async () => {
+    const { dm, frodo, base, list } = await setup();
+    const pony = (await dm.agent.post(`${base}/boards`).set(CSRF).send({ name: 'Pony' })).body.board;
+    const drache = (await dm.agent.post(`${base}/boards`).set(CSRF).send({ name: 'Grüner Drache' })).body.board;
+    await dm.agent.post(base).set(CSRF).send({ title: 'Ratten', boardId: pony.id });
+    await dm.agent.post(base).set(CSRF).send({ title: 'Pilze sammeln', boardId: drache.id });
+    await dm.agent.put(`/api/quests/boards/${pony.id}`).set(CSRF).send({ open: true });
+    expect((await list(frodo)).map((q) => q.title)).toEqual(['Ratten']);
+    await dm.agent.put(`/api/quests/boards/${pony.id}`).set(CSRF).send({ open: false });
+    await dm.agent.put(`/api/quests/boards/${drache.id}`).set(CSRF).send({ open: true });
+    expect((await list(frodo)).map((q) => q.title)).toEqual(['Pilze sammeln']);
+  });
 });

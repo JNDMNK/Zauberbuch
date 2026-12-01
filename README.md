@@ -847,7 +847,9 @@ Ausgegeben werden sie auf drei Wegen:
   aktiv. Der DM sieht alle Antworten an der Quest.
 - **Geheimer Auftrag:** **„Anbieten“ → Geheim an einen Charakter**. Nur dieser Charakter (Spieler und Mitbearbeiter)
   sieht die Quest – auch nach dem Annehmen, auch nicht im Kalender. **„Für alle aufdecken“** macht sie später öffentlich.
-- **Schwarzes Brett:** Der DM legt Bretter an (z. B. „Zum tänzelnden Pony“) und heftet Quests an („Zettel anheften“).
+- **Schwarzes Brett:** Der DM legt Bretter an (z. B. „Zum tänzelnden Pony“, „Grüner Drache“) und heftet Quests an
+  („Zettel anheften“ oder im Quest-Formular „Schwarzes Brett“). Jede Quest hängt an höchstens einem Brett und ist nur dort
+  zu bekommen – so gibt es je Ort eigene Aufträge.
   **„Brett öffnen“** (die Gruppe betritt das Wirtshaus) zeigt das Korkbrett sofort bei allen Spielern; jeder nimmt
   Zettel an oder ignoriert sie. **„Brett schließen“** (die Gruppe geht) lässt alles verschwinden, was jemand nicht
   angenommen hat – beim nächsten Öffnen hängen die ignorierten Zettel wieder da (vorher austauschbar). Mit **„Auf

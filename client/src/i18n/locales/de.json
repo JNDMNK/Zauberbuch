@@ -3225,17 +3225,6 @@
     "giverFree": "freier Text …",
     "giverName": "Name",
     "giverPlaceholder": "z. B. der Bürgermeister",
-    "reward": {
-      "button": "Abschließen",
-      "hint": "Quest abschließen und Belohnung verteilen (Beute, EP)",
-      "title": "„{{name}}“ abschließen",
-      "submit": "Abschließen und verteilen",
-      "done": "„{{name}}“ abgeschlossen",
-      "noParticipants": "Niemand hat die Quest angenommen – Beute kann trotzdem an Charaktere oder in die Gruppenkasse gehen.",
-      "xp": "Erfahrungspunkte",
-      "xpEach": "je Teilnehmer",
-      "xpFor": "EP für {{name}}"
-    },
     "rewardPlaceholder": "z. B. 50 GM und ein Pferd",
     "hasDue": "Frist in der Spielwelt",
     "dueDay": "Tag",
@@ -3314,8 +3303,24 @@
       "select": "Schwarzes Brett",
       "none": "– an keinem Brett –",
       "popupTitle": "Schwarzes Brett",
-      "toQuests": "Zu den Quests"
-    }
+      "toQuests": "Zu den Quests",
+      "selectHint": "Diese Quest gibt es nur an diesem Brett – solange es offen ist (nicht über „Anbieten“ an alle).",
+      "noneHint": "Ohne Brett: per „Anbieten“ an alle oder geheim an einen Charakter ausgeben.",
+      "noBoards": "Für Quests, die es nur an einem bestimmten Ort gibt, zuerst ein „Schwarzes Brett“ anlegen."
+    },
+    "complete": {
+      "button": "Abschließen",
+      "hint": "Quest abschließen und Belohnung verteilen (Beute, EP)",
+      "title": "„{{name}}“ abschließen",
+      "submit": "Abschließen und verteilen",
+      "done": "„{{name}}“ abgeschlossen",
+      "noParticipants": "Niemand hat die Quest angenommen – Beute kann trotzdem an Charaktere oder in die Gruppenkasse gehen.",
+      "xp": "Erfahrungspunkte",
+      "xpEach": "je Teilnehmer",
+      "xpFor": "EP für {{name}}"
+    },
+    "reward": "Belohnung",
+    "publicHint": "Angenommene Quests sehen auch die übrigen Spieler in der Übersicht (mit Teilnehmern). Ausschalten, wenn nur die Teilnehmer davon wissen sollen."
   },
   "combatMap": {
     "map": "Karte",

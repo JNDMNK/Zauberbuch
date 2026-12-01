@@ -293,12 +293,12 @@ export function QuestsPanel({ storyId, readOnly }: { storyId: string; readOnly: 
                 {manage && (
                   <div className="flex flex-wrap justify-end gap-1">
                     {(q.status === 'open' || q.status === 'active') && !q.draft && (
-                      <button type="button" className="btn-secondary !py-1 text-sm" onClick={() => setRewarding(q)} title={t('quests.reward.hint')}>
+                      <button type="button" className="btn-secondary !py-1 text-sm" onClick={() => setRewarding(q)} title={t('quests.complete.hint')}>
                         <Trophy className="h-4 w-4" />
-                        {t('quests.reward.button')}
+                        {t('quests.complete.button')}
                       </button>
                     )}
-                    {(q.status === 'open' || q.status === 'active') && (
+                    {(q.status === 'open' || q.status === 'active') && !q.boardId && (
                       <button type="button" className="btn-secondary !py-1 text-sm" onClick={() => setOffering(q)} title={t('quests.offer.sendHint')}>
                         <Send className="h-4 w-4" />
                         {t(q.offer?.kind === 'direct' ? 'quests.offer.again' : 'quests.offer.button')}
@@ -329,7 +329,7 @@ export function QuestsPanel({ storyId, readOnly }: { storyId: string; readOnly: 
           })}
         </ul>
       )}
-      {rewarding && <RewardDialog storyId={storyId} quest={rewarding} characters={characters} onClose={() => setRewarding(null)} onDone={(q) => (replace(q), setRewarding(null), toast.success(t('quests.reward.done', { name: q.title })))} />}
+      {rewarding && <RewardDialog storyId={storyId} quest={rewarding} characters={characters} onClose={() => setRewarding(null)} onDone={(q) => (replace(q), setRewarding(null), toast.success(t('quests.complete.done', { name: q.title })))} />}
       {offering && <OfferDialog quest={offering} characters={characters} cal={cal} onClose={() => setOffering(null)} onDone={(q) => (replace(q), setOffering(null))} />}
       {boardEdit && (
         <BoardForm
@@ -476,19 +476,18 @@ function QuestForm({ storyId, quest, npcs, boards, defaultBoardId, cal, onClose,
           <span className="label">{t('quests.description')}</span>
           <textarea className="input min-h-[7rem]" value={f.description} maxLength={20000} onChange={(e) => setF({ ...f, description: e.target.value })} placeholder={t('quests.descriptionPlaceholder')} />
         </label>
-        {boards.length > 0 && (
-          <label className="block">
-            <span className="label">{t('quests.board.select')}</span>
-            <select className="input" value={f.boardId ?? ''} onChange={(e) => setF({ ...f, boardId: e.target.value || null })}>
-              <option value="">{t('quests.board.none')}</option>
-              {boards.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.name}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
+        <label className="block">
+          <span className="label">{t('quests.board.select')}</span>
+          <select className="input" value={f.boardId ?? ''} disabled={!boards.length} onChange={(e) => setF({ ...f, boardId: e.target.value || null, draft: e.target.value ? false : f.draft })}>
+            <option value="">{t('quests.board.none')}</option>
+            {boards.map((b) => (
+              <option key={b.id} value={b.id}>
+                {b.name}
+              </option>
+            ))}
+          </select>
+          <span className="mt-1 block text-xs text-parchment-700 dark:text-parchment-400">{boards.length ? t(f.boardId ? 'quests.board.selectHint' : 'quests.board.noneHint') : t('quests.board.noBoards')}</span>
+        </label>
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={f.draft} onChange={(e) => setF({ ...f, draft: e.target.checked })} />
           {t('quests.draftLabel')}
@@ -497,6 +496,7 @@ function QuestForm({ storyId, quest, npcs, boards, defaultBoardId, cal, onClose,
           <input type="checkbox" checked={f.public} onChange={(e) => setF({ ...f, public: e.target.checked })} />
           {t('quests.public')}
         </label>
+        <p className="-mt-2 pl-6 text-xs text-parchment-700 dark:text-parchment-400">{t('quests.publicHint')}</p>
         <div className="flex justify-end gap-2">
           <button type="button" className="btn-secondary" onClick={onClose}>
             {t('common.cancel')}
@@ -623,15 +623,15 @@ function RewardDialog({ storyId, quest, characters, onClose, onDone }: { storyId
   return (
     <LootDialog
       storyId={storyId}
-      title={t('quests.reward.title', { name: quest.title })}
+      title={t('quests.complete.title', { name: quest.title })}
       chars={characters}
       splitAmong={quest.participantCharacterIds}
       allowEmpty
-      submitLabel={t('quests.reward.submit')}
+      submitLabel={t('quests.complete.submit')}
       intro={
         <div className="space-y-1 text-sm">
           {quest.reward && <p>{t('quests.offer.rewardLine', { reward: quest.reward })}</p>}
-          <p className="text-parchment-700 dark:text-parchment-400">{participants.length ? t('quests.participants', { names: participants.map((c) => c.name).join(', ') }) : t('quests.reward.noParticipants')}</p>
+          <p className="text-parchment-700 dark:text-parchment-400">{participants.length ? t('quests.participants', { names: participants.map((c) => c.name).join(', ') }) : t('quests.complete.noParticipants')}</p>
         </div>
       }
       onClose={onClose}
@@ -646,15 +646,15 @@ function RewardDialog({ storyId, quest, characters, onClose, onDone }: { storyId
       {participants.length > 0 && (
         <fieldset className="space-y-2">
           <legend className="label flex items-center gap-2">
-            {t('quests.reward.xp')}
-            <input type="number" min={0} max={1000000} className="input !w-28 !py-1" value={xpEach || ''} placeholder="0" onChange={(e) => (setXpEach(Math.max(0, Math.floor(Number(e.target.value) || 0))), setXp({}))} aria-label={t('quests.reward.xpEach')} />
-            <span className="text-xs font-normal normal-case">{t('quests.reward.xpEach')}</span>
+            {t('quests.complete.xp')}
+            <input type="number" min={0} max={1000000} className="input !w-28 !py-1" value={xpEach || ''} placeholder="0" onChange={(e) => (setXpEach(Math.max(0, Math.floor(Number(e.target.value) || 0))), setXp({}))} aria-label={t('quests.complete.xpEach')} />
+            <span className="text-xs font-normal normal-case">{t('quests.complete.xpEach')}</span>
           </legend>
           <div className="grid gap-2 sm:grid-cols-2">
             {participants.map((c) => (
               <label key={c.id} className="flex items-center justify-between gap-2 text-sm">
                 {c.name}
-                <input type="number" min={0} max={1000000} className="input !w-28 !py-1 text-right" value={xpOf(c.id) || ''} placeholder="0" onChange={(e) => setXp({ ...xp, [c.id]: Math.max(0, Math.floor(Number(e.target.value) || 0)) })} aria-label={t('quests.reward.xpFor', { name: c.name })} />
+                <input type="number" min={0} max={1000000} className="input !w-28 !py-1 text-right" value={xpOf(c.id) || ''} placeholder="0" onChange={(e) => setXp({ ...xp, [c.id]: Math.max(0, Math.floor(Number(e.target.value) || 0)) })} aria-label={t('quests.complete.xpFor', { name: c.name })} />
               </label>
             ))}
           </div>

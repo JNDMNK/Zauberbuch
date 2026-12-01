@@ -3225,17 +3225,6 @@
     "giverFree": "free text …",
     "giverName": "Name",
     "giverPlaceholder": "e.g. the mayor",
-    "reward": {
-      "button": "Complete",
-      "hint": "Complete the quest and hand out the reward (loot, XP)",
-      "title": "Complete “{{name}}”",
-      "submit": "Complete and distribute",
-      "done": "“{{name}}” completed",
-      "noParticipants": "Nobody accepted the quest – loot can still go to characters or the party stash.",
-      "xp": "Experience points",
-      "xpEach": "per participant",
-      "xpFor": "XP for {{name}}"
-    },
     "rewardPlaceholder": "e.g. 50 gp and a horse",
     "hasDue": "Deadline in the game world",
     "dueDay": "Day",
@@ -3314,8 +3303,24 @@
       "select": "Quest board",
       "none": "– no board –",
       "popupTitle": "Quest board",
-      "toQuests": "To the quests"
-    }
+      "toQuests": "To the quests",
+      "selectHint": "This quest is only available at this board – while it is open (not via “Offer” to everyone).",
+      "noneHint": "Without a board: hand it out via “Offer” to everyone or secretly to one character.",
+      "noBoards": "For quests that are only available at a certain place, first create a “Quest board”."
+    },
+    "complete": {
+      "button": "Complete",
+      "hint": "Complete the quest and hand out the reward (loot, XP)",
+      "title": "Complete “{{name}}”",
+      "submit": "Complete and distribute",
+      "done": "“{{name}}” completed",
+      "noParticipants": "Nobody accepted the quest – loot can still go to characters or the party stash.",
+      "xp": "Experience points",
+      "xpEach": "per participant",
+      "xpFor": "XP for {{name}}"
+    },
+    "reward": "Reward",
+    "publicHint": "Accepted quests are also listed for the other players (with participants). Turn off if only the participants should know."
   },
   "combatMap": {
     "map": "Map",
