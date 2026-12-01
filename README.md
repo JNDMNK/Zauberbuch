@@ -1046,6 +1046,25 @@ Wird ein Kampf mit einer anderen Karte verknüpft, von der Karte gelöst oder ge
 automatisch von der bisherigen Karte. (Läuft der andere Kampf noch weiter, stellt er seine Figuren bei der nächsten
 Änderung wieder auf.)
 
+**Angriff → Schaden aufs Ziel:** Ist ein Ziel gewählt (Klick auf Figur oder Initiative-Leiste, Pfeiltasten), zeigt ein
+Angriffswurf eines Monsters gleich **„Treffer“ oder „Verfehlt“** gegen die RK des Ziels; ein Schadenswurf bietet
+**„−X auf Ziel“** (oder halb, z. B. bei Resistenz). Schaden auf **Spielercharaktere** wendet der DM jetzt direkt an:
+temporäre TP fangen zuerst ab, der Bogen aktualisiert sich live.
+
+**Rettungswürfe anfordern:** **„Kampf ▾ → Rettungswurf anfordern“**: Attribut, SG, Anlass (z. B. Feuerball) und
+Teilnehmer – vorausgewählt sind alle in den geteilten Schablonen der Karte. **Monster würfeln sofort** (Bonus aus den
+Rettungswürfen des Werteblocks, sonst Attributsmodifikator), **Spieler** bekommen die Aufforderung (Fenster auf jeder Seite,
+Push) und würfeln per Klick mit ihrem Bonus aus dem Bogen. Der DM sieht alle Ergebnisse, trägt den Schaden ein und wendet
+ihn an: **Fehlschlag voll, Erfolg halb** (oder keiner).
+
+**Zug-Tracker:** Auf der Karte des Teilnehmers am Zug stehen **Aktion, Bonus, Reaktion** zum Abhaken (DM und Spieler für
+den eigenen Charakter) und die **Bewegung** – beim Ziehen der Figur zählt die App die Meter mit, die grüne Anzeige zeigt die
+verbleibende Bewegung. Zu Beginn des eigenen Zugs ist alles wieder frei.
+
+**Boss-Monster:** Im Bearbeiten-Formular eines Monsters lassen sich **legendäre Aktionen** und **legendäre Resistenzen**
+(0–5) eintragen; sie erscheinen als Punkte zum Verbrauchen/Zurückgeben. Legendäre Aktionen füllen sich zu Beginn des
+Monster-Zugs wieder auf.
+
 **Messen:** Mit dem Werkzeug **„Messen“** (für alle) zieht man eine Linie und sieht die Entfernung in Metern und Feldern
 (1 Feld = 1,5 m; diagonal zählt jedes Feld wie in den Grundregeln).
 
@@ -1672,6 +1691,7 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `GET /api/maps/portraits/:characterId` | Mitglied der Geschichte des Charakters | Charakterbild als Vorschaubild (WebP, 160 px) für Figuren; Figuren im Karten-DTO tragen dafür `portraitUrl` |
 | `GET`/`POST /api/quests/stories/:storyId` · `PUT`/`DELETE /api/quests/:id` · `POST /api/quests/:id/offer` · `…/withdraw` · `…/reveal` · `…/respond` · `POST /api/quests/stories/:storyId/boards` · `PUT`/`DELETE /api/quests/boards/:id` | Mitglied (Antworten: Spieler mit Angebot; sonst DM) | Quests mit Entwurf, Brett (`boardId`), Angebot `{ characterId?, until? }` (an alle bzw. geheim an einen Charakter, Frist als Spielwelt-Datum), Antwort `{ accept, reason? }`; Bretter `{ name, description, open }` – beim Öffnen kommen ignorierte Zettel zurück. Live-Ereignisse `quest_offer`/`quest_board` öffnen das Angebot bzw. Brett bei den Spielern; `POST /api/quests/:id/reward` `{ loot?, xp: [{ characterId, xp }] }` (DM) verteilt die Belohnung und schließt ab |
 | `POST /api/maps/:id/templates` · `DELETE /api/maps/:id/templates[/:templateId]` · `POST /api/maps/:id/links/:linkId/travel` | Mitglied (Reise: DM) | Geteilte Schablonen `{ shape, size, ox, oy, tx, ty, label? }` (Spieler entfernen eigene, DM alle); Reise über einen Übergang `{ party, encounterId? }`. Übergänge `links`, Lichter `lights` und Gelände `terrain` (Bitfolge) ändert der DM über `PUT /api/maps/:id` |
+| `POST /api/combat/encounters/:id/save-request` · `…/save-request/roll` · `…/save-request/apply` · `DELETE …/save-request` · `POST /api/combat/combatants/:id/turn-state` | DM (Würfeln: Spieler für eigenen Charakter; Zug-Tracker: auch Besitzer) | Rettungswurf `{ ability, dc, label?, combatantIds }` → `saveRequest` im Kampf; würfeln `{ combatantId }`; anwenden `{ damage, halfOnSuccess }`. Zug-Tracker `{ action?, bonus?, reaction? }`, Bewegung zählt beim Figurenzug. `POST /api/combat/combatants/:id/hp` gilt jetzt auch für Spielercharaktere (DM). Legendäre Aktionen/Resistenzen über `PATCH /api/combat/combatants/:id` |
 | `GET`/`POST /api/maps/stories/:storyId` · `PUT`/`DELETE /api/maps/:id` · `POST /api/maps/:id/present` | Mitglied (ändern: DM) | Karten: anlegen `{ name, imageUrl, cols, rows }` (Bild aus dem DM-Notizen-Upload), ändern `{ name?, shown?, fogEnabled?, fog?, markers? }` (Nebel als Base64-Bitfeld, Markierungen `{ id, x, y, label, color, visible, note }`). Spieler erhalten nur freigegebene Karten und sichtbare Markierungen in aufgedeckten Bereichen ohne Notizen; `GET /api/maps/:id/image` liefert Spielern das Bild mit eingebranntem Nebel (JPEG), DMs das Original. Figuren `tokens: [{ id, x, y, label, color, characterId, visible }]` über `PUT /api/maps/:id`; `PUT /api/maps/:id/tokens/:tokenId` `{ x, y }` bewegt (DM oder Besitzer des Charakters); `POST /api/maps/:id/ping` `{ x, y }`; `PUT /api/maps/:id/grid` `{ cell, offsetX, offsetY, aspect }` kalibriert das Raster (Bildbreiten); Mauern `walls: [{ id, x1, y1, x2, y2, kind: wall\|door\|window, open, locked }]` über `PUT /api/maps/:id`, `PUT /api/maps/:id/doors/:wallId` `{ open, locked? }` öffnet Türen (Spieler: nur unverschlossene, sichtbare); `autoFog`, `lighting: bright\|dim\|dark` und Figuren-Felder `light`/`darkvision` (m) über `PUT /api/maps/:id` – die Antwort enthält `visible` (aktuell sichtbare Zellen; Spieler: eigene Figuren, DM: ganze Gruppe); Spieler erhalten `walls` nur im aufgedeckten Bereich. Kampfteilnehmer (`GET /api/combat/encounters/:id`) enthalten `speed` (m; Monster nur für den DM) |
 | `GET /api/calendar/stories/:storyId` · `PUT …/config` · `PUT …/date` · `POST …/advance` · `POST …/events` · `PUT`/`DELETE /api/calendar/events/:id` | Mitglied (ändern: DM) | Kampagnenkalender: Monate/Wochentage `{ months: [{ name, days }], weekdays, yearSuffix }`, Datum `{ year, month, day, hour }`, Zeit vergehen `{ hours }`, Ereignis `{ title, description?, year, month, day, yearly?, public?, kind? }` |
 | `GET /api/party/stories/:storyId` · `POST …/coins` · `POST …/split` · `POST …/items` · `PATCH`/`DELETE /api/party/items/:id` · `POST …/take` | Mitglied der Geschichte | Gruppenkasse: Münzen `{ delta: { pp, gp, ep, sp, cp }, characterId?, note? }` (positiv = einzahlen), aufteilen `{ characterIds }`, Gegenstand `{ name, qty, weight, note }` oder `{ characterId, index, qty }` (aus dem Bogen), nehmen `{ characterId, qty }` |

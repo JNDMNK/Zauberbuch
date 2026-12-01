@@ -172,9 +172,45 @@ export const combatantUpdateSchema = z
     description: z.string().trim().max(5000).optional(),
     damageDice: damageDiceSchema.optional().nullable(),
     damageType: z.enum(DAMAGE_TYPES).optional().nullable(),
+    /** Boss-Monster: legendäre Aktionen/Resistenzen */
+    legendaryMax: z.number().int().min(0).max(5).optional(),
+    legendaryUsed: z.number().int().min(0).max(5).optional(),
+    resistMax: z.number().int().min(0).max(5).optional(),
+    resistUsed: z.number().int().min(0).max(5).optional(),
   })
   .refine((v) => Object.values(v).some((x) => x !== undefined), { message: 'Nothing to update' });
 export type CombatantUpdate = z.input<typeof combatantUpdateSchema>;
+
+/** Zug-Tracker: Aktion, Bonusaktion, Reaktion abhaken (DM oder Besitzer des Charakters) */
+export const turnStateSchema = z.object({ action: z.boolean().optional(), bonus: z.boolean().optional(), reaction: z.boolean().optional() });
+export interface TurnState {
+  action: boolean;
+  bonus: boolean;
+  reaction: boolean;
+  /** in diesem Zug zurückgelegte Meter (aus dem Ziehen der Figur) */
+  moved: number;
+}
+
+/** Rettungswurf anfordern: Attribut, SG, Teilnehmer, Anlass (z. B. „Feuerball“) */
+export const SAVE_ABILITIES = ['str', 'dex', 'con', 'int', 'wis', 'cha'] as const;
+export const saveRequestSchema = z.object({
+  ability: z.enum(SAVE_ABILITIES),
+  dc: z.number().int().min(1).max(40),
+  label: z.string().trim().max(80).default(''),
+  combatantIds: z.array(z.string().min(1).max(64)).min(1).max(MAX_COMBATANTS),
+});
+export const saveApplySchema = z.object({
+  damage: z.number().int().min(0).max(9999),
+  /** bei Erfolg halber Schaden (sonst keiner) */
+  halfOnSuccess: z.boolean().default(true),
+});
+export interface SaveRequestDto {
+  id: string;
+  ability: (typeof SAVE_ABILITIES)[number];
+  dc: number;
+  label: string;
+  entries: { combatantId: string; name: string; kind: 'character' | 'monster' | 'ally'; roll: number | null; bonus: number | null; total: number | null; success: boolean | null; canRoll: boolean }[];
+}
 
 /** Schaden (negativ) oder Heilung (positiv) für Monster */
 export const hpDeltaSchema = z.object({ delta: z.number().int().min(-9999).max(9999) });
@@ -235,6 +271,11 @@ export interface CombatantDto {
   templateId: string | null;
   /** Bewegungsrate in Metern (Spielercharakter: Bogen; Monster/NSC: Werteblock, nur DM) – null = unbekannt */
   speed: number | null;
+  turnState: TurnState;
+  /** darf Aktion/Bonus/Reaktion abhaken (DM oder Besitzer) */
+  canTrack: boolean;
+  /** Boss-Monster (nur DM, sonst null) */
+  legendary: { max: number; used: number; resistMax: number; resistUsed: number } | null;
 }
 
 export interface EncounterSummaryDto {
@@ -252,6 +293,8 @@ export interface EncounterDto extends EncounterSummaryDto {
   turnCombatantId: string | null;
   mapId: string | null;
   combatants: CombatantDto[];
+  /** laufende Rettungswurf-Anforderung */
+  saveRequest: SaveRequestDto | null;
   canManage: boolean;
 }
 

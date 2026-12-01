@@ -303,6 +303,11 @@ export const api = {
   encounterLoot: (id: string, input: LootInput) => request<{ encounter: EncounterDto }>('POST', `/api/combat/encounters/${id}/loot`, input),
   questReward: (id: string, input: { loot: LootInput | null; xp: { characterId: string; xp: number }[] }) => request<{ quest: QuestDto }>('POST', `/api/quests/${id}/reward`, input),
   deathSave: (id: string, input: { action: 'roll' } | { action: 'set'; successes: number; failures: number }) => request<{ encounter: EncounterDto; notices?: CombatNotice[] }>('POST', `/api/combat/combatants/${id}/death-save`, input),
+  turnState: (id: string, input: { action?: boolean; bonus?: boolean; reaction?: boolean }) => request<{ encounter: EncounterDto }>('POST', `/api/combat/combatants/${id}/turn-state`, input),
+  saveRequest: (encId: string, input: { ability: string; dc: number; label?: string; combatantIds: string[] }) => request<{ encounter: EncounterDto }>('POST', `/api/combat/encounters/${encId}/save-request`, input),
+  rollSave: (encId: string, combatantId: string) => request<{ encounter: EncounterDto }>('POST', `/api/combat/encounters/${encId}/save-request/roll`, { combatantId }),
+  applySave: (encId: string, input: { damage: number; halfOnSuccess: boolean }) => request<{ encounter: EncounterDto; notices?: CombatNotice[] }>('POST', `/api/combat/encounters/${encId}/save-request/apply`, input),
+  cancelSave: (encId: string) => request<{ encounter: EncounterDto }>('DELETE', `/api/combat/encounters/${encId}/save-request`),
   combatantHp: (id: string, delta: number) => request<{ encounter: EncounterDto; notices?: CombatNotice[] }>('POST', `/api/combat/combatants/${id}/hp`, { delta }),
   removeCombatant: (id: string) => request<{ encounter: EncounterDto }>('DELETE', `/api/combat/combatants/${id}`),
 

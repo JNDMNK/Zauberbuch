@@ -41,6 +41,8 @@ export interface TokenCombatInfo {
   conditionKeys?: Condition[];
   /** Bewegungsrate in Metern (null = unbekannt) */
   speed?: number | null;
+  /** in diesem Zug schon zurückgelegte Meter */
+  moved?: number;
 }
 type Ping = { id: string; x: number; y: number; by: string };
 
@@ -212,7 +214,9 @@ export function MapViewer({
   /** Figuren aus anderen Kämpfen (gleiche Karte), nur in der Kampfhilfe relevant */
   const foreign = combat ? map.tokens.filter((tk) => tk.combatantId && !combat[tk.combatantId]) : [];
   const activeTok = combat ? map.tokens.find((tk) => tk.combatantId && combat[tk.combatantId]?.active) : undefined;
-  const activeSpeed = activeTok?.combatantId ? (combat?.[activeTok.combatantId]?.speed ?? null) : null;
+  const activeInfo = activeTok?.combatantId ? combat?.[activeTok.combatantId] : undefined;
+  // verbleibende Bewegung im Zug (Rate minus schon gezogene Meter)
+  const activeSpeed = activeInfo?.speed != null ? Math.max(0, activeInfo.speed - (activeInfo.moved ?? 0)) : null;
   const moveFor = showMove && activeTok && activeSpeed && (manage || activeTok.mine || display) && !drag ? activeTok : null;
   const reach = useMemo(
     () => (moveFor && activeSpeed ? reachableCells(g, map.walls, moveFor, activeSpeed, !manage && map.fogEnabled ? (k) => !!cells[k] : undefined, terrainCells.some(Boolean) ? (k) => !!terrainCells[k] : undefined) : null),

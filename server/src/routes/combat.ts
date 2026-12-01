@@ -1,4 +1,4 @@
-import { randomInt } from 'node:crypto';
+import { randomInt, randomUUID } from 'node:crypto';
 import { Router, type Request } from 'express';
 import type { Character, CombatLog, Combatant, Encounter, Prisma, Story, User } from '@prisma/client';
 import {
@@ -38,12 +38,19 @@ import {
   deathSaveSchema,
   lootSchema,
   speedMeters,
+  saveRequestSchema,
+  saveApplySchema,
+  turnStateSchema,
+  savingThrowBonus,
+  abilityModifier,
+  type TurnState,
+  type SaveRequestDto,
 } from '@zauberbuch/shared';
 import { distributeLoot } from './party';
 import { removeEncounterTokens, syncEncounterTokens } from '../lib/mapCombat';
 import { prisma } from '../lib/prisma';
 import { validate } from '../lib/validate';
-import { badRequest, forbidden, notFound } from '../lib/errors';
+import { badRequest, forbidden, notFound, conflict } from '../lib/errors';
 import { requireAuth } from '../middleware/auth';
 import { storyRole, visibleStoryWhere } from '../lib/stories';
 import { publishToStory, publishToUsers } from '../lib/events';
@@ -100,6 +107,105 @@ function parseConditions(raw: string): ConditionEntry[] {
   }
 }
 
+const turnStateOf = (raw: string): TurnState => {
+  try {
+    const v = JSON.parse(raw) as Partial<TurnState>;
+    return { action: !!v.action, bonus: !!v.bonus, reaction: !!v.reaction, moved: Number(v.moved) || 0 };
+  } catch {
+    return { action: false, bonus: false, reaction: false, moved: 0 };
+  }
+};
+const FRESH_TURN: TurnState = { action: false, bonus: false, reaction: false, moved: 0 };
+
+/** Rettungswurf-Bonus eines Monsters: „Rettungswürfe“ im Werteblock (z. B. „Ges +5“, „Dex +5“), sonst Attributsmodifikator */
+const SAVE_NAMES: Record<string, string[]> = { str: ['str', 'stä'], dex: ['dex', 'ges'], con: ['con', 'kon'], int: ['int'], wis: ['wis', 'wei'], cha: ['cha'] };
+function monsterSaveBonus(stats: string | undefined, ability: string): number {
+  if (!stats) return 0;
+  try {
+    const st = monsterStatsSchema.parse(JSON.parse(stats));
+    for (const n of SAVE_NAMES[ability] ?? []) {
+      const m = new RegExp(`\\b${n}[a-zäöü.]*\\s*([+−-]\\s*\\d+)`, 'i').exec(st.saves ?? '');
+      if (m) return Number(m[1].replace(/\s/g, '').replace('−', '-'));
+    }
+    const score = (st.abilities as Record<string, number | null>)[ability];
+    return score ? abilityModifier(score) : 0;
+  } catch {
+    return 0;
+  }
+}
+
+type StoredSave = { id: string; ability: SaveRequestDto['ability']; dc: number; label: string; entries: { combatantId: string; roll: number | null; bonus: number | null; total: number | null; success: boolean | null }[] };
+const savedRequest = (raw: string): StoredSave | null => {
+  try {
+    const v = JSON.parse(raw) as StoredSave;
+    return v && Array.isArray(v.entries) ? v : null;
+  } catch {
+    return null;
+  }
+};
+
+function saveRequestDto(req: Request, e: EncounterFull): SaveRequestDto | null {
+  const sr = savedRequest(e.saveRequest);
+  if (!sr) return null;
+  const dm = isDm(req);
+  return {
+    id: sr.id,
+    ability: sr.ability,
+    dc: sr.dc,
+    label: sr.label,
+    entries: sr.entries.flatMap((x) => {
+      const c = e.combatants.find((k) => k.id === x.combatantId);
+      if (!c) return [];
+      const hidden = c.kind !== 'character' && c.hideStats && !dm;
+      const own = c.kind === 'character' && c.character?.userId === req.user!.id;
+      const name = c.kind === 'character' && c.character ? parseSheet(c.character.data).identity.name || c.character.name : c.name;
+      return [{ combatantId: c.id, name, kind: (c.kind === 'character' ? 'character' : c.kind === 'ally' ? 'ally' : 'monster') as 'character' | 'monster' | 'ally', roll: hidden ? null : x.roll, bonus: hidden ? null : x.bonus, total: hidden ? null : x.total, success: x.success, canRoll: x.roll === null && (dm || own) }];
+    }),
+  };
+}
+
+/** Schaden/Heilung anwenden – Monster direkt, Spielercharaktere im Bogen (temporäre TP fangen Schaden zuerst ab) */
+async function applyHp(c: Combatant, delta: number): Promise<CombatNotice[]> {
+  const notices: CombatNotice[] = [];
+  if (c.kind === 'character' && c.characterId) {
+    const ch = await prisma.character.findUnique({ where: { id: c.characterId }, include: { editors: { select: { userId: true } } } });
+    if (!ch) return notices;
+    const sheet = parseSheet(ch.data);
+    const before = sheet.combat.hpCurrent ?? 0;
+    if (delta < 0) {
+      let dmg = -delta;
+      const temp = Math.min(sheet.combat.hpTemp || 0, dmg);
+      sheet.combat.hpTemp = (sheet.combat.hpTemp || 0) - temp;
+      dmg -= temp;
+      sheet.combat.hpCurrent = Math.max(0, before - dmg);
+      const conc = sheet.spellcasting.concentration;
+      if (conc?.name && -delta > 0) notices.push({ type: 'concentrationCheck', name: sheet.identity.name || ch.name, dc: concentrationDc(delta), note: conc.name });
+    } else sheet.combat.hpCurrent = Math.min(sheet.combat.hpMax || before + delta, before + delta);
+    await prisma.character.update({ where: { id: ch.id }, data: { data: JSON.stringify(sheet) } });
+    publishToUsers([ch.userId, ...ch.editors.map((x) => x.userId)], { type: 'character', characterId: ch.id });
+    await logHpChange(c.encounterId, sheet.identity.name || ch.name, before, sheet.combat.hpCurrent ?? 0, { hidden: false });
+    return notices;
+  }
+  const hpCurrent = Math.max(0, Math.min(c.hpMax, c.hpCurrent + delta));
+  const data: Prisma.CombatantUpdateInput = { hpCurrent };
+  const list = parseConditions(c.conditions);
+  const conc = list.find((x) => x.condition === 'concentrating');
+  if (conc && delta < 0) {
+    if (hpCurrent === 0) {
+      // Bei 0 LP endet die Konzentration sofort
+      data.conditions = JSON.stringify(list.filter((x) => x !== conc));
+      notices.push({ type: 'concentrationLost', name: c.name, note: conc.note });
+    } else notices.push({ type: 'concentrationCheck', name: c.name, dc: concentrationDc(delta), note: conc.note });
+  }
+  await prisma.combatant.update({ where: { id: c.id }, data });
+  await logHpChange(c.encounterId, c.name, c.hpCurrent, hpCurrent, { hidden: c.hideStats });
+  for (const n of notices) {
+    if (n.type === 'concentrationCheck') await logCombat(c.encounterId, 'concentration_check', { name: n.name, dc: n.dc, note: n.note }, { hidden: c.hideStats });
+    if (n.type === 'concentrationLost') await logCombat(c.encounterId, 'concentration_lost', { name: n.name, note: n.note });
+  }
+  return notices;
+}
+
 function monsterSpeed(stats: string | undefined): number | null {
   if (!stats) return null;
   try {
@@ -148,6 +254,9 @@ function toCombatantDto(req: Request, c: CombatantWithCharacter): CombatantDto {
       damage: null,
       templateId: null,
       speed: speedMeters(sheet.combat.speed),
+      turnState: turnStateOf(c.turnState),
+      canTrack: own || isDm(req),
+      legendary: null,
     };
   }
   const hidden = c.hideStats && !isDm(req);
@@ -178,6 +287,9 @@ function toCombatantDto(req: Request, c: CombatantWithCharacter): CombatantDto {
     damage: isDm(req) && c.damageDice && c.damageType ? { dice: c.damageDice, type: c.damageType as DamageType } : null,
     templateId: isDm(req) ? c.templateId : null,
     speed: isDm(req) ? monsterSpeed(c.template?.stats) : null,
+    turnState: turnStateOf(c.turnState),
+    canTrack: isDm(req),
+    legendary: isDm(req) && (c.legendaryMax || c.resistMax) ? { max: c.legendaryMax, used: c.legendaryUsed, resistMax: c.resistMax, resistUsed: c.resistUsed } : null,
   };
 }
 
@@ -200,6 +312,7 @@ function toEncounterDto(req: Request, e: EncounterFull): EncounterDto {
     turnCombatantId: e.turnCombatantId,
     mapId: e.mapId,
     combatants: e.combatants.map((c) => toCombatantDto(req, c)),
+    saveRequest: saveRequestDto(req, e),
     canManage: isDm(req),
   };
 }
@@ -350,9 +463,87 @@ combatRouter.post('/encounters/:id/turn', async (req, res) => {
     }
   }
   await prisma.encounter.update({ where: { id: e.id }, data: { turnCombatantId: next, round } });
+  // Zu Beginn des eigenen Zugs: Aktion, Bonusaktion, Reaktion und Bewegung frisch; legendäre Aktionen wieder voll
+  if (direction === 1) await prisma.combatant.update({ where: { id: next }, data: { turnState: JSON.stringify(FRESH_TURN), legendaryUsed: 0 } });
   for (const n of notices) if (n.type === 'expired') await logCombat(e.id, 'expired', { name: n.name, condition: n.condition, note: n.note }, { round });
   await logCombat(e.id, 'turn', { name: order.find((o) => o.c.id === next)?.dto.name ?? '', back: direction === -1 }, { round });
   await sendEncounter(req, res, e.id, notices);
+});
+
+/** Zug-Tracker: Aktion, Bonusaktion, Reaktion abhaken (DM oder Besitzer des Charakters) */
+combatRouter.post('/combatants/:id/turn-state', async (req, res) => {
+  const c = await prisma.combatant.findUnique({ where: { id: String(req.params.id) }, include: { character: { select: { userId: true } } } });
+  if (!c) throw notFound();
+  await loadEncounter(req, c.encounterId);
+  if (!isDm(req) && c.character?.userId !== req.user!.id) throw forbidden();
+  const input = validate(turnStateSchema, req.body);
+  await prisma.combatant.update({ where: { id: c.id }, data: { turnState: JSON.stringify({ ...turnStateOf(c.turnState), ...input }) } });
+  const e = await prisma.encounter.findUniqueOrThrow({ where: { id: c.encounterId }, select: { storyId: true } });
+  publishToStory(e.storyId, { type: 'combat', storyId: e.storyId });
+  await sendEncounter(req, res, c.encounterId);
+});
+
+/** Rettungswurf anfordern (DM): Monster würfeln sofort, Spieler bekommen die Aufforderung */
+combatRouter.post('/encounters/:id/save-request', async (req, res) => {
+  const e = await loadEncounter(req, String(req.params.id), { manage: true });
+  const { ability, dc, label, combatantIds } = validate(saveRequestSchema, req.body);
+  const picked = e.combatants.filter((c) => combatantIds.includes(c.id));
+  if (!picked.length) throw badRequest('invalid_combatant', 'Unknown combatant');
+  const entries = picked.map((c) => {
+    if (c.kind === 'character') return { combatantId: c.id, roll: null, bonus: null, total: null, success: null };
+    const bonus = monsterSaveBonus(c.template?.stats, ability);
+    const roll = rollD20();
+    return { combatantId: c.id, roll, bonus, total: roll + bonus, success: roll + bonus >= dc };
+  });
+  const stored: StoredSave = { id: randomUUID(), ability, dc, label, entries };
+  await prisma.encounter.update({ where: { id: e.id }, data: { saveRequest: JSON.stringify(stored) } });
+  const owners = picked.filter((c) => c.kind === 'character' && c.character).map((c) => c.character!.userId);
+  publishToUsers(owners, { type: 'save_request', storyId: e.storyId, encounterId: e.id });
+  await notifyUsers(owners.filter((id) => id !== req.user!.id), 'save_request', { dm: req.user!.username, ability: ability.toUpperCase(), dc: String(dc), label, encounter: e.name, link: `/combat/${e.id}` });
+  await sendEncounter(req, res, e.id);
+});
+
+/** Rettungswurf würfeln: Spieler für den eigenen Charakter (Bonus aus dem Bogen), DM für jeden */
+combatRouter.post('/encounters/:id/save-request/roll', async (req, res) => {
+  const e = await loadEncounter(req, String(req.params.id));
+  const sr = savedRequest(e.saveRequest);
+  const combatantId = String((req.body as { combatantId?: unknown })?.combatantId ?? '');
+  const entry = sr?.entries.find((x) => x.combatantId === combatantId);
+  const c = e.combatants.find((k) => k.id === combatantId);
+  if (!sr || !entry || !c) throw notFound();
+  if (entry.roll !== null) throw conflict('already_rolled', 'Already rolled');
+  if (!isDm(req) && !(c.kind === 'character' && c.character?.userId === req.user!.id)) throw forbidden();
+  const bonus = c.kind === 'character' && c.character ? savingThrowBonus(parseSheet(c.character.data), sr.ability) : monsterSaveBonus(c.template?.stats, sr.ability);
+  const roll = rollD20();
+  Object.assign(entry, { roll, bonus, total: roll + bonus, success: roll + bonus >= sr.dc });
+  await prisma.encounter.update({ where: { id: e.id }, data: { saveRequest: JSON.stringify(sr) } });
+  publishToStory(e.storyId, { type: 'combat', storyId: e.storyId });
+  await sendEncounter(req, res, e.id);
+});
+
+/** Schaden nach Rettungswurf anwenden (DM): Fehlschlag voll, Erfolg halb (oder keiner) – danach ist die Anforderung erledigt */
+combatRouter.post('/encounters/:id/save-request/apply', async (req, res) => {
+  const e = await loadEncounter(req, String(req.params.id), { manage: true });
+  const sr = savedRequest(e.saveRequest);
+  if (!sr) throw notFound();
+  const { damage, halfOnSuccess } = validate(saveApplySchema, req.body);
+  const notices: CombatNotice[] = [];
+  if (damage > 0)
+    for (const x of sr.entries) {
+      const c = e.combatants.find((k) => k.id === x.combatantId);
+      if (!c || x.success === null) continue;
+      const amount = x.success ? (halfOnSuccess ? Math.floor(damage / 2) : 0) : damage;
+      if (amount > 0) notices.push(...(await applyHp(c, -amount)));
+    }
+  await prisma.encounter.update({ where: { id: e.id }, data: { saveRequest: '' } });
+  await touch(e.id);
+  await sendEncounter(req, res, e.id, notices);
+});
+
+combatRouter.delete('/encounters/:id/save-request', async (req, res) => {
+  const e = await loadEncounter(req, String(req.params.id), { manage: true });
+  await prisma.encounter.update({ where: { id: e.id }, data: { saveRequest: '' } });
+  await sendEncounter(req, res, e.id);
 });
 
 /** Initiative für Monster und verbündete NSCs würfeln (W20 + Bonus); Spieler würfeln selbst */
@@ -447,7 +638,7 @@ combatRouter.patch('/combatants/:id', async (req, res) => {
   const data: Prisma.CombatantUpdateInput = {};
   if (input.initiative !== undefined) data.initiative = input.initiative;
   if (input.conditions !== undefined) data.conditions = JSON.stringify(normalizeConditions(input.conditions));
-  const monsterFields = ['name', 'ac', 'initiativeBonus', 'cr', 'hpMax', 'hpCurrent', 'hideStats', 'attack', 'description', 'damageDice', 'damageType'] as const;
+  const monsterFields = ['name', 'ac', 'initiativeBonus', 'cr', 'hpMax', 'hpCurrent', 'hideStats', 'attack', 'description', 'damageDice', 'damageType', 'legendaryMax', 'legendaryUsed', 'resistMax', 'resistUsed'] as const;
   if (c.kind === 'character' && c.characterId && input.conditions !== undefined && !normalizeConditions(input.conditions).some((x) => x.condition === 'concentrating')) {
     // Entfernt der DM die (aus dem Bogen stammende) Konzentration, endet sie auch im Charakterbogen
     const ch = await prisma.character.findUnique({ where: { id: c.characterId }, select: { data: true } });
@@ -466,6 +657,10 @@ combatRouter.patch('/combatants/:id', async (req, res) => {
     if (input.initiativeBonus !== undefined) data.initiativeBonus = input.initiativeBonus;
     if (input.cr !== undefined) data.cr = input.cr;
     if (input.hideStats !== undefined) data.hideStats = input.hideStats;
+    if (input.legendaryMax !== undefined) data.legendaryMax = input.legendaryMax;
+    if (input.legendaryUsed !== undefined) data.legendaryUsed = Math.min(input.legendaryUsed, input.legendaryMax ?? c.legendaryMax);
+    if (input.resistMax !== undefined) data.resistMax = input.resistMax;
+    if (input.resistUsed !== undefined) data.resistUsed = Math.min(input.resistUsed, input.resistMax ?? c.resistMax);
     if (input.attack !== undefined) data.attack = input.attack;
     if (input.description !== undefined) data.description = input.description;
     if (input.damageDice !== undefined || input.damageType !== undefined) {
@@ -495,26 +690,9 @@ combatRouter.patch('/combatants/:id', async (req, res) => {
 /** Schaden/Heilung für Monster, begrenzt auf 0 … LP-Maximum */
 combatRouter.post('/combatants/:id/hp', async (req, res) => {
   const c = await loadCombatant(req, String(req.params.id));
-  if (c.kind === 'character') throw badRequest('character_read_only', 'Character values come from the character sheet');
   const { delta } = validate(hpDeltaSchema, req.body);
-  const hpCurrent = Math.max(0, Math.min(c.hpMax, c.hpCurrent + delta));
-  const data: Prisma.CombatantUpdateInput = { hpCurrent };
-  const notices: CombatNotice[] = [];
-  const list = parseConditions(c.conditions);
-  const conc = list.find((x) => x.condition === 'concentrating');
-  if (conc && delta < 0) {
-    if (hpCurrent === 0) {
-      // Bei 0 LP endet die Konzentration sofort
-      data.conditions = JSON.stringify(list.filter((x) => x !== conc));
-      notices.push({ type: 'concentrationLost', name: c.name, note: conc.note });
-    } else notices.push({ type: 'concentrationCheck', name: c.name, dc: concentrationDc(delta), note: conc.note });
-  }
-  await prisma.combatant.update({ where: { id: c.id }, data });
-  await logHpChange(c.encounterId, c.name, c.hpCurrent, hpCurrent, { hidden: c.hideStats });
-  for (const n of notices) {
-    if (n.type === 'concentrationCheck') await logCombat(c.encounterId, 'concentration_check', { name: n.name, dc: n.dc, note: n.note }, { hidden: c.hideStats });
-    if (n.type === 'concentrationLost') await logCombat(c.encounterId, 'concentration_lost', { name: n.name, note: n.note });
-  }
+  // Spielercharaktere: der DM wendet Schaden/Heilung im Bogen an (z. B. nach einem Angriff oder Rettungswurf)
+  const notices = await applyHp(c, delta);
   await touch(c.encounterId);
   await sendEncounter(req, res, c.encounterId, notices);
 });

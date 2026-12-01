@@ -1,6 +1,6 @@
 import { Router, type Request } from 'express';
 import type { StoryMap } from '@prisma/client';
-import { characterSheetSchema, computeVisibility, darkvisionFromText, encodeFog, type Lighting, cellIndexAt, cellRect, computeGrid, decodeFog, gridOf, mapGridSchema, mapWallSchema, doorToggleSchema, snapToGrid, type MapWall, type MapGrid, mapCreateSchema, mapMarkerSchema, mapPingSchema, mapTokenMoveSchema, mapTokenSchema, mapUpdateSchema, mapLinkSchema, mapLightSchema, mapTemplateShareSchema, mapTravelSchema, type MapLink, type MapLight, type MapTemplateDto, type MapMarker, type MapToken, type StoryMapDto } from '@zauberbuch/shared';
+import { characterSheetSchema, computeVisibility, gridDistance, METERS_PER_CELL, darkvisionFromText, encodeFog, type Lighting, cellIndexAt, cellRect, computeGrid, decodeFog, gridOf, mapGridSchema, mapWallSchema, doorToggleSchema, snapToGrid, type MapWall, type MapGrid, mapCreateSchema, mapMarkerSchema, mapPingSchema, mapTokenMoveSchema, mapTokenSchema, mapUpdateSchema, mapLinkSchema, mapLightSchema, mapTemplateShareSchema, mapTravelSchema, type MapLink, type MapLight, type MapTemplateDto, type MapMarker, type MapToken, type StoryMapDto } from '@zauberbuch/shared';
 import { createHash } from 'node:crypto';
 import sharp from 'sharp';
 import { z } from 'zod';
@@ -464,6 +464,21 @@ mapsRouter.put('/:id/tokens/:tokenId', async (req, res) => {
   if (!dm && !(token.characterId && own.has(token.characterId))) throw forbidden();
   const updated = await prisma.storyMap.update({ where: { id: m.id }, data: { tokens: JSON.stringify(tokens.map((t) => (t.id === token.id ? { ...t, x, y } : t))) } });
   const explored = await updateExplored(updated);
+  // Zug-Tracker: Bewegung des Teilnehmers, der gerade am Zug ist, mitzählen
+  if (token.combatantId) {
+    const c = await prisma.combatant.findFirst({ where: { id: token.combatantId, encounter: { turnCombatantId: token.combatantId, ended: false } }, select: { id: true, turnState: true, encounter: { select: { storyId: true } } } });
+    if (c) {
+      let st: Record<string, unknown> = {};
+      try {
+        st = JSON.parse(c.turnState) as Record<string, unknown>;
+      } catch {
+        st = {};
+      }
+      const moved = (Number(st.moved) || 0) + gridDistance(gridOf(m), token, { x, y }) * METERS_PER_CELL;
+      await prisma.combatant.update({ where: { id: c.id }, data: { turnState: JSON.stringify({ ...st, moved }) } });
+      publishToStory(m.storyId, { type: 'combat', storyId: m.storyId });
+    }
+  }
   publishToStory(m.storyId, { type: 'maps', storyId: m.storyId });
   res.json({ map: await dtoFor(req, explored, dm, own) });
 });

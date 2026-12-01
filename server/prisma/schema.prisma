@@ -373,6 +373,8 @@ model Encounter {
   updatedAt       DateTime    @updatedAt
   combatants      Combatant[]
   logs            CombatLog[]
+  /// laufende Rettungswurf-Anforderung (JSON), leer = keine
+  saveRequest     String      @default("")
 
   @@index([storyId])
 }
@@ -417,6 +419,13 @@ model Combatant {
    */
   damageDice      String?
   damageType      String?
+  /// Zug-Tracker: JSON { action, bonus, reaction, moved } (zurückgesetzt zu Beginn des eigenen Zugs)
+  turnState       String           @default("")
+  /// Boss-Monster: legendäre Aktionen und Resistenzen (max/verbraucht)
+  legendaryMax    Int              @default(0)
+  legendaryUsed   Int              @default(0)
+  resistMax       Int              @default(0)
+  resistUsed      Int              @default(0)
   description     String           @default("")
   /**
    * Vorlage aus der DM-Monster-Datenbank, aus der das Monster stammt (Werteblock im Kampf öffnen)

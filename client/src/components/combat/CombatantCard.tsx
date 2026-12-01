@@ -32,6 +32,8 @@ interface Props {
   onOpenCard?: () => void;
   /** Würfel-Verweise (Angriff/Schaden) würfeln – nur DM */
   onRoll?: (href: string, label: string, e: React.MouseEvent) => void;
+  /** Zug-Tracker: Aktion/Bonus/Reaktion abhaken */
+  onTrack?: (input: { action?: boolean; bonus?: boolean; reaction?: boolean }) => void;
   /** DM: Inspiration geben/entziehen (Spielercharaktere) */
   onInspire?: (value: boolean) => void;
   /** Todesrettungswurf würfeln bzw. Stand setzen (DM) */
@@ -42,7 +44,7 @@ interface Props {
   openConditions?: number;
 }
 
-export function CombatantCard({ c, active, manage, onUpdate, onHp, onRemove, onOpenCard, onRoll, onInspire, targeted, openConditions, onDeathSave }: Props) {
+export function CombatantCard({ c, active, manage, onUpdate, onHp, onRemove, onOpenCard, onRoll, onInspire, targeted, openConditions, onDeathSave, onTrack }: Props) {
   const { t } = useTranslation();
   const [editing, setEditing] = useState(false);
   const [condOpen, setCondOpen] = useState(false);
@@ -154,6 +156,8 @@ export function CombatantCard({ c, active, manage, onUpdate, onHp, onRemove, onO
       )}
 
       {manage && isMonster && !editing && <HpControls onHp={onHp} />}
+      {active && <TurnTracker c={c} onTrack={onTrack} />}
+      {manage && isMonster && !editing && c.legendary && <LegendaryPips c={c} onUpdate={onUpdate} />}
       {c.deathSaves && (c.hpCurrent ?? 1) <= 0 && <DeathSaves saves={c.deathSaves} canRoll={c.canDeathSave} manage={manage} onDeathSave={onDeathSave} />}
       {manage && isMonster && !editing && (c.attack || c.description || c.damage) && <DmNotes attack={c.attack} description={c.description} damage={c.damage} onRoll={onRoll} />}
       {manage && isMonster && editing && <MonsterEdit c={c} onCancel={() => setEditing(false)} onSave={async (d) => (await onUpdate(d), setEditing(false))} />}
@@ -329,6 +333,8 @@ function MonsterEdit({ c, onSave, onCancel }: { c: CombatantDto; onSave: (d: Com
   const [attack, setAttack] = useState(c.attack ?? '');
   const [description, setDescription] = useState(c.description ?? '');
   const [damage, setDamage] = useState<DamageState>({ dice: c.damage?.dice ?? '', type: c.damage?.type ?? '' });
+  const [legMax, setLegMax] = useState(String(c.legendary?.max ?? 0));
+  const [resMax, setResMax] = useState(String(c.legendary?.resistMax ?? 0));
   const dmg = checkDamage(damage);
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -344,6 +350,8 @@ function MonsterEdit({ c, onSave, onCancel }: { c: CombatantDto; onSave: (d: Com
       hpCurrent: Math.min(9999, Number(hpCurrent) || 0),
       attack: attack.trim(),
       description: description.trim(),
+      legendaryMax: Math.min(5, Number(legMax) || 0),
+      resistMax: Math.min(5, Number(resMax) || 0),
     });
   };
   const num = (v: string) => v.replace(/\D/g, '').slice(0, 4);
@@ -375,6 +383,16 @@ function MonsterEdit({ c, onSave, onCancel }: { c: CombatantDto; onSave: (d: Com
       <textarea className="input min-h-[2.5rem] !py-1 text-sm" rows={2} value={attack} maxLength={1000} onChange={(e) => setAttack(e.target.value)} placeholder={t('bestiary.attack')} aria-label={t('bestiary.attack')} />
       <textarea className="input min-h-[3rem] !py-1 text-sm" rows={3} value={description} maxLength={5000} onChange={(e) => setDescription(e.target.value)} placeholder={t('bestiary.description')} aria-label={t('bestiary.description')} />
       <DamageInput value={damage} onChange={setDamage} compact />
+      <div className="grid grid-cols-2 gap-2">
+        <label className="text-xs">
+          {t('combat.legendary.actions')}
+          <input className="input !py-1 text-center" inputMode="numeric" value={legMax} onChange={(e) => setLegMax(e.target.value.replace(/\D/g, '').slice(0, 1))} />
+        </label>
+        <label className="text-xs">
+          {t('combat.legendary.resistances')}
+          <input className="input !py-1 text-center" inputMode="numeric" value={resMax} onChange={(e) => setResMax(e.target.value.replace(/\D/g, '').slice(0, 1))} />
+        </label>
+      </div>
       <div className="flex justify-end gap-2">
         <button type="button" className="btn-secondary !py-1 text-sm" onClick={onCancel}>
           {t('common.cancel')}
@@ -581,6 +599,55 @@ function DeathSaves({ saves, canRoll, manage, onDeathSave }: { saves: { successe
           </button>
         )}
       </div>
+    </div>
+  );
+}
+
+/** Zug-Tracker: Aktion, Bonusaktion, Reaktion und Bewegung des Teilnehmers am Zug */
+function TurnTracker({ c, onTrack }: { c: CombatantDto; onTrack?: (input: { action?: boolean; bonus?: boolean; reaction?: boolean }) => void }) {
+  const { t, i18n } = useTranslation();
+  const st = c.turnState;
+  const can = c.canTrack && !!onTrack;
+  const over = c.speed !== null && st.moved > c.speed;
+  return (
+    <div className="flex flex-wrap items-center gap-1.5 text-xs" aria-label={t('combat.turn.title')} data-testid="turn-tracker">
+      {(['action', 'bonus', 'reaction'] as const).map((k) => (
+        <button
+          key={k}
+          type="button"
+          disabled={!can}
+          aria-pressed={st[k]}
+          onClick={() => onTrack?.({ [k]: !st[k] })}
+          className={`rounded-full border px-2 py-0.5 font-semibold transition ${st[k] ? 'border-parchment-500 bg-parchment-300/60 text-parchment-700 line-through dark:border-night-700 dark:bg-night-700 dark:text-parchment-400' : 'border-emerald-600 bg-emerald-50 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200'} disabled:cursor-default`}
+          title={t(st[k] ? 'combat.turn.used' : 'combat.turn.free')}
+        >
+          {t(`combat.turn.${k}`)}
+        </button>
+      ))}
+      <span className={`ml-auto tabular-nums ${over ? 'font-semibold text-red-700 dark:text-red-400' : 'text-parchment-700 dark:text-parchment-400'}`} title={t('combat.turn.movedHint')}>
+        {t('combat.turn.moved', { m: st.moved.toLocaleString(i18n.language), speed: c.speed !== null ? ` / ${c.speed.toLocaleString(i18n.language)}` : '' })}
+      </span>
+    </div>
+  );
+}
+
+/** Boss-Monster: legendäre Aktionen und Resistenzen als Punkte (Klick verbraucht bzw. gibt zurück) */
+function LegendaryPips({ c, onUpdate }: { c: CombatantDto; onUpdate: (d: CombatantUpdate) => Promise<void> }) {
+  const { t } = useTranslation();
+  const l = c.legendary!;
+  const row = (label: string, max: number, used: number, key: 'legendaryUsed' | 'resistUsed') =>
+    max > 0 && (
+      <div className="flex items-center gap-1.5 text-xs">
+        <span className="sheet-label flex-1">{label}</span>
+        {Array.from({ length: max }, (_, i) => (
+          <button key={i} type="button" className={`h-4 w-4 rounded-full border-2 border-amber-600 ${i < max - used ? 'bg-amber-500' : 'bg-transparent'}`} onClick={() => void onUpdate({ [key]: i < max - used ? used + 1 : Math.max(0, used - 1) })} aria-label={`${label}: ${max - used}/${max}`} />
+        ))}
+      </div>
+    );
+  return (
+    <div className="space-y-1 rounded-lg bg-amber-50/70 p-2 dark:bg-amber-950/30" data-testid="legendary">
+      {row(t('combat.legendary.actions'), l.max, l.used, 'legendaryUsed')}
+      {row(t('combat.legendary.resistances'), l.resistMax, l.resistUsed, 'resistUsed')}
     </div>
   );
 }

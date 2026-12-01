@@ -1080,7 +1080,21 @@
     "menuAdd": "Add",
     "menuCombat": "Encounter",
     "settings": "Encounter settings",
-    "wrapUp": "Encounter ended – distribute loot and experience?"
+    "wrapUp": "Encounter ended – distribute loot and experience?",
+    "turn": {
+      "title": "Turn",
+      "action": "Action",
+      "bonus": "Bonus",
+      "reaction": "Reaction",
+      "used": "used – click to restore",
+      "free": "available – click to mark used",
+      "moved": "Movement {{m}}{{speed}} m",
+      "movedHint": "Counted when dragging the token on the map; the green overlay shows the remaining movement."
+    },
+    "legendary": {
+      "actions": "Legendary actions",
+      "resistances": "Legendary resistances"
+    }
   },
   "notifications": {
     "title": "Notifications",
@@ -1112,7 +1126,8 @@
       "quest_board": "The quest board “{{board}}” is open",
       "quest_accepted": "{{name}} accepted “{{quest}}”",
       "quest_declined": "{{name}} declined “{{quest}}”",
-      "quest_xp": "{{character}} receives {{xp}} XP for “{{quest}}”"
+      "quest_xp": "{{character}} receives {{xp}} XP for “{{quest}}”",
+      "save_request": "Saving throw: {{ability}} DC {{dc}} {{label}} – roll now"
     },
     "open": "Open"
   },
@@ -2568,7 +2583,14 @@
     "closeAll": "Close all",
     "natural20": "Natural 20 – critical hit!",
     "natural1": "Natural 1 – automatic miss.",
-    "hiddenNote": "hidden – only you see this roll"
+    "hiddenNote": "hidden – only you see this roll",
+    "hit": "Hits {{name}} (AC {{ac}})",
+    "miss": "Misses {{name}} (AC {{ac}})",
+    "apply": "−{{amount}} to {{name}}",
+    "applyHalf": "half (−{{amount}})",
+    "applyHalfHint": "Half damage, e.g. for resistance",
+    "pickTarget": "Pick a target (token on the map or arrow keys) to apply the damage",
+    "applied": "−{{amount}} applied to {{name}}"
   },
   "versions": {
     "title": "Versions",
@@ -3423,5 +3445,31 @@
     "fullscreen": "Fullscreen",
     "exitFullscreen": "Exit fullscreen",
     "boardEmpty": "No notes on the board."
+  },
+  "saves": {
+    "request": "Request saving throw",
+    "title": "Saving throw",
+    "ability": "Ability",
+    "dc": "DC",
+    "label": "Source",
+    "labelPlaceholder": "e.g. Fireball",
+    "who": "Who rolls?",
+    "hint": "Monsters roll at once (bonus from the stat block), players get a prompt.",
+    "preselect": "",
+    "preselectHint": "Preselected: everyone in the map's shared templates. Monsters roll at once, players get a prompt.",
+    "send": "Request",
+    "heading": "{{ability}} saving throw, DC {{dc}}",
+    "roll": "Roll",
+    "waiting": "waiting …",
+    "success": "saved",
+    "fail": "failed",
+    "damage": "Damage",
+    "half": "half on success",
+    "pending_one": "{{count}} roll missing",
+    "pending_other": "{{count}} rolls missing",
+    "cancel": "Cancel",
+    "apply": "Apply damage",
+    "done": "Done",
+    "toCombat": "To the combat tracker"
   }
 }

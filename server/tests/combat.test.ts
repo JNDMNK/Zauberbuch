@@ -45,9 +45,10 @@ describe('Kampfhilfe', () => {
     const ini = await dm.agent.patch(`/api/combat/combatants/${pc.id}`).set(CSRF).send({ initiative: 17, conditions: ['poisoned', 'prone'] });
     expect(ini.body.encounter.combatants[0]).toMatchObject({ initiative: 17, conditions: ['poisoned', 'prone'] });
     expect((await dm.agent.patch(`/api/combat/combatants/${pc.id}`).set(CSRF).send({ hpCurrent: 1 })).status).toBe(400);
-    expect((await dm.agent.post(`/api/combat/combatants/${pc.id}/hp`).set(CSRF).send({ delta: -5 })).status).toBe(400);
+    // Schaden/Heilung per hp-Endpunkt wendet der DM im Bogen an (Werte direkt setzen bleibt gesperrt)
+    expect((await dm.agent.post(`/api/combat/combatants/${pc.id}/hp`).set(CSRF).send({ delta: -5 })).status).toBe(200);
     const char = await prisma.character.findUnique({ where: { id: characterId } });
-    expect(JSON.parse(char!.data).combat.hpCurrent).toBe(10);
+    expect(JSON.parse(char!.data).combat.hpCurrent).toBe(8); // 3 temporäre TP fangen zuerst ab
 
     // Änderung im Bogen erscheint sofort
     const ch = (await frodo.agent.get(`/api/characters/${characterId}`)).body.character;

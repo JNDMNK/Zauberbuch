@@ -26,6 +26,7 @@ export type LiveEvent =
   | { type: 'display'; storyId: string }
   | { type: 'quest_offer'; storyId: string; questId: string }
   | { type: 'quest_board'; storyId: string; boardId: string }
+  | { type: 'save_request'; storyId: string; encounterId: string }
   | { type: 'resync' };
 
 type Handler = (e: LiveEvent) => void;

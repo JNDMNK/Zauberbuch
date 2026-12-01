@@ -10,10 +10,17 @@ export interface RollCard {
   result: RollResult;
   attack: boolean;
   public: boolean;
+  /** Ziel zum Zeitpunkt des Wurfs (für Treffer gegen RK) */
+  target?: { id: string; name: string; ac: number | null } | null;
+  /** Schaden wurde schon angewendet */
+  applied?: string;
 }
 
+/** Ziel für Angriff/Schaden: gewählter Teilnehmer in der Kampfhilfe */
+export type RollTarget = { id: string; name: string; ac: number | null } | null;
+
 /** Ergebnisse von Monsterwürfen: gut sichtbare Karten, die bleiben, bis der DM sie schließt */
-export function RollResults({ list, onClose, onCloseAll }: { list: RollCard[]; onClose: (id: string) => void; onCloseAll: () => void }) {
+export function RollResults({ list, onClose, onCloseAll, target, onApply }: { list: RollCard[]; onClose: (id: string) => void; onCloseAll: () => void; target?: RollTarget; onApply?: (card: RollCard, target: NonNullable<RollTarget>, amount: number) => void }) {
   const { t } = useTranslation();
   if (list.length === 0) return null;
   return createPortal(
@@ -45,6 +52,29 @@ export function RollResults({ list, onClose, onCloseAll }: { list: RollCard[]; o
             </p>
             {nat === 20 && <p className="font-semibold text-emerald-800 dark:text-emerald-300">{t('monsterRoll.natural20')}</p>}
             {nat === 1 && <p className="font-semibold text-red-800 dark:text-red-300">{t('monsterRoll.natural1')}</p>}
+            {c.attack && c.target && c.target.ac !== null && (
+              <p className={`mt-1 font-semibold ${nat === 20 || (nat !== 1 && c.result.total >= c.target.ac) ? 'text-emerald-800 dark:text-emerald-300' : 'text-red-800 dark:text-red-300'}`} data-testid="hit-result">
+                {nat === 20 || (nat !== 1 && c.result.total >= c.target.ac) ? t('monsterRoll.hit', { name: c.target.name, ac: c.target.ac }) : t('monsterRoll.miss', { name: c.target.name, ac: c.target.ac })}
+              </p>
+            )}
+            {!c.attack && onApply && (
+              <div className="mt-2 flex flex-wrap items-center gap-1">
+                {c.applied ? (
+                  <span className="text-xs font-semibold text-emerald-800 dark:text-emerald-300">{c.applied}</span>
+                ) : target ? (
+                  <>
+                    <button type="button" className="btn-primary !px-2 !py-1 text-xs" onClick={() => onApply(c, target, c.result.total)}>
+                      {t('monsterRoll.apply', { amount: c.result.total, name: target.name })}
+                    </button>
+                    <button type="button" className="btn-ghost !px-2 !py-1 text-xs" onClick={() => onApply(c, target, Math.floor(c.result.total / 2))} title={t('monsterRoll.applyHalfHint')}>
+                      {t('monsterRoll.applyHalf', { amount: Math.floor(c.result.total / 2) })}
+                    </button>
+                  </>
+                ) : (
+                  <span className="text-xs text-parchment-700 dark:text-parchment-400">{t('monsterRoll.pickTarget')}</span>
+                )}
+              </div>
+            )}
             {!c.public && (
               <p className="mt-1 flex items-center gap-1 text-[0.7rem] text-parchment-700 dark:text-parchment-400">
                 <EyeOff className="h-3 w-3" />

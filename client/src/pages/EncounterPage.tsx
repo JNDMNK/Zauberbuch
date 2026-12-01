@@ -5,10 +5,14 @@ import { useTranslation } from 'react-i18next';
 import { DisplayPanelDialog, ShowOnDisplayButton } from '../components/display/DisplayControls';
 import { DropdownMenu, MENU_ITEM } from '../components/DropdownMenu';
 import { LootDialog } from '../components/party/LootDialog';
+import { SaveRequestDialog, SaveRequestPanel } from '../components/combat/SaveRequest';
 import { useStoredFlag } from '../hooks/useStoredFlag';
-import { ArrowDownAZ, ArrowDownWideNarrow, ArrowLeft, BookMarked, ChevronLeft, Award, ChevronRight, Dices, Flag, Coins, Gauge, Handshake, Keyboard, Map as MapIcon, Pencil, Play, Plus, RotateCcw, Settings2, Skull, Trash2, Tv, UserPlus, X } from 'lucide-react';
+import { ArrowDownAZ, ArrowDownWideNarrow, ArrowLeft, BookMarked, ChevronLeft, Award, ChevronRight, Dices, Flag, Coins, Gauge, Handshake, Keyboard, Map as MapIcon, Pencil, Play, Plus, RotateCcw, Settings2, ShieldAlert, Skull, Trash2, Tv, UserPlus, X } from 'lucide-react';
 import {
   compareByInitiative,
+  gridOf,
+  templateCells,
+  tokenCells,
   compareByName,
   monsterInitiativeBonus,
   encounterDifficulty,
@@ -26,7 +30,7 @@ import { useLiveEvent } from '../hooks/useLiveEvents';
 import { CombatLog } from '../components/combat/CombatLog';
 import { HotkeyBuffer, HotkeyHelp, useCombatHotkeys } from '../components/combat/CombatHotkeys';
 import { parseRollHref, rollMonster } from '../lib/monsterRolls';
-import { RollResults, type RollCard } from '../components/combat/RollResults';
+import { RollResults, type RollCard, type RollTarget } from '../components/combat/RollResults';
 import { api } from '../lib/api';
 import { errorMessage } from '../lib/errors';
 import { useToast } from '../context/ToastContext';
@@ -70,7 +74,7 @@ export function EncounterPage() {
   const [enc, setEnc] = useState<EncounterDto | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [sort, setSort] = useState<SortMode>(storedSort);
-  const [dialog, setDialog] = useState<'players' | 'monster' | 'ally' | 'rename' | 'xp' | 'loot' | 'display' | null>(null);
+  const [dialog, setDialog] = useState<'players' | 'monster' | 'ally' | 'rename' | 'xp' | 'loot' | 'display' | 'save' | null>(null);
   /** Mitlaufende Zug-Leiste: erscheint, sobald Runde/Zug oben aus dem Bild gescrollt sind */
   const roundBox = useRef<HTMLDivElement>(null);
   const [stuck, setStuck] = useState(false);
@@ -137,6 +141,8 @@ export function EncounterPage() {
     }
   });
   const [rollResults, setRollResults] = useState<RollCard[]>([]);
+  /** gewähltes Ziel (Karte, Kampfkarte, Pfeiltasten) für Treffer gegen RK und „Schaden anwenden“ */
+  const rollTargetRef = useRef<RollTarget>(null);
   const monsterRoll = (monster: string) => async (href: string, label: string, e: React.MouseEvent) => {
     const mode = e.shiftKey ? 'advantage' : e.altKey ? 'disadvantage' : 'normal';
     const roll = parseRollHref(href, e.ctrlKey || e.metaKey);
@@ -145,7 +151,7 @@ export function EncounterPage() {
       const kind = roll.kind === 'atk' ? `${t('monsterRoll.attack')}${mode !== 'normal' ? `, ${t(`cast.modes.${mode}`)}` : ''}` : `${t('monsterRoll.damage')}${e.ctrlKey || e.metaKey ? `, ${t('monsterRoll.crit')}` : ''}`;
       const kindLabel = label ? `${label} (${kind})` : kind;
       const r = await rollMonster(enc.storyId, roll, mode, kindLabel, monster, rollsPublic ? 'public' : 'dm');
-      setRollResults((list) => [{ id: `${Date.now()}-${Math.random()}`, monster, label: kindLabel, result: r, attack: roll.kind === 'atk', public: rollsPublic }, ...list].slice(0, 6));
+      setRollResults((list) => [{ id: `${Date.now()}-${Math.random()}`, monster, label: kindLabel, result: r, attack: roll.kind === 'atk', public: rollsPublic, target: rollTargetRef.current }, ...list].slice(0, 6));
     } catch (err) {
       toast.error(errorMessage(t, err));
     }
@@ -218,14 +224,25 @@ export function EncounterPage() {
   }, [enc?.storyId, enc?.mapId]);
   useEffect(loadMap, [loadMap]);
   useLiveEvent((e) => e.type === 'maps' && !!enc && e.storyId === enc.storyId, loadMap);
+  /** Teilnehmer in den geteilten Schablonen der Kampfkarte (für „Rettungswurf anfordern“) */
+  const templateHits = useMemo(() => {
+    if (!linkedMap?.templates.length) return [];
+    const g = gridOf(linkedMap);
+    const cells = new Set<number>();
+    for (const tp of linkedMap.templates) templateCells(g, tp.shape, { x: tp.ox, y: tp.oy }, { x: tp.tx, y: tp.ty }, tp.size).forEach((i) => cells.add(i));
+    return linkedMap.tokens.filter((tk) => tk.combatantId && tokenCells(g, tk).some((i) => cells.has(i))).map((tk) => tk.combatantId!);
+  }, [linkedMap]);
   const combatInfo = useMemo(() => {
     const out: Record<string, TokenCombatInfo> = {};
-    for (const c of enc?.combatants ?? []) out[c.id] = { active: c.id === enc?.turnCombatantId, status: c.status, hpPct: c.hpCurrent !== null && c.hpMax ? Math.max(0, Math.min(100, Math.round((c.hpCurrent / c.hpMax) * 100))) : null, conditions: c.conditions.map((x) => t(`combat.conditions.${x}`)), conditionKeys: c.conditions, speed: c.speed };
+    for (const c of enc?.combatants ?? []) out[c.id] = { active: c.id === enc?.turnCombatantId, status: c.status, hpPct: c.hpCurrent !== null && c.hpMax ? Math.max(0, Math.min(100, Math.round((c.hpCurrent / c.hpMax) * 100))) : null, conditions: c.conditions.map((x) => t(`combat.conditions.${x}`)), conditionKeys: c.conditions, speed: c.speed, moved: c.turnState.moved };
     return out;
   }, [enc, t]);
 
   // Tastenkürzel (DM): Leertaste = nächster Zug, Zahl + Enter/− = Schaden, Zahl + + = Heilung, Pfeile = Ziel wählen
   const [targetId, setTargetId] = useState<string | null>(null);
+  const targetC = targetId ? enc?.combatants.find((c) => c.id === targetId) : undefined;
+  const rollTarget: RollTarget = targetC ? { id: targetC.id, name: targetC.name, ac: targetC.ac ? Number(/\d+/.exec(targetC.ac)?.[0] ?? NaN) || null : null } : null;
+  rollTargetRef.current = rollTarget;
   const [condSignal, setCondSignal] = useState<{ id: string; n: number } | null>(null);
   useEffect(() => setTargetId(null), [enc?.turnCombatantId]);
   const hkTarget = (targetId && enc?.combatants.find((c) => c.id === targetId)) || enc?.combatants.find((c) => c.id === enc.turnCombatantId) || null;
@@ -444,6 +461,10 @@ export function EncounterPage() {
                     <Flag className="h-4 w-4" />
                     {enc.ended ? t('combat.resume') : t('combat.end')}
                   </button>
+                  <button type="button" role="menuitem" className={MENU_ITEM} onClick={() => (close(), setDialog('save'))}>
+                    <ShieldAlert className="h-4 w-4" />
+                    {t('saves.request')}
+                  </button>
                   <button type="button" role="menuitem" className={MENU_ITEM} onClick={() => (close(), setDialog('display'))}>
                     <Tv className="h-4 w-4" />
                     {t('display.panel')}
@@ -479,6 +500,8 @@ export function EncounterPage() {
           </button>
         </div>
       )}
+
+      {enc.saveRequest && <SaveRequestPanel enc={enc} manage={manage} onEnc={setEnc} />}
 
       {manage && enc.combatants.length > 0 && <DifficultyPanel combatants={enc.combatants} />}
 
@@ -598,6 +621,7 @@ export function EncounterPage() {
               manage={manage}
               onUpdate={(data: CombatantUpdate) => act(() => api.updateCombatant(c.id, data))}
               onHp={(delta) => act(() => api.combatantHp(c.id, delta))}
+              onTrack={c.canTrack ? (input) => void act(() => api.turnState(c.id, input)) : undefined}
               onRemove={() => setConfirm({ kind: 'combatant', c })}
               onRoll={manage && c.kind !== 'character' ? monsterRoll(c.name) : undefined}
               onInspire={
@@ -631,7 +655,16 @@ export function EncounterPage() {
       )}
       </div>
 
-      <RollResults list={rollResults} onClose={(id) => setRollResults((l) => l.filter((x) => x.id !== id))} onCloseAll={() => setRollResults([])} />
+      <RollResults
+        list={rollResults}
+        onClose={(id) => setRollResults((l) => l.filter((x) => x.id !== id))}
+        onCloseAll={() => setRollResults([])}
+        target={rollTarget}
+        onApply={async (card, tg, amount) => {
+          await act(() => api.combatantHp(tg.id, -amount));
+          setRollResults((l) => l.map((x) => (x.id === card.id ? { ...x, applied: t('monsterRoll.applied', { amount, name: tg.name }) } : x)));
+        }}
+      />
       <HotkeyBuffer buffer={hotkeys.buffer} target={hkCurrent?.name ?? null} />
       <HotkeyHelp open={hotkeys.help} onClose={hotkeys.closeHelp} />
 
@@ -679,6 +712,7 @@ export function EncounterPage() {
             />
           )}
           <DisplayPanelDialog storyId={enc.storyId} open={dialog === 'display'} onClose={() => setDialog(null)} />
+          {dialog === 'save' && <SaveRequestDialog enc={enc} preselect={templateHits} onClose={() => setDialog(null)} onDone={(e) => (setEnc(e), setDialog(null))} />}
           <RenameDialog open={dialog === 'rename'} enc={enc} onClose={() => setDialog(null)} onDone={(e) => (setEnc(e), setDialog(null))} />
         </>
       )}

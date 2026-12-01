@@ -1080,7 +1080,21 @@
     "menuAdd": "Hinzufügen",
     "menuCombat": "Kampf",
     "settings": "Kampf-Einstellungen",
-    "wrapUp": "Kampf beendet – Beute und Erfahrungspunkte verteilen?"
+    "wrapUp": "Kampf beendet – Beute und Erfahrungspunkte verteilen?",
+    "turn": {
+      "title": "Zug",
+      "action": "Aktion",
+      "bonus": "Bonus",
+      "reaction": "Reaktion",
+      "used": "verbraucht – Klick gibt sie zurück",
+      "free": "frei – Klick hakt sie ab",
+      "moved": "Bewegung {{m}}{{speed}} m",
+      "movedHint": "Beim Ziehen der Figur auf der Karte gezählt; die grüne Anzeige zeigt die verbleibende Bewegung."
+    },
+    "legendary": {
+      "actions": "Legendäre Aktionen",
+      "resistances": "Legendäre Resistenzen"
+    }
   },
   "notifications": {
     "title": "Benachrichtigungen",
@@ -1112,7 +1126,8 @@
       "quest_board": "Das schwarze Brett „{{board}}“ ist offen",
       "quest_accepted": "{{name}} hat „{{quest}}“ angenommen",
       "quest_declined": "{{name}} hat „{{quest}}“ abgelehnt",
-      "quest_xp": "{{character}} erhält {{xp}} EP für „{{quest}}“"
+      "quest_xp": "{{character}} erhält {{xp}} EP für „{{quest}}“",
+      "save_request": "Rettungswurf: {{ability}} SG {{dc}} {{label}} – jetzt würfeln"
     },
     "open": "Öffnen"
   },
@@ -2568,7 +2583,14 @@
     "closeAll": "Alle schließen",
     "natural20": "Natürliche 20 – kritischer Treffer!",
     "natural1": "Natürliche 1 – verfehlt automatisch.",
-    "hiddenNote": "verdeckt – nur du siehst diesen Wurf"
+    "hiddenNote": "verdeckt – nur du siehst diesen Wurf",
+    "hit": "Treffer gegen {{name}} (RK {{ac}})",
+    "miss": "Verfehlt {{name}} (RK {{ac}})",
+    "apply": "−{{amount}} auf {{name}}",
+    "applyHalf": "halb (−{{amount}})",
+    "applyHalfHint": "Halber Schaden, z. B. bei Resistenz",
+    "pickTarget": "Ziel wählen (Figur auf der Karte oder Pfeiltasten), um den Schaden anzuwenden",
+    "applied": "−{{amount}} auf {{name}} angewendet"
   },
   "versions": {
     "title": "Versionen",
@@ -3423,5 +3445,31 @@
     "fullscreen": "Vollbild",
     "exitFullscreen": "Vollbild beenden",
     "boardEmpty": "Keine Zettel am Brett."
+  },
+  "saves": {
+    "request": "Rettungswurf anfordern",
+    "title": "Rettungswurf",
+    "ability": "Attribut",
+    "dc": "SG",
+    "label": "Anlass",
+    "labelPlaceholder": "z. B. Feuerball",
+    "who": "Wer würfelt?",
+    "hint": "Monster würfeln sofort (Bonus aus dem Werteblock), Spieler bekommen die Aufforderung.",
+    "preselect": "",
+    "preselectHint": "Vorausgewählt: alle in den geteilten Schablonen der Karte. Monster würfeln sofort, Spieler bekommen die Aufforderung.",
+    "send": "Anfordern",
+    "heading": "Rettungswurf auf {{ability}}, SG {{dc}}",
+    "roll": "Würfeln",
+    "waiting": "wartet …",
+    "success": "geschafft",
+    "fail": "misslungen",
+    "damage": "Schaden",
+    "half": "halb bei Erfolg",
+    "pending_one": "{{count}} Wurf fehlt noch",
+    "pending_other": "{{count}} Würfe fehlen noch",
+    "cancel": "Abbrechen",
+    "apply": "Schaden anwenden",
+    "done": "Fertig",
+    "toCombat": "Zur Kampfhilfe"
   }
 }
