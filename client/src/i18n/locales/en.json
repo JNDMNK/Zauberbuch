@@ -1075,7 +1075,12 @@
       "budget": "Party XP budget: low {{low}} · moderate {{moderate}} · high {{high}} (SRD 5.2)",
       "unknown_one": "{{count}} monster without challenge rating is not counted",
       "unknown_other": "{{count}} monsters without challenge rating are not counted"
-    }
+    },
+    "menuRound": "Round",
+    "menuAdd": "Add",
+    "menuCombat": "Encounter",
+    "settings": "Encounter settings",
+    "wrapUp": "Encounter ended – distribute loot and experience?"
   },
   "notifications": {
     "title": "Notifications",
@@ -2523,7 +2528,9 @@
     "end": "Combat ended",
     "resume": "Combat resumed",
     "roll": "{{who}}{{label}}: {{expression}} = {{total}}",
-    "xp": "XP awarded: {{list}}"
+    "xp": "XP awarded: {{list}}",
+    "entries_one": "{{count}} entry",
+    "entries_other": "{{count}} entries"
   },
   "xp": {
     "button": "Award XP",

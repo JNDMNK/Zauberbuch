@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BrickWall, Brush, CircleUser, DoorClosed, DoorOpen, Eraser, Grid3x3, Lock, Ruler, Eye, EyeOff, Hand, MapPin, Minus, Plus, Presentation, Pencil, Radio, Scan, Settings2, ChevronDown, Shapes, Trash2, X } from 'lucide-react';
+import { BrickWall, Brush, CircleUser, DoorClosed, DoorOpen, Eraser, Grid3x3, Lock, Ruler, Eye, EyeOff, Hand, MapPin, Minus, Plus, Presentation, Pencil, Radio, Scan, Settings2, Shapes, Trash2, X } from 'lucide-react';
 import { useLiveEventRaw } from '../../hooks/useLiveEvents';
 import { MAP_COLORS, METERS_PER_CELL, gridDistance, cellAt, cellIndexAt, decodeFog, encodeFog, gridOf, snapToGrid, reachableCells, templateCells, templateOrigin, tokenCells, tokenDistanceM, TEMPLATE_SHAPES, TEMPLATE_DEFAULT_SIZE, type TemplateShape, type MapGrid, type MapMarker, type MapToken, type MapWall, type DisplayState, type StoryMapDto } from '@zauberbuch/shared';
 import { api } from '../../lib/api';
@@ -8,6 +8,7 @@ import { errorMessage } from '../../lib/errors';
 import { useToast } from '../../context/ToastContext';
 import { Modal } from '../Modal';
 import { ShowOnDisplayButton } from '../display/DisplayControls';
+import { DropdownMenu as MapMenu, MENU_ITEM } from '../DropdownMenu';
 
 const PIN_CLS: Record<MapMarker['color'], string> = {
   red: 'bg-red-600',
@@ -19,7 +20,6 @@ const PIN_CLS: Record<MapMarker['color'], string> = {
 };
 
 const TALL_PAD = '3.5rem';
-const MENU_ITEM = 'flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-parchment-200/70 disabled:opacity-40 dark:hover:bg-night-700';
 const ZOOM_STEPS = [0.25, 0.5, 0.75, 1, 1.5, 2, 2.5, 3, 3.5, 4];
 type Tool = 'view' | 'reveal' | 'hide' | 'marker' | 'token' | 'ping' | 'grid' | 'measure' | 'walls' | 'template';
 const TEMPLATE_SIZES = [1.5, 3, 4.5, 6, 9, 12, 18, 30];
@@ -1239,30 +1239,3 @@ function useEdgeMap(url: string | null) {
   return fn;
 }
 
-/** Aufklappmenü der Kartenleiste (schließt bei Klick daneben und mit Esc) */
-function MapMenu({ label, icon, iconOnly = false, active = false, buttonClass, panel = false, children }: { label: string; icon: ReactNode; iconOnly?: boolean; active?: boolean; buttonClass: string; panel?: boolean; children: (close: () => void) => ReactNode }) {
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
-    document.addEventListener('mousedown', onDown);
-    document.addEventListener('keydown', onKey);
-    return () => (document.removeEventListener('mousedown', onDown), document.removeEventListener('keydown', onKey));
-  }, [open]);
-  return (
-    <div ref={ref} className="relative">
-      <button type="button" className={`flex items-center gap-1 ${buttonClass}`} aria-haspopup={panel ? 'dialog' : 'menu'} aria-expanded={open} aria-label={iconOnly ? label : undefined} title={label} data-active={active || undefined} onClick={() => setOpen((o) => !o)}>
-        {icon}
-        {!iconOnly && <span>{label}</span>}
-        {!iconOnly && <ChevronDown className="h-3.5 w-3.5 opacity-70" />}
-      </button>
-      {open && (
-        <div role={panel ? 'group' : 'menu'} aria-label={label} className="parchment absolute right-0 top-full z-50 mt-1 min-w-[13rem] overflow-hidden py-1 shadow-xl">
-          {children(() => setOpen(false))}
-        </div>
-      )}
-    </div>
-  );
-}

@@ -927,6 +927,15 @@ untereinander).
 Unter **Kampf** führt der Dungeon Master einer Geschichte Kämpfe. Jeder Kampf gehört zu einer **Geschichte**; deren
 Spieler sehen ihn – nur lesend – in derselben Ansicht.
 
+**Bedienleiste (DM, eine Zeile):** **Zurück** und **Nächster Zug** (bzw. „Züge starten“), **„Runde ▾“** (Runden
+zurücksetzen, Monster-Initiative würfeln/neu würfeln), das Tastatur-Symbol für die Kürzel, **„Hinzufügen ▾“** (Spieler,
+Monster, Verbündete) und rechts **„Kampf ▾“** (Beute, EP verteilen, Kampf beenden/fortsetzen, Tisch-Anzeige, Kampf
+löschen). Die **Schwierigkeit** ist eine schmale, aufklappbare Zeile; Karte und Ansicht stehen in einer Zeile, rechts
+das **Zahnrad „Kampf-Einstellungen“** (Sortierung nach Initiative oder Alphabet, „Monsterwürfe offen zeigen“). Beim
+Scrollen bleibt oben eine **Zug-Leiste** mit Runde, Zeit, wer am Zug ist und den Zug-Knöpfen sichtbar. Nach **„Kampf
+beenden“** erinnert ein Hinweis an **Beute** und **EP verteilen**. Das **Kampf-Protokoll** lässt sich einklappen (der
+Zustand wird je Browser gemerkt, ebenso bei der Schwierigkeit).
+
 - **Spieler hinzufügen:** Auswahl aus den Charakterbögen der Geschichte und ihrer Mitglieder. Name,
   Rüstungsklasse und LP (aktuell/maximal, temporäre LP, Lebensbalken) kommen **live aus dem Bogen** und werden
   in der Kampfhilfe nie verändert. Ändert ein Spieler seine LP im Bogen, sieht man das nach wenigen Sekunden.

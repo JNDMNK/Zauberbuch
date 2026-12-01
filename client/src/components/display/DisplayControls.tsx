@@ -48,8 +48,22 @@ function QrCode({ text }: { text: string }) {
 /** Tisch-Anzeige verwalten: Link erzeugen/erneuern/widerrufen, QR-Code, im neuen Fenster öffnen, Wartebild */
 export function DisplayPanelButton({ storyId }: { storyId: string }) {
   const { t } = useTranslation();
-  const toast = useToast();
   const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" className="btn-secondary !py-1" onClick={() => setOpen(true)} title={t('display.panelHint')}>
+        <Tv className="h-4 w-4" />
+        {t('display.panel')}
+      </button>
+      <DisplayPanelDialog storyId={storyId} open={open} onClose={() => setOpen(false)} />
+    </>
+  );
+}
+
+/** Dialog der Tisch-Anzeige (auch aus Menüs heraus zu öffnen) */
+export function DisplayPanelDialog({ storyId, open, onClose }: { storyId: string; open: boolean; onClose: () => void }) {
+  const { t } = useTranslation();
+  const toast = useToast();
   const [s, setS] = useState<DisplaySettingsDto | null>(null);
   const load = useCallback(() => {
     if (open) api.displaySettings(storyId).then(setS, (err) => toast.error(errorMessage(t, err)));
@@ -60,11 +74,7 @@ export function DisplayPanelButton({ storyId }: { storyId: string }) {
   const url = s?.path ? `${window.location.origin}${s.path}` : null;
   return (
     <>
-      <button type="button" className="btn-secondary !py-1" onClick={() => setOpen(true)} title={t('display.panelHint')}>
-        <Tv className="h-4 w-4" />
-        {t('display.panel')}
-      </button>
-      <Modal open={open} title={t('display.panel')} onClose={() => setOpen(false)}>
+      <Modal open={open} title={t('display.panel')} onClose={onClose}>
         <div className="space-y-4 text-sm">
           <p className="text-parchment-700 dark:text-parchment-400">{t('display.intro')}</p>
           {s && !url && (

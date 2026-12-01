@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { DisplayPanelButton, ShowOnDisplayButton } from '../components/display/DisplayControls';
-import { ArrowDownAZ, ArrowDownWideNarrow, ArrowLeft, BookMarked, ChevronLeft, Award, ChevronRight, Dices, Flag, Coins, Gauge, Handshake, Keyboard, Map as MapIcon, Pencil, Play, RotateCcw, Skull, Trash2, UserPlus } from 'lucide-react';
+import { DisplayPanelDialog, ShowOnDisplayButton } from '../components/display/DisplayControls';
+import { DropdownMenu, MENU_ITEM } from '../components/DropdownMenu';
+import { useStoredFlag } from '../hooks/useStoredFlag';
+import { ArrowDownAZ, ArrowDownWideNarrow, ArrowLeft, BookMarked, ChevronLeft, Award, ChevronRight, Dices, Flag, Coins, Gauge, Handshake, Keyboard, Map as MapIcon, Pencil, Play, Plus, RotateCcw, Settings2, Skull, Trash2, Tv, UserPlus, X } from 'lucide-react';
 import {
   compareByInitiative,
   compareByName,
@@ -66,7 +68,22 @@ export function EncounterPage() {
   const [enc, setEnc] = useState<EncounterDto | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [sort, setSort] = useState<SortMode>(storedSort);
-  const [dialog, setDialog] = useState<'players' | 'monster' | 'ally' | 'rename' | 'xp' | 'loot' | null>(null);
+  const [dialog, setDialog] = useState<'players' | 'monster' | 'ally' | 'rename' | 'xp' | 'loot' | 'display' | null>(null);
+  /** Mitlaufende Zug-Leiste: erscheint, sobald Runde/Zug oben aus dem Bild gescrollt sind */
+  const roundBox = useRef<HTMLDivElement>(null);
+  const [stuck, setStuck] = useState(false);
+  const [headerH, setHeaderH] = useState(0);
+  useEffect(() => {
+    const el = roundBox.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const h = (document.querySelector('header') as HTMLElement | null)?.offsetHeight ?? 0;
+    setHeaderH(h);
+    const io = new IntersectionObserver(([e]) => setStuck(!e.isIntersecting && e.boundingClientRect.top < h), { rootMargin: `-${h}px 0px 0px 0px` });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [!enc]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** Hinweis nach „Kampf beenden“: Beute und EP nicht vergessen */
+  const [wrapUp, setWrapUp] = useState(false);
   const [confirm, setConfirm] = useState<{ kind: 'encounter' } | { kind: 'combatant'; c: CombatantDto } | null>(null);
   // Werteblock einer Vorlage aus der DM-Datenbank (nur DM)
   const [card, setCard] = useState<{ name: string; template: MonsterTemplateDto | null; error: unknown } | null>(null);
@@ -247,6 +264,13 @@ export function EncounterPage() {
   const npcs = enc.combatants.filter((c) => c.kind !== 'character');
   const npcsMissing = npcs.filter((c) => c.initiative === null).length;
 
+  const toggleEnded = async () => {
+    const ending = !enc.ended;
+    await act(() => api.updateEncounter(enc.id, { ended: ending }));
+    refreshCombatActive();
+    setWrapUp(ending);
+  };
+
   const removeConfirmed = async () => {
     if (!confirm) return;
     setBusy(true);
@@ -275,6 +299,33 @@ export function EncounterPage() {
         </Link>
       </div>
 
+      {stuck && (
+        <div className="fixed inset-x-0 z-30 border-b border-parchment-400/60 bg-parchment-100 shadow-md dark:border-night-700 dark:bg-night-900" style={{ top: headerH }} data-testid="turn-bar">
+          <div className="mx-auto flex max-w-[2200px] flex-wrap items-center gap-x-4 gap-y-1 px-4 py-1.5 text-sm">
+            <span className="truncate font-display font-bold">{enc.name}</span>
+            <span>
+              {t('combat.round')} <strong className="tabular-nums">{enc.round}</strong>
+            </span>
+            <span className="tabular-nums">{formatCombatTime(enc.round * SECONDS_PER_ROUND)}</span>
+            <span>
+              {t('combat.currentTurn')}: <strong>{current?.name ?? '—'}</strong>
+            </span>
+            {manage && (
+              <div className="ml-auto flex gap-2">
+                <button type="button" className="btn-secondary !py-1" onClick={() => act(() => api.encounterTurn(enc.id, -1))} disabled={!current}>
+                  <ChevronLeft className="h-4 w-4" />
+                  {t('combat.prevTurn')}
+                </button>
+                <button type="button" className="btn-primary !py-1" onClick={() => act(() => api.encounterTurn(enc.id, 1))} disabled={enc.combatants.length === 0}>
+                  {current ? t('combat.nextTurn') : t('combat.startTurns')}
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
       <div className="flex flex-wrap items-start gap-3">
         <div className="min-w-0 flex-1 basis-72">
           <h1 className="flex items-center gap-2 break-words text-3xl font-bold">
@@ -290,7 +341,7 @@ export function EncounterPage() {
             {enc.ended && <span className="badge ml-2 bg-parchment-200 text-parchment-900 dark:bg-night-700 dark:text-parchment-200">{t('combat.endedBadge')}</span>}
           </p>
         </div>
-        <div className="parchment flex items-center gap-3 px-4 py-2">
+        <div ref={roundBox} className="parchment flex items-center gap-3 px-4 py-2">
           <div className="text-center">
             <p className="sheet-label">{t('combat.round')}</p>
             <p className="font-display text-2xl font-bold tabular-nums">{enc.round}</p>
@@ -327,156 +378,180 @@ export function EncounterPage() {
               {t('combat.startTurns')}
             </button>
           )}
+          <DropdownMenu label={t('combat.menuRound')} icon={<RotateCcw className="h-4 w-4" />} buttonClass="btn-secondary" align="left">
+            {(close) => (
+              <>
+                <button type="button" role="menuitem" className={MENU_ITEM} onClick={() => (close(), void act(() => api.updateEncounter(enc.id, { round: 1, turnCombatantId: null })))}>
+                  <RotateCcw className="h-4 w-4" />
+                  {t('combat.resetTurns')}
+                </button>
+                {npcs.length > 0 && (
+                  <button type="button" role="menuitem" className={MENU_ITEM} title={t(npcsMissing > 0 ? 'combat.rollInitiativeHint' : 'combat.rerollInitiativeHint')} onClick={() => (close(), void act(() => api.rollInitiative(enc.id, npcsMissing > 0 ? 'missing' : 'all')))}>
+                    <Dices className="h-4 w-4" />
+                    {npcsMissing > 0 ? t('combat.rollInitiative', { count: npcsMissing }) : t('combat.rerollInitiative')}
+                  </button>
+                )}
+              </>
+            )}
+          </DropdownMenu>
           <button type="button" className="btn-icon" onClick={hotkeys.openHelp} title={t('hotkeys.title')} aria-label={t('hotkeys.title')}>
             <Keyboard className="h-4 w-4" />
           </button>
-          <button
-            type="button"
-            className="btn-ghost"
-            onClick={() => act(() => api.updateEncounter(enc.id, { round: 1, turnCombatantId: null }))}
-            title={t('combat.resetTurns')}
-          >
-            <RotateCcw className="h-4 w-4" />
-            {t('combat.resetTurns')}
-          </button>
-          {npcs.length > 0 && (
-            <button
-              type="button"
-              className="btn-ghost"
-              onClick={() => act(() => api.rollInitiative(enc.id, npcsMissing > 0 ? 'missing' : 'all'))}
-              title={t(npcsMissing > 0 ? 'combat.rollInitiativeHint' : 'combat.rerollInitiativeHint')}
-            >
-              <Dices className="h-4 w-4" />
-              {npcsMissing > 0 ? t('combat.rollInitiative', { count: npcsMissing }) : t('combat.rerollInitiative')}
-            </button>
-          )}
-          <span className="mx-1 hidden h-6 border-l border-parchment-400 sm:block dark:border-night-700" />
-          <button type="button" className="btn-secondary" onClick={() => setDialog('players')}>
-            <UserPlus className="h-4 w-4" />
-            {t('combat.addPlayers')}
-          </button>
-          <button type="button" className="btn-secondary" onClick={() => setDialog('monster')}>
-            <Skull className="h-4 w-4" />
-            {t('combat.addMonster')}
-          </button>
-          <button type="button" className="btn-secondary" onClick={() => setDialog('ally')}>
-            <Handshake className="h-4 w-4" />
-            {t('combat.addAlly')}
-          </button>
+          <DropdownMenu label={t('combat.menuAdd')} icon={<Plus className="h-4 w-4" />} buttonClass="btn-secondary" align="left">
+            {(close) => (
+              <>
+                <button type="button" role="menuitem" className={MENU_ITEM} onClick={() => (close(), setDialog('players'))}>
+                  <UserPlus className="h-4 w-4" />
+                  {t('combat.addPlayers')}
+                </button>
+                <button type="button" role="menuitem" className={MENU_ITEM} onClick={() => (close(), setDialog('monster'))}>
+                  <Skull className="h-4 w-4" />
+                  {t('combat.addMonster')}
+                </button>
+                <button type="button" role="menuitem" className={MENU_ITEM} onClick={() => (close(), setDialog('ally'))}>
+                  <Handshake className="h-4 w-4" />
+                  {t('combat.addAlly')}
+                </button>
+              </>
+            )}
+          </DropdownMenu>
           <div className="ml-auto flex flex-wrap gap-2">
             {/* mit verknüpfter Karte steckt „Auf Tisch-Anzeige“ im „Zeigen“-Menü der Karte */}
             {!(linkedMap && mapState === 'ok' && view !== 'cards') && <ShowOnDisplayButton storyId={enc.storyId} state={{ kind: 'combat', id: enc.id }} className="btn-secondary" />}
-            <DisplayPanelButton storyId={enc.storyId} />
-            <button type="button" className="btn-secondary" onClick={() => setDialog('loot')}>
-              <Coins className="h-4 w-4" />
-              {t('loot.button')}
-            </button>
-            {enc.combatants.some((c) => c.kind === 'character') && (
-              <button type="button" className="btn-secondary" onClick={() => setDialog('xp')}>
-                <Award className="h-4 w-4" />
-                {t('xp.button')}
-              </button>
-            )}
-            <button
-              type="button"
-              className="btn-ghost"
-              onClick={async () => {
-                await act(() => api.updateEncounter(enc.id, { ended: !enc.ended }));
-                refreshCombatActive();
-              }}
-            >
-              <Flag className="h-4 w-4" />
-              {enc.ended ? t('combat.resume') : t('combat.end')}
-            </button>
-            <button type="button" className="btn-icon text-red-700 dark:text-red-400" onClick={() => setConfirm({ kind: 'encounter' })} title={t('combat.delete')} aria-label={t('combat.delete')}>
-              <Trash2 className="h-4 w-4" />
-            </button>
+            <DropdownMenu label={t('combat.menuCombat')} icon={<Flag className="h-4 w-4" />} buttonClass="btn-secondary">
+              {(close) => (
+                <>
+                  <button type="button" role="menuitem" className={MENU_ITEM} onClick={() => (close(), setDialog('loot'))}>
+                    <Coins className="h-4 w-4" />
+                    {t('loot.button')}
+                  </button>
+                  {enc.combatants.some((c) => c.kind === 'character') && (
+                    <button type="button" role="menuitem" className={MENU_ITEM} onClick={() => (close(), setDialog('xp'))}>
+                      <Award className="h-4 w-4" />
+                      {t('xp.button')}
+                    </button>
+                  )}
+                  <button type="button" role="menuitem" className={MENU_ITEM} onClick={() => (close(), void toggleEnded())}>
+                    <Flag className="h-4 w-4" />
+                    {enc.ended ? t('combat.resume') : t('combat.end')}
+                  </button>
+                  <button type="button" role="menuitem" className={MENU_ITEM} onClick={() => (close(), setDialog('display'))}>
+                    <Tv className="h-4 w-4" />
+                    {t('display.panel')}
+                  </button>
+                  <hr className="my-1 border-parchment-400/50 dark:border-night-700" />
+                  <button type="button" role="menuitem" className={`${MENU_ITEM} text-red-700 dark:text-red-400`} onClick={() => (close(), setConfirm({ kind: 'encounter' }))}>
+                    <Trash2 className="h-4 w-4" />
+                    {t('combat.delete')}
+                  </button>
+                </>
+              )}
+            </DropdownMenu>
           </div>
+        </div>
+      )}
+
+      {manage && wrapUp && enc.ended && (
+        <div className="parchment flex flex-wrap items-center gap-2 border-l-4 border-emerald-600 px-4 py-3" role="status">
+          <Flag className="h-5 w-5 text-emerald-700 dark:text-emerald-400" />
+          <p className="flex-1 font-semibold">{t('combat.wrapUp')}</p>
+          <button type="button" className="btn-secondary !py-1" onClick={() => setDialog('loot')}>
+            <Coins className="h-4 w-4" />
+            {t('loot.button')}
+          </button>
+          {enc.combatants.some((c) => c.kind === 'character') && (
+            <button type="button" className="btn-secondary !py-1" onClick={() => setDialog('xp')}>
+              <Award className="h-4 w-4" />
+              {t('xp.button')}
+            </button>
+          )}
+          <button type="button" className="btn-icon" onClick={() => setWrapUp(false)} aria-label={t('common.close')} title={t('common.close')}>
+            <X className="h-4 w-4" />
+          </button>
         </div>
       )}
 
       {manage && enc.combatants.length > 0 && <DifficultyPanel combatants={enc.combatants} />}
 
-      <div className="flex flex-wrap items-center gap-3">
-        <div role="group" aria-label={t('combat.sort')} className="flex overflow-hidden rounded-full border border-parchment-500/60 dark:border-night-700">
-          {(
-            [
-              ['initiative', ArrowDownWideNarrow, t('combat.sortInitiative')],
-              ['alpha', ArrowDownAZ, t('combat.sortAlpha')],
-            ] as const
-          ).map(([m, Icon, label]) => (
-            <button
-              key={m}
-              type="button"
-              aria-pressed={sort === m}
-              onClick={() => changeSort(m)}
-              className={`flex items-center gap-1.5 px-3 py-1.5 text-sm transition ${
-                sort === m ? 'bg-parchment-800 text-parchment-50 dark:bg-parchment-300 dark:text-ink' : 'hover:bg-parchment-200 dark:hover:bg-night-700'
-              }`}
-            >
-              <Icon className="h-4 w-4" />
-              {label}
-            </button>
-          ))}
-        </div>
-        {manage && enc.combatants.some((c) => c.kind !== 'character') && (
-          <label className="flex items-center gap-1.5 text-sm" title={t('monsterRoll.publicHint')}>
-            <input
-              type="checkbox"
-              checked={rollsPublic}
-              onChange={(e) => {
-                setRollsPublic(e.target.checked);
-                try {
-                  localStorage.setItem('zb-monster-rolls-public', e.target.checked ? '1' : '0');
-                } catch {
-                  /* egal */
-                }
-              }}
-            />
-            {t('monsterRoll.public')}
-          </label>
-        )}
-        {manage && missingInitiative > 0 && <span className="text-sm text-amber-800 dark:text-amber-300">{t('combat.missingInitiative', { count: missingInitiative })}</span>}
-        <span className="ml-auto text-xs text-parchment-700 dark:text-parchment-400">{t('combat.liveHint')}</span>
-      </div>
-
-      {(manage || enc.mapId) && (
-        <div className="flex flex-wrap items-center gap-2 text-sm">
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        {(manage || enc.mapId) && (
+          <>
           <MapIcon className="h-4 w-4" />
-          {manage ? (
-            <label className="flex items-center gap-1.5">
-              {t('combatMap.map')}
-              <select
-                className="input !w-auto !py-1"
-                value={enc.mapId ?? ''}
-                onChange={(e) => void act(() => api.updateEncounter(enc.id, { mapId: e.target.value || null }))}
-                aria-label={t('combatMap.map')}
-              >
-                <option value="">{t('combatMap.noMap')}</option>
-                {storyMaps.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.name}
-                  </option>
+            {manage ? (
+              <label className="flex items-center gap-1.5">
+                {t('combatMap.map')}
+                <select
+                  className="input !w-auto !py-1"
+                  value={enc.mapId ?? ''}
+                  onChange={(e) => void act(() => api.updateEncounter(enc.id, { mapId: e.target.value || null }))}
+                  aria-label={t('combatMap.map')}
+                >
+                  <option value="">{t('combatMap.noMap')}</option>
+                  {storyMaps.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : (
+              <span className="font-semibold">{linkedMap?.name ?? t('combatMap.map')}</span>
+            )}
+            {enc.mapId && mapState === 'ok' && (
+              <div role="radiogroup" aria-label={t('combatMap.view')} className="flex overflow-hidden rounded-full border border-parchment-500/60 dark:border-night-700">
+                {(['split', 'map', 'cards'] as const).map((v) => (
+                  <button key={v} type="button" aria-pressed={view === v} onClick={() => changeView(v)} className={`px-3 py-1 ${view === v ? 'bg-parchment-800 text-parchment-50 dark:bg-parchment-300 dark:text-ink' : 'hover:bg-parchment-200 dark:hover:bg-night-700'}`}>
+                    {t(`combatMap.views.${v}`)}
+                  </button>
                 ))}
-              </select>
-            </label>
-          ) : (
-            <span className="font-semibold">{linkedMap?.name ?? t('combatMap.map')}</span>
-          )}
-          {enc.mapId && mapState === 'ok' && (
-            <div role="radiogroup" aria-label={t('combatMap.view')} className="flex overflow-hidden rounded-full border border-parchment-500/60 dark:border-night-700">
-              {(['split', 'map', 'cards'] as const).map((v) => (
-                <button key={v} type="button" aria-pressed={view === v} onClick={() => changeView(v)} className={`px-3 py-1 ${view === v ? 'bg-parchment-800 text-parchment-50 dark:bg-parchment-300 dark:text-ink' : 'hover:bg-parchment-200 dark:hover:bg-night-700'}`}>
-                  {t(`combatMap.views.${v}`)}
-                </button>
-              ))}
+              </div>
+            )}
+            {enc.mapId && mapState === 'hidden' && <span className="text-xs italic text-parchment-700 dark:text-parchment-400">{t('combatMap.hiddenForPlayers')}</span>}
+            {manage && enc.mapId && linkedMap && !linkedMap.shown && <span className="text-xs text-amber-800 dark:text-amber-300">{t('combatMap.notShown')}</span>}
+            {manage && storyMaps.length === 0 && <span className="text-xs italic text-parchment-700 dark:text-parchment-400">{t('combatMap.noMaps')}</span>}
+          </>
+        )}
+        {manage && missingInitiative > 0 && <span className="text-amber-800 dark:text-amber-300">{t('combat.missingInitiative', { count: missingInitiative })}</span>}
+        <span className="ml-auto text-xs text-parchment-700 dark:text-parchment-400">{t('combat.liveHint')}</span>
+        <DropdownMenu label={t('combat.settings')} icon={<Settings2 className="h-4 w-4" />} iconOnly buttonClass="btn-icon h-8 w-8" panel>
+          {() => (
+            <div className="w-64 space-y-2 p-3 text-sm">
+              <p className="sheet-label">{t('combat.sort')}</p>
+              <div className="flex flex-col gap-1.5">
+                {(
+                  [
+                    ['initiative', ArrowDownWideNarrow, t('combat.sortInitiative')],
+                    ['alpha', ArrowDownAZ, t('combat.sortAlpha')],
+                  ] as const
+                ).map(([m, Icon, label]) => (
+                  <label key={m} className="flex items-center gap-2">
+                    <input type="radio" name="combat-sort" checked={sort === m} onChange={() => changeSort(m)} />
+                    <Icon className="h-4 w-4" />
+                    {label}
+                  </label>
+                ))}
+              </div>
+              {manage && enc.combatants.some((c) => c.kind !== 'character') && (
+                <label className="flex items-center gap-2 border-t border-parchment-400/50 pt-2 dark:border-night-700" title={t('monsterRoll.publicHint')}>
+                  <input
+                    type="checkbox"
+                    checked={rollsPublic}
+                    onChange={(e) => {
+                      setRollsPublic(e.target.checked);
+                      try {
+                        localStorage.setItem('zb-monster-rolls-public', e.target.checked ? '1' : '0');
+                      } catch {
+                        /* egal */
+                      }
+                    }}
+                  />
+                  {t('monsterRoll.public')}
+                </label>
+              )}
             </div>
           )}
-          {enc.mapId && mapState === 'hidden' && <span className="text-xs italic text-parchment-700 dark:text-parchment-400">{t('combatMap.hiddenForPlayers')}</span>}
-          {manage && enc.mapId && linkedMap && !linkedMap.shown && <span className="text-xs text-amber-800 dark:text-amber-300">{t('combatMap.notShown')}</span>}
-          {manage && storyMaps.length === 0 && <span className="text-xs italic text-parchment-700 dark:text-parchment-400">{t('combatMap.noMaps')}</span>}
-        </div>
-      )}
+        </DropdownMenu>
+      </div>
 
       <div className={linkedMap && mapState === 'ok' && view === 'split' ? 'grid items-start gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]' : ''}>
       {linkedMap && mapState === 'ok' && view !== 'cards' && (
@@ -577,6 +652,7 @@ export function EncounterPage() {
             />
           )}
           {dialog === 'loot' && <LootDialog enc={enc} onClose={() => setDialog(null)} onDone={(e) => (setEnc(e), setDialog(null), toast.success(t('loot.done')))} />}
+          <DisplayPanelDialog storyId={enc.storyId} open={dialog === 'display'} onClose={() => setDialog(null)} />
           <RenameDialog open={dialog === 'rename'} enc={enc} onClose={() => setDialog(null)} onDone={(e) => (setEnc(e), setDialog(null))} />
         </>
       )}
@@ -1003,11 +1079,15 @@ function DifficultyPanel({ combatants }: { combatants: CombatantDto[] }) {
   const d = encounterDifficulty(levels, monsters.map((m) => m.cr));
   const num = (n: number) => n.toLocaleString(i18n.language);
   const scale = Math.max(d.budget.high * 1.25, d.totalXp, 1);
+  const [open, setOpen] = useStoredFlag('zb-difficulty-open', false);
   return (
-    <section className="parchment space-y-2 px-4 py-3" aria-label={t('combat.difficulty.title')}>
+    <section className={`parchment px-4 ${open ? 'space-y-2 py-3' : 'py-2'}`} aria-label={t('combat.difficulty.title')}>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <Gauge className="h-5 w-5" />
-        <h2 className="font-display font-bold">{t('combat.difficulty.title')}</h2>
+        <button type="button" className="flex items-center gap-2" aria-expanded={open} onClick={() => setOpen(!open)}>
+          <ChevronRight className={`h-4 w-4 transition-transform ${open ? 'rotate-90' : ''}`} />
+          <Gauge className="h-5 w-5" />
+          <h2 className="font-display font-bold">{t('combat.difficulty.title')}</h2>
+        </button>
         <span className={`badge ${RATING_CLS[d.rating]}`}>{t(`combat.difficulty.rating.${d.rating}`)}</span>
         <span className="text-sm">
           {t('combat.difficulty.xp', { xp: num(d.totalXp), count: monsters.length - d.unknown })}
@@ -1015,7 +1095,7 @@ function DifficultyPanel({ combatants }: { combatants: CombatantDto[] }) {
         </span>
         <span className="ml-auto text-xs text-parchment-700 dark:text-parchment-400">{levels.length ? t('combat.difficulty.party', { count: levels.length, levels: levels.join(', ') }) : t('combat.difficulty.noParty')}</span>
       </div>
-      {levels.length > 0 && (
+      {open && levels.length > 0 && (
         <div className="relative h-3 overflow-hidden rounded-full bg-parchment-200 dark:bg-night-700" aria-hidden="true">
           {(['low', 'moderate', 'high'] as const).map((k) => (
             <span key={k} className="absolute top-0 h-full w-px bg-parchment-700/60 dark:bg-parchment-300/60" style={{ left: `${(d.budget[k] / scale) * 100}%` }} />
@@ -1023,7 +1103,7 @@ function DifficultyPanel({ combatants }: { combatants: CombatantDto[] }) {
           <div className={`h-full rounded-full ${d.rating === 'beyond' ? 'bg-red-700' : d.rating === 'high' ? 'bg-orange-600' : d.rating === 'moderate' ? 'bg-amber-500' : 'bg-emerald-600'}`} style={{ width: `${Math.min(100, (d.totalXp / scale) * 100)}%` }} />
         </div>
       )}
-      {levels.length > 0 && (
+      {open && levels.length > 0 && (
         <p className="text-xs text-parchment-700 dark:text-parchment-400">
           {t('combat.difficulty.budget', { low: num(d.budget.low), moderate: num(d.budget.moderate), high: num(d.budget.high) })}
           {d.unknown > 0 && ` · ${t('combat.difficulty.unknown', { count: d.unknown })}`}

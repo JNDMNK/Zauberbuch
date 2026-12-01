@@ -1075,7 +1075,12 @@
       "budget": "EP-Budget der Gruppe: niedrig {{low}} · mittel {{moderate}} · hoch {{high}} (SRD 5.2)",
       "unknown_one": "{{count}} Monster ohne Herausforderungsgrad zählt nicht mit",
       "unknown_other": "{{count}} Monster ohne Herausforderungsgrad zählen nicht mit"
-    }
+    },
+    "menuRound": "Runde",
+    "menuAdd": "Hinzufügen",
+    "menuCombat": "Kampf",
+    "settings": "Kampf-Einstellungen",
+    "wrapUp": "Kampf beendet – Beute und Erfahrungspunkte verteilen?"
   },
   "notifications": {
     "title": "Benachrichtigungen",
@@ -2523,7 +2528,9 @@
     "end": "Kampf beendet",
     "resume": "Kampf fortgesetzt",
     "roll": "{{who}}{{label}}: {{expression}} = {{total}}",
-    "xp": "EP verteilt: {{list}}"
+    "xp": "EP verteilt: {{list}}",
+    "entries_one": "{{count}} Eintrag",
+    "entries_other": "{{count}} Einträge"
   },
   "xp": {
     "button": "EP verteilen",

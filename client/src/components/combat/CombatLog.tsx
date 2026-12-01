@@ -1,7 +1,8 @@
+import { useStoredFlag } from '../../hooks/useStoredFlag';
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
-import { Dices, Megaphone, ScrollText, Send, Trash2 } from 'lucide-react';
+import { ChevronRight, Dices, Megaphone, ScrollText, Send, Trash2 } from 'lucide-react';
 import type { CombatLogDto } from '@zauberbuch/shared';
 import { api, type CombatLogRollDto } from '../../lib/api';
 import { errorMessage } from '../../lib/errors';
@@ -70,6 +71,7 @@ export function CombatLog({ encounterId, storyId, name, manage }: { encounterId:
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [withRolls, setWithRolls] = useState(true);
+  const [open, setOpen] = useStoredFlag('zb-combatlog-open', true);
   const load = useCallback(() => {
     api.combatLog(encounterId).then(setData, () => setData({ entries: [], rolls: [] }));
   }, [encounterId]);
@@ -125,10 +127,15 @@ export function CombatLog({ encounterId, storyId, name, manage }: { encounterId:
   return (
     <section className="parchment space-y-3 p-4" aria-label={t('combatLog.title')}>
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className="flex flex-1 items-center gap-2 font-display text-lg font-bold">
-          <ScrollText className="h-5 w-5" />
-          {t('combatLog.title')}
+        <h2 className="flex-1 font-display text-lg font-bold">
+          <button type="button" className="flex items-center gap-2" aria-expanded={open} onClick={() => setOpen(!open)}>
+            <ChevronRight className={`h-4 w-4 transition-transform ${open ? 'rotate-90' : ''}`} />
+            <ScrollText className="h-5 w-5" />
+            {t('combatLog.title')}
+            {!open && data && <span className="text-sm font-normal text-parchment-700 dark:text-parchment-400">({t('combatLog.entries', { count: data.entries.length })})</span>}
+          </button>
         </h2>
+        {open && (<>
         <label className="flex items-center gap-1.5 text-sm">
           <input type="checkbox" checked={withRolls} onChange={(e) => setWithRolls(e.target.checked)} />
           <Dices className="h-4 w-4" />
@@ -140,8 +147,9 @@ export function CombatLog({ encounterId, storyId, name, manage }: { encounterId:
             {t('combatLog.publish')}
           </button>
         )}
+        </>)}
       </div>
-      {manage && (
+      {open && manage && (
         <form onSubmit={addNote} className="flex gap-2">
           <input className="input flex-1 !py-1.5" value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} placeholder={t('combatLog.notePlaceholder')} aria-label={t('combatLog.note')} />
           <button type="submit" className="btn-primary !px-3" disabled={busy || !note.trim()} aria-label={t('combatLog.addNote')} title={t('combatLog.addNote')}>
@@ -149,7 +157,7 @@ export function CombatLog({ encounterId, storyId, name, manage }: { encounterId:
           </button>
         </form>
       )}
-      {!data ? (
+      {!open ? null : !data ? (
         <Spinner />
       ) : items.length === 0 ? (
         <p className="text-sm italic text-parchment-700 dark:text-parchment-400">{t('combatLog.empty')}</p>
