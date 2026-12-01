@@ -580,13 +580,16 @@ mapsRouter.post('/:id/links/:linkId/travel', async (req, res) => {
   kept.forEach((t) => occupy(g, t, taken));
   const arrived = moving.map((t) => ({ ...t, ...freeSpot(g, taken, t.size ?? 1, { x: link.tx, y: link.ty }) }));
   await prisma.storyMap.update({ where: { id: m.id }, data: { tokens: JSON.stringify(source.filter((t) => !moves(t))) } });
-  let updated = await prisma.storyMap.update({ where: { id: target.id }, data: { tokens: JSON.stringify([...kept, ...arrived]), ...(party ? { shown: true } : {}) } });
+  let updated = await prisma.storyMap.update({ where: { id: target.id }, data: { tokens: JSON.stringify([...kept, ...arrived]), ...(party || enc || m.shown ? { shown: true } : {}) } });
   updated = await updateExplored(updated);
   if (enc) await prisma.encounter.update({ where: { id: enc.id }, data: { mapId: target.id } });
   // Tisch-Anzeige folgt, wenn sie die bisherige Karte zeigt
   const story = await prisma.story.findUnique({ where: { id: m.storyId }, select: { displayState: true } });
   if (story?.displayState.includes(`"kind":"map"`) && story.displayState.includes(`"id":"${m.id}"`)) {
     await prisma.story.update({ where: { id: m.storyId }, data: { displayState: JSON.stringify({ kind: 'map', id: target.id }) } });
+    publishToDisplays(m.storyId, { type: 'display', storyId: m.storyId });
+  } else if (enc && story?.displayState.includes(`"kind":"combat"`) && story.displayState.includes(`"id":"${enc.id}"`)) {
+    // zeigt die Anzeige diesen Kampf, lädt sie mit der neuen Karte neu
     publishToDisplays(m.storyId, { type: 'display', storyId: m.storyId });
   }
   publishToStory(m.storyId, { type: 'maps', storyId: m.storyId });

@@ -17,6 +17,7 @@ export function LinksLayer({
   onEdit,
   onTravel,
   onOpenMap,
+  onMove,
 }: {
   map: StoryMapDto;
   manage: boolean;
@@ -25,18 +26,47 @@ export function LinksLayer({
   onEdit: (l: MapLink) => void;
   onTravel: (l: MapLink, withCombat: boolean) => void;
   onOpenMap?: (mapId: string) => void;
+  /** DM im Werkzeug „Übergang“: Symbol per Ziehen verschieben */
+  onMove?: (l: MapLink, x: number, y: number) => void;
 }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState<string | null>(null);
+  const [drag, setDrag] = useState<{ id: string; x: number; y: number; moved: boolean } | null>(null);
   return (
     <>
-      {map.links.map((l) => (
-        <div key={l.id} className="absolute z-[7] -translate-x-1/2 -translate-y-1/2" style={{ left: `${l.x * 100}%`, top: `${l.y * 100}%` }}>
+      {map.links.map((l) => {
+        const pos = drag?.id === l.id ? drag : l;
+        return (
+        <div key={l.id} className="absolute z-[7] -translate-x-1/2 -translate-y-1/2" style={{ left: `${pos.x * 100}%`, top: `${pos.y * 100}%` }}>
           <button
             type="button"
-            className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-indigo-700 text-white shadow-lg"
-            onPointerDown={(e) => e.stopPropagation()}
-            onClick={() => (editing ? onEdit(l) : setOpen((o) => (o === l.id ? null : l.id)))}
+            className={`flex h-7 w-7 touch-none items-center justify-center rounded-full border-2 border-white bg-indigo-700 text-white shadow-lg ${editing && onMove ? 'cursor-move' : ''} ${drag?.id === l.id && drag.moved ? 'ring-4 ring-indigo-300' : ''}`}
+            onPointerDown={(e) => {
+              e.stopPropagation();
+              if (!editing || !onMove) return;
+              e.currentTarget.setPointerCapture(e.pointerId);
+              setDrag({ id: l.id, x: l.x, y: l.y, moved: false });
+            }}
+            onPointerMove={(e) => {
+              if (drag?.id !== l.id) return;
+              const stage = (e.currentTarget.parentElement?.offsetParent as HTMLElement | null)?.getBoundingClientRect();
+              if (!stage?.width) return;
+              const x = Math.max(0, Math.min(1, (e.clientX - stage.left) / stage.width));
+              const y = Math.max(0, Math.min(1, (e.clientY - stage.top) / stage.height));
+              if (drag.moved || Math.hypot(x - l.x, y - l.y) * stage.width > 4) setDrag({ id: l.id, x, y, moved: true });
+            }}
+            onPointerUp={() => {
+              if (drag?.id === l.id && drag.moved) onMove?.(l, drag.x, drag.y);
+            }}
+            onClick={() => {
+              if (drag?.id === l.id) {
+                const wasMoved = drag.moved;
+                setDrag(null);
+                if (wasMoved) return;
+              }
+              if (editing) onEdit(l);
+              else setOpen((o) => (o === l.id ? null : l.id));
+            }}
             aria-label={`${t('maps.link.link')}: ${l.label || l.targetName}`}
             title={`${l.label || t('maps.link.link')} → ${l.targetName}`}
           >
@@ -51,14 +81,15 @@ export function LinksLayer({
                   <X className="h-3.5 w-3.5" />
                 </button>
               </p>
-              {manage && (
-                <button type="button" className="btn-primary w-full !py-1 text-sm" onClick={() => (setOpen(null), onTravel(l, false))}>
-                  {t('maps.link.travelParty')}
+              {/* im Kampf zuerst: ganzer Kampf geht mit (Spieler und Tisch-Anzeige folgen der neuen Karte) */}
+              {manage && inCombat && (
+                <button type="button" className="btn-primary w-full !py-1 text-sm" onClick={() => (setOpen(null), onTravel(l, true))}>
+                  {t('maps.link.travelCombat')}
                 </button>
               )}
-              {manage && inCombat && (
-                <button type="button" className="btn-secondary w-full !py-1 text-sm" onClick={() => (setOpen(null), onTravel(l, true))}>
-                  {t('maps.link.travelCombat')}
+              {manage && (
+                <button type="button" className={`${inCombat ? 'btn-secondary' : 'btn-primary'} w-full !py-1 text-sm`} onClick={() => (setOpen(null), onTravel(l, false))}>
+                  {t(inCombat ? 'maps.link.travelPartyOnly' : 'maps.link.travelParty')}
                 </button>
               )}
               {onOpenMap && (
@@ -70,7 +101,8 @@ export function LinksLayer({
             </div>
           )}
         </div>
-      ))}
+        );
+      })}
     </>
   );
 }

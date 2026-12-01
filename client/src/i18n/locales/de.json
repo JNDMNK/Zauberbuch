@@ -2889,13 +2889,14 @@
       "arrivalHint": "Ins Bild klicken – dort stehen die Figuren nach der Reise.",
       "back": "Rückweg anlegen (auf der Zielkarte zurück zu „{{name}}“)",
       "noOtherMaps": "Lege zuerst eine weitere Karte an (z. B. das obere Stockwerk), zu der der Übergang führen soll.",
-      "hint": "Auf die Karte klicken, um einen Übergang (Treppe, Tür, Höhleneingang) zu einer anderen Karte anzulegen; vorhandene anklicken zum Bearbeiten.",
+      "hint": "Auf die Karte klicken, um einen Übergang (Treppe, Tür, Höhleneingang) zu einer anderen Karte anzulegen; vorhandene anklicken zum Bearbeiten oder ziehen zum Verschieben.",
       "travelParty": "Gruppe hinüberführen",
       "travelCombat": "Mit dem ganzen Kampf hinüber",
       "travelHint": "Die Spielerfiguren wechseln auf die Zielkarte (sie wird dabei freigegeben); eine Tisch-Anzeige, die diese Karte zeigt, wechselt mit.",
       "view": "Karte „{{name}}“ ansehen",
       "traveled_one": "{{count}} Figur ist jetzt auf „{{name}}“",
-      "traveled_other": "{{count}} Figuren sind jetzt auf „{{name}}“"
+      "traveled_other": "{{count}} Figuren sind jetzt auf „{{name}}“",
+      "travelPartyOnly": "Nur die Gruppe (Kampf bleibt hier)"
     },
     "terrain": {
       "mode": "Gelände",

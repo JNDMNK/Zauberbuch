@@ -794,10 +794,13 @@ eingepasst.
 
 **Kartenebenen (Übergänge):** Mit **„Übergang“** (Bearbeiten-Menü, Taste U) setzt der DM eine Treppe, Tür oder einen
 Höhleneingang, der zu einer **anderen Karte** führt – mit **Ankunftspunkt** (Klick ins Vorschaubild der Zielkarte) und
-auf Wunsch gleich dem **Rückweg**. Ein Klick auf den Übergang bietet **„Gruppe hinüberführen“** (alle Spielerfiguren
-wechseln auf die Zielkarte rund um den Ankunftspunkt; die Zielkarte wird freigegeben) und in der Kampfhilfe **„Mit dem
-ganzen Kampf hinüber“** (auch die Monster ziehen mit, der Kampf ist danach mit der neuen Karte verknüpft). Eine
-Tisch-Anzeige, die die bisherige Karte zeigt, wechselt mit. Spieler sehen Übergänge im aufgedeckten Bereich und können
+auf Wunsch gleich dem **Rückweg**. Übergänge lassen sich im Werkzeug „Übergang“ **per Ziehen verschieben** (auch der
+automatisch angelegte Rückweg); der Ankunftspunkt des Gegenstücks auf der anderen Karte zieht mit. Ein Klick auf den
+Übergang bietet **„Gruppe hinüberführen“** (alle Spielerfiguren wechseln auf die Zielkarte rund um den Ankunftspunkt;
+die Zielkarte wird freigegeben) und in der Kampfhilfe als Hauptknopf **„Mit dem ganzen Kampf hinüber“** (auch die
+Monster ziehen mit, der Kampf ist danach mit der neuen Karte verknüpft, die Spieler sehen sie sofort). Eine
+Tisch-Anzeige, die die bisherige Karte oder diesen Kampf zeigt, wechselt mit. Ist die Kartenleiste schmal (z. B. Karte
+neben den Kampfkarten auf dem Laptop), werden die Knöpfe kleiner und nur das aktive Werkzeug ist beschriftet. Spieler sehen Übergänge im aufgedeckten Bereich und können
 die Zielkarte ansehen, sobald sie freigegeben ist.
 
 **Gemeinsame Schablonen:** Eine gelegte Zauber-Schablone lässt sich mit **„Für alle zeigen“** teilen – sie erscheint bei

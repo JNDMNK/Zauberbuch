@@ -301,7 +301,7 @@ function StoryBoard({ story, onRead }: { story: StoryDto; onRead: (id: string) =
               type="button"
               onClick={() => setParams(key === 'posts' ? {} : { tab: key }, { replace: true })}
               aria-pressed={tab === key}
-              className={`flex items-center gap-2 whitespace-nowrap border-b-2 px-4 py-2 font-display text-sm font-semibold ${
+              className={`flex items-center gap-1.5 whitespace-nowrap border-b-2 px-2.5 py-2 font-display text-sm 2xl:gap-2 2xl:px-4 font-semibold ${
                 tab === key
                   ? 'border-parchment-800 text-ink dark:border-parchment-300 dark:text-parchment-50'
                   : 'border-transparent text-parchment-700 hover:text-ink dark:text-parchment-400 dark:hover:text-parchment-100'

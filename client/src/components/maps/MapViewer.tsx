@@ -327,6 +327,17 @@ export function MapViewer({
     }
     setLinkEdit(null);
   };
+  /** Übergang verschieben; ein Rückweg auf der Zielkarte, der hier ankam, kommt künftig am neuen Ort an */
+  const moveLink = async (l: MapLink, x: number, y: number) => {
+    const p = g.cell ? snapToGrid(g, x, y, 1) : { x, y };
+    await save({ links: stripLinks(map.links).map((k) => (k.id === l.id ? { ...k, x: p.x, y: p.y } : k)) });
+    const target = maps.find((m) => m.id === l.targetMapId);
+    const back = target?.links.filter((k) => k.targetMapId === map.id && Math.hypot(k.tx - l.x, k.ty - l.y) < 0.02) ?? [];
+    if (target && back.length)
+      await api
+        .updateMap(target.id, { links: stripLinks(target.links).map((k) => (back.some((b) => b.id === k.id) ? { ...k, tx: p.x, ty: p.y } : k)) })
+        .catch((err) => toast.error(errorMessage(t, err)));
+  };
   const travel = async (l: MapLink, withCombat: boolean) => {
     try {
       const r = await api.travelMap(map.id, l.id, { party: true, encounterId: withCombat ? (encounterId ?? null) : null });
@@ -565,10 +576,20 @@ export function MapViewer({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [display]);
+  // Leiste schmal (z. B. Karte neben den Kampfkarten auf dem Laptop): kleinere Knöpfe, Beschriftung nur am aktiven Werkzeug
+  const controlsRef = useRef<HTMLDivElement>(null);
+  const [narrow, setNarrow] = useState(false);
+  useEffect(() => {
+    const el = controlsRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(([e]) => setNarrow(e.contentRect.width > 0 && e.contentRect.width < 900));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [tall]);
   const toolBtn = ([k, Icon, label, key]: ToolDef) => (
-    <button key={k} type="button" aria-pressed={tool === k} disabled={toolDisabled(k)} onClick={() => setTool(k)} title={`${label} (${key})`} aria-label={label} className={`flex items-center gap-1 px-2.5 py-1 disabled:opacity-40 ${tool === k ? 'bg-parchment-800 text-parchment-50 dark:bg-parchment-300 dark:text-ink' : 'hover:bg-parchment-200 dark:hover:bg-night-700'}`}>
-      <Icon className="h-4 w-4" />
-      <span className="hidden sm:inline">{label}</span>
+    <button key={k} type="button" aria-pressed={tool === k} disabled={toolDisabled(k)} onClick={() => setTool(k)} title={`${label} (${key})`} aria-label={label} className={`flex items-center gap-1 ${narrow ? 'px-2 py-0.5 text-xs' : 'px-2.5 py-1'} disabled:opacity-40 ${tool === k ? 'bg-parchment-800 text-parchment-50 dark:bg-parchment-300 dark:text-ink' : 'hover:bg-parchment-200 dark:hover:bg-night-700'}`}>
+      <Icon className={narrow ? 'h-3.5 w-3.5' : 'h-4 w-4'} />
+      <span className={narrow && tool !== k ? 'sr-only' : 'hidden sm:inline'}>{label}</span>
     </button>
   );
   const activeMore = moreTools.find((d) => d[0] === tool);
@@ -581,8 +602,8 @@ export function MapViewer({
           label={activeMore ? activeMore[2] : t(battle ? 'maps.moreTools' : 'maps.editTools')}
           icon={<ActiveMoreIcon className="h-4 w-4" />}
           active={!!activeMore}
-          labelClass="hidden sm:inline"
-          buttonClass={`rounded-r-full border-l border-parchment-500/60 px-2.5 py-1 dark:border-night-700 ${activeMore ? 'bg-parchment-800 text-parchment-50 dark:bg-parchment-300 dark:text-ink' : 'hover:bg-parchment-200 dark:hover:bg-night-700'}`}
+          labelClass={narrow && !activeMore ? 'sr-only' : 'hidden sm:inline'}
+          buttonClass={`rounded-r-full border-l border-parchment-500/60 ${narrow ? 'px-2 py-0.5 text-xs' : 'px-2.5 py-1'} dark:border-night-700 ${activeMore ? 'bg-parchment-800 text-parchment-50 dark:bg-parchment-300 dark:text-ink' : 'hover:bg-parchment-200 dark:hover:bg-night-700'}`}
         >
           {(close) =>
             moreTools.map(([k, Icon, label, key]) => (
@@ -667,7 +688,7 @@ export function MapViewer({
     </MapMenu>
   );
   const showMenu = manage && (
-    <MapMenu label={t('maps.show')} icon={<Presentation className="h-4 w-4" />} labelClass="hidden sm:inline" buttonClass="btn-secondary !py-1">
+    <MapMenu label={t('maps.show')} icon={<Presentation className="h-4 w-4" />} labelClass={narrow ? 'sr-only' : 'hidden sm:inline'} buttonClass={`btn-secondary ${narrow ? '!px-2 !py-0.5 text-xs' : '!py-1'}`}>
       {(close) => (
         <>
           <button type="button" role="menuitem" className={MENU_ITEM} onClick={() => (close(), void api.presentMap(map.id).then((r) => (onChange?.(r.map), toast.success(t('maps.presented'))), (err) => toast.error(errorMessage(t, err))))}>
@@ -806,21 +827,22 @@ export function MapViewer({
     ) : tool === 'token' ? (
       hint(t('maps.tokenHint'))
     ) : null;
+  const zb = narrow ? 'btn-icon h-7 w-7' : 'btn-icon h-8 w-8';
   const controls = (
-    <div className="space-y-1.5">
-      <div className="flex flex-wrap items-center gap-2 text-sm">
+    <div className="space-y-1.5" ref={controlsRef}>
+      <div className={`flex flex-wrap items-center ${narrow ? 'gap-1.5 text-xs' : 'gap-2 text-sm'}`}>
         {toolbar}
         <div className="ml-auto flex flex-wrap items-center gap-1">
-          <button type="button" className="btn-icon h-8 w-8" onClick={() => zoomBy(-1)} aria-label={t('maps.zoomOut')} disabled={!fit && zoom <= ZOOM_STEPS[0]}>
+          <button type="button" className={zb} onClick={() => zoomBy(-1)} aria-label={t('maps.zoomOut')} disabled={!fit && zoom <= ZOOM_STEPS[0]}>
             <Minus className="h-4 w-4" />
           </button>
-          <span className="w-12 text-center tabular-nums" title={t('maps.zoomHint')}>{fit ? t('maps.fitShort') : `${Math.round(zoom * 100)} %`}</span>
-          <button type="button" className="btn-icon h-8 w-8" onClick={() => zoomBy(1)} aria-label={t('maps.zoomIn')} disabled={!fit && zoom >= ZOOM_STEPS[ZOOM_STEPS.length - 1]}>
+          <span className={`${narrow ? 'w-10' : 'w-12'} text-center tabular-nums`} title={t('maps.zoomHint')}>{fit ? t('maps.fitShort') : `${Math.round(zoom * 100)} %`}</span>
+          <button type="button" className={zb} onClick={() => zoomBy(1)} aria-label={t('maps.zoomIn')} disabled={!fit && zoom >= ZOOM_STEPS[ZOOM_STEPS.length - 1]}>
             <Plus className="h-4 w-4" />
           </button>
           <button type="button" aria-pressed={fit} className={`flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs ${fit ? 'border-parchment-800 bg-parchment-800 text-parchment-50 dark:border-parchment-300 dark:bg-parchment-300 dark:text-ink' : 'border-parchment-500/60 dark:border-night-700'}`} onClick={() => (setFit(!fit), setZoom(1))} title={t('maps.zoomHint')}>
             <Scan className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">{t('maps.fit')}</span>
+            <span className={narrow ? 'sr-only' : 'hidden sm:inline'}>{t('maps.fit')}</span>
           </button>
           {showMenu}
           {settings}
@@ -990,7 +1012,7 @@ export function MapViewer({
             );
           })}
           {manage && !display && <LightsLayer map={map} editing={tool === 'light'} onToggle={(l) => void save({ lights: map.lights.map((x) => (x.id === l.id ? { ...x, on: !x.on } : x)) })} onRemove={(l) => void save({ lights: map.lights.filter((x) => x.id !== l.id) })} />}
-          {!display && <LinksLayer map={map} manage={manage} editing={manage && tool === 'link'} inCombat={!!encounterId} onEdit={setLinkEdit} onTravel={(l, c) => void travel(l, c)} onOpenMap={onOpenMap} />}
+          {!display && <LinksLayer map={map} manage={manage} editing={manage && tool === 'link'} inCombat={!!encounterId} onEdit={setLinkEdit} onTravel={(l, c) => void travel(l, c)} onOpenMap={onOpenMap} onMove={(l, x, y) => void moveLink(l, x, y)} />}
           <WallsLayer walls={map.walls} manage={manage} editing={tool === 'walls'} preview={tool === 'walls' && wallStart && wallHover ? { a: wallStart, b: wallHover, kind: wallMode } : null} room={roomRect} onDoor={tool === 'view' || !manage ? toggleDoor : undefined} />
           {measure && (measure.a.x !== measure.b.x || measure.a.y !== measure.b.y) && <MeasureLine g={g} a={measure.a} b={measure.b} />}
           {pings.map((p) => (

@@ -2889,13 +2889,14 @@
       "arrivalHint": "Click into the image – tokens stand there after travelling.",
       "back": "Create way back (on the target map back to “{{name}}”)",
       "noOtherMaps": "First create another map (e.g. the upper floor) for the transition to lead to.",
-      "hint": "Click the map to add a transition (stairs, door, cave entrance) to another map; click an existing one to edit it.",
+      "hint": "Click the map to add a transition (stairs, door, cave entrance) to another map; click an existing one to edit it or drag it to move it.",
       "travelParty": "Lead the party over",
       "travelCombat": "Move the whole encounter over",
       "travelHint": "Player tokens move to the target map (which is shared with players); a table display showing this map follows.",
       "view": "View map “{{name}}”",
       "traveled_one": "{{count}} token is now on “{{name}}”",
-      "traveled_other": "{{count}} tokens are now on “{{name}}”"
+      "traveled_other": "{{count}} tokens are now on “{{name}}”",
+      "travelPartyOnly": "Party only (fight stays here)"
     },
     "terrain": {
       "mode": "Terrain",
