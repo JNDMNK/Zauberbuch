@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Flame, FlameKindling, Signpost, Trash2, X } from 'lucide-react';
-import { gridOf, templateCells, type MapLight, type MapLink, type StoryMapDto } from '@zauberbuch/shared';
+import { Bomb, Flame, FlameKindling, Signpost, StickyNote, Trash2, X } from 'lucide-react';
+import { gridOf, templateCells, type MapLight, type MapLink, type MapNote, type MapTrap, type StoryMapDto } from '@zauberbuch/shared';
 import { Modal } from '../Modal';
 import { gridBoxStyle } from './gridStyle';
 import { withWidth } from '../../lib/imageSize';
@@ -273,3 +273,188 @@ export function SharedTemplates({ map, userId, manage, onRemove }: { map: StoryM
 }
 
 export type { Pt };
+
+/** Fallen (nur DM): Bereich und Symbol; scharf rot, entschärft grau */
+export function TrapsLayer({ map, editing, onEdit }: { map: StoryMapDto; editing: boolean; onEdit: (t: MapTrap) => void }) {
+  const { t } = useTranslation();
+  const g = gridOf(map);
+  return (
+    <>
+      {map.traps.map((tr) => {
+        const size = (tr.radius * 2 + 1) * g.cell;
+        return (
+          <div key={tr.id}>
+            <span
+              className={`pointer-events-none absolute z-[3] -translate-x-1/2 -translate-y-1/2 border-2 border-dashed ${tr.armed ? 'border-red-600 bg-red-600/15' : 'border-neutral-500 bg-neutral-500/10'}`}
+              style={{ left: `${tr.x * 100}%`, top: `${tr.y * 100}%`, width: `${size * 100}%`, aspectRatio: '1' }}
+              aria-hidden="true"
+            />
+            <button
+              type="button"
+              className={`absolute z-[7] flex h-6 w-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white shadow ${tr.armed ? 'bg-red-700 text-white' : 'bg-neutral-500 text-neutral-100'}`}
+              style={{ left: `${tr.x * 100}%`, top: `${tr.y * 100}%` }}
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={() => onEdit(tr)}
+              title={`${tr.label || t('maps.trap.trap')}${tr.armed ? '' : ` (${t('maps.trap.disarmed')})`}${tr.note ? ` – ${tr.note}` : ''}`}
+              aria-label={`${t('maps.trap.trap')}: ${tr.label || t('maps.trap.trap')}`}
+              data-testid="trap"
+              data-editing={editing ? '' : undefined}
+            >
+              <Bomb className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        );
+      })}
+    </>
+  );
+}
+
+export function TrapDialog({ trap, onClose, onSave, onDelete }: { trap: MapTrap; onClose: () => void; onSave: (t: MapTrap) => void; onDelete: () => void }) {
+  const { t } = useTranslation();
+  const [v, setV] = useState(trap);
+  const set = (p: Partial<MapTrap>) => setV((x) => ({ ...x, ...p }));
+  return (
+    <Modal open onClose={onClose} title={t('maps.trap.trap')} size="max-w-md">
+      <form className="space-y-3" onSubmit={(e) => (e.preventDefault(), onSave(v))}>
+        <label className="block">
+          <span className="label">{t('maps.trap.label')}</span>
+          <input className="input" value={v.label} maxLength={60} placeholder={t('maps.trap.labelPlaceholder')} onChange={(e) => set({ label: e.target.value })} autoFocus />
+        </label>
+        <label className="block">
+          <span className="label">{t('maps.trap.note')}</span>
+          <textarea className="input" rows={2} value={v.note} maxLength={500} placeholder={t('maps.trap.notePlaceholder')} onChange={(e) => set({ note: e.target.value })} />
+        </label>
+        <div className="grid grid-cols-3 gap-2">
+          <label className="block">
+            <span className="label">{t('maps.trap.radius')}</span>
+            <select className="input" value={v.radius} onChange={(e) => set({ radius: Number(e.target.value) })}>
+              {[0, 1, 2, 3, 4, 5, 6].map((n) => (
+                <option key={n} value={n}>
+                  {n === 0 ? t('maps.trap.oneCell') : t('maps.trap.cells', { n: n * 2 + 1 })}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="block">
+            <span className="label">{t('maps.trap.save')}</span>
+            <select className="input" value={v.ability ?? ''} onChange={(e) => set({ ability: (e.target.value || null) as MapTrap['ability'], dc: e.target.value ? (v.dc ?? 13) : null })}>
+              <option value="">{t('maps.trap.noSave')}</option>
+              {(['str', 'dex', 'con', 'int', 'wis', 'cha'] as const).map((a) => (
+                <option key={a} value={a}>
+                  {t(`sheet.ability.${a}`)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="block">
+            <span className="label">{t('saves.dc')}</span>
+            <input className="input text-center" type="number" min={1} max={40} disabled={!v.ability} value={v.dc ?? ''} onChange={(e) => set({ dc: Math.max(1, Math.min(40, Number(e.target.value) || 1)) })} />
+          </label>
+        </div>
+        <div className="flex flex-wrap gap-4 text-sm">
+          <label className="flex items-center gap-1.5">
+            <input type="checkbox" checked={v.armed} onChange={(e) => set({ armed: e.target.checked })} />
+            {t('maps.trap.armed')}
+          </label>
+          <label className="flex items-center gap-1.5">
+            <input type="checkbox" checked={v.once} onChange={(e) => set({ once: e.target.checked })} />
+            {t('maps.trap.once')}
+          </label>
+        </div>
+        <p className="text-xs text-parchment-700 dark:text-parchment-400">{t('maps.trap.dialogHint')}</p>
+        <div className="flex justify-between gap-2">
+          <button type="button" className="btn-ghost text-red-700 dark:text-red-400" onClick={onDelete}>
+            <Trash2 className="h-4 w-4" />
+            {t('common.delete')}
+          </button>
+          <div className="flex gap-2">
+            <button type="button" className="btn-secondary" onClick={onClose}>
+              {t('common.cancel')}
+            </button>
+            <button type="submit" className="btn-primary">
+              {t('common.save')}
+            </button>
+          </div>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+/** Raumnotizen (nur DM): Nadel, Klick zeigt Titel und Text */
+export function NotesLayer({ map, editing, onEdit }: { map: StoryMapDto; editing: boolean; onEdit: (n: MapNote) => void }) {
+  const { t } = useTranslation();
+  return (
+    <>
+      {map.notes.map((n) => (
+        <button
+          key={n.id}
+          type="button"
+          className="absolute z-[7] flex -translate-x-1/2 -translate-y-1/2 items-center gap-1 rounded-full border-2 border-white bg-teal-700 px-1.5 py-0.5 text-[10px] font-semibold text-white shadow"
+          style={{ left: `${n.x * 100}%`, top: `${n.y * 100}%` }}
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={() => onEdit(n)}
+          title={n.title || t('maps.mapNote.note')}
+          aria-label={`${t('maps.mapNote.note')}: ${n.title || t('maps.mapNote.note')}`}
+          data-testid="map-note"
+          data-editing={editing ? '' : undefined}
+        >
+          <StickyNote className="h-3 w-3" />
+          {n.title && <span className="max-w-[8rem] truncate">{n.title}</span>}
+        </button>
+      ))}
+    </>
+  );
+}
+
+export function NoteDialog({ note, editing, onClose, onSave, onDelete }: { note: MapNote; editing: boolean; onClose: () => void; onSave: (n: MapNote) => void; onDelete: () => void }) {
+  const { t } = useTranslation();
+  const [v, setV] = useState(note);
+  const [edit, setEdit] = useState(editing || (!note.title && !note.text));
+  if (!edit)
+    return (
+      <Modal open onClose={onClose} title={note.title || t('maps.mapNote.note')} size="max-w-lg">
+        <div className="space-y-3">
+          <p className="whitespace-pre-wrap text-sm leading-relaxed" data-testid="map-note-text">
+            {note.text || <span className="italic">{t('maps.mapNote.empty')}</span>}
+          </p>
+          <div className="flex justify-end gap-2">
+            <button type="button" className="btn-ghost" onClick={() => setEdit(true)}>
+              {t('common.edit')}
+            </button>
+            <button type="button" className="btn-secondary" onClick={onClose}>
+              {t('common.close')}
+            </button>
+          </div>
+        </div>
+      </Modal>
+    );
+  return (
+    <Modal open onClose={onClose} title={t('maps.mapNote.note')} size="max-w-lg">
+      <form className="space-y-3" onSubmit={(e) => (e.preventDefault(), onSave(v))}>
+        <label className="block">
+          <span className="label">{t('maps.mapNote.title')}</span>
+          <input className="input" value={v.title} maxLength={80} placeholder={t('maps.mapNote.titlePlaceholder')} onChange={(e) => setV({ ...v, title: e.target.value })} autoFocus />
+        </label>
+        <label className="block">
+          <span className="label">{t('maps.mapNote.text')}</span>
+          <textarea className="input" rows={6} value={v.text} maxLength={3000} placeholder={t('maps.mapNote.textPlaceholder')} onChange={(e) => setV({ ...v, text: e.target.value })} />
+        </label>
+        <div className="flex justify-between gap-2">
+          <button type="button" className="btn-ghost text-red-700 dark:text-red-400" onClick={onDelete}>
+            <Trash2 className="h-4 w-4" />
+            {t('common.delete')}
+          </button>
+          <div className="flex gap-2">
+            <button type="button" className="btn-secondary" onClick={onClose}>
+              {t('common.cancel')}
+            </button>
+            <button type="submit" className="btn-primary">
+              {t('common.save')}
+            </button>
+          </div>
+        </div>
+      </form>
+    </Modal>
+  );
+}

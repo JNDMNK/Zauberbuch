@@ -146,6 +146,15 @@ export async function requestConcentration(storyId: string, encounterId: string,
   return r.id;
 }
 
+/** Rettungswurf nach einer Falle für einen Charakter anfordern */
+export async function requestTrapSave(storyId: string, characterId: string, ability: string, dc: number, label: string) {
+  const ch = await prisma.character.findUnique({ where: { id: characterId }, select: { name: true, data: true, storyId: true } });
+  if (!ch || ch.storyId !== storyId) return;
+  const entries: Entry[] = [{ characterId, name: parseSheet(ch.data).identity.name || ch.name, roll: null, bonus: null, total: null, manual: false, success: null }];
+  const r = await prisma.rollRequest.create({ data: { storyId, kind: 'save', ability, dc, label: label ? `Falle: ${label}` : 'Falle', entries: JSON.stringify(entries), purpose: 'trap' } });
+  publishToStory(storyId, { type: 'roll_request', storyId, requestId: r.id });
+}
+
 /** Konzentrationswurf misslungen: Konzentration im Bogen beenden und protokollieren; geschafft: nur protokollieren */
 async function finishConcentration(r: RollRequest, entry: Entry) {
   const encounterId = r.purpose.slice('concentration:'.length);

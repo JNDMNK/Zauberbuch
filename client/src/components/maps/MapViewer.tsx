@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BrickWall, Brush, CircleUser, DoorClosed, DoorOpen, Eraser, Grid3x3, Lock, Ruler, Eye, EyeOff, Hand, MapPin, Minus, Plus, Presentation, Pencil, Radio, Signpost, Mountain, Flame, Users, Scan, Settings2, Shapes, Trash2, X } from 'lucide-react';
+import { Bomb, StickyNote, BrickWall, Brush, CircleUser, DoorClosed, DoorOpen, Eraser, Grid3x3, Lock, Ruler, Eye, EyeOff, Hand, MapPin, Minus, Plus, Presentation, Pencil, Radio, Signpost, Mountain, Flame, Users, Scan, Settings2, Shapes, Trash2, X } from 'lucide-react';
 import { useLiveEventRaw } from '../../hooks/useLiveEvents';
-import { MAP_COLORS, METERS_PER_CELL, gridDistance, cellAt, cellIndexAt, decodeFog, encodeFog, gridOf, snapToGrid, reachableCells, templateCells, templateOrigin, tokenCells, tokenDistanceM, TEMPLATE_SHAPES, TEMPLATE_DEFAULT_SIZE, type TemplateShape, type MapGrid, type MapMarker, type MapToken, type MapWall, type MapLink, type DisplayState, type Condition, type StoryMapDto } from '@zauberbuch/shared';
+import { MAP_COLORS, METERS_PER_CELL, gridDistance, cellAt, cellIndexAt, decodeFog, encodeFog, gridOf, snapToGrid, reachableCells, templateCells, templateOrigin, tokenCells, tokenDistanceM, TEMPLATE_SHAPES, TEMPLATE_DEFAULT_SIZE, type TemplateShape, type MapGrid, type MapMarker, type MapToken, type MapWall, type MapLink, type MapTrap, type MapNote, type DisplayState, type Condition, type StoryMapDto } from '@zauberbuch/shared';
 import { api } from '../../lib/api';
 import { errorMessage } from '../../lib/errors';
 import { useToast } from '../../context/ToastContext';
@@ -12,7 +12,7 @@ import { DropdownMenu as MapMenu, MENU_ITEM } from '../DropdownMenu';
 import { screenWidth, withWidth } from '../../lib/imageSize';
 import { gridBoxStyle } from './gridStyle';
 import { CONDITION_ICONS } from './conditionIcons';
-import { LightsLayer, LinkDialog, LinksLayer, SharedTemplates, TerrainOverlay } from './MapLayers';
+import { LightsLayer, LinkDialog, LinksLayer, NoteDialog, NotesLayer, SharedTemplates, TerrainOverlay, TrapDialog, TrapsLayer } from './MapLayers';
 import { useAuth } from '../../context/AuthContext';
 export { gridBoxStyle };
 
@@ -27,10 +27,10 @@ const PIN_CLS: Record<MapMarker['color'], string> = {
 
 const TALL_PAD = '3.5rem';
 const ZOOM_STEPS = [0.25, 0.5, 0.75, 1, 1.5, 2, 2.5, 3, 3.5, 4];
-type Tool = 'view' | 'reveal' | 'hide' | 'marker' | 'token' | 'ping' | 'grid' | 'measure' | 'walls' | 'template' | 'link' | 'terrain' | 'light';
+type Tool = 'view' | 'reveal' | 'hide' | 'marker' | 'token' | 'ping' | 'grid' | 'measure' | 'walls' | 'template' | 'link' | 'terrain' | 'light' | 'trap' | 'note';
 const LIGHT_SIZES = [1.5, 6, 9, 12];
 const TEMPLATE_SIZES = [1.5, 3, 4.5, 6, 9, 12, 18, 30];
-type WallMode = 'wall' | 'door' | 'window' | 'room' | 'erase';
+type WallMode = 'wall' | 'door' | 'secret' | 'window' | 'room' | 'erase';
 type Pt = { x: number; y: number };
 /** Kampfinfos je Teilnehmer (verknüpfter Kampf) */
 export interface TokenCombatInfo {
@@ -248,8 +248,8 @@ export function MapViewer({
   };
   const clamp01 = (p: Pt): Pt => ({ x: Math.min(1, Math.max(0, p.x)), y: Math.min(1, Math.max(0, p.y)) });
   const newId = () => `w${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-  const addWalls = (segs: { a: Pt; b: Pt; kind: MapWall['kind'] }[]) => {
-    const add = segs.filter((sg) => Math.abs(sg.a.x - sg.b.x) + Math.abs(sg.a.y - sg.b.y) > 1e-4).map((sg) => ({ id: newId(), x1: sg.a.x, y1: sg.a.y, x2: sg.b.x, y2: sg.b.y, kind: sg.kind, open: false, locked: false }));
+  const addWalls = (segs: { a: Pt; b: Pt; kind: MapWall['kind']; secret?: boolean }[]) => {
+    const add = segs.filter((sg) => Math.abs(sg.a.x - sg.b.x) + Math.abs(sg.a.y - sg.b.y) > 1e-4).map((sg) => ({ id: newId(), x1: sg.a.x, y1: sg.a.y, x2: sg.b.x, y2: sg.b.y, kind: sg.kind, open: false, locked: false, secret: !!sg.secret }));
     if (add.length) void save({ walls: [...map.walls, ...add] });
   };
   const eraseNear = (p: Pt) => {
@@ -278,6 +278,14 @@ export function MapViewer({
   };
   /** Messen: Start und Ende (Anteile), nur lokal */
   const [measure, setMeasure] = useState<{ a: { x: number; y: number }; b: { x: number; y: number } } | null>(null);
+  /** Falle ausgelöst (nur DM): Meldung und Ping an der Stelle */
+  useLiveEventRaw((e) => {
+    if (e.type !== 'trap_triggered' || e.mapId !== map.id || !manage || display) return;
+    toast.error(t('maps.trap.triggered', { name: e.label || t('maps.trap.trap'), token: e.token }) + (e.note ? ` – ${e.note}` : ''));
+    const ping = { id: `${Date.now()}-${Math.random()}`, x: e.x, y: e.y, by: '⚠' };
+    setPings((l) => [...l, ping]);
+    window.setTimeout(() => setPings((l) => l.filter((p) => p.id !== ping.id)), 4000);
+  });
   /** Gelegenheitsangriff: Gegner, deren Reichweite gerade verlassen wurde, kurz markieren */
   const [opportunity, setOpportunity] = useState<Set<string>>(new Set());
   useLiveEventRaw((e) => {
@@ -322,6 +330,9 @@ export function MapViewer({
   };
   /** Übergänge und Lichtquellen bearbeiten */
   const [linkEdit, setLinkEdit] = useState<MapLink | null>(null);
+  const [trapEdit, setTrapEdit] = useState<MapTrap | null>(null);
+  const [noteEdit, setNoteEdit] = useState<MapNote | null>(null);
+  const upsert = <T extends { id: string }>(list: T[], item: T) => (list.some((x) => x.id === item.id) ? list.map((x) => (x.id === item.id ? item : x)) : [...list, item]);
   const [lightSize, setLightSize] = useState(6);
   const stripLinks = (list: StoryMapDto['links']): MapLink[] => list.map(({ targetName, ...l }) => (void targetName, l));
   const saveLink = async (l: MapLink, back: boolean) => {
@@ -415,7 +426,7 @@ export function MapViewer({
         return;
       }
       if (e.button === 2 || e.detail >= 2) return setWallStart(null);
-      if (wallStart) addWalls([{ a: wallStart, b: p, kind: wallMode }]);
+      if (wallStart) addWalls([{ a: wallStart, b: p, kind: wallMode === 'secret' ? 'door' : wallMode, secret: wallMode === 'secret' }]);
       // Türen und Fenster sind einzelne Strecken, Mauern werden als Linienzug fortgesetzt
       setWallStart(wallMode === 'wall' ? p : wallStart ? null : p);
       return;
@@ -429,6 +440,16 @@ export function MapViewer({
     if (manage && tool === 'link') {
       const p = relPos(e.clientX, e.clientY);
       setLinkEdit({ id: `l${Date.now().toString(36)}`, ...p, label: '', targetMapId: '', tx: 0.5, ty: 0.5 });
+      return;
+    }
+    if (manage && tool === 'trap') {
+      const p = relPos(e.clientX, e.clientY);
+      setTrapEdit({ id: `tr${Date.now().toString(36)}`, ...(g.cell ? snapToGrid(g, p.x, p.y, 1) : p), radius: 0, label: '', note: '', armed: true, once: true, ability: null, dc: null });
+      return;
+    }
+    if (manage && tool === 'note') {
+      const p = relPos(e.clientX, e.clientY);
+      setNoteEdit({ id: `no${Date.now().toString(36)}`, ...p, title: '', text: '' });
       return;
     }
     if (manage && tool === 'light') {
@@ -563,6 +584,8 @@ export function MapViewer({
               ['link', Signpost, t('maps.tools.link'), 'U'],
               ['terrain', Mountain, t('maps.tools.terrain'), 'G'],
               ['light', Flame, t('maps.tools.light'), 'L'],
+              ['trap', Bomb, t('maps.tools.trap'), 'X'],
+              ['note', StickyNote, t('maps.tools.note'), 'O'],
               ['grid', Grid3x3, t('maps.tools.grid'), 'R'],
             ] as ToolDef[])),
       ];
@@ -713,7 +736,7 @@ export function MapViewer({
   const subRow =
     tool === 'walls' && manage ? (
       <div className="flex flex-wrap items-center gap-1" role="radiogroup" aria-label={t('maps.wallMode')}>
-        {(['wall', 'door', 'window', 'room', 'erase'] as const).map((m) => (
+        {(['wall', 'door', 'secret', 'window', 'room', 'erase'] as const).map((m) => (
           <button key={m} type="button" aria-pressed={wallMode === m} onClick={() => (setWallMode(m), setWallStart(null))} className={`rounded-full border px-2 py-0.5 text-xs ${wallMode === m ? 'border-parchment-800 bg-parchment-800 text-parchment-50 dark:border-parchment-300 dark:bg-parchment-300 dark:text-ink' : 'border-parchment-500/60 dark:border-night-700'}`}>
             {t(`maps.wallModes.${m}`)}
           </button>
@@ -827,6 +850,10 @@ export function MapViewer({
         </label>
         {hint(t('maps.light.hint'))}
       </div>
+    ) : tool === 'trap' && manage ? (
+      hint(t('maps.trap.hint'))
+    ) : tool === 'note' && manage ? (
+      hint(t('maps.mapNote.hint'))
     ) : tool === 'link' && manage ? (
       hint(t('maps.link.hint'))
     ) : tool === 'ping' ? (
@@ -1028,6 +1055,8 @@ export function MapViewer({
               </button>
             );
           })}
+          {manage && !display && <TrapsLayer map={map} editing={tool === 'trap'} onEdit={setTrapEdit} />}
+          {manage && !display && <NotesLayer map={map} editing={tool === 'note'} onEdit={setNoteEdit} />}
           {manage && !display && <LightsLayer map={map} editing={tool === 'light'} onToggle={(l) => void save({ lights: map.lights.map((x) => (x.id === l.id ? { ...x, on: !x.on } : x)) })} onRemove={(l) => void save({ lights: map.lights.filter((x) => x.id !== l.id) })} />}
           {!display && <LinksLayer map={map} manage={manage} editing={manage && tool === 'link'} inCombat={!!encounterId} onEdit={setLinkEdit} onTravel={(l, c) => void travel(l, c)} onOpenMap={onOpenMap} onMove={(l, x, y) => void moveLink(l, x, y)} />}
           <WallsLayer walls={map.walls} manage={manage} editing={tool === 'walls'} preview={tool === 'walls' && wallStart && wallHover ? { a: wallStart, b: wallHover, kind: wallMode } : null} room={roomRect} onDoor={tool === 'view' || !manage ? toggleDoor : undefined} />
@@ -1073,6 +1102,8 @@ export function MapViewer({
         </div>
       </div>
       </div>
+      {trapEdit && <TrapDialog trap={trapEdit} onClose={() => setTrapEdit(null)} onSave={(tr) => (void save({ traps: upsert(map.traps, tr) }), setTrapEdit(null))} onDelete={() => (void save({ traps: map.traps.filter((x) => x.id !== trapEdit.id) }), setTrapEdit(null))} />}
+      {noteEdit && <NoteDialog note={noteEdit} editing={tool === 'note'} onClose={() => setNoteEdit(null)} onSave={(n) => (void save({ notes: upsert(map.notes, n) }), setNoteEdit(null))} onDelete={() => (void save({ notes: map.notes.filter((x) => x.id !== noteEdit.id) }), setNoteEdit(null))} />}
       {linkEdit && <LinkDialog map={map} maps={maps} link={linkEdit} onClose={() => setLinkEdit(null)} onSave={(l, back) => void saveLink(l, back)} onDelete={() => (void save({ links: stripLinks(map.links).filter((x) => x.id !== linkEdit.id) }), setLinkEdit(null))} />}
       {marker && <MarkerDialog marker={marker} onClose={() => setMarker(null)} onSave={saveMarker} />}
       {tokenEdit && <TokenDialog token={tokenEdit} isNew={!map.tokens.some((x) => x.id === tokenEdit.id)} characters={characters} onClose={() => setTokenEdit(null)} onSave={saveToken} onDelete={() => removeToken(tokenEdit.id)} />}
@@ -1426,16 +1457,16 @@ function segDist(p: Pt, a: Pt, b: Pt, aspect: number) {
 /** Mauern (nur DM), Fenster und Türen; Türen sind anklickbar (öffnen, mit Umschalt ab-/aufschließen) */
 function WallsLayer({ walls, manage, editing, preview, room, onDoor }: { walls: MapWall[]; manage: boolean; editing: boolean; preview: { a: Pt; b: Pt; kind: WallMode } | null; room: { a: Pt; b: Pt } | null; onDoor?: (w: MapWall, lock: boolean) => void }) {
   const { t } = useTranslation();
-  const stroke = (w: Pick<MapWall, 'kind' | 'open'>) => (w.kind === 'window' ? '#38bdf8' : w.kind === 'door' ? (w.open ? '#22c55e' : '#b45309') : '#dc2626');
+  const stroke = (w: Pick<MapWall, 'kind' | 'open'> & { secret?: boolean }) => (w.kind === 'window' ? '#38bdf8' : w.kind === 'door' ? (w.secret && !w.open ? '#a855f7' : w.open ? '#22c55e' : '#b45309') : '#dc2626');
   return (
     <>
       <svg className="pointer-events-none absolute inset-0 z-[4] h-full w-full" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
         {walls
           .filter((w) => manage || w.kind === 'door')
           .map((w) => (
-            <line key={w.id} x1={w.x1 * 1000} y1={w.y1 * 1000} x2={w.x2 * 1000} y2={w.y2 * 1000} stroke={stroke(w)} strokeOpacity={editing || w.kind === 'door' ? 0.95 : 0.55} strokeWidth={w.kind === 'door' ? 6 : editing ? 4 : 3} strokeDasharray={w.kind === 'window' ? '6 4' : w.kind === 'door' && w.open ? '3 5' : undefined} strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+            <line key={w.id} x1={w.x1 * 1000} y1={w.y1 * 1000} x2={w.x2 * 1000} y2={w.y2 * 1000} stroke={stroke(w)} strokeOpacity={editing || w.kind === 'door' ? 0.95 : 0.55} strokeWidth={w.kind === 'door' ? 6 : editing ? 4 : 3} strokeDasharray={w.kind === 'window' ? '6 4' : w.kind === 'door' && w.open ? '3 5' : w.secret ? '10 4' : undefined} strokeLinecap="round" vectorEffect="non-scaling-stroke" />
           ))}
-        {preview && preview.kind !== 'erase' && preview.kind !== 'room' && <line x1={preview.a.x * 1000} y1={preview.a.y * 1000} x2={preview.b.x * 1000} y2={preview.b.y * 1000} stroke={stroke({ kind: preview.kind, open: false })} strokeWidth="3" strokeDasharray="4 4" vectorEffect="non-scaling-stroke" />}
+        {preview && preview.kind !== 'erase' && preview.kind !== 'room' && <line x1={preview.a.x * 1000} y1={preview.a.y * 1000} x2={preview.b.x * 1000} y2={preview.b.y * 1000} stroke={stroke({ kind: preview.kind === 'secret' ? 'door' : preview.kind, open: false, secret: preview.kind === 'secret' })} strokeWidth="3" strokeDasharray="4 4" vectorEffect="non-scaling-stroke" />}
         {room && <rect x={Math.min(room.a.x, room.b.x) * 1000} y={Math.min(room.a.y, room.b.y) * 1000} width={Math.abs(room.b.x - room.a.x) * 1000} height={Math.abs(room.b.y - room.a.y) * 1000} fill="rgba(220,38,38,0.08)" stroke="#dc2626" strokeWidth="3" strokeDasharray="4 4" vectorEffect="non-scaling-stroke" />}
       </svg>
       {onDoor &&
@@ -1445,11 +1476,11 @@ function WallsLayer({ walls, manage, editing, preview, room, onDoor }: { walls: 
             <button
               key={`b${w.id}`}
               type="button"
-              className={`absolute z-[6] flex h-6 w-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white shadow ${w.open ? 'bg-emerald-600' : 'bg-amber-700'} text-white`}
+              className={`absolute z-[6] flex h-6 w-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white shadow ${w.secret && !w.open ? 'bg-purple-600' : w.open ? 'bg-emerald-600' : 'bg-amber-700'} text-white`}
               style={{ left: `${((w.x1 + w.x2) / 2) * 100}%`, top: `${((w.y1 + w.y2) / 2) * 100}%` }}
               onPointerDown={(e) => e.stopPropagation()}
               onClick={(e) => onDoor(w, manage && e.shiftKey)}
-              title={`${w.open ? t('maps.doorOpen') : t('maps.doorClosed')}${w.locked ? ` · ${t('maps.doorLocked')}` : ''}${manage ? ` – ${t('maps.doorHintDm')}` : ''}`}
+              title={`${w.secret ? `${t('maps.secretDoor')} · ` : ''}${w.open ? t('maps.doorOpen') : t('maps.doorClosed')}${w.locked ? ` · ${t('maps.doorLocked')}` : ''}${manage ? ` – ${t('maps.doorHintDm')}` : ''}`}
               aria-label={`${t('maps.door')}: ${w.open ? t('maps.doorOpen') : t('maps.doorClosed')}${w.locked ? `, ${t('maps.doorLocked')}` : ''}`}
             >
               {w.locked ? <Lock className="h-3 w-3" /> : w.open ? <DoorOpen className="h-3.5 w-3.5" /> : <DoorClosed className="h-3.5 w-3.5" />}

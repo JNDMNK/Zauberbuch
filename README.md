@@ -803,6 +803,14 @@ Tisch-Anzeige, die die bisherige Karte oder diesen Kampf zeigt, wechselt mit. Is
 neben den Kampfkarten auf dem Laptop), werden die Knöpfe kleiner und nur das aktive Werkzeug ist beschriftet. Spieler sehen Übergänge im aufgedeckten Bereich und können
 die Zielkarte ansehen, sobald sie freigegeben ist.
 
+**Geheimtüren, Fallen, Raumnotizen (nur DM):** Im Mauern-Werkzeug zeichnet der Modus **„Geheimtür“** eine Tür, die
+Spieler als Wand sehen (auch bei Sicht und Bewegung), bis der DM sie öffnet – dann ist sie entdeckt. Das Werkzeug
+**„Falle“** (Taste X) legt einen nur für den DM sichtbaren Bereich (1 Feld bis 13×13) mit Beschreibung und optionalem
+Rettungswurf (Attribut + SG) an: Betritt eine Figur ihn, bekommt der DM eine Meldung samt Ping, ein Charakter sofort die
+Rettungswurf-Aufforderung (würfeln oder eigenen Wert eintragen); standardmäßig löst sie nur einmal aus und ist danach
+entschärft (grau). **„Raumnotiz“** (Taste O) setzt Nadeln mit Titel und Text – ein Klick zeigt z. B. den Vorlesetext
+des Raums, ohne das Kampagnenbuch zu öffnen.
+
 **Gemeinsame Schablonen:** Eine gelegte Zauber-Schablone lässt sich mit **„Für alle zeigen“** teilen – sie erscheint bei
 allen (auch auf der Tisch-Anzeige) mit Namen dessen, der sie gelegt hat, bis sie entfernt wird (Spieler: eigene, DM:
 jede oder alle auf einmal).

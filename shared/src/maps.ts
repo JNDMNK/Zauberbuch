@@ -51,6 +51,8 @@ export const mapWallSchema = z.object({
   kind: z.enum(WALL_KINDS).default('wall'),
   open: z.boolean().default(false),
   locked: z.boolean().default(false),
+  /** Geheimtür: für Spieler eine Wand, bis sie geöffnet (entdeckt) wird */
+  secret: z.boolean().default(false),
 });
 export type MapWall = z.output<typeof mapWallSchema>;
 export const doorToggleSchema = z.object({ open: z.boolean(), locked: z.boolean().optional() });
@@ -81,6 +83,33 @@ export const mapLightSchema = z.object({
   label: z.string().trim().max(40).default(''),
 });
 export type MapLight = z.infer<typeof mapLightSchema>;
+
+/** Falle / Auslöser (nur DM): betritt eine Figur den Bereich, wird der DM benachrichtigt, optional Rettungswurf */
+export const mapTrapSchema = z.object({
+  id: z.string().min(1).max(40),
+  x: unit,
+  y: unit,
+  /** Radius in Feldern um das Feld der Falle (0 = nur dieses Feld) */
+  radius: z.number().int().min(0).max(6).default(0),
+  label: z.string().trim().max(60).default(''),
+  note: z.string().trim().max(500).default(''),
+  armed: z.boolean().default(true),
+  /** nach dem Auslösen entschärft */
+  once: z.boolean().default(true),
+  ability: z.enum(['str', 'dex', 'con', 'int', 'wis', 'cha']).nullable().default(null),
+  dc: z.number().int().min(1).max(40).nullable().default(null),
+});
+export type MapTrap = z.infer<typeof mapTrapSchema>;
+
+/** Raumnotiz (nur DM): Nadel mit Titel und Text, z. B. Vorlesetext eines Raums */
+export const mapNoteSchema = z.object({
+  id: z.string().min(1).max(40),
+  x: unit,
+  y: unit,
+  title: z.string().trim().max(80).default(''),
+  text: z.string().trim().max(3000).default(''),
+});
+export type MapNote = z.infer<typeof mapNoteSchema>;
 
 /** für alle sichtbare Zauber-Schablone (Ursprung/Ziel in Bildkoordinaten) */
 export const mapTemplateShareSchema = z.object({
@@ -143,6 +172,8 @@ export const mapUpdateSchema = z
     fog: z.string().max(8000).optional(),
     links: z.array(mapLinkSchema).max(50).optional(),
     lights: z.array(mapLightSchema).max(100).optional(),
+    traps: z.array(mapTrapSchema).max(100).optional(),
+    notes: z.array(mapNoteSchema).max(200).optional(),
     /** schwieriges Gelände: Zellen als Base64-Bitfolge */
     terrain: z.string().max(8000).optional(),
   })
@@ -183,6 +214,9 @@ export interface StoryMapDto {
   terrain: string;
   /** feste Lichtquellen – nur für den DM */
   lights: MapLight[];
+  /** Fallen und Raumnotizen – nur für den DM */
+  traps: MapTrap[];
+  notes: MapNote[];
   updatedAt: string;
 }
 

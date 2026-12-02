@@ -2755,7 +2755,9 @@
       "template": "Template",
       "link": "Transition",
       "terrain": "Terrain",
-      "light": "Light"
+      "light": "Light",
+      "trap": "Trap",
+      "note": "Room note"
     },
     "brush": "Brush",
     "revealAll": "Reveal all",
@@ -2816,14 +2818,16 @@
       "door": "Door",
       "window": "Window",
       "room": "Room (rectangle)",
-      "erase": "Erase"
+      "erase": "Erase",
+      "secret": "Secret door"
     },
     "wallHints": {
       "wall": "Click to set points of a wall (polyline); double-click, right-click or Esc ends it.",
       "door": "Two clicks: start and end of the door.",
       "window": "Two clicks: start and end of the window (blocks movement, not sight).",
       "room": "Drag a box – four walls around a room.",
-      "erase": "Click a line to delete it."
+      "erase": "Click a line to delete it.",
+      "secret": "Draw like a door – players see a wall until you open it (then it is discovered)."
     },
     "door": "Door",
     "doorOpen": "open",
@@ -2942,7 +2946,35 @@
     },
     "initiative": "Turn order",
     "opportunity": "{{mover}} leaves the reach of {{names}} – opportunity attack possible (reaction).",
-    "reaction": "Reaction possible"
+    "reaction": "Reaction possible",
+    "secretDoor": "Secret door",
+    "trap": {
+      "trap": "Trap",
+      "hint": "Click the map to place a trap (only visible to you); click an existing one to edit it.",
+      "label": "Name",
+      "labelPlaceholder": "e.g. Pit trap",
+      "note": "Description",
+      "notePlaceholder": "e.g. 2d6 bludgeoning, 10 ft deep",
+      "radius": "Area",
+      "oneCell": "1 square",
+      "cells": "{{n}}×{{n}} squares",
+      "save": "Saving throw",
+      "noSave": "– none –",
+      "armed": "armed",
+      "once": "trigger only once",
+      "disarmed": "disarmed",
+      "dialogHint": "When a token enters the area you get a notice; characters can get the saving throw prompt right away.",
+      "triggered": "Trap “{{name}}” triggered by {{token}}"
+    },
+    "mapNote": {
+      "note": "Room note",
+      "hint": "Click the map to place a note (only visible to you) – e.g. read-aloud text and what is in the room.",
+      "title": "Title",
+      "titlePlaceholder": "e.g. Guard room",
+      "text": "Text",
+      "textPlaceholder": "Read-aloud text, treasure, hints …",
+      "empty": "No text."
+    }
   },
   "recap": {
     "button": "Session recap",

@@ -1,10 +1,11 @@
 import { Router, type Request } from 'express';
 import type { StoryMap } from '@prisma/client';
-import { characterSheetSchema, computeVisibility, gridDistance, tokenDistanceM, METERS_PER_CELL, darkvisionFromText, encodeFog, type Lighting, cellIndexAt, cellRect, computeGrid, decodeFog, gridOf, mapGridSchema, mapWallSchema, doorToggleSchema, snapToGrid, type MapWall, type MapGrid, mapCreateSchema, mapMarkerSchema, mapPingSchema, mapTokenMoveSchema, mapTokenSchema, mapUpdateSchema, mapLinkSchema, mapLightSchema, mapTemplateShareSchema, mapTravelSchema, type MapLink, type MapLight, type MapTemplateDto, type MapMarker, type MapToken, type StoryMapDto } from '@zauberbuch/shared';
+import { characterSheetSchema, computeVisibility, gridDistance, cellAt, tokenDistanceM, tokenCells, mapTrapSchema, mapNoteSchema, type MapTrap, type MapNote, METERS_PER_CELL, darkvisionFromText, encodeFog, type Lighting, cellIndexAt, cellRect, computeGrid, decodeFog, gridOf, mapGridSchema, mapWallSchema, doorToggleSchema, snapToGrid, type MapWall, type MapGrid, mapCreateSchema, mapMarkerSchema, mapPingSchema, mapTokenMoveSchema, mapTokenSchema, mapUpdateSchema, mapLinkSchema, mapLightSchema, mapTemplateShareSchema, mapTravelSchema, type MapLink, type MapLight, type MapTemplateDto, type MapMarker, type MapToken, type StoryMapDto } from '@zauberbuch/shared';
 import { createHash } from 'node:crypto';
 import sharp from 'sharp';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma';
+import { requestTrapSave } from './rollRequests';
 import { requestedWidth, sizedImage } from '../lib/imageSizes';
 import { validate } from '../lib/validate';
 import { conflict, forbidden, notFound } from '../lib/errors';
@@ -65,6 +66,8 @@ const jsonList = <S extends z.ZodTypeAny>(raw: string, schema: S): z.output<S>[]
 };
 const linksOf = (m: StoryMap): MapLink[] => jsonList(m.links, mapLinkSchema);
 const lightsOf = (m: StoryMap): MapLight[] => jsonList(m.lights, mapLightSchema);
+const trapsOf = (m: StoryMap): MapTrap[] => jsonList(m.traps, mapTrapSchema);
+const notesOf = (m: StoryMap): MapNote[] => jsonList(m.notes, mapNoteSchema);
 const templatesOf = (m: StoryMap): MapTemplateDto[] => {
   try {
     const v = JSON.parse(m.templates);
@@ -94,7 +97,10 @@ function playerWalls(m: StoryMap) {
     return revealedAt(m, cells, (w.x1 + w.x2) / 2 - (dy / len) * d, (w.y1 + w.y2) / 2 + (dx / len) * d);
   };
   // Spieler bekommen Linien im aufgedeckten Bereich (für die Bewegungsanzeige); gezeichnet werden nur Türen
-  return wallsOf(m).filter((w) => !m.fogEnabled || side(w, 0.005) || side(w, -0.005));
+  // Geheimtüren sind für Spieler Wände, bis sie geöffnet (entdeckt) werden
+  return wallsOf(m)
+    .filter((w) => !m.fogEnabled || side(w, 0.005) || side(w, -0.005))
+    .map((w) => (w.secret && !w.open ? { ...w, kind: 'wall' as const, locked: false, secret: false } : { ...w, secret: false }));
 }
 
 const tokensOf = (m: StoryMap): MapToken[] => {
@@ -265,6 +271,8 @@ const baseDto = (m: StoryMap, dm: boolean, own: Set<string> = new Set(), vis: bo
   templates: templatesOf(m),
   terrain: dm ? m.terrain : playerTerrain(m),
   lights: dm ? lightsOf(m) : [],
+  traps: dm ? trapsOf(m) : [],
+  notes: dm ? notesOf(m) : [],
   updatedAt: m.updatedAt.toISOString(),
 });
 
@@ -323,6 +331,8 @@ mapsRouter.put('/:id', async (req, res) => {
       ...(input.lighting !== undefined ? { lighting: input.lighting } : {}),
       ...(input.links !== undefined ? { links: JSON.stringify(input.links) } : {}),
       ...(input.lights !== undefined ? { lights: JSON.stringify(input.lights) } : {}),
+      ...(input.traps !== undefined ? { traps: JSON.stringify(input.traps) } : {}),
+      ...(input.notes !== undefined ? { notes: JSON.stringify(input.notes) } : {}),
       ...(input.terrain !== undefined ? { terrain: input.terrain } : {}),
     },
   });
@@ -484,12 +494,36 @@ mapsRouter.put('/:id/tokens/:tokenId', async (req, res) => {
       publishToStory(m.storyId, { type: 'combat', storyId: m.storyId });
     }
   }
+  // Fallen: betritt die Figur den Bereich einer scharfen Falle, Meldung an den DM (und ggf. Rettungswurf)
+  await triggerTraps(m, token, { x, y });
   // Gelegenheitsangriff: verlässt die Figur die Reichweite (Nachbarfeld) eines Gegners, Hinweis an alle
   const opportunity = token.combatantId ? await opportunityAttackers(m, tokens, token, { x, y }) : [];
   if (opportunity.length) publishToStory(m.storyId, { type: 'opportunity', storyId: m.storyId, mapId: m.id, tokenId: token.id, mover: token.label, attackers: opportunity });
   publishToStory(m.storyId, { type: 'maps', storyId: m.storyId });
   res.json({ map: await dtoFor(req, explored, dm, own), opportunity });
 });
+
+async function triggerTraps(m: StoryMap, token: MapToken, to: { x: number; y: number }) {
+  const traps = trapsOf(m).filter((t) => t.armed);
+  if (!traps.length) return;
+  const g = gridOf(m);
+  const near = (cells: number[], tr: MapTrap) => {
+    const c = cellAt(g, tr.x, tr.y);
+    if (!c) return false;
+    return cells.some((i) => Math.max(Math.abs((i % g.cols) - c.i), Math.abs(Math.floor(i / g.cols) - c.j)) <= tr.radius);
+  };
+  const before = tokenCells(g, token);
+  const after = tokenCells(g, { ...token, ...to });
+  const hit = traps.filter((tr) => near(after, tr) && !near(before, tr));
+  if (!hit.length) return;
+  const fresh = await prisma.storyMap.findUniqueOrThrow({ where: { id: m.id }, select: { traps: true } });
+  const all = jsonList(fresh.traps, mapTrapSchema);
+  await prisma.storyMap.update({ where: { id: m.id }, data: { traps: JSON.stringify(all.map((tr) => (hit.some((h) => h.id === tr.id && h.once) ? { ...tr, armed: false } : tr))) } });
+  for (const tr of hit) {
+    publishToStory(m.storyId, { type: 'trap_triggered', storyId: m.storyId, mapId: m.id, trapId: tr.id, label: tr.label, note: tr.note, token: token.label, x: tr.x, y: tr.y }, 'dm');
+    if (tr.ability && tr.dc && token.characterId) await requestTrapSave(m.storyId, token.characterId, tr.ability, tr.dc, tr.label);
+  }
+}
 
 /** Gegner, deren Reichweite (1,5 m) die Figur gerade verlassen hat – ohne Besiegte und ohne verbrauchte Reaktion */
 async function opportunityAttackers(m: StoryMap, tokens: MapToken[], mover: MapToken, to: { x: number; y: number }) {
@@ -527,6 +561,7 @@ mapsRouter.put('/:id/doors/:wallId', async (req, res) => {
   const walls = wallsOf(m);
   const door = walls.find((w) => w.id === req.params.wallId && w.kind === 'door');
   if (!door || (!dm && !playerWalls(m).some((w) => w.id === door.id))) throw notFound();
+  if (!dm && door.secret && !door.open) throw notFound();
   if (!dm && (door.locked || input.locked !== undefined)) throw forbidden('door_locked', 'The door is locked');
   const updated = await prisma.storyMap.update({ where: { id: m.id }, data: { walls: JSON.stringify(walls.map((w) => (w.id === door.id ? { ...w, open: input.open, ...(dm && input.locked !== undefined ? { locked: input.locked } : {}) } : w))) } });
   const explored = await updateExplored(updated);

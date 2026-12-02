@@ -770,6 +770,8 @@ model StoryMap {
   terrain    String      @default("")
   /// feste Lichtquellen: JSON [{ id, x, y, bright, on, label }]
   lights     String      @default("[]")
+  traps      String      @default("[]")
+  notes      String      @default("[]")
   encounters Encounter[]
   /// Raster in Bildbreiten (cell 0 = nicht kalibriert, Bild gleichmäßig geteilt)
   gridX0     Float       @default(0)

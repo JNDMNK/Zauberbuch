@@ -6,7 +6,7 @@ import { CSRF, createUser, resetDb } from './helpers';
 const g = gridOf({ cols: 10, rows: 10 });
 const at = (i: number, j: number) => ({ x: (i + 0.5) / 10, y: (j + 0.5) / 10 });
 const idx = (i: number, j: number) => j * 10 + i;
-const wall = (x1: number, y1: number, x2: number, y2: number, kind: MapWall['kind'] = 'wall', open = false): MapWall => ({ id: `${x1}${y1}${x2}${y2}${kind}`, x1: x1 / 10, y1: y1 / 10, x2: x2 / 10, y2: y2 / 10, kind, open, locked: false });
+const wall = (x1: number, y1: number, x2: number, y2: number, kind: MapWall['kind'] = 'wall', open = false): MapWall => ({ id: `${x1}${y1}${x2}${y2}${kind}`, x1: x1 / 10, y1: y1 / 10, x2: x2 / 10, y2: y2 / 10, kind, open, locked: false, secret: false });
 
 describe('Sicht', () => {
   it('Mauern blockieren, Fenster und offene Türen nicht', () => {

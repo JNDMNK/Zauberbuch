@@ -98,4 +98,39 @@ describe('Kartenebenen, Schablonen, Gelände, Lichter', () => {
     expect(vis[6]).toBe(false);
     expect((await dm.agent.get(`/api/maps/stories/${story.id}`)).body.maps[0].lights).toEqual([expect.objectContaining({ id: 'l', on: false })]);
   });
+
+  it('Geheimtür, Falle mit Rettungswurf, Raumnotiz (nur DM)', async () => {
+    const { dm, frodo, story, fc, mk } = await setup();
+    const m = await mk('Gruft');
+    await dm.agent.put(`/api/maps/${m.id}`).set(CSRF).send({
+      shown: true,
+      fogEnabled: false,
+      walls: [{ id: 'g', x1: 0.5, y1: 0.3, x2: 0.5, y2: 0.4, kind: 'door', open: false, locked: false, secret: true }],
+      traps: [{ id: 't1', ...at(5, 5), radius: 0, label: 'Fallgrube', note: '2W6', ability: 'dex', dc: 13 }],
+      notes: [{ id: 'n1', ...at(1, 1), title: 'Wachstube', text: 'Zwei Pritschen' }],
+      tokens: [{ id: 'fr', ...at(3, 5), label: 'Frodo', characterId: fc.id }],
+    });
+    let pm = (await frodo.agent.get(`/api/maps/stories/${story.id}`)).body.maps[0];
+    expect(pm.walls[0]).toMatchObject({ kind: 'wall', secret: false });
+    expect(pm.traps).toEqual([]);
+    expect(pm.notes).toEqual([]);
+    expect((await frodo.agent.put(`/api/maps/${m.id}/doors/g`).set(CSRF).send({ open: true })).status).toBe(404);
+    // DM öffnet: entdeckt
+    await dm.agent.put(`/api/maps/${m.id}/doors/g`).set(CSRF).send({ open: true });
+    pm = (await frodo.agent.get(`/api/maps/stories/${story.id}`)).body.maps[0];
+    expect(pm.walls[0]).toMatchObject({ kind: 'door', open: true });
+    const dmv = (await dm.agent.get(`/api/maps/stories/${story.id}`)).body.maps[0];
+    expect(dmv.notes[0]).toMatchObject({ title: 'Wachstube' });
+    // Frodo tritt auf die Falle
+    await frodo.agent.put(`/api/maps/${m.id}/tokens/fr`).set(CSRF).send(at(4, 5));
+    expect(await prisma.rollRequest.count({ where: { storyId: story.id, purpose: 'trap' } })).toBe(0);
+    await frodo.agent.put(`/api/maps/${m.id}/tokens/fr`).set(CSRF).send(at(5, 5));
+    const rr = await prisma.rollRequest.findFirstOrThrow({ where: { storyId: story.id, purpose: 'trap' } });
+    expect(rr).toMatchObject({ ability: 'dex', dc: 13, label: 'Falle: Fallgrube' });
+    expect((await dm.agent.get(`/api/maps/stories/${story.id}`)).body.maps[0].traps[0].armed).toBe(false);
+    // entschärft: kein zweites Auslösen
+    await frodo.agent.put(`/api/maps/${m.id}/tokens/fr`).set(CSRF).send(at(4, 5));
+    await frodo.agent.put(`/api/maps/${m.id}/tokens/fr`).set(CSRF).send(at(5, 5));
+    expect(await prisma.rollRequest.count({ where: { storyId: story.id, purpose: 'trap' } })).toBe(1);
+  });
 });

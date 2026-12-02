@@ -5,7 +5,7 @@ import { gridOf, reachableCells, speedMeters, templateCells, templateOrigin, tok
 const g = gridOf({ cols: 20, rows: 20 });
 const at = (i: number, j: number, size = 1) => ({ x: (i + size / 2) / 20, y: (j + size / 2) / 20, size });
 const idx = (i: number, j: number) => j * 20 + i;
-const wall = (x1: number, y1: number, x2: number, y2: number, kind: MapWall['kind'] = 'wall'): MapWall => ({ id: `${x1}${y1}${x2}${y2}`, x1: x1 / 20, y1: y1 / 20, x2: x2 / 20, y2: y2 / 20, kind, open: false, locked: false });
+const wall = (x1: number, y1: number, x2: number, y2: number, kind: MapWall['kind'] = 'wall'): MapWall => ({ id: `${x1}${y1}${x2}${y2}`, x1: x1 / 20, y1: y1 / 20, x2: x2 / 20, y2: y2 / 20, kind, open: false, locked: false, secret: false });
 
 describe('Bewegung', () => {
   it('Bewegungsrate aus Text', () => {

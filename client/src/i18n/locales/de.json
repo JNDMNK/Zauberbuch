@@ -2755,7 +2755,9 @@
       "template": "Schablone",
       "link": "Übergang",
       "terrain": "Gelände",
-      "light": "Licht"
+      "light": "Licht",
+      "trap": "Falle",
+      "note": "Raumnotiz"
     },
     "brush": "Pinsel",
     "revealAll": "Alles aufdecken",
@@ -2816,14 +2818,16 @@
       "door": "Tür",
       "window": "Fenster",
       "room": "Raum (Rechteck)",
-      "erase": "Löschen"
+      "erase": "Löschen",
+      "secret": "Geheimtür"
     },
     "wallHints": {
       "wall": "Klicken setzt Punkte einer Mauer (Linienzug); Doppelklick, Rechtsklick oder Esc beendet.",
       "door": "Zwei Klicks: Anfang und Ende der Tür.",
       "window": "Zwei Klicks: Anfang und Ende des Fensters (blockiert Bewegung, nicht Sicht).",
       "room": "Rahmen ziehen – vier Mauern um einen Raum.",
-      "erase": "Auf eine Linie klicken, um sie zu löschen."
+      "erase": "Auf eine Linie klicken, um sie zu löschen.",
+      "secret": "Wie eine Tür zeichnen – Spieler sehen eine Wand, bis du sie öffnest (dann ist sie entdeckt)."
     },
     "door": "Tür",
     "doorOpen": "offen",
@@ -2942,7 +2946,35 @@
     },
     "initiative": "Zugreihenfolge",
     "opportunity": "{{mover}} verlässt die Reichweite von {{names}} – Gelegenheitsangriff möglich (Reaktion).",
-    "reaction": "Reaktion möglich"
+    "reaction": "Reaktion möglich",
+    "secretDoor": "Geheimtür",
+    "trap": {
+      "trap": "Falle",
+      "hint": "Klick auf die Karte legt eine Falle an (nur für dich sichtbar); vorhandene anklicken zum Bearbeiten.",
+      "label": "Name",
+      "labelPlaceholder": "z. B. Fallgrube",
+      "note": "Beschreibung",
+      "notePlaceholder": "z. B. 2W6 Wuchtschaden, 3 m tief",
+      "radius": "Bereich",
+      "oneCell": "1 Feld",
+      "cells": "{{n}}×{{n}} Felder",
+      "save": "Rettungswurf",
+      "noSave": "– keiner –",
+      "armed": "scharf",
+      "once": "nur einmal auslösen",
+      "disarmed": "entschärft",
+      "dialogHint": "Betritt eine Figur den Bereich, bekommst du eine Meldung; Charaktere bekommen auf Wunsch sofort die Rettungswurf-Aufforderung.",
+      "triggered": "Falle „{{name}}“ ausgelöst von {{token}}"
+    },
+    "mapNote": {
+      "note": "Raumnotiz",
+      "hint": "Klick auf die Karte setzt eine Notiz (nur für dich sichtbar) – z. B. Vorlesetext und was im Raum ist.",
+      "title": "Titel",
+      "titlePlaceholder": "z. B. Wachstube",
+      "text": "Text",
+      "textPlaceholder": "Vorlesetext, Schätze, Hinweise …",
+      "empty": "Kein Text."
+    }
   },
   "recap": {
     "button": "Sitzungsbericht",
