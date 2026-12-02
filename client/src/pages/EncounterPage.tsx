@@ -8,7 +8,7 @@ import { LootDialog } from '../components/party/LootDialog';
 import { SaveRequestDialog, SaveRequestPanel } from '../components/combat/SaveRequest';
 import { GroupRollDialog } from '../components/rolls/RollRequest';
 import { useStoredFlag } from '../hooks/useStoredFlag';
-import { Users, ArrowDownAZ, ArrowDownWideNarrow, ArrowLeft, BookMarked, ChevronLeft, Award, ChevronRight, Dices, Flag, Coins, Gauge, Handshake, Keyboard, Map as MapIcon, Pencil, Play, Plus, RotateCcw, Settings2, ShieldAlert, Skull, Trash2, Tv, UserPlus, X } from 'lucide-react';
+import { Send, Users, ArrowDownAZ, ArrowDownWideNarrow, ArrowLeft, BookMarked, ChevronLeft, Award, ChevronRight, Dices, Flag, Coins, Gauge, Handshake, Keyboard, Map as MapIcon, Pencil, Play, Plus, RotateCcw, Settings2, ShieldAlert, Skull, Trash2, Tv, UserPlus, X } from 'lucide-react';
 import {
   compareByInitiative,
   gridOf,
@@ -281,6 +281,8 @@ export function EncounterPage() {
   const manage = enc.canManage;
   const current = enc.combatants.find((c) => c.id === enc.turnCombatantId) ?? null;
   const missingInitiative = enc.combatants.filter((c) => c.initiative === null).length;
+  const pcsMissing = enc.combatants.filter((c) => c.kind === 'character' && c.initiative === null).length;
+  const requestInitiative = () => act(() => api.initiativeRequest(enc.id)).then(() => toast.success(t('initiativeRequest.sent', { count: pcsMissing })));
   const npcs = enc.combatants.filter((c) => c.kind !== 'character');
   const npcsMissing = npcs.filter((c) => c.initiative === null).length;
 
@@ -412,6 +414,12 @@ export function EncounterPage() {
                   <RotateCcw className="h-4 w-4" />
                   {t('combat.resetTurns')}
                 </button>
+                {pcsMissing > 0 && (
+                  <button type="button" role="menuitem" className={MENU_ITEM} title={t('initiativeRequest.hint')} onClick={() => (close(), void requestInitiative())}>
+                    <Send className="h-4 w-4" />
+                    {t('initiativeRequest.button', { count: pcsMissing })}
+                  </button>
+                )}
                 {npcs.length > 0 && (
                   <button type="button" role="menuitem" className={MENU_ITEM} title={t(npcsMissing > 0 ? 'combat.rollInitiativeHint' : 'combat.rerollInitiativeHint')} onClick={() => (close(), void act(() => api.rollInitiative(enc.id, npcsMissing > 0 ? 'missing' : 'all')))}>
                     <Dices className="h-4 w-4" />
@@ -549,6 +557,12 @@ export function EncounterPage() {
           </>
         )}
         {manage && missingInitiative > 0 && <span className="text-amber-800 dark:text-amber-300">{t('combat.missingInitiative', { count: missingInitiative })}</span>}
+        {manage && pcsMissing > 0 && (
+          <button type="button" className="btn-ghost !px-2 !py-0.5 text-xs" onClick={() => void requestInitiative()} title={t('initiativeRequest.hint')}>
+            <Send className="h-3.5 w-3.5" />
+            {t('initiativeRequest.short')}
+          </button>
+        )}
         <span className="ml-auto hidden text-xs text-parchment-700 sm:inline dark:text-parchment-400">{t('combat.liveHint')}</span>
         <DropdownMenu label={t('combat.settings')} icon={<Settings2 className="h-4 w-4" />} iconOnly buttonClass="btn-icon h-8 w-8" panel>
           {() => (

@@ -3640,5 +3640,17 @@
     "ownLabel": "Selbst gewürfelt? Gesamtergebnis eintragen",
     "enter": "Eintragen",
     "manual": "selbst gewürfelt"
+  },
+  "initiativeRequest": {
+    "button_one": "Initiative von {{count}} Spieler anfordern",
+    "button_other": "Initiative von {{count}} Spielern anfordern",
+    "short": "Anfordern",
+    "hint": "Spieler, deren Charaktere noch keine Initiative haben, bekommen die Aufforderung zum Würfeln (oder eigenen Wert eintragen)",
+    "sent_one": "Aufforderung an {{count}} Spieler geschickt",
+    "sent_other": "Aufforderung an {{count}} Spieler geschickt",
+    "title": "Initiative würfeln",
+    "intro": "Der Kampf „{{name}}“ beginnt – würfle deine Initiative oder trag deinen eigenen Wurf ein.",
+    "done": "Initiative eingetragen.",
+    "result": "{{name}}: Initiative {{value}}"
   }
 }

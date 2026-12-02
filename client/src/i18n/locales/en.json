@@ -3640,5 +3640,17 @@
     "ownLabel": "Rolled yourself? Enter the total",
     "enter": "Enter",
     "manual": "own roll"
+  },
+  "initiativeRequest": {
+    "button_one": "Request initiative from {{count}} player",
+    "button_other": "Request initiative from {{count}} players",
+    "short": "Request",
+    "hint": "Players whose characters have no initiative yet get a prompt to roll (or enter their own value)",
+    "sent_one": "Prompt sent to {{count}} player",
+    "sent_other": "Prompt sent to {{count}} players",
+    "title": "Roll initiative",
+    "intro": "The fight “{{name}}” begins – roll your initiative or enter your own roll.",
+    "done": "Initiative entered.",
+    "result": "{{name}}: initiative {{value}}"
   }
 }

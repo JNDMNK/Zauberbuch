@@ -42,6 +42,7 @@ import {
   saveApplySchema,
   turnStateSchema,
   savingThrowBonus,
+  initiative as sheetInitiative,
   abilityModifier,
   type TurnState,
   type SaveRequestDto,
@@ -568,6 +569,36 @@ combatRouter.post('/encounters/:id/initiative', async (req, res) => {
     await logCombat(e.id, 'initiative', { rolls }, { round: e.round });
   }
   await sendEncounter(req, res, e.id, [{ type: 'initiative', rolls }]);
+});
+
+/** Initiative anfordern (DM): Spieler, deren Charaktere noch keine Initiative haben, bekommen die Aufforderung */
+combatRouter.post('/encounters/:id/initiative-request', async (req, res) => {
+  const e = await loadEncounter(req, String(req.params.id), { manage: true });
+  const missing = e.combatants.filter((c) => c.kind === 'character' && c.initiative === null && c.character);
+  publishToStory(e.storyId, { type: 'initiative_request', storyId: e.storyId, encounterId: e.id });
+  res.json({ encounter: toEncounterDto(req, await loadEncounter(req, e.id)), notices: [], requested: missing.length });
+});
+
+/** Initiative eines Charakters: würfeln (W20 + Initiative laut Bogen) oder selbst gewürfelten Wert eintragen */
+combatRouter.post('/combatants/:id/initiative-roll', async (req, res) => {
+  const c = await prisma.combatant.findUnique({ where: { id: String(req.params.id) }, include: { character: { select: { userId: true, data: true, name: true } } } });
+  if (!c || c.kind !== 'character' || !c.character) throw notFound();
+  const e = await loadEncounter(req, c.encounterId);
+  if (!isDm(req) && c.character.userId !== req.user!.id) throw forbidden();
+  if (c.initiative !== null && !isDm(req)) throw conflict('already_rolled', 'Initiative already set');
+  const manualRaw = (req.body as { total?: unknown })?.total;
+  const manual = typeof manualRaw === 'number' && Number.isInteger(manualRaw) ? clampInitiative(manualRaw) : null;
+  const sheet = parseSheet(c.character.data);
+  const name = sheet.identity.name || c.character.name;
+  const bonus = sheetInitiative(sheet);
+  const roll = manual === null ? rollD20() : null;
+  const total = manual ?? clampInitiative(roll! + bonus);
+  await prisma.combatant.update({ where: { id: c.id }, data: { initiative: total } });
+  await touch(e.id);
+  await logCombat(e.id, 'initiative', { rolls: [{ name, roll: roll ?? total, bonus: roll === null ? 0 : bonus, total }] }, { round: e.round });
+  publishToStory(e.storyId, { type: 'combat', storyId: e.storyId });
+  if (roll !== null) void showRollOnDisplay(e.storyId, { id: `in${Date.now()}`, name, label: 'Initiative', expression: `1W20 ${bonus >= 0 ? '+' : '−'} ${Math.abs(bonus)}`, mode: 'normal', dice: [{ sides: 20, value: roll }], total });
+  await sendEncounter(req, res, e.id);
 });
 
 // ---------------------------------------------------------------- Teilnehmer
