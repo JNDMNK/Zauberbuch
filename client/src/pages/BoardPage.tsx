@@ -28,6 +28,7 @@ import { ChroniclePanel } from '../components/story/ChroniclePanel';
 import { SessionPlanPanel } from '../components/story/SessionPlanPanel';
 import { StoryTransferButton } from '../components/story/StoryTransfer';
 import { GroupRollButton } from '../components/rolls/RollRequest';
+import { GeneratorsButton } from '../components/story/Generators';
 
 /** Sicherheitsnetz; neue Beiträge kommen normalerweise sofort per Live-Ereignis */
 const REFRESH_MS = 120_000;
@@ -298,6 +299,11 @@ function StoryBoard({ story, onRead }: { story: StoryDto; onRead: (id: string) =
 
       {tab === 'dm' || tab === 'plan' ? (
         <div className="space-y-4">
+          {!readOnly && (
+            <div className="flex justify-end">
+              <GeneratorsButton storyId={story.id} />
+            </div>
+          )}
           <SessionPlanPanel storyId={story.id} embedded startOpen={tab === 'plan'} />
           <DmNotesPanel storyId={story.id} readOnly={readOnly} />
         </div>

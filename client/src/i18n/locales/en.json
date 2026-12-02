@@ -3767,5 +3767,53 @@
     "done": "Gave {{qty}}× “{{item}}” to {{to}}",
     "submit": "Give",
     "noTargets": "There are no other characters in this story."
+  },
+  "gen": {
+    "button": "Random generators",
+    "hint": "Roll an NPC, tavern, rumors and loot",
+    "title": "Random generators",
+    "kinds": {
+      "npc": "NPC",
+      "tavern": "Tavern",
+      "rumor": "Rumors",
+      "loot": "Loot"
+    },
+    "people": "People",
+    "anyPeople": "People: random",
+    "peoples": {
+      "human": "Human",
+      "dwarf": "Dwarf",
+      "elf": "Elf",
+      "halfling": "Halfling",
+      "gnome": "Gnome",
+      "orc": "Orc"
+    },
+    "tier": "Level range",
+    "tierLabel": "Level {{tier}}",
+    "again": "Roll again",
+    "quirk": "Quirk",
+    "motive": "Drive",
+    "voice": "Voice",
+    "host": "Host",
+    "special": "Speciality",
+    "drink": "Drink",
+    "mood": "Mood",
+    "guests": "Guests",
+    "rumorTitle": "Rumors",
+    "coins": "Coins",
+    "gems": "Gems",
+    "trinket": "Trinket",
+    "items": "Items",
+    "lootTitle": "Loot (level {{tier}})",
+    "lootNote": "Loot (random generator)",
+    "lootHint": "Own tables; items picked at random from the story’s item database.",
+    "copy": "Copy",
+    "copied": "Copied to the clipboard",
+    "toNpc": "To the NPC directory",
+    "toNote": "To the campaign book",
+    "toParty": "To the party stash",
+    "savedNpc": "NPC created (not yet revealed)",
+    "savedNote": "Saved in the campaign book",
+    "savedLoot": "Loot is in the party stash"
   }
 }

@@ -3767,5 +3767,53 @@
     "done": "{{qty}}× „{{item}}“ an {{to}} übergeben",
     "submit": "Übergeben",
     "noTargets": "In dieser Geschichte gibt es keine anderen Charaktere."
+  },
+  "gen": {
+    "button": "Zufallsgeneratoren",
+    "hint": "NPC, Taverne, Gerüchte und Beute auswürfeln",
+    "title": "Zufallsgeneratoren",
+    "kinds": {
+      "npc": "NPC",
+      "tavern": "Taverne",
+      "rumor": "Gerüchte",
+      "loot": "Beute"
+    },
+    "people": "Volk",
+    "anyPeople": "Volk: zufällig",
+    "peoples": {
+      "human": "Mensch",
+      "dwarf": "Zwerg",
+      "elf": "Elf",
+      "halfling": "Halbling",
+      "gnome": "Gnom",
+      "orc": "Ork"
+    },
+    "tier": "Stufenbereich",
+    "tierLabel": "Stufe {{tier}}",
+    "again": "Neu würfeln",
+    "quirk": "Eigenart",
+    "motive": "Antrieb",
+    "voice": "Stimme",
+    "host": "Wirt",
+    "special": "Spezialität",
+    "drink": "Getränk",
+    "mood": "Stimmung",
+    "guests": "Gäste",
+    "rumorTitle": "Gerüchte",
+    "coins": "Münzen",
+    "gems": "Edelsteine",
+    "trinket": "Kuriosität",
+    "items": "Gegenstände",
+    "lootTitle": "Beute (Stufe {{tier}})",
+    "lootNote": "Beute (Zufallsgenerator)",
+    "lootHint": "Eigene Tabellen; Gegenstände zufällig aus der Gegenstands-Datenbank der Geschichte.",
+    "copy": "Kopieren",
+    "copied": "In die Zwischenablage kopiert",
+    "toNpc": "Ins NPC-Verzeichnis",
+    "toNote": "Ins Kampagnenbuch",
+    "toParty": "In die Gruppenkasse",
+    "savedNpc": "NPC angelegt (noch nicht freigegeben)",
+    "savedNote": "Im Kampagnenbuch gespeichert",
+    "savedLoot": "Beute liegt in der Gruppenkasse"
   }
 }

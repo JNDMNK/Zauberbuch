@@ -951,6 +951,15 @@ Bei **jeder Wurf-Aufforderung** (Gruppenwurf, Initiative und Rettungswurf im Kam
 aus dem Bogen) **oder selbst würfeln und das Gesamtergebnis eintragen** – das Ergebnis ist dann als „selbst gewürfelt“
 markiert. Offen gewürfelte Ergebnisse erscheinen auch groß auf der Tisch-Anzeige.
 
+### Zufallsgeneratoren
+
+Im DM-Bereich der Infotafel öffnet **„Zufallsgeneratoren“** vier Würfeltabellen (eigene Inhalte, keine Buchtabellen):
+**NPC** (Name nach Volk, Beruf, Eigenart, Antrieb, Stimme), **Taverne** (Name, Wirt, Spezialität, Getränk, Stimmung,
+Gäste), **Gerüchte** (drei auf einmal, mit Wahrheitsgehalt für den DM) und **Beute** nach Stufenbereich (Münzen,
+Edelsteine, Kuriosität, Gegenstände aus der Gegenstands-Datenbank der Geschichte). „Neu würfeln“, „Kopieren“ – und mit
+einem Klick übernehmen: NPC ins NPC-Verzeichnis (noch nicht freigegeben), Taverne/Gerüchte ins Kampagnenbuch, Beute in
+die Gruppenkasse.
+
 ### Aufbau der Infotafel
 
 Sechs Hauptreiter (für Spieler fünf): **Beiträge** (mit „Chronik“ als Filter) · **Termine** (Terminabstimmung und
