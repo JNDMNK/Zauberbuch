@@ -2,7 +2,7 @@ import { Router, type Request } from 'express';
 import type { Story } from '@prisma/client';
 import { randomBytes } from 'node:crypto';
 import { z } from 'zod';
-import { displayStateSchema, type DisplayDto, type DisplaySettingsDto, type DisplayState } from '@zauberbuch/shared';
+import { ambienceSchema, displayStateSchema, type Ambience, type DisplayDto, type DisplaySettingsDto, type DisplayState } from '@zauberbuch/shared';
 import { prisma } from '../lib/prisma';
 import { validate } from '../lib/validate';
 import { conflict, forbidden, notFound } from '../lib/errors';
@@ -12,6 +12,7 @@ import { addDisplayClient, closeDisplayClients, publishToDisplays, publishToStor
 import { displayMapDto, displayMapImage, portraitThumb } from './maps';
 import { displayEncounterDto } from './combat';
 import { requestedWidth } from '../lib/imageSizes';
+import { sendSound } from './sounds';
 import { displayBoard } from './quests';
 
 /**
@@ -41,7 +42,14 @@ async function dmStory(req: Request) {
   return story;
 }
 
-const settings = (s: Pick<Story, 'displayToken' | 'displayState' | 'displayRolls'>): DisplaySettingsDto => ({ path: pathOf(s.displayToken), state: stateOf(s), rolls: s.displayRolls });
+const ambienceOf = (s: Pick<Story, 'displayAmbience'>): Ambience => {
+  try {
+    return ambienceSchema.parse(JSON.parse(s.displayAmbience || '{}'));
+  } catch {
+    return ambienceSchema.parse({});
+  }
+};
+const settings = (s: Pick<Story, 'displayToken' | 'displayState' | 'displayRolls' | 'displayAmbience'>): DisplaySettingsDto => ({ path: pathOf(s.displayToken), state: stateOf(s), rolls: s.displayRolls, ambience: ambienceOf(s) });
 
 const imageIdOf = (url: string | null | undefined) => url?.split('/').pop() ?? null;
 
@@ -86,6 +94,18 @@ displayRouter.put('/stories/:storyId/state', requireAuth, async (req, res) => {
   res.json(settings(updated));
 });
 
+/** Geräuschkulisse und Wetter setzen (DM); die Audiodatei muss zur Geschichte gehören */
+displayRouter.put('/stories/:storyId/ambience', requireAuth, async (req, res) => {
+  const story = await dmStory(req);
+  const next = ambienceSchema.parse({ ...ambienceOf(story), ...validate(ambienceSchema.partial(), req.body) });
+  if (next.soundId && !(await prisma.storySound.count({ where: { id: next.soundId, storyId: story.id } }))) throw notFound();
+  if (!next.soundId) next.playing = false;
+  const updated = await prisma.story.update({ where: { id: story.id }, data: { displayAmbience: JSON.stringify(next) } });
+  publishToDisplays(story.id, { type: 'display', storyId: story.id });
+  publishToStory(story.id, { type: 'display', storyId: story.id }, 'dm');
+  res.json(settings(updated));
+});
+
 /** Würfe auf der Anzeige ein-/ausschalten */
 displayRouter.put('/stories/:storyId/rolls', requireAuth, async (req, res) => {
   const story = await dmStory(req);
@@ -115,7 +135,11 @@ displayRouter.get('/t/:token', async (req, res) => {
   const story = await byToken(req);
   const state = stateOf(story);
   const base = `/api/display/t/${story.displayToken}`;
-  const out: DisplayDto = { storyName: story.name, state, map: null, encounter: null, handout: null, board: null, scene: null };
+  const out: DisplayDto = { storyName: story.name, state, map: null, encounter: null, handout: null, board: null, scene: null, ambience: { ...ambienceOf(story), soundUrl: null, soundName: null } };
+  if (out.ambience.soundId) {
+    const snd = await prisma.storySound.findFirst({ where: { id: out.ambience.soundId, storyId: story.id }, select: { id: true, name: true } });
+    if (snd) Object.assign(out.ambience, { soundUrl: `${base}/sounds/${snd.id}`, soundName: snd.name });
+  }
   if (state.kind === 'combat') out.encounter = await displayEncounterDto(state.id, story.id);
   const mapId = await shownMapId(story, state);
   if (mapId) {
@@ -171,6 +195,13 @@ async function sendStoryImage(res: import('express').Response, storyId: string, 
   res.setHeader('Cache-Control', 'private, max-age=3600');
   res.send(Buffer.from(m[2], 'base64'));
 }
+
+/** gerade gewählte Audiodatei (mit Range-Unterstützung, damit Browser spulen/streamen können) */
+displayRouter.get('/t/:token/sounds/:soundId', async (req, res) => {
+  const story = await byToken(req);
+  if (ambienceOf(story).soundId !== req.params.soundId) throw notFound();
+  await sendSound(req, res, story.id, String(req.params.soundId));
+});
 
 displayRouter.get('/t/:token/scene/:imageId', async (req, res) => {
   const story = await byToken(req);

@@ -3652,5 +3652,28 @@
     "intro": "Der Kampf „{{name}}“ beginnt – würfle deine Initiative oder trag deinen eigenen Wurf ein.",
     "done": "Initiative eingetragen.",
     "result": "{{name}}: Initiative {{value}}"
+  },
+  "ambience": {
+    "title": "Geräuschkulisse & Wetter",
+    "weather": "Wetter und Stimmung (über allem, was die Anzeige zeigt)",
+    "weathers": {
+      "none": "Klar",
+      "rain": "Regen",
+      "storm": "Gewitter",
+      "snow": "Schnee",
+      "fog": "Nebel",
+      "flicker": "Fackelschein",
+      "embers": "Glut"
+    },
+    "soundsHint": "Eigene Audiodateien (MP3, OGG, WAV …, bis 20 MB) – abgespielt auf der Tisch-Anzeige.",
+    "upload": "Audio hochladen",
+    "tooBig": "Die Datei ist größer als 20 MB.",
+    "noSounds": "Noch keine Audiodateien.",
+    "play": "„{{name}}“ abspielen",
+    "stop": "Anhalten",
+    "deleteConfirm": "„{{name}}“ löschen?",
+    "volume": "Lautstärke",
+    "loop": "Wiederholen",
+    "enableSound": "Ton einschalten"
   }
 }

@@ -25,6 +25,28 @@ export const displayStateSchema = z.discriminatedUnion('kind', [
 ]);
 export type DisplayState = z.infer<typeof displayStateSchema>;
 
+/** Wetter-/Stimmungseffekt über dem Inhalt der Tisch-Anzeige */
+export const WEATHER_KINDS = ['none', 'rain', 'storm', 'snow', 'fog', 'flicker', 'embers'] as const;
+export type WeatherKind = (typeof WEATHER_KINDS)[number];
+
+/** Geräuschkulisse und Wetter (unabhängig davon, was die Anzeige gerade zeigt) */
+export const ambienceSchema = z.object({
+  soundId: z.string().min(1).max(64).nullable().default(null),
+  playing: z.boolean().default(false),
+  loop: z.boolean().default(true),
+  volume: z.number().min(0).max(1).default(0.6),
+  weather: z.enum(WEATHER_KINDS).default('none'),
+});
+export type Ambience = z.infer<typeof ambienceSchema>;
+
+/** hochgeladene Audiodatei */
+export interface SoundDto {
+  id: string;
+  name: string;
+  size: number;
+  url: string;
+}
+
 /** Einstellungen für den DM */
 export interface DisplaySettingsDto {
   /** Pfad der Tisch-Anzeige (null = kein Link) */
@@ -32,6 +54,7 @@ export interface DisplaySettingsDto {
   state: DisplayState;
   /** öffentliche Würfe groß auf der Anzeige einblenden */
   rolls: boolean;
+  ambience: Ambience;
 }
 
 /** Wurf, der kurz groß auf der Tisch-Anzeige erscheint */
@@ -55,6 +78,8 @@ export interface DisplayDto {
   encounter: EncounterDto | null;
   handout: { id: string; title: string; body: string; imageUrl: string | null } | null;
   /** schwarzes Brett mit seinen Zetteln (wie Spieler es sehen) */
+  /** Geräuschkulisse (Adresse über den Anzeige-Link) und Wetter */
+  ambience: Ambience & { soundUrl: string | null; soundName: string | null };
   /** Stimmungsbild (Bildadresse über den Anzeige-Link) */
   scene: { title: string; subtitle: string; imageUrl: string | null } | null;
   board: { id: string; name: string; description: string; open: boolean; quests: { id: string; title: string; description: string; giver: string; reward: string; participants: string[] }[] } | null;

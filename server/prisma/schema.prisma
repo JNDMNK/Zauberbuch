@@ -201,62 +201,64 @@ model Character {
  * Geschichte (Story/Kampagne) mit eigener Infotafel; Admin und Dungeon Master verwalten sie.
  */
 model Story {
-  id             String          @id @default(cuid())
-  name           String
-  description    String          @default("")
-  archived       Boolean         @default(false)
+  id              String          @id @default(cuid())
+  name            String
+  description     String          @default("")
+  archived        Boolean         @default(false)
   /**
    * Lebensstile mit täglichen Kosten (JSON [{ name, cost }]); leer = Standardwerte
    */
-  lifestyles     String          @default("")
+  lifestyles      String          @default("")
   /**
    * Auswahllisten für „Übung und Sprachen“ (JSON string[]); leer = Standardwerte
    */
-  languages      String          @default("")
+  languages       String          @default("")
   /**
    * Götter der Geschichte (JSON string[]); leer = alle Götter aus dem Wiki
    */
-  gods           String          @default("")
-  tools          String          @default("")
+  gods            String          @default("")
+  tools           String          @default("")
   /**
    * Erlaubte Quellen (JSON string[] mit Quellen-IDs und „homebrew“); leer = alle Quellen
    */
-  sources        String          @default("")
+  sources         String          @default("")
   /**
    * Tisch-Anzeige (TV): geheimer Link-Schlüssel (null = aus) und was gerade gezeigt wird (JSON { kind, id })
    */
-  displayToken   String?         @unique
-  displayState   String          @default("")
-  displayRolls   Boolean         @default(true)
-  createdAt      DateTime        @default(now())
-  updatedAt      DateTime        @updatedAt
-  members        StoryMember[]
-  questBoards    QuestBoard[]
-  factions       Faction[]
-  sessionPlans   SessionPlan[]
-  posts          BoardPost[]
-  reads          BoardRead[]
-  encounters     Encounter[]
-  bestiary       BestiaryEntry[]
-  characters     Character[]
-  activeFor      User[]          @relation("ActiveStory")
-  catalogItems   CatalogItem[]
-  dmNotes        DmNote[]
-  chatMessages   ChatMessage[]
-  polls          SessionPoll[]
-  diceRolls      DiceRoll[]
-  dmNoteImages   DmNoteImage[]
-  chatGroups     ChatGroup[]
-  handouts       Handout[]
-  partyStash     PartyStash?
-  partyItems     PartyItem[]
-  partyLogs      PartyLog[]
-  calendar       StoryCalendar?
-  calendarEvents CalendarEvent[]
-  npcs           StoryNpc[]
-  maps           StoryMap[]
-  quests         Quest[]
-  rollRequests   RollRequest[]
+  displayToken    String?         @unique
+  displayState    String          @default("")
+  displayRolls    Boolean         @default(true)
+  displayAmbience String          @default("")
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  members         StoryMember[]
+  questBoards     QuestBoard[]
+  factions        Faction[]
+  sessionPlans    SessionPlan[]
+  posts           BoardPost[]
+  reads           BoardRead[]
+  encounters      Encounter[]
+  bestiary        BestiaryEntry[]
+  characters      Character[]
+  activeFor       User[]          @relation("ActiveStory")
+  catalogItems    CatalogItem[]
+  dmNotes         DmNote[]
+  chatMessages    ChatMessage[]
+  polls           SessionPoll[]
+  diceRolls       DiceRoll[]
+  dmNoteImages    DmNoteImage[]
+  chatGroups      ChatGroup[]
+  handouts        Handout[]
+  partyStash      PartyStash?
+  partyItems      PartyItem[]
+  partyLogs       PartyLog[]
+  calendar        StoryCalendar?
+  calendarEvents  CalendarEvent[]
+  npcs            StoryNpc[]
+  maps            StoryMap[]
+  quests          Quest[]
+  rollRequests    RollRequest[]
+  storySounds     StorySound[]
 }
 
 /**
@@ -1329,4 +1331,18 @@ model RollRequest {
   createdAt DateTime @default(now())
 
   @@index([storyId, open])
+}
+
+/// Audiodatei einer Geschichte (Geräuschkulisse für die Tisch-Anzeige)
+model StorySound {
+  id        String   @id @default(cuid())
+  storyId   String
+  story     Story    @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  name      String
+  mime      String
+  size      Int
+  data      Bytes
+  createdAt DateTime @default(now())
+
+  @@index([storyId])
 }

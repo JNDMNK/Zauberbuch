@@ -3652,5 +3652,28 @@
     "intro": "The fight “{{name}}” begins – roll your initiative or enter your own roll.",
     "done": "Initiative entered.",
     "result": "{{name}}: initiative {{value}}"
+  },
+  "ambience": {
+    "title": "Soundscape & weather",
+    "weather": "Weather and mood (above whatever the display shows)",
+    "weathers": {
+      "none": "Clear",
+      "rain": "Rain",
+      "storm": "Thunderstorm",
+      "snow": "Snow",
+      "fog": "Fog",
+      "flicker": "Torchlight",
+      "embers": "Embers"
+    },
+    "soundsHint": "Your own audio files (MP3, OGG, WAV …, up to 20 MB) – played on the table display.",
+    "upload": "Upload audio",
+    "tooBig": "The file is larger than 20 MB.",
+    "noSounds": "No audio files yet.",
+    "play": "Play “{{name}}”",
+    "stop": "Stop",
+    "deleteConfirm": "Delete “{{name}}”?",
+    "volume": "Volume",
+    "loop": "Loop",
+    "enableSound": "Enable sound"
   }
 }

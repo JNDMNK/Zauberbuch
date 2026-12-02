@@ -858,6 +858,11 @@ selbst neu und fragt zusätzlich jede Minute nach) und hält den Bildschirm wach
 
 - **Stimmungsbild:** im Dialog ein Bild mit Titel und Untertitel wählen (z. B. „Die Taverne zum Grünen Drachen“ oder
   „Pause – weiter in 10 Minuten“) – bildschirmfüllend mit langsamem Zoom, statt des schlichten Wartebilds.
+- **Geräuschkulisse:** im Dialog eigene Audiodateien hochladen (MP3, OGG, WAV …, bis 20 MB je Datei), abspielen,
+  anhalten, Lautstärke, Wiederholen. Der TV blendet weich über; weil Browser Ton erst nach einem Klick erlauben,
+  zeigt der TV beim ersten Mal „Ton einschalten“.
+- **Wetter und Stimmung:** Regen, Gewitter (mit Blitzen), Schnee, Nebel, Fackelschein oder Glut als animierte Ebene
+  über allem, was die Anzeige gerade zeigt (bei „Bewegung reduzieren“ im System deutlich ruhiger).
 - **Würfe groß:** öffentliche Würfe aus dem Würfelverlauf, Todesrettungswürfe und angeforderte Rettungswürfe der
   Spieler erscheinen einige Sekunden groß auf dem TV (Name, Anlass, Ergebnis, natürliche 20/1, Erfolg/Fehlschlag).
   Verdeckte Würfe nie. Im Dialog abschaltbar („Würfe groß einblenden“).
@@ -1757,6 +1762,7 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `POST /api/combat/encounters/:id/loot` | DM | Beute verteilen `{ coins: { pp, gp, ep, sp, cp }, coinsTarget: party\|split\|<Charakter-ID>, splitAmong?, items: [{ name, qty, target, magicItemId?, catalogId? }] }` |
 | `POST /api/combat/combatants/:id/death-save` | Besitzer/DM | Todesrettungswurf `{ action: "roll" }` (bei 0 TP; Besitzer oder DM) bzw. Stand setzen `{ action: "set", successes, failures }` (DM) |
 | `GET /api/display/stories/:storyId` · `POST`/`DELETE …/token` · `PUT …/state` · `PUT …/rolls` | DM | Tisch-Anzeige: Link (`{ path, state, rolls }`) erzeugen/erneuern/widerrufen, Inhalt umschalten `{ kind: idle\|map\|combat\|handout\|board, id? }` bzw. Stimmungsbild `{ kind: 'scene', imageUrl, title, subtitle }`, Würfe einblenden `{ rolls }` (Live-Ereignis `display_roll` nur an Anzeigen) |
+| `GET`/`POST /api/sounds/stories/:storyId` · `PATCH`/`DELETE /api/sounds/:id` · `GET /api/sounds/:id/file` · `PUT /api/display/stories/:storyId/ambience` · `GET /api/display/t/:token/sounds/:id` | DM (Datei für die Anzeige über den Link) | Audiodateien (Upload als Rohdaten mit `Content-Type: audio/…` und `?name=`, bis 20 MB, Range-Abruf); Ambiente `{ soundId, playing, loop, volume, weather: none\|rain\|storm\|snow\|fog\|flicker\|embers }` |
 | `GET /api/dm-notes/images/:id?w=` · `GET /api/maps/:id/image?w=` · `GET /api/display/t/:token/maps/:id/image?w=` | wie das Bild | verkleinerte Fassung (Breitenstufen 480/960/1600/2560, WebP); kleinere Bilder kommen unverändert |
 | `GET /api/display/t/:token` · `…/events` · `…/maps/:id/image` · `…/handouts/:id/image` · `…/scene/:imageId` · `…/portraits/:characterId` | ohne Anmeldung (Link) | Inhalt der Tisch-Anzeige (Karte mit Gruppen-Sicht, Kampf wie für Spieler, Handout), Live-Signale (SSE) und Bilder – nur des gerade gezeigten Inhalts |
 | `GET /api/maps/portraits/:characterId` | Mitglied der Geschichte des Charakters | Charakterbild als Vorschaubild (WebP, 160 px) für Figuren; Figuren im Karten-DTO tragen dafür `portraitUrl` |

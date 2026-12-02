@@ -19,7 +19,7 @@ describe('Tisch-Anzeige', () => {
     const base = `/api/display/stories/${story.id}`;
     // nur DMs
     expect((await frodo.agent.post(`${base}/token`).set(CSRF)).status).toBe(403);
-    expect((await dm.agent.get(base)).body).toEqual({ path: null, state: { kind: 'idle' }, rolls: true });
+    expect((await dm.agent.get(base)).body).toMatchObject({ path: null, state: { kind: 'idle' }, rolls: true });
     const { path } = (await dm.agent.post(`${base}/token`).set(CSRF)).body;
     expect(path).toMatch(/^\/tisch\/[A-Za-z0-9_-]{32}$/);
     const token = path.split('/').pop();

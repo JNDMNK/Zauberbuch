@@ -7,6 +7,7 @@ import { emitLiveEvent, type LiveEvent } from '../hooks/useLiveEvents';
 import { useAuth } from '../context/AuthContext';
 import { MapViewer, type TokenCombatInfo } from '../components/maps/MapViewer';
 import { CorkBoard, QuestNote, noteTilt } from '../components/quests/QuestBits';
+import { AmbiencePlayer, WeatherLayer } from '../components/display/Ambience';
 
 /**
  * Tisch-Anzeige (TV am Spieltisch): ohne Anmeldung über den geheimen Link. Zeigt, was der DM dorthin schickt, und
@@ -182,6 +183,8 @@ export function DisplayPage() {
           </main>
         </>
       )}
+      {data && <WeatherLayer kind={data.ambience.weather} />}
+      {data && <AmbiencePlayer url={data.ambience.soundUrl} playing={data.ambience.playing} loop={data.ambience.loop} volume={data.ambience.volume} />}
       {rolls.length > 0 && (
         <div className="pointer-events-none fixed inset-x-0 top-16 z-50 flex flex-wrap items-start justify-center gap-4 px-4" aria-live="polite" data-testid="display-rolls">
           {rolls.map((r) => (

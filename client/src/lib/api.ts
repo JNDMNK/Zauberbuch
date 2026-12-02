@@ -1,7 +1,7 @@
 import type { startAuthentication, startRegistration } from '@simplewebauthn/browser';
 type PublicKeyCredentialCreationOptionsJSON = Parameters<typeof startRegistration>[0]['optionsJSON'];
 type PublicKeyCredentialRequestOptionsJSON = Parameters<typeof startAuthentication>[0]['optionsJSON'];
-import type { RollCandidateDto, RollRequestDto, RollRequestInput, FactionDto, SessionPlanDto, ChronicleEntryDto, MapLink, MapLight, LootInput, DisplaySettingsDto, DisplayState, QuestBoardDto, QuestOfferInput, QuestDto, QuestInput, MapToken, RemoteBackupDto, RemoteBackupSettingsInput, AuthSessionDto, ServerStatusDto, NpcDto, NpcInput, SessionRecapDto, SessionRecapSessionDto, StoryMapDto, CalendarConfig, CalendarDto, CalendarEventInput, GameDate, CharacterVersionDto, CombatLogDto, PasskeyDto, TotpSetupDto, PartyStateDto, PartyCoinsInput, PartyItemInput, HandoutDto, HandoutInput, CombatNotice, AutoBackupSettings, BackupFileDto, PollAnswer, PollDto, PollInput, DiceRollDto, ServerRollInput, CharacterNoteDto, CharacterNoteInput, ChatMessageDto, ChatGroupInput, ChatMessageInput, ChatStoryDto } from '@zauberbuch/shared';
+import type { Ambience, SoundDto, RollCandidateDto, RollRequestDto, RollRequestInput, FactionDto, SessionPlanDto, ChronicleEntryDto, MapLink, MapLight, LootInput, DisplaySettingsDto, DisplayState, QuestBoardDto, QuestOfferInput, QuestDto, QuestInput, MapToken, RemoteBackupDto, RemoteBackupSettingsInput, AuthSessionDto, ServerStatusDto, NpcDto, NpcInput, SessionRecapDto, SessionRecapSessionDto, StoryMapDto, CalendarConfig, CalendarDto, CalendarEventInput, GameDate, CharacterVersionDto, CombatLogDto, PasskeyDto, TotpSetupDto, PartyStateDto, PartyCoinsInput, PartyItemInput, HandoutDto, HandoutInput, CombatNotice, AutoBackupSettings, BackupFileDto, PollAnswer, PollDto, PollInput, DiceRollDto, ServerRollInput, CharacterNoteDto, CharacterNoteInput, ChatMessageDto, ChatGroupInput, ChatMessageInput, ChatStoryDto } from '@zauberbuch/shared';
 import type {
   SourceDto,
   SourceInput,
@@ -121,6 +121,21 @@ export interface SpellNameDto {
   ritual: boolean;
   de: string | null;
   en: string | null;
+}
+
+/** Audiodatei hochladen (Rohdaten, nicht JSON) */
+export async function uploadSound(storyId: string, file: File): Promise<{ sound: SoundDto }> {
+  const res = await fetch(`/api/sounds/stories/${storyId}?name=${encodeURIComponent(file.name.replace(/\.[^.]+$/, '').slice(0, 80))}`, {
+    method: 'POST',
+    headers: { 'Content-Type': file.type || 'audio/mpeg', 'X-Requested-With': 'zauberbuch', Accept: 'application/json' },
+    credentials: 'same-origin',
+    body: file,
+  }).catch(() => {
+    throw new ApiError(0, 'network', 'Network error');
+  });
+  const data = await res.json().catch(() => null);
+  if (!res.ok) throw new ApiError(res.status, data?.error?.code ?? 'unknown', data?.error?.message ?? res.statusText);
+  return data as { sound: SoundDto };
 }
 
 /** Speichern beim Verlassen der Seite (keepalive überlebt das Schließen des Tabs) */
@@ -414,6 +429,10 @@ export const api = {
   displaySettings: (storyId: string) => request<DisplaySettingsDto>('GET', `/api/display/stories/${storyId}`),
   createDisplayLink: (storyId: string) => request<DisplaySettingsDto>('POST', `/api/display/stories/${storyId}/token`),
   revokeDisplayLink: (storyId: string) => request<DisplaySettingsDto>('DELETE', `/api/display/stories/${storyId}/token`),
+  sounds: (storyId: string) => request<{ sounds: SoundDto[] }>('GET', `/api/sounds/stories/${storyId}`),
+  renameSound: (id: string, name: string) => request<{ sound: SoundDto }>('PATCH', `/api/sounds/${id}`, { name }),
+  deleteSound: (id: string) => request<void>('DELETE', `/api/sounds/${id}`),
+  setAmbience: (storyId: string, input: Partial<Ambience>) => request<DisplaySettingsDto>('PUT', `/api/display/stories/${storyId}/ambience`, input),
   setDisplayRolls: (storyId: string, rolls: boolean) => request<DisplaySettingsDto>('PUT', `/api/display/stories/${storyId}/rolls`, { rolls }),
   setDisplay: (storyId: string, state: DisplayState) => request<DisplaySettingsDto>('PUT', `/api/display/stories/${storyId}/state`, state),
   presentMap: (id: string) => request<{ map: StoryMapDto }>('POST', `/api/maps/${id}/present`),

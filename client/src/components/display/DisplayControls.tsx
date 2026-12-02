@@ -9,6 +9,7 @@ import { useToast } from '../../context/ToastContext';
 import { useLiveEvent } from '../../hooks/useLiveEvents';
 import { Modal } from '../Modal';
 import { resizeImage } from '../sheet/ImageField';
+import { AmbienceEditor } from './Ambience';
 
 /** Inhalt auf die Tisch-Anzeige (TV) schicken */
 export function ShowOnDisplayButton({ storyId, state, className = 'btn-secondary !py-1' }: { storyId: string; state: DisplayState; className?: string }) {
@@ -136,6 +137,7 @@ export function DisplayPanelDialog({ storyId, open, onClose }: { storyId: string
             </label>
           )}
           {s && <SceneEditor storyId={storyId} current={s.state.kind === 'scene' ? s.state : null} onShown={setS} />}
+          {s && <AmbienceEditor storyId={storyId} ambience={s.ambience} onChange={setS} />}
         </div>
       </Modal>
     </>
