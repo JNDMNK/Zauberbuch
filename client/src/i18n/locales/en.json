@@ -1137,7 +1137,8 @@
       "quest_accepted": "{{name}} accepted “{{quest}}”",
       "quest_declined": "{{name}} declined “{{quest}}”",
       "quest_xp": "{{character}} receives {{xp}} XP for “{{quest}}”",
-      "save_request": "Saving throw: {{ability}} DC {{dc}} {{label}} – roll now"
+      "save_request": "Saving throw: {{ability}} DC {{dc}} {{label}} – roll now",
+      "item_given": "{{from}} gave {{to}} “{{item}}”."
     },
     "open": "Open"
   },
@@ -2445,7 +2446,8 @@
       "item_deposit": "deposited {{qty}}× {{item}} from {{character}}",
       "item_take": "took {{qty}}× {{item}} for {{character}}",
       "item_edit": "edited {{item}}",
-      "item_delete": "removed {{item}}"
+      "item_delete": "removed {{item}}",
+      "item_give": "gives {{qty}}× “{{item}}” to {{to}} ({{character}})"
     }
   },
   "twoFactor": {
@@ -3752,5 +3754,18 @@
     "accept": "Accept",
     "added": "Monsters added – initiative rolled.",
     "hint": "Budget from the levels of the story’s characters (SRD). Monsters from your own database bring their stat block."
+  },
+  "give": {
+    "button": "Give",
+    "title": "Give “{{item}}”",
+    "to": "To",
+    "qty": "Quantity (at most {{max}})",
+    "note": "Note (optional)",
+    "notePlaceholder": "e.g. for the journey",
+    "hint": "The item moves into the other character’s inventory right away; the handover appears in the party stash history.",
+    "confirm": "Really give {{qty}}× “{{item}}” to {{to}}?",
+    "done": "Gave {{qty}}× “{{item}}” to {{to}}",
+    "submit": "Give",
+    "noTargets": "There are no other characters in this story."
   }
 }

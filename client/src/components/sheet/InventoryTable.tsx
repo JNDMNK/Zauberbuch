@@ -1,9 +1,13 @@
 import { useTranslation } from 'react-i18next';
-import { Plus, Trash2 } from 'lucide-react';
+import { Gift, Plus, Trash2 } from 'lucide-react';
+import { api } from '../../lib/api';
+import { errorMessage } from '../../lib/errors';
+import { useToast } from '../../context/ToastContext';
+import { Spinner } from '../ui';
 import { itemsWeight, type SheetItem } from '@zauberbuch/shared';
 import { useSheet } from './SheetContext';
 import { NF } from './fields';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ExternalLink } from 'lucide-react';
 import { catalogInventoryText, localized, type CatalogItemDto, type DamageType } from '@zauberbuch/shared';
 import { Modal } from '../Modal';
@@ -14,7 +18,9 @@ import { asLocale } from '../../lib/spellText';
 /** Gegenstandsliste (Name, Anzahl, Gewicht) mit Teilgewicht */
 export function InventoryTable({ listKey }: { listKey: 'inventory' | 'extraEquipment' }) {
   const { t, i18n } = useTranslation();
-  const { sheet, set, readOnly, catalog } = useSheet();
+  const { sheet, set, readOnly, catalog, storyId, characterId } = useSheet();
+  const [giving, setGiving] = useState<number | null>(null);
+  const canGive = listKey === 'inventory' && !readOnly && !!storyId && !!characterId;
   const formatDamage = useFormatDamage();
   const items: SheetItem[] = sheet[listKey];
   const listId = `catalog-${listKey}`;
@@ -31,13 +37,16 @@ export function InventoryTable({ listKey }: { listKey: 'inventory' | 'extraEquip
       <Modal open={!!openItem} title={openItem ? t(`catalog.categoriesOne.${openItem.category}`) : ''} onClose={() => setOpenRef(null)} size="max-w-md">
         {openItem && <CatalogCard item={openItem} />}
       </Modal>
+      {giving !== null && items[giving] && characterId && (
+        <GiveItemDialog characterId={characterId} index={giving} item={items[giving]} onClose={() => setGiving(null)} onDone={(inv) => (set(['inventory'], inv), setGiving(null))} />
+      )}
       <table className="sheet-table">
         <thead>
           <tr>
             <th>{t('sheet.item')}</th>
             <th className="w-12 sm:w-20">{t('sheet.qty')}</th>
             <th className="w-14 sm:w-24">{t('sheet.itemWeight')}</th>
-            {!readOnly && <th className="w-8 print:hidden" />}
+            {!readOnly && <th className={`${canGive ? 'w-16' : 'w-8'} print:hidden`} />}
           </tr>
         </thead>
         <tbody>
@@ -53,7 +62,12 @@ export function InventoryTable({ listKey }: { listKey: 'inventory' | 'extraEquip
                 <NF path={[listKey, i, 'weight']} min={0} step={0.01} />
               </td>
               {!readOnly && (
-                <td className="print:hidden">
+                <td className="whitespace-nowrap print:hidden">
+                  {canGive && it.name.trim() && (
+                    <button type="button" className="btn-icon h-8 w-8" onClick={() => setGiving(i)} aria-label={`${t('give.button')}: ${it.name}`} title={t('give.button')}>
+                      <Gift className="h-4 w-4" />
+                    </button>
+                  )}
                   <button
                     type="button"
                     className="btn-icon h-8 w-8 text-red-700 dark:text-red-400"
@@ -148,5 +162,79 @@ function ItemNameField({ listKey, index, item, listId, onOpen }: { listKey: 'inv
         </button>
       )}
     </div>
+  );
+}
+
+/** Gegenstand an einen anderen Charakter der Geschichte übergeben (mit Bestätigung; erscheint im Verlauf der Gruppenkasse) */
+function GiveItemDialog({ characterId, index, item, onClose, onDone }: { characterId: string; index: number; item: SheetItem; onClose: () => void; onDone: (inventory: SheetItem[]) => void }) {
+  const { t } = useTranslation();
+  const toast = useToast();
+  const [targets, setTargets] = useState<{ id: string; name: string; player: string }[] | null>(null);
+  const [to, setTo] = useState('');
+  const [qty, setQty] = useState(1);
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
+  const max = Math.max(1, item.qty || 1);
+  useEffect(() => {
+    void api.giveTargets(characterId).then((r) => (setTargets(r.targets), setTo(r.targets[0]?.id ?? '')), () => setTargets([]));
+  }, [characterId]);
+  const target = targets?.find((x) => x.id === to);
+  return (
+    <Modal open onClose={onClose} title={t('give.title', { item: item.name })} size="max-w-md">
+      {!targets ? (
+        <Spinner className="mx-auto h-6 w-6" />
+      ) : targets.length === 0 ? (
+        <p className="text-sm italic">{t('give.noTargets')}</p>
+      ) : (
+        <form
+          className="space-y-3"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (!target || !window.confirm(t('give.confirm', { qty, item: item.name, to: target.name }))) return;
+            setBusy(true);
+            try {
+              const r = await api.giveItem(characterId, { index, name: item.name.trim(), qty, toCharacterId: to, note: note.trim() || undefined });
+              toast.success(t('give.done', { qty: r.given.qty, item: r.given.item, to: r.given.to }));
+              onDone(r.character.data.inventory);
+            } catch (err) {
+              toast.error(errorMessage(t, err));
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          <label className="block">
+            <span className="label">{t('give.to')}</span>
+            <select className="input" value={to} onChange={(e) => setTo(e.target.value)}>
+              {targets.map((x) => (
+                <option key={x.id} value={x.id}>
+                  {x.name} ({x.player})
+                </option>
+              ))}
+            </select>
+          </label>
+          {max > 1 && (
+            <label className="block">
+              <span className="label">{t('give.qty', { max })}</span>
+              <input className="input !w-28 text-center" type="number" min={1} max={max} value={qty} onChange={(e) => setQty(Math.max(1, Math.min(max, Number(e.target.value) || 1)))} />
+            </label>
+          )}
+          <label className="block">
+            <span className="label">{t('give.note')}</span>
+            <input className="input" value={note} maxLength={200} placeholder={t('give.notePlaceholder')} onChange={(e) => setNote(e.target.value)} />
+          </label>
+          <p className="text-xs text-parchment-700 dark:text-parchment-400">{t('give.hint')}</p>
+          <div className="flex justify-end gap-2">
+            <button type="button" className="btn-secondary" onClick={onClose}>
+              {t('common.cancel')}
+            </button>
+            <button type="submit" className="btn-primary" disabled={busy || !to}>
+              {busy ? <Spinner className="h-4 w-4" /> : <Gift className="h-4 w-4" />}
+              {t('give.submit')}
+            </button>
+          </div>
+        </form>
+      )}
+    </Modal>
   );
 }

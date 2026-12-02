@@ -1137,7 +1137,8 @@
       "quest_accepted": "{{name}} hat „{{quest}}“ angenommen",
       "quest_declined": "{{name}} hat „{{quest}}“ abgelehnt",
       "quest_xp": "{{character}} erhält {{xp}} EP für „{{quest}}“",
-      "save_request": "Rettungswurf: {{ability}} SG {{dc}} {{label}} – jetzt würfeln"
+      "save_request": "Rettungswurf: {{ability}} SG {{dc}} {{label}} – jetzt würfeln",
+      "item_given": "{{from}} hat {{to}} „{{item}}“ übergeben."
     },
     "open": "Öffnen"
   },
@@ -2445,7 +2446,8 @@
       "item_deposit": "hat {{qty}}× {{item}} von {{character}} eingelagert",
       "item_take": "hat {{qty}}× {{item}} für {{character}} genommen",
       "item_edit": "hat {{item}} bearbeitet",
-      "item_delete": "hat {{item}} entfernt"
+      "item_delete": "hat {{item}} entfernt",
+      "item_give": "gibt {{qty}}× „{{item}}“ an {{to}} ({{character}})"
     }
   },
   "twoFactor": {
@@ -3752,5 +3754,18 @@
     "accept": "Übernehmen",
     "added": "Monster hinzugefügt – Initiative ist gewürfelt.",
     "hint": "Budget nach den Stufen der Charaktere der Geschichte (SRD). Monster aus der eigenen Datenbank bringen ihren Werteblock mit."
+  },
+  "give": {
+    "button": "Übergeben",
+    "title": "„{{item}}“ übergeben",
+    "to": "An",
+    "qty": "Anzahl (höchstens {{max}})",
+    "note": "Notiz (optional)",
+    "notePlaceholder": "z. B. für die Reise",
+    "hint": "Der Gegenstand wandert sofort in das Inventar des anderen Charakters; die Übergabe steht im Verlauf der Gruppenkasse.",
+    "confirm": "{{qty}}× „{{item}}“ wirklich an {{to}} übergeben?",
+    "done": "{{qty}}× „{{item}}“ an {{to}} übergeben",
+    "submit": "Übergeben",
+    "noTargets": "In dieser Geschichte gibt es keine anderen Charaktere."
   }
 }

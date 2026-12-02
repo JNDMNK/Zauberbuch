@@ -5,6 +5,7 @@ import {
   MAX_ATTACKS,
   characterImportSchema,
   characterSheetSchema,
+  giveItemSchema,
   characterNoteSchema,
   NOTE_CATEGORIES,
   type CharacterNoteDto,
@@ -310,6 +311,50 @@ charactersRouter.put('/:id/milestone', async (req, res) => {
     await notifyUsers([c.userId], 'milestone_granted', { dm: req.user!.username, character: c.name || '—', level: String(level), link: `/characters/${c.id}` });
   }
   res.json({ character: toDto(c, parseSheet(c.data), updated) });
+});
+
+/** mögliche Empfänger: andere Charaktere derselben Geschichte */
+charactersRouter.get('/:id/give-targets', async (req, res) => {
+  const c = await loadEditable(req);
+  const list = c.storyId ? await prisma.character.findMany({ where: { storyId: c.storyId, id: { not: c.id } }, select: { id: true, name: true, data: true, user: { select: { username: true } } } }) : [];
+  res.json({ targets: list.map((x) => ({ id: x.id, name: parseSheet(x.data).identity.name || x.name || '—', player: x.user.username })).sort((a, b) => a.name.localeCompare(b.name)) });
+});
+
+/** Gegenstand an einen anderen Charakter derselben Geschichte übergeben (Besitzer/Mitbearbeiter des Gebers) */
+charactersRouter.post('/:id/give', async (req, res) => {
+  const c = await loadEditable(req);
+  const { index: rawIndex, name, qty, toCharacterId, note } = validate(giveItemSchema, req.body);
+  if (!c.storyId) throw badRequest('give_no_story', 'The character is not part of a story');
+  if (toCharacterId === c.id) throw badRequest('give_self', 'Cannot give to yourself');
+  const target = await prisma.character.findUnique({ where: { id: toCharacterId }, include: { editors: { select: { userId: true } } } });
+  if (!target || target.storyId !== c.storyId) throw notFound();
+  const from = parseSheet(c.data);
+  const index = name && from.inventory[rawIndex]?.name.trim() !== name ? from.inventory.findIndex((x) => x.name.trim() === name) : rawIndex;
+  const item = from.inventory[index];
+  if (!item || !item.name.trim()) throw notFound();
+  const n = Math.min(qty, item.qty || 1);
+  const to = parseSheet(target.data);
+  // abgeben: Anzahl verringern, bei 0 entfernen
+  if ((item.qty || 1) - n <= 0) from.inventory.splice(index, 1);
+  else from.inventory[index] = { ...item, qty: item.qty - n };
+  // annehmen: gleichen Gegenstand (Name + Verweis) zusammenführen
+  const same = to.inventory.find((x) => x.name.trim().toLowerCase() === item.name.trim().toLowerCase() && x.ref === item.ref);
+  if (same) same.qty += n;
+  else to.inventory.push({ ...item, qty: n });
+  await autoVersion(c.id, c.data, req.user!.username);
+  await autoVersion(target.id, target.data, req.user!.username);
+  const [updated] = await prisma.$transaction([
+    prisma.character.update({ where: { id: c.id }, data: { data: JSON.stringify(from) } }),
+    prisma.character.update({ where: { id: target.id }, data: { data: JSON.stringify(to) } }),
+  ]);
+  const fromName = from.identity.name || c.name || '—';
+  const toName = to.identity.name || target.name || '—';
+  await prisma.partyLog.create({ data: { storyId: c.storyId, userId: req.user!.id, action: 'item_give', data: JSON.stringify({ item: item.name, qty: n, character: fromName, to: toName, note }) } });
+  publishToStory(c.storyId, { type: 'party', storyId: c.storyId });
+  const owners = [...new Set([target.userId, ...target.editors.map((x) => x.userId)])];
+  publishToUsers(owners, { type: 'character', characterId: target.id });
+  await notifyUsers(owners.filter((u) => u !== req.user!.id), 'item_given', { from: fromName, to: toName, item: n > 1 ? `${n}× ${item.name}` : item.name, link: `/characters/${target.id}` });
+  res.json({ character: toDto(c, from, updated), given: { item: item.name, qty: n, to: toName } });
 });
 
 // ---------------------------------------------------------------- Versionen

@@ -672,6 +672,11 @@ Gesamtwert in Gold) und ein **gemeinsames Inventar**. Alle Mitglieder der Geschi
 Jede Änderung steht im **Verlauf** (wer, was, wann; die letzten 200 Einträge). Die Ansicht aktualisiert sich live;
 ein gerade geöffneter Charakterbogen lädt Münzen und Inventar nach, wenn die Gruppenkasse sie geändert hat.
 
+
+**Gegenstände übergeben:** Im Bogen unter „Merkmale & Inventar“ öffnet das Geschenk-Symbol neben einem Gegenstand den
+Dialog „Übergeben“: Empfänger (andere Charaktere der Geschichte), Anzahl und optional eine Notiz. Nach der Bestätigung
+wandert der Gegenstand sofort ins Inventar des anderen Charakters (gleiche Gegenstände werden zusammengeführt), dessen
+Spieler bekommt eine Benachrichtigung, und die Übergabe steht im Verlauf der Gruppenkasse.
 ### Kampagnenkalender
 
 Unter **Infotafel → Kalender** führt jede Geschichte ihr **Spielwelt-Datum** mit Uhrzeit („1. März 1492 NR, Freitag ·
@@ -1795,6 +1800,7 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `GET`/`POST /api/roll-requests/stories/:storyId` · `POST /api/roll-requests/:id/roll` · `DELETE /api/roll-requests/:id` | Mitglied (Anfordern/Abschließen: DM; Würfeln: eigene Charaktere oder DM) | Gruppenwurf `{ kind: check\|save, skill?, ability?, dc?, label, hidden, characterIds }`; Wurf `{ characterId, total? }` – ohne `total` würfelt der Server, mit `total` gilt der eingetragene Wert (gilt ebenso für `…/save-request/roll`). Live-Ereignis `roll_request` |
 | `POST /api/combat/encounters/:id/initiative-request` · `POST /api/combat/combatants/:id/initiative-roll` | DM · Besitzer des Charakters oder DM | Initiative anfordern (Live-Ereignis `initiative_request`, Antwort mit `requested`); Initiative würfeln oder `{ total }` eintragen |
 | `POST /api/combat/random-encounter` | DM der Geschichte | `{ storyId, terrain, difficulty: low\|moderate\|high, levels?, builtin, database }` → `{ levels, poolSize, suggestions: [{ groups: [{ name, count, cr, ac, hp, init, templateId? }], totalXp, rating }] }` |
+| `GET /api/characters/:id/give-targets` · `POST /api/characters/:id/give` | Besitzer/Mitbearbeiter des Gebers | Empfänger der Geschichte; Übergabe `{ index, name?, qty, toCharacterId, note? }` (Verlauf der Gruppenkasse `item_give`, Benachrichtigung `item_given`) |
 | `GET /api/story-tools/stories/:storyId/export` · `POST /api/story-tools/stories/:storyId/import` | DM | Vorbereitete Inhalte der Geschichte als JSON (`format: "zauberbuch-story"`); Import fügt sie mit neuen Kennungen hinzu und antwortet mit `{ imported: { notes, maps, quests, … } }` (bis 300 MB) |
 | `POST /api/maps/:id/templates` · `DELETE /api/maps/:id/templates[/:templateId]` · `POST /api/maps/:id/links/:linkId/travel` | Mitglied (Reise: DM) | Geteilte Schablonen `{ shape, size, ox, oy, tx, ty, label? }` (Spieler entfernen eigene, DM alle); Reise über einen Übergang `{ party, encounterId? }`. Übergänge `links`, Lichter `lights` und Gelände `terrain` (Bitfolge) ändert der DM über `PUT /api/maps/:id` |
 | `POST /api/combat/encounters/:id/save-request` · `…/save-request/roll` · `…/save-request/apply` · `DELETE …/save-request` · `POST /api/combat/combatants/:id/turn-state` | DM (Würfeln: Spieler für eigenen Charakter; Zug-Tracker: auch Besitzer) | Rettungswurf `{ ability, dc, label?, combatantIds }` → `saveRequest` im Kampf; würfeln `{ combatantId }`; anwenden `{ damage, halfOnSuccess }`. Zug-Tracker `{ action?, bonus?, reaction? }`, Bewegung zählt beim Figurenzug. `POST /api/combat/combatants/:id/hp` gilt jetzt auch für Spielercharaktere (DM). Legendäre Aktionen/Resistenzen über `PATCH /api/combat/combatants/:id` |

@@ -241,6 +241,7 @@ export function CharacterSheetPage() {
             items,
             catalog,
             storyId: catalogStoryId,
+            characterId: id ?? null,
             sources: storySources,
             milestone,
           }

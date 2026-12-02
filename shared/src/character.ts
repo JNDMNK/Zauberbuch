@@ -81,6 +81,16 @@ export const attackSchema = z.object({
   description: text(500),
 });
 
+/** Gegenstand übergeben: Eintrag im Inventar (Index), Anzahl, Empfänger */
+export const giveItemSchema = z.object({
+  index: z.number().int().min(0).max(299),
+  /** Name zur Sicherheit (falls sich die Liste inzwischen verschoben hat) */
+  name: z.string().trim().max(150).optional(),
+  qty: z.number().int().min(1).max(100000).default(1),
+  toCharacterId: z.string().min(1).max(64),
+  note: z.string().trim().max(200).optional(),
+});
+
 export const itemSchema = z.object({
   name: text(150),
   qty: num(0, 100000, 1),

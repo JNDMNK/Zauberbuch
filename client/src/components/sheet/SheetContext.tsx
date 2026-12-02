@@ -20,6 +20,8 @@ export interface SheetCtx {
   catalog: CatalogItemDto[];
   /** Geschichte des Bogens und deren erlaubte Quellen (null = alle) */
   storyId: string | null;
+  /** Kennung des Bogens (null = neuer/ungespeicherter Bogen) */
+  characterId?: string | null;
   sources: string[] | null;
   /** Meilenstein-Aufstieg: vom DM freigegebene Zielstufe, ob man DM der Geschichte ist, Freigabe setzen */
   milestone: { level: number | null; isStoryDm: boolean; grant: (level: number | null) => Promise<void>; inspire: (value: boolean, reason: string) => Promise<void> };

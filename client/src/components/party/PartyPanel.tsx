@@ -415,7 +415,7 @@ function LogCard({ log }: { log: PartyLogDto[] }) {
       return t(`party.log.coins_${sign}${d.character ? '_char' : ''}`, { coins: coins(d.coins), character: d.character });
     }
     if (l.action === 'split') return t('party.log.split', { coins: coins(d.coins), characters: (d.characters ?? []).join(', ') });
-    return t(`party.log.${l.action}`, { item: d.item, qty: d.qty ?? '', character: d.character });
+    return t(`party.log.${l.action}`, { item: d.item, qty: d.qty ?? '', character: d.character, to: d.to });
   };
   return (
     <section className="parchment space-y-2 p-5">
