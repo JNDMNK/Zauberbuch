@@ -170,6 +170,10 @@ export function EncounterPage() {
         else toast.show(`${t('combat.initiativeRolled')}: ${n.rolls.map((r) => `${r.name} ${r.total} (${r.roll}${r.bonus ? (r.bonus > 0 ? `+${r.bonus}` : r.bonus) : ''})`).join(', ')}`);
       } else if (n.type === 'concentrationCheck') toast.show(t('combat.notice.concentrationCheck', { name: n.name, dc: n.dc, spell }));
       else if (n.type === 'concentrationLost') toast.show(t('combat.notice.concentrationLost', { name: n.name, spell }));
+      else if (n.type === 'concentrationRoll') {
+        if (n.roll === null) toast.show(t('combat.notice.concentrationRequested', { name: n.name, dc: n.dc, spell }));
+        else (n.success ? toast.success : toast.error)(t(n.success ? 'combat.notice.concentrationKept' : 'combat.notice.concentrationFailed', { name: n.name, dc: n.dc, total: n.total, spell }));
+      }
       else if (n.type === 'deathSave') {
         const text = t(`deathSaves.results.${n.result}`, { name: n.name, roll: n.roll, successes: n.successes, failures: n.failures });
         if (n.result === 'revived' || n.result === 'stable' || n.result === 'success') toast.success(text);

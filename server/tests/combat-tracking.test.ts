@@ -89,4 +89,26 @@ describe('Kampf: Schaden auf Charaktere, Rettungswürfe, Zug-Tracker, Boss', () 
     e = (await dm.agent.get(`/api/combat/encounters/${enc.id}`)).body.encounter;
     expect(e.combatants.find((c: { id: string }) => c.id === fcomb.id).turnState).toEqual({ action: false, bonus: false, reaction: false, moved: 0 });
   });
+
+  it('Gelegenheitsangriff: Figur verlässt die Reichweite eines Gegners', async () => {
+    const { dm, frodo, story, fc, enc, fcomb, drake } = await setup();
+    const { url } = (await dm.agent.post(`/api/dm-notes/stories/${story.id}/images`).set(CSRF).send({ image: PNG })).body;
+    const map = (await dm.agent.post(`/api/maps/stories/${story.id}`).set(CSRF).send({ name: 'Hort', imageUrl: url, cols: 10, rows: 10 })).body.map;
+    await dm.agent.put(`/api/maps/${map.id}`).set(CSRF).send({ shown: true, fogEnabled: false });
+    await dm.agent.patch(`/api/combat/encounters/${enc.id}`).set(CSRF).send({ mapId: map.id });
+    const at = (i: number, j: number) => ({ x: (i + 0.5) / 10, y: (j + 0.5) / 10 });
+    const tokens = (await dm.agent.get(`/api/maps/stories/${story.id}`)).body.maps[0].tokens.map(({ mine, portraitUrl, ...t }: Record<string, unknown>) => (void mine, void portraitUrl, { ...t, ...(t.characterId === fc.id ? at(4, 4) : t.combatantId === drake.id ? at(5, 4) : {}) }));
+    await dm.agent.put(`/api/maps/${map.id}`).set(CSRF).send({ tokens });
+    const ft = tokens.find((t: { characterId?: string }) => t.characterId === fc.id);
+    // innerhalb der Reichweite bleiben: kein Hinweis
+    expect((await frodo.agent.put(`/api/maps/${map.id}/tokens/${ft.id}`).set(CSRF).send(at(4, 5))).body.opportunity).toEqual([]);
+    // wegziehen
+    const r = await frodo.agent.put(`/api/maps/${map.id}/tokens/${ft.id}`).set(CSRF).send(at(1, 5));
+    expect(r.body.opportunity).toEqual([{ tokenId: expect.any(String), name: 'Drache' }]);
+    // Reaktion schon verbraucht: kein Hinweis
+    await frodo.agent.put(`/api/maps/${map.id}/tokens/${ft.id}`).set(CSRF).send(at(4, 4));
+    await dm.agent.post(`/api/combat/combatants/${drake.id}/turn-state`).set(CSRF).send({ reaction: true });
+    expect((await frodo.agent.put(`/api/maps/${map.id}/tokens/${ft.id}`).set(CSRF).send(at(1, 1))).body.opportunity).toEqual([]);
+    void fcomb;
+  });
 });

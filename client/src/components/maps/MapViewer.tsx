@@ -278,6 +278,15 @@ export function MapViewer({
   };
   /** Messen: Start und Ende (Anteile), nur lokal */
   const [measure, setMeasure] = useState<{ a: { x: number; y: number }; b: { x: number; y: number } } | null>(null);
+  /** Gelegenheitsangriff: Gegner, deren Reichweite gerade verlassen wurde, kurz markieren */
+  const [opportunity, setOpportunity] = useState<Set<string>>(new Set());
+  useLiveEventRaw((e) => {
+    if (e.type !== 'opportunity' || e.mapId !== map.id || display) return;
+    const ids = e.attackers.map((a) => a.tokenId);
+    setOpportunity((s) => new Set([...s, ...ids]));
+    window.setTimeout(() => setOpportunity((s) => new Set([...s].filter((x) => !ids.includes(x)))), 7000);
+    toast.show(t('maps.opportunity', { mover: e.mover, names: e.attackers.map((a) => a.name).join(', ') }));
+  });
   useLiveEventRaw((e) => {
     if (e.type !== 'map_ping' || e.mapId !== map.id) return;
     const ping = { id: `${Date.now()}-${Math.random()}`, x: e.x, y: e.y, by: e.by };
@@ -986,6 +995,14 @@ export function MapViewer({
                 <span style={{ fontSize: `clamp(9px, ${tokenPct(tk.size ?? 1) * 0.35}vw, 28px)` }} className={`flex aspect-square w-full min-w-[1.25rem] items-center justify-center rounded-full border-2 font-bold text-white shadow-lg ${PIN_CLS[tk.color]} ${hit ? 'border-orange-500 ring-4 ring-orange-500/80' : info?.active ? 'border-red-600 ring-4 ring-red-600/70' : selected ? 'border-amber-400 ring-4 ring-amber-400/70' : tk.mine ? 'border-yellow-300 ring-2 ring-yellow-300/60' : 'border-white'} ${!tk.visible ? 'opacity-60 outline-dashed outline-2 outline-white' : ''} ${foreign.includes(tk) ? 'opacity-50 saturate-50' : ''} ${info?.status === 'down' ? 'opacity-60' : ''} ${tk.portraitUrl ? 'overflow-hidden' : ''}`}>
                   {info?.status === 'down' ? '💀' : tk.portraitUrl ? <img src={tk.portraitUrl} alt="" className="h-full w-full object-cover" draggable={false} /> : initials}
                 </span>
+                {opportunity.has(tk.id) && (
+                  <span className="pointer-events-none absolute inset-[-25%] animate-ping rounded-full border-4 border-orange-500" aria-hidden="true" />
+                )}
+                {opportunity.has(tk.id) && (
+                  <span className="pointer-events-none absolute left-1/2 top-0 z-10 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded bg-orange-600 px-1.5 py-0.5 text-[10px] font-bold text-white shadow" data-testid="opportunity">
+                    {t('maps.reaction')}
+                  </span>
+                )}
                 {info && info.status !== 'down' && (
                   <span className="pointer-events-none absolute -bottom-1 left-[10%] h-1.5 w-[80%] overflow-hidden rounded-full bg-black/60" aria-hidden="true">
                     <span className={`block h-full ${info.status === 'unharmed' ? 'bg-emerald-500' : info.status === 'injured' ? 'bg-amber-400' : 'bg-red-500'}`} style={{ width: `${info.hpPct ?? (info.status === 'unharmed' ? 100 : info.status === 'injured' ? 70 : 35)}%` }} />

@@ -85,6 +85,8 @@ export type CombatNotice =
   | { type: 'expired'; name: string; condition: Condition; note: string }
   | { type: 'concentrationCheck'; name: string; dc: number; note: string }
   | { type: 'concentrationLost'; name: string; note: string }
+  /** Monster: Konzentrationswurf sofort gewürfelt; Charakter: Aufforderung an den Spieler geschickt (roll = null) */
+  | { type: 'concentrationRoll'; name: string; dc: number; note: string; roll: number | null; total: number | null; success: boolean | null }
   | { type: 'initiative'; rolls: InitiativeRoll[] }
   | { type: 'deathSave'; name: string; roll: number; result: DeathSaveResult; successes: number; failures: number };
 
@@ -315,7 +317,7 @@ export function compareByName(a: Pick<CombatantDto, 'name'>, b: Pick<CombatantDt
 
 // ---------------------------------------------------------------- Kampf-Protokoll
 
-export type CombatLogKind = 'loot' | 'death_save' | 'xp' | 'turn' | 'damage' | 'heal' | 'down' | 'condition_on' | 'condition_off' | 'expired' | 'concentration_check' | 'concentration_lost' | 'initiative' | 'join' | 'leave' | 'end' | 'resume' | 'note';
+export type CombatLogKind = 'loot' | 'death_save' | 'xp' | 'turn' | 'damage' | 'heal' | 'down' | 'condition_on' | 'condition_off' | 'expired' | 'concentration_check' | 'concentration_lost' | 'concentration_save' | 'initiative' | 'join' | 'leave' | 'end' | 'resume' | 'note';
 
 export interface CombatLogDto {
   id: string;
@@ -345,6 +347,8 @@ export interface CombatLogDto {
     result?: DeathSaveResult;
     successes?: number;
     failures?: number;
+    total?: number;
+    success?: boolean;
   };
   hidden: boolean;
   createdAt: string;

@@ -1,6 +1,6 @@
 import { Router, type Request } from 'express';
 import type { StoryMap } from '@prisma/client';
-import { characterSheetSchema, computeVisibility, gridDistance, METERS_PER_CELL, darkvisionFromText, encodeFog, type Lighting, cellIndexAt, cellRect, computeGrid, decodeFog, gridOf, mapGridSchema, mapWallSchema, doorToggleSchema, snapToGrid, type MapWall, type MapGrid, mapCreateSchema, mapMarkerSchema, mapPingSchema, mapTokenMoveSchema, mapTokenSchema, mapUpdateSchema, mapLinkSchema, mapLightSchema, mapTemplateShareSchema, mapTravelSchema, type MapLink, type MapLight, type MapTemplateDto, type MapMarker, type MapToken, type StoryMapDto } from '@zauberbuch/shared';
+import { characterSheetSchema, computeVisibility, gridDistance, tokenDistanceM, METERS_PER_CELL, darkvisionFromText, encodeFog, type Lighting, cellIndexAt, cellRect, computeGrid, decodeFog, gridOf, mapGridSchema, mapWallSchema, doorToggleSchema, snapToGrid, type MapWall, type MapGrid, mapCreateSchema, mapMarkerSchema, mapPingSchema, mapTokenMoveSchema, mapTokenSchema, mapUpdateSchema, mapLinkSchema, mapLightSchema, mapTemplateShareSchema, mapTravelSchema, type MapLink, type MapLight, type MapTemplateDto, type MapMarker, type MapToken, type StoryMapDto } from '@zauberbuch/shared';
 import { createHash } from 'node:crypto';
 import sharp from 'sharp';
 import { z } from 'zod';
@@ -484,9 +484,38 @@ mapsRouter.put('/:id/tokens/:tokenId', async (req, res) => {
       publishToStory(m.storyId, { type: 'combat', storyId: m.storyId });
     }
   }
+  // Gelegenheitsangriff: verlässt die Figur die Reichweite (Nachbarfeld) eines Gegners, Hinweis an alle
+  const opportunity = token.combatantId ? await opportunityAttackers(m, tokens, token, { x, y }) : [];
+  if (opportunity.length) publishToStory(m.storyId, { type: 'opportunity', storyId: m.storyId, mapId: m.id, tokenId: token.id, mover: token.label, attackers: opportunity });
   publishToStory(m.storyId, { type: 'maps', storyId: m.storyId });
-  res.json({ map: await dtoFor(req, explored, dm, own) });
+  res.json({ map: await dtoFor(req, explored, dm, own), opportunity });
 });
+
+/** Gegner, deren Reichweite (1,5 m) die Figur gerade verlassen hat – ohne Besiegte und ohne verbrauchte Reaktion */
+async function opportunityAttackers(m: StoryMap, tokens: MapToken[], mover: MapToken, to: { x: number; y: number }) {
+  const enc = await prisma.encounter.findFirst({ where: { mapId: m.id, ended: false, combatants: { some: { id: mover.combatantId! } } }, select: { combatants: { select: { id: true, kind: true, hpCurrent: true, turnState: true } } } });
+  if (!enc) return [];
+  const g = gridOf(m);
+  const byId = new Map(enc.combatants.map((c) => [c.id, c]));
+  const me = byId.get(mover.combatantId!);
+  if (!me) return [];
+  const side = (k: string) => (k === 'monster' ? 'foe' : 'friend');
+  const reach = METERS_PER_CELL;
+  return tokens
+    .filter((t) => t.id !== mover.id && t.combatantId && byId.has(t.combatantId))
+    .filter((t) => {
+      const c = byId.get(t.combatantId!)!;
+      if (side(c.kind) === side(me.kind)) return false;
+      if (c.kind !== 'character' && c.hpCurrent <= 0) return false;
+      try {
+        if ((JSON.parse(c.turnState) as { reaction?: boolean }).reaction) return false;
+      } catch {
+        /* kein Zug-Status */
+      }
+      return tokenDistanceM(g, t, mover) <= reach && tokenDistanceM(g, t, { ...mover, ...to }) > reach;
+    })
+    .map((t) => ({ tokenId: t.id, name: t.label }));
+}
 
 /** Tür öffnen/schließen: DM jede (auch ab-/aufschließen), Spieler nur unverschlossene, sichtbare Türen */
 mapsRouter.put('/:id/doors/:wallId', async (req, res) => {

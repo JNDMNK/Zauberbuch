@@ -913,6 +913,15 @@ und Anlass. Im Dialog stehen bei jedem Charakter der Bonus laut Bogen und der **
 sehen Spieler nur den eigenen Wurf, ohne SG und Erfolg; der DM sieht alles. Bei den Spielern öffnet sich die
 Aufforderung auf jeder Seite.
 
+**Konzentrationswurf automatisch:** Bekommt ein konzentrierender Teilnehmer im Kampf Schaden, wird sofort gewürfelt
+(SG 10 bzw. halber Schaden): **Monster** würfeln selbst (KON-Rettungswurf laut Werten), bei **Charakteren** öffnet sich
+beim Spieler die Aufforderung (würfeln oder eigenen Wert eintragen). Misslungen endet die Konzentration – im Bogen
+bzw. als Zustand –, bei 0 LP sofort. Alles steht im Kampfprotokoll.
+
+**Gelegenheitsangriff-Hinweis:** Zieht jemand im Kampf eine Figur aus dem Nachbarfeld eines Gegners heraus, werden
+die betroffenen Gegner auf der Karte kurz mit „Reaktion möglich“ markiert, und alle sehen einen Hinweis. Wer seine
+Reaktion im Zug-Tracker schon abgehakt hat oder bei 0 LP ist, zählt nicht.
+
 **Initiative per Aufforderung:** In der Kampfhilfe zeigt der Hinweis „… Teilnehmer ohne Initiative“ den Knopf
 **„Anfordern“** (auch im Menü „Runde“). Spieler, deren Charaktere noch keine Initiative haben, bekommen auf jeder Seite
 „Initiative würfeln“ (W20 + Initiative laut Bogen) – oder tragen ihren eigenen Wurf ein; der Wert landet sofort in der

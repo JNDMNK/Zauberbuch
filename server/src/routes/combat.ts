@@ -48,6 +48,7 @@ import {
   type SaveRequestDto,
 } from '@zauberbuch/shared';
 import { distributeLoot } from './party';
+import { requestConcentration } from './rollRequests';
 import { removeEncounterTokens, syncEncounterTokens } from '../lib/mapCombat';
 import { prisma } from '../lib/prisma';
 import { validate } from '../lib/validate';
@@ -180,7 +181,22 @@ async function applyHp(c: Combatant, delta: number): Promise<CombatNotice[]> {
       dmg -= temp;
       sheet.combat.hpCurrent = Math.max(0, before - dmg);
       const conc = sheet.spellcasting.concentration;
-      if (conc?.name && -delta > 0) notices.push({ type: 'concentrationCheck', name: sheet.identity.name || ch.name, dc: concentrationDc(delta), note: conc.name });
+      const cname = sheet.identity.name || ch.name;
+      if (conc?.name && -delta > 0) {
+        if (sheet.combat.hpCurrent === 0) {
+          // bei 0 LP endet die Konzentration sofort
+          sheet.spellcasting.concentration = null;
+          notices.push({ type: 'concentrationLost', name: cname, note: conc.name });
+          await logCombat(c.encounterId, 'concentration_lost', { name: cname, note: conc.name });
+        } else {
+          // Spieler bekommt die Aufforderung (würfeln oder eigenen Wert eintragen)
+          const dc = concentrationDc(delta);
+          const enc = await prisma.encounter.findUnique({ where: { id: c.encounterId }, select: { storyId: true } });
+          if (enc) await requestConcentration(enc.storyId, c.encounterId, ch.id, cname, dc, conc.name);
+          notices.push({ type: 'concentrationRoll', name: cname, dc, note: conc.name, roll: null, total: null, success: null });
+          await logCombat(c.encounterId, 'concentration_check', { name: cname, dc, note: conc.name });
+        }
+      }
     } else sheet.combat.hpCurrent = Math.min(sheet.combat.hpMax || before + delta, before + delta);
     await prisma.character.update({ where: { id: ch.id }, data: { data: JSON.stringify(sheet) } });
     publishToUsers([ch.userId, ...ch.editors.map((x) => x.userId)], { type: 'character', characterId: ch.id });
@@ -196,12 +212,25 @@ async function applyHp(c: Combatant, delta: number): Promise<CombatNotice[]> {
       // Bei 0 LP endet die Konzentration sofort
       data.conditions = JSON.stringify(list.filter((x) => x !== conc));
       notices.push({ type: 'concentrationLost', name: c.name, note: conc.note });
-    } else notices.push({ type: 'concentrationCheck', name: c.name, dc: concentrationDc(delta), note: conc.note });
+    } else {
+      // Monster würfeln sofort (KON-Rettungswurf laut Werten); misslungen: Konzentration endet
+      const dc = concentrationDc(delta);
+      const stats = c.templateId ? (await prisma.monsterTemplate.findUnique({ where: { id: c.templateId }, select: { stats: true } }))?.stats : undefined;
+      const roll = rollD20();
+      const total = roll + monsterSaveBonus(stats, 'con');
+      const success = total >= dc;
+      if (!success) data.conditions = JSON.stringify(list.filter((x) => x !== conc));
+      notices.push({ type: 'concentrationRoll', name: c.name, dc, note: conc.note, roll, total, success });
+    }
   }
   await prisma.combatant.update({ where: { id: c.id }, data });
   await logHpChange(c.encounterId, c.name, c.hpCurrent, hpCurrent, { hidden: c.hideStats });
   for (const n of notices) {
     if (n.type === 'concentrationCheck') await logCombat(c.encounterId, 'concentration_check', { name: n.name, dc: n.dc, note: n.note }, { hidden: c.hideStats });
+    if (n.type === 'concentrationRoll') {
+      await logCombat(c.encounterId, 'concentration_save', { name: n.name, total: n.total ?? undefined, dc: n.dc, success: !!n.success, note: n.note }, { hidden: c.hideStats });
+      if (!n.success) await logCombat(c.encounterId, 'concentration_lost', { name: n.name, note: n.note });
+    }
     if (n.type === 'concentrationLost') await logCombat(c.encounterId, 'concentration_lost', { name: n.name, note: n.note });
   }
   return notices;

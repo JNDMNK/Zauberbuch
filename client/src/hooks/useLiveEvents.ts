@@ -33,6 +33,7 @@ export type LiveEvent =
   | { type: 'display_roll'; storyId: string; roll: DisplayRollDto }
   | { type: 'roll_request'; storyId: string; requestId: string }
   | { type: 'initiative_request'; storyId: string; encounterId: string }
+  | { type: 'opportunity'; storyId: string; mapId: string; tokenId: string; mover: string; attackers: { tokenId: string; name: string }[] }
   | { type: 'resync' };
 
 type Handler = (e: LiveEvent) => void;

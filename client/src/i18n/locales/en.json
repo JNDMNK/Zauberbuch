@@ -1044,7 +1044,10 @@
     "notice": {
       "expired": "{{name}}: {{condition}} has ended.",
       "concentrationCheck": "{{name}} must maintain concentration{{spell}}: Constitution saving throw, DC {{dc}}.",
-      "concentrationLost": "{{name}} loses concentration{{spell}} (0 HP)."
+      "concentrationLost": "{{name}} loses concentration{{spell}} (0 HP).",
+      "concentrationRequested": "{{name}} must maintain concentration{{spell}} – prompt sent to the player (DC {{dc}}).",
+      "concentrationKept": "{{name}} keeps concentration{{spell}}: {{total}} vs DC {{dc}}.",
+      "concentrationFailed": "{{name}} loses concentration{{spell}}: {{total}} vs DC {{dc}}."
     },
     "initiativeBonus": "Initiative bonus",
     "initiativeBonusShort": "Init +",
@@ -2558,7 +2561,11 @@
     "roll": "{{who}}{{label}}: {{expression}} = {{total}}",
     "xp": "XP awarded: {{list}}",
     "entries_one": "{{count}} entry",
-    "entries_other": "{{count}} entries"
+    "entries_other": "{{count}} entries",
+    "concentrationKept": "{{name}} keeps concentration ({{total}} vs DC {{dc}})",
+    "concentrationFailed": "{{name}} fails the concentration check ({{total}} vs DC {{dc}})",
+    "concentrationKeptHidden": "{{name}} keeps concentration",
+    "concentrationFailedHidden": "{{name}} fails the concentration check"
   },
   "xp": {
     "button": "Award XP",
@@ -2933,7 +2940,9 @@
       "remove": "Remove template",
       "removeAll": "Remove shared ({{count}})"
     },
-    "initiative": "Turn order"
+    "initiative": "Turn order",
+    "opportunity": "{{mover}} leaves the reach of {{names}} – opportunity attack possible (reaction).",
+    "reaction": "Reaction possible"
   },
   "recap": {
     "button": "Session recap",

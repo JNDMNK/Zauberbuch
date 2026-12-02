@@ -1,0 +1,1 @@
+ALTER TABLE "RollRequest" ADD COLUMN "purpose" TEXT NOT NULL DEFAULT '';

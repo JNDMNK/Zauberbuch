@@ -324,6 +324,7 @@ export const api = {
   initiativeRequest: (encId: string) => request<{ encounter: EncounterDto; notices: CombatNotice[]; requested: number }>('POST', `/api/combat/encounters/${encId}/initiative-request`),
   initiativeRoll: (combatantId: string, total?: number) => request<{ encounter: EncounterDto }>('POST', `/api/combat/combatants/${combatantId}/initiative-roll`, { total }),
   rollRequest: (storyId: string) => request<{ request: RollRequestDto | null; candidates: RollCandidateDto[]; canManage: boolean }>('GET', `/api/roll-requests/stories/${storyId}`),
+  rollRequestById: (id: string) => request<{ request: RollRequestDto; canManage: boolean }>('GET', `/api/roll-requests/${id}`),
   createRollRequest: (storyId: string, input: RollRequestInput) => request<{ request: RollRequestDto }>('POST', `/api/roll-requests/stories/${storyId}`, input),
   rollRequestRoll: (id: string, characterId: string, total?: number) => request<{ request: RollRequestDto; done: boolean }>('POST', `/api/roll-requests/${id}/roll`, { characterId, total }),
   closeRollRequest: (id: string) => request<{ request: RollRequestDto }>('DELETE', `/api/roll-requests/${id}`),

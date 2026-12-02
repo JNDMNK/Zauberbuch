@@ -40,7 +40,9 @@ export type LiveEvent =
   /** nur an Tisch-Anzeigen: Wurf groß einblenden */
   | { type: 'display_roll'; storyId: string; roll: DisplayRollDto }
   | { type: 'roll_request'; storyId: string; requestId: string }
-  | { type: 'initiative_request'; storyId: string; encounterId: string };
+  | { type: 'initiative_request'; storyId: string; encounterId: string }
+  /** Gelegenheitsangriff möglich (Figur hat die Reichweite von Gegnern verlassen) */
+  | { type: 'opportunity'; storyId: string; mapId: string; tokenId: string; mover: string; attackers: { tokenId: string; name: string }[] };
 
 interface Client {
   userId: string;

@@ -32,6 +32,8 @@ export function logText(t: TFunction, e: CombatLogDto, forPlayers = false): stri
       return t('combatLog.expired', { name: d.name, condition: cond });
     case 'concentration_check':
       return hideNumbers || d.dc == null ? t('combatLog.concentrationCheckHidden', { name: d.name }) : t('combatLog.concentrationCheck', { name: d.name, dc: d.dc, spell: d.note ? ` (${d.note})` : '' });
+    case 'concentration_save':
+      return hideNumbers || d.total == null ? t(d.success ? 'combatLog.concentrationKeptHidden' : 'combatLog.concentrationFailedHidden', { name: d.name }) : t(d.success ? 'combatLog.concentrationKept' : 'combatLog.concentrationFailed', { name: d.name, total: d.total, dc: d.dc });
     case 'concentration_lost':
       return t('combatLog.concentrationLost', { name: d.name, spell: d.note ? ` (${d.note})` : '' });
     case 'initiative':

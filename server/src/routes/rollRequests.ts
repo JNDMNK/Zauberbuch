@@ -21,7 +21,8 @@ import { validate } from '../lib/validate';
 import { conflict, forbidden, notFound } from '../lib/errors';
 import { requireAuth } from '../middleware/auth';
 import { storyRole } from '../lib/stories';
-import { publishToStory, showRollOnDisplay } from '../lib/events';
+import { publishToStory, publishToUsers, showRollOnDisplay } from '../lib/events';
+import { logCombat } from '../lib/combatLog';
 
 /**
  * Gruppenwurf: Fertigkeitsprobe oder Rettungswurf für ausgewählte Charaktere. Spieler würfeln (Server: W20 + Bonus aus
@@ -89,7 +90,7 @@ const bonusFor = (sheet: CharacterSheet, r: Pick<RollRequest, 'kind' | 'skill' |
 rollRequestsRouter.get('/stories/:storyId', async (req, res) => {
   const storyId = String(req.params.storyId);
   const { dm } = await access(req, storyId);
-  const r = await prisma.rollRequest.findFirst({ where: { storyId }, orderBy: { createdAt: 'desc' } });
+  const r = await prisma.rollRequest.findFirst({ where: { storyId, purpose: '' }, orderBy: { createdAt: 'desc' } });
   let candidates: RollCandidateDto[] = [];
   if (dm) {
     const chars = await prisma.character.findMany({ where: { storyId }, select: { id: true, name: true, data: true }, orderBy: { name: 'asc' } });
@@ -115,7 +116,7 @@ rollRequestsRouter.post('/stories/:storyId', async (req, res) => {
   const input = validate(rollRequestInputSchema, req.body);
   const chars = await prisma.character.findMany({ where: { storyId, id: { in: input.characterIds } }, select: { id: true, name: true, data: true } });
   if (!chars.length) throw notFound();
-  await prisma.rollRequest.updateMany({ where: { storyId, open: true }, data: { open: false } });
+  await prisma.rollRequest.updateMany({ where: { storyId, open: true, purpose: '' }, data: { open: false } });
   const entries: Entry[] = chars.map((c) => ({ characterId: c.id, name: parseSheet(c.data).identity.name || c.name, roll: null, bonus: null, total: null, manual: false, success: null }));
   const r = await prisma.rollRequest.create({
     data: { storyId, kind: input.kind, skill: input.kind === 'check' ? input.skill : null, ability: input.kind === 'check' && input.skill ? null : input.ability, dc: input.dc, label: input.label, hidden: input.hidden, entries: JSON.stringify(entries) },
@@ -123,6 +124,45 @@ rollRequestsRouter.post('/stories/:storyId', async (req, res) => {
   publishToStory(storyId, { type: 'roll_request', storyId, requestId: r.id });
   res.status(201).json({ request: await toDto(r, req, true) });
 });
+
+/** einzelner Gruppenwurf (z. B. für die Aufforderung bei den Spielern) */
+rollRequestsRouter.get('/:id', async (req, res) => {
+  const r = await prisma.rollRequest.findUnique({ where: { id: String(req.params.id) } });
+  if (!r) throw notFound();
+  const { dm } = await access(req, r.storyId);
+  res.json({ request: await toDto(r, req, dm), canManage: dm });
+});
+
+/** Konzentrationswurf für einen Charakter anfordern (nach Schaden im Kampf); läuft neben einem offenen Gruppenwurf */
+export async function requestConcentration(storyId: string, encounterId: string, characterId: string, name: string, dc: number, note: string) {
+  // ein noch offener Konzentrationswurf desselben Charakters wird ersetzt (z. B. mehrere Treffer hintereinander)
+  const open = await prisma.rollRequest.findMany({ where: { storyId, open: true, purpose: `concentration:${encounterId}` } });
+  for (const o of open) if (entriesOf(o).some((e) => e.characterId === characterId)) await prisma.rollRequest.update({ where: { id: o.id }, data: { open: false } });
+  const entries: Entry[] = [{ characterId, name, roll: null, bonus: null, total: null, manual: false, success: null }];
+  const r = await prisma.rollRequest.create({
+    data: { storyId, kind: 'save', ability: 'con', dc, label: note ? `Konzentration: ${note}` : 'Konzentration', entries: JSON.stringify(entries), purpose: `concentration:${encounterId}` },
+  });
+  publishToStory(storyId, { type: 'roll_request', storyId, requestId: r.id });
+  return r.id;
+}
+
+/** Konzentrationswurf misslungen: Konzentration im Bogen beenden und protokollieren; geschafft: nur protokollieren */
+async function finishConcentration(r: RollRequest, entry: Entry) {
+  const encounterId = r.purpose.slice('concentration:'.length);
+  const note = r.label.replace(/^Konzentration:?\s*/, '');
+  await logCombat(encounterId, 'concentration_save', { name: entry.name, total: entry.total ?? undefined, dc: r.dc, success: !!entry.success, note });
+  if (entry.success) return;
+  const ch = await prisma.character.findUnique({ where: { id: entry.characterId }, include: { editors: { select: { userId: true } } } });
+  if (!ch) return;
+  const sheet = parseSheet(ch.data);
+  if (sheet.spellcasting.concentration) {
+    sheet.spellcasting.concentration = null;
+    await prisma.character.update({ where: { id: ch.id }, data: { data: JSON.stringify(sheet) } });
+    publishToUsers([ch.userId, ...ch.editors.map((x) => x.userId)], { type: 'character', characterId: ch.id });
+  }
+  await logCombat(encounterId, 'concentration_lost', { name: entry.name, note });
+  publishToStory(r.storyId, { type: 'combat', storyId: r.storyId, encounterId });
+}
 
 rollRequestsRouter.post('/:id/roll', async (req, res) => {
   const r = await prisma.rollRequest.findUnique({ where: { id: String(req.params.id) } });
@@ -144,7 +184,8 @@ rollRequestsRouter.post('/:id/roll', async (req, res) => {
   }
   entry.success = r.dc !== null ? entry.total! >= r.dc : null;
   const done = entries.every((e) => e.total !== null);
-  const updated = await prisma.rollRequest.update({ where: { id: r.id }, data: { entries: JSON.stringify(entries) } });
+  const updated = await prisma.rollRequest.update({ where: { id: r.id }, data: { entries: JSON.stringify(entries), ...(r.purpose && done ? { open: false } : {}) } });
+  if (r.purpose.startsWith('concentration:')) await finishConcentration(r, entry);
   publishToStory(r.storyId, { type: 'roll_request', storyId: r.storyId, requestId: r.id });
   // offen gewürfelt: kurz groß auf der Tisch-Anzeige
   if (!r.hidden && entry.roll !== null)

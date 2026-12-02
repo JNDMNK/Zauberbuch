@@ -1328,6 +1328,8 @@ model RollRequest {
   hidden    Boolean  @default(false)
   entries   String   @default("[]")
   open      Boolean  @default(true)
+  /// z. B. "concentration:<encounterId>" – automatisch angeforderter Konzentrationswurf
+  purpose   String   @default("")
   createdAt DateTime @default(now())
 
   @@index([storyId, open])

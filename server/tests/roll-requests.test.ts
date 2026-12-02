@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { CSRF, createUser, resetDb } from './helpers';
+import { CSRF, createUser, prisma, resetDb } from './helpers';
 
 describe('Gruppenwurf', () => {
   beforeEach(async () => {
@@ -39,5 +39,29 @@ describe('Gruppenwurf', () => {
     expect(se).toMatchObject({ total: 15, manual: true, success: true, roll: null });
     expect(dv.dc).toBe(12);
     expect((await dm.agent.delete(`/api/roll-requests/${r.id}`).set(CSRF)).body.request.open).toBe(false);
+  });
+
+  it('Konzentrationswurf nach Schaden: Aufforderung an den Spieler, Fehlschlag beendet die Konzentration', async () => {
+    const dm = await createUser('meister', 'dungeonmaster');
+    const frodo = await createUser('frodo');
+    const story = (await dm.agent.post('/api/stories').set(CSRF).send({ name: 'Moria', memberIds: [frodo.user.id] })).body.story;
+    const f = (await frodo.agent.post('/api/characters').set(CSRF).send({ name: 'Frodo', storyId: story.id })).body.character;
+    const full = (await frodo.agent.get(`/api/characters/${f.id}`)).body.character;
+    await frodo.agent.put(`/api/characters/${f.id}`).set(CSRF).send({ data: { ...full.data, combat: { ...full.data.combat, hpMax: 20, hpCurrent: 20 }, spellcasting: { ...full.data.spellcasting, concentration: { name: 'Segnen', slug: null } } } });
+    // ein offener Gruppenwurf bleibt daneben bestehen
+    const group = (await dm.agent.post(`/api/roll-requests/stories/${story.id}`).set(CSRF).send({ kind: 'check', skill: 'stealth', characterIds: [f.id] })).body.request;
+    const enc = (await dm.agent.post('/api/combat/encounters').set(CSRF).send({ storyId: story.id, name: 'Brücke' })).body.encounter;
+    const e = (await dm.agent.post(`/api/combat/encounters/${enc.id}/characters`).set(CSRF).send({ characterIds: [f.id] })).body.encounter;
+    const hp = await dm.agent.post(`/api/combat/combatants/${e.combatants[0].id}/hp`).set(CSRF).send({ delta: -6 });
+    expect(hp.body.notices[0]).toMatchObject({ type: 'concentrationRoll', name: 'Frodo', dc: 10, note: 'Segnen', roll: null });
+    const open = await prisma.rollRequest.findFirstOrThrow({ where: { storyId: story.id, purpose: `concentration:${enc.id}` } });
+    expect(open).toMatchObject({ kind: 'save', ability: 'con', dc: 10, open: true });
+    expect((await prisma.rollRequest.findUniqueOrThrow({ where: { id: group.id } })).open).toBe(true);
+    // Spieler trägt eine 4 ein → misslungen
+    const r = await frodo.agent.post(`/api/roll-requests/${open.id}/roll`).set(CSRF).send({ characterId: f.id, total: 4 });
+    expect(r.body.request).toMatchObject({ open: false });
+    expect((await frodo.agent.get(`/api/characters/${f.id}`)).body.character.data.spellcasting.concentration).toBeNull();
+    const log = await prisma.combatLog.findMany({ where: { encounterId: enc.id }, orderBy: { createdAt: 'asc' } });
+    expect(log.map((l) => l.kind)).toEqual(expect.arrayContaining(['concentration_check', 'concentration_save', 'concentration_lost']));
   });
 });

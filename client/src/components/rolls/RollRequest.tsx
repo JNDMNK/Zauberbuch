@@ -274,7 +274,7 @@ export function RollRequestPresenter() {
   const [req, setReq] = useState<RollRequestDto | null>(null);
   useLiveEventRaw((e) => {
     if (e.type !== 'roll_request' || !user) return;
-    api.rollRequest(e.storyId).then(
+    api.rollRequestById(e.requestId).then(
       (r) => {
         if (r.canManage) return; // DM sieht die Ergebnisse im eigenen Dialog
         const q = r.request;

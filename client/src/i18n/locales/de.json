@@ -1044,7 +1044,10 @@
     "notice": {
       "expired": "{{name}}: {{condition}} ist abgelaufen.",
       "concentrationCheck": "{{name}} muss die Konzentration halten{{spell}}: Rettungswurf auf Konstitution, SG {{dc}}.",
-      "concentrationLost": "{{name}} verliert die Konzentration{{spell}} (0 LP)."
+      "concentrationLost": "{{name}} verliert die Konzentration{{spell}} (0 LP).",
+      "concentrationRequested": "{{name}} muss die Konzentration halten{{spell}} – Aufforderung an den Spieler geschickt (SG {{dc}}).",
+      "concentrationKept": "{{name}} hält die Konzentration{{spell}}: {{total}} gegen SG {{dc}}.",
+      "concentrationFailed": "{{name}} verliert die Konzentration{{spell}}: {{total}} gegen SG {{dc}}."
     },
     "initiativeBonus": "Initiativebonus",
     "initiativeBonusShort": "Ini +",
@@ -2558,7 +2561,11 @@
     "roll": "{{who}}{{label}}: {{expression}} = {{total}}",
     "xp": "EP verteilt: {{list}}",
     "entries_one": "{{count}} Eintrag",
-    "entries_other": "{{count}} Einträge"
+    "entries_other": "{{count}} Einträge",
+    "concentrationKept": "{{name}} hält die Konzentration ({{total}} gegen SG {{dc}})",
+    "concentrationFailed": "{{name}} scheitert an der Konzentration ({{total}} gegen SG {{dc}})",
+    "concentrationKeptHidden": "{{name}} hält die Konzentration",
+    "concentrationFailedHidden": "{{name}} scheitert an der Konzentration"
   },
   "xp": {
     "button": "EP verteilen",
@@ -2933,7 +2940,9 @@
       "remove": "Schablone entfernen",
       "removeAll": "Geteilte entfernen ({{count}})"
     },
-    "initiative": "Zugreihenfolge"
+    "initiative": "Zugreihenfolge",
+    "opportunity": "{{mover}} verlässt die Reichweite von {{names}} – Gelegenheitsangriff möglich (Reaktion).",
+    "reaction": "Reaktion möglich"
   },
   "recap": {
     "button": "Sitzungsbericht",

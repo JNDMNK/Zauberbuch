@@ -137,10 +137,20 @@ describe('Kampfhilfe', () => {
     expect(details(b).map((d) => (d as { condition: string }).condition)).toEqual(['prone', 'concentrating']);
 
     // Schaden: Rettungswurf SG max(10, halber Schaden); bei 0 LP endet die Konzentration
+    // Monster würfeln den Konzentrationswurf sofort; misslungen endet die Konzentration
+    const keep = () => dm.agent.patch(`/api/combat/combatants/${id('Magier')}`).set(CSRF).send({ conditions: [{ condition: 'prone' }, { condition: 'concentrating', note: 'Hast' }] });
+    const conc = (body: { notices: { success: boolean; total: number }[]; encounter: { combatants: { name: string; conditions: string[] }[] } }) => {
+      const n = body.notices[0];
+      expect(n).toMatchObject({ type: 'concentrationRoll', name: 'Magier', dc: 10, note: 'Hast' });
+      expect(n.success).toBe(n.total >= 10);
+      expect(body.encounter.combatants.find((c) => c.name === 'Magier')!.conditions.includes('concentrating')).toBe(n.success);
+    };
     let hp = await dm.agent.post(`/api/combat/combatants/${id('Magier')}/hp`).set(CSRF).send({ delta: -8 });
-    expect(hp.body.notices).toEqual([{ type: 'concentrationCheck', name: 'Magier', dc: 10, note: 'Hast' }]);
+    conc(hp.body);
+    await keep();
     hp = await dm.agent.post(`/api/combat/combatants/${id('Magier')}/hp`).set(CSRF).send({ delta: -21 });
-    expect(hp.body.notices).toEqual([{ type: 'concentrationCheck', name: 'Magier', dc: 10, note: 'Hast' }]);
+    conc(hp.body);
+    await keep();
     hp = await dm.agent.post(`/api/combat/combatants/${id('Magier')}/hp`).set(CSRF).send({ delta: -5 });
     expect(hp.body.notices).toEqual([{ type: 'concentrationLost', name: 'Magier', note: 'Hast' }]);
     expect(hp.body.encounter.combatants.find((c: { name: string }) => c.name === 'Magier').conditions).toEqual(['prone']);
