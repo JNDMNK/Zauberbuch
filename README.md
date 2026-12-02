@@ -900,6 +900,18 @@ Gruppenkasse, **unter den Teilnehmern aufgeteilt** oder an einen Charakter, Gege
 Gegenstände und Wiki-Ausrüstung) in die Gruppenkasse oder direkt an Charaktere – dazu **EP je Teilnehmer** (einzeln
 änderbar). Leer abschicken schließt die Quest ohne Belohnung ab. Empfänger werden benachrichtigt.
 
+### Gruppenwurf und eigene Würfe
+
+Bei der Geschichte (Infotafel) und in der Kampfhilfe (Menü „Kampf“) fordert der DM mit **„Gruppenwurf“** eine
+**Fertigkeitsprobe** (z. B. Wahrnehmung) oder einen **Rettungswurf** von ausgewählten Charakteren an – mit oder ohne SG
+und Anlass. Im Dialog stehen bei jedem Charakter der Bonus laut Bogen und der **passive Wert** (10 + Bonus). **Verdeckt**
+sehen Spieler nur den eigenen Wurf, ohne SG und Erfolg; der DM sieht alles. Bei den Spielern öffnet sich die
+Aufforderung auf jeder Seite.
+
+Bei **jeder Wurf-Aufforderung** (Gruppenwurf und Rettungswurf im Kampf) kann man in der App **würfeln** (W20 + Bonus
+aus dem Bogen) **oder selbst würfeln und das Gesamtergebnis eintragen** – das Ergebnis ist dann als „selbst gewürfelt“
+markiert. Offen gewürfelte Ergebnisse erscheinen auch groß auf der Tisch-Anzeige.
+
 ### Aufbau der Infotafel
 
 Sechs Hauptreiter (für Spieler fünf): **Beiträge** (mit „Chronik“ als Filter) · **Termine** (Terminabstimmung und
@@ -1745,6 +1757,7 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `GET /api/maps/portraits/:characterId` | Mitglied der Geschichte des Charakters | Charakterbild als Vorschaubild (WebP, 160 px) für Figuren; Figuren im Karten-DTO tragen dafür `portraitUrl` |
 | `GET`/`POST /api/quests/stories/:storyId` · `PUT`/`DELETE /api/quests/:id` · `POST /api/quests/:id/offer` · `…/withdraw` · `…/reveal` · `…/respond` · `POST /api/quests/stories/:storyId/boards` · `PUT`/`DELETE /api/quests/boards/:id` | Mitglied (Antworten: Spieler mit Angebot; sonst DM) | Quests mit Entwurf, Brett (`boardId`), Angebot `{ characterId?, until? }` (an alle bzw. geheim an einen Charakter, Frist als Spielwelt-Datum), Antwort `{ accept, reason? }`; Bretter `{ name, description, open }` – beim Öffnen kommen ignorierte Zettel zurück. Live-Ereignisse `quest_offer`/`quest_board` öffnen das Angebot bzw. Brett bei den Spielern; `POST /api/quests/:id/reward` `{ loot?, xp: [{ characterId, xp }] }` (DM) verteilt die Belohnung und schließt ab |
 | `GET`/`POST /api/story-tools/stories/:storyId/factions` · `PUT`/`DELETE /api/story-tools/factions/:id` · `GET`/`POST /api/story-tools/stories/:storyId/plans` · `PUT`/`DELETE /api/story-tools/plans/:id` · `GET /api/story-tools/stories/:storyId/chronicle` | Mitglied (Fraktionen ändern, Pläne: DM) | Fraktionen `{ name, description, reputation (−3…3), public }`; Sitzungspläne `{ title, steps: [{ id, kind, refId, text, done }], current }`; Chronik aus Sitzungsberichten, erfüllten Quests, beendeten Kämpfen und vergangenen Ereignissen. Quests haben zusätzlich `objectives`, `nextQuestId` und `reputation: [{ factionId, delta }]` |
+| `GET`/`POST /api/roll-requests/stories/:storyId` · `POST /api/roll-requests/:id/roll` · `DELETE /api/roll-requests/:id` | Mitglied (Anfordern/Abschließen: DM; Würfeln: eigene Charaktere oder DM) | Gruppenwurf `{ kind: check\|save, skill?, ability?, dc?, label, hidden, characterIds }`; Wurf `{ characterId, total? }` – ohne `total` würfelt der Server, mit `total` gilt der eingetragene Wert (gilt ebenso für `…/save-request/roll`). Live-Ereignis `roll_request` |
 | `GET /api/story-tools/stories/:storyId/export` · `POST /api/story-tools/stories/:storyId/import` | DM | Vorbereitete Inhalte der Geschichte als JSON (`format: "zauberbuch-story"`); Import fügt sie mit neuen Kennungen hinzu und antwortet mit `{ imported: { notes, maps, quests, … } }` (bis 300 MB) |
 | `POST /api/maps/:id/templates` · `DELETE /api/maps/:id/templates[/:templateId]` · `POST /api/maps/:id/links/:linkId/travel` | Mitglied (Reise: DM) | Geteilte Schablonen `{ shape, size, ox, oy, tx, ty, label? }` (Spieler entfernen eigene, DM alle); Reise über einen Übergang `{ party, encounterId? }`. Übergänge `links`, Lichter `lights` und Gelände `terrain` (Bitfolge) ändert der DM über `PUT /api/maps/:id` |
 | `POST /api/combat/encounters/:id/save-request` · `…/save-request/roll` · `…/save-request/apply` · `DELETE …/save-request` · `POST /api/combat/combatants/:id/turn-state` | DM (Würfeln: Spieler für eigenen Charakter; Zug-Tracker: auch Besitzer) | Rettungswurf `{ ability, dc, label?, combatantIds }` → `saveRequest` im Kampf; würfeln `{ combatantId }`; anwenden `{ damage, halfOnSuccess }`. Zug-Tracker `{ action?, bonus?, reaction? }`, Bewegung zählt beim Figurenzug. `POST /api/combat/combatants/:id/hp` gilt jetzt auch für Spielercharaktere (DM). Legendäre Aktionen/Resistenzen über `PATCH /api/combat/combatants/:id` |

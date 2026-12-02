@@ -3611,5 +3611,34 @@
       "plans": "Pläne",
       "images": "Bilder"
     }
+  },
+  "rolls": {
+    "button": "Gruppenwurf",
+    "buttonHint": "Fertigkeitsprobe oder Rettungswurf von mehreren Charakteren anfordern",
+    "title": "Gruppenwurf",
+    "kind": "Art des Wurfs",
+    "kinds": {
+      "check": "Fertigkeit",
+      "save": "Rettungswurf"
+    },
+    "skill": "Fertigkeit",
+    "saveOf": "Rettungswurf",
+    "labelPlaceholder": "z. B. Geräusch hinter der Tür",
+    "hidden": "verdeckt",
+    "hiddenLabel": "Verdeckt – Spieler sehen nur den eigenen Wurf, keinen SG und keinen Erfolg",
+    "noCharacters": "Diese Geschichte hat noch keine Charaktere.",
+    "bonusHint": "Bonus laut Charakterbogen",
+    "passive": "passiv",
+    "passiveHint": "Passiver Wert (10 + Bonus) – oft reicht der schon, ohne zu würfeln",
+    "send": "Anfordern",
+    "new": "Neuen Gruppenwurf",
+    "close": "Abschließen",
+    "closed": "abgeschlossen",
+    "noRoll": "nicht gewürfelt",
+    "or": "oder",
+    "own": "Wert",
+    "ownLabel": "Selbst gewürfelt? Gesamtergebnis eintragen",
+    "enter": "Eintragen",
+    "manual": "selbst gewürfelt"
   }
 }

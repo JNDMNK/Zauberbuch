@@ -256,6 +256,7 @@ model Story {
   npcs           StoryNpc[]
   maps           StoryMap[]
   quests         Quest[]
+  rollRequests   RollRequest[]
 }
 
 /**
@@ -1310,4 +1311,22 @@ model SessionPlan {
   updatedAt DateTime @updatedAt
 
   @@index([storyId])
+}
+
+/// Gruppenwurf (Fertigkeit oder Rettungswurf) für ausgewählte Charaktere einer Geschichte
+model RollRequest {
+  id        String   @id @default(cuid())
+  storyId   String
+  story     Story    @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  kind      String
+  skill     String?
+  ability   String?
+  dc        Int?
+  label     String   @default("")
+  hidden    Boolean  @default(false)
+  entries   String   @default("[]")
+  open      Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  @@index([storyId, open])
 }

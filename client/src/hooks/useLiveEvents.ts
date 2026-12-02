@@ -31,6 +31,7 @@ export type LiveEvent =
   | { type: 'factions'; storyId: string }
   | { type: 'plans'; storyId: string }
   | { type: 'display_roll'; storyId: string; roll: DisplayRollDto }
+  | { type: 'roll_request'; storyId: string; requestId: string }
   | { type: 'resync' };
 
 type Handler = (e: LiveEvent) => void;

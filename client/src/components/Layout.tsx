@@ -8,6 +8,7 @@ import { HandoutPresenter } from './handouts/HandoutPresenter';
 import { MapPresenter } from './maps/MapPresenter';
 import { QuestPresenter } from './quests/QuestPresenter';
 import { SaveRequestPresenter } from './combat/SaveRequest';
+import { RollRequestPresenter } from './rolls/RollRequest';
 import { OfflineSync } from './OfflineSync';
 import { NpcLinkPresenter } from './npcs/NpcLinkPresenter';
 import { useAuth } from '../context/AuthContext';
@@ -30,6 +31,7 @@ export function Layout() {
       <MapPresenter />
       <QuestPresenter />
       <SaveRequestPresenter />
+      <RollRequestPresenter />
       <NpcLinkPresenter />
       <main id="main" className="mx-auto w-full max-w-[2200px] flex-1 px-4 py-6">
         <Suspense fallback={<PageSpinner />}>

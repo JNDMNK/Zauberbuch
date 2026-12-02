@@ -513,12 +513,16 @@ combatRouter.post('/encounters/:id/save-request/roll', async (req, res) => {
   if (!sr || !entry || !c) throw notFound();
   if (entry.roll !== null) throw conflict('already_rolled', 'Already rolled');
   if (!isDm(req) && !(c.kind === 'character' && c.character?.userId === req.user!.id)) throw forbidden();
+  // selbst gewürfelt: eingetragener Gesamtwert statt Serverwurf
+  const manualRaw = (req.body as { total?: unknown })?.total;
+  const manual = typeof manualRaw === 'number' && Number.isInteger(manualRaw) && manualRaw >= -20 && manualRaw <= 99 ? manualRaw : null;
   const bonus = c.kind === 'character' && c.character ? savingThrowBonus(parseSheet(c.character.data), sr.ability) : monsterSaveBonus(c.template?.stats, sr.ability);
-  const roll = rollD20();
-  Object.assign(entry, { roll, bonus, total: roll + bonus, success: roll + bonus >= sr.dc });
+  const roll = manual === null ? rollD20() : null;
+  const total = manual ?? roll! + bonus;
+  Object.assign(entry, { roll, bonus: manual === null ? bonus : null, total, success: total >= sr.dc });
   await prisma.encounter.update({ where: { id: e.id }, data: { saveRequest: JSON.stringify(sr) } });
   publishToStory(e.storyId, { type: 'combat', storyId: e.storyId });
-  if (c.kind === 'character') void showRollOnDisplay(e.storyId, { id: `sv${Date.now()}`, name: c.name, label: `Rettungswurf SG ${sr.dc}`, expression: `1W20 ${bonus >= 0 ? '+' : '−'} ${Math.abs(bonus)}`, mode: 'normal', dice: [{ sides: 20, value: roll }], total: roll + bonus, success: roll + bonus >= sr.dc });
+  if (c.kind === 'character' && roll !== null) void showRollOnDisplay(e.storyId, { id: `sv${Date.now()}`, name: c.name, label: `Rettungswurf SG ${sr.dc}`, expression: `1W20 ${bonus >= 0 ? '+' : '−'} ${Math.abs(bonus)}`, mode: 'normal', dice: [{ sides: 20, value: roll }], total: roll + bonus, success: roll + bonus >= sr.dc });
   await sendEncounter(req, res, e.id);
 });
 

@@ -3611,5 +3611,34 @@
       "plans": "Plans",
       "images": "Images"
     }
+  },
+  "rolls": {
+    "button": "Group roll",
+    "buttonHint": "Request a skill check or saving throw from several characters",
+    "title": "Group roll",
+    "kind": "Kind of roll",
+    "kinds": {
+      "check": "Skill",
+      "save": "Saving throw"
+    },
+    "skill": "Skill",
+    "saveOf": "Saving throw",
+    "labelPlaceholder": "e.g. Noise behind the door",
+    "hidden": "hidden",
+    "hiddenLabel": "Hidden – players see only their own roll, no DC and no success",
+    "noCharacters": "This story has no characters yet.",
+    "bonusHint": "Bonus from the character sheet",
+    "passive": "passive",
+    "passiveHint": "Passive value (10 + bonus) – often enough without rolling",
+    "send": "Request",
+    "new": "New group roll",
+    "close": "Close",
+    "closed": "closed",
+    "noRoll": "not rolled",
+    "or": "or",
+    "own": "Value",
+    "ownLabel": "Rolled yourself? Enter the total",
+    "enter": "Enter",
+    "manual": "own roll"
   }
 }

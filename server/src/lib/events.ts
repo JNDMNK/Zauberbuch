@@ -38,7 +38,8 @@ export type LiveEvent =
   | { type: 'factions'; storyId: string }
   | { type: 'plans'; storyId: string }
   /** nur an Tisch-Anzeigen: Wurf groß einblenden */
-  | { type: 'display_roll'; storyId: string; roll: DisplayRollDto };
+  | { type: 'display_roll'; storyId: string; roll: DisplayRollDto }
+  | { type: 'roll_request'; storyId: string; requestId: string };
 
 interface Client {
   userId: string;

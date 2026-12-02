@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { Check, Dices, ShieldAlert, X } from 'lucide-react';
+import { Check, ShieldAlert, X } from 'lucide-react';
 import { SAVE_ABILITIES, type EncounterDto } from '@zauberbuch/shared';
 import { api } from '../../lib/api';
 import { errorMessage } from '../../lib/errors';
@@ -10,6 +10,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useLiveEventRaw } from '../../hooks/useLiveEvents';
 import { Modal } from '../Modal';
 import { Spinner } from '../ui';
+import { RollOrEnter } from '../rolls/RollRequest';
 
 /** DM: Rettungswurf anfordern – Attribut, SG, Anlass, betroffene Teilnehmer (vorausgewählt: in geteilten Schablonen) */
 export function SaveRequestDialog({ enc, preselect, onClose, onDone }: { enc: EncounterDto; preselect: string[]; onClose: () => void; onDone: (e: EncounterDto) => void }) {
@@ -112,14 +113,11 @@ export function SaveRequestPanel({ enc, manage, onEnc, onlyOwn = false }: { enc:
       </h3>
       <ul className="grid gap-1.5 text-sm sm:grid-cols-2 xl:grid-cols-3">
         {entries.map((x) => (
-          <li key={x.combatantId} className="flex items-center gap-2 rounded-md bg-parchment-100/80 px-2 py-1 dark:bg-night-900/60">
+          <li key={x.combatantId} className="flex flex-wrap items-center gap-2 rounded-md bg-parchment-100/80 px-2 py-1 dark:bg-night-900/60">
             <span className={`flex-1 truncate ${x.kind === 'character' ? 'text-sky-800 dark:text-sky-300' : ''}`}>{x.name}</span>
             {x.success === null ? (
               x.canRoll ? (
-                <button type="button" className="btn-primary !px-2 !py-0.5 text-xs" disabled={busy} onClick={() => void run(api.rollSave(enc.id, x.combatantId))}>
-                  <Dices className="h-3.5 w-3.5" />
-                  {t('saves.roll')}
-                </button>
+                <RollOrEnter busy={busy} onRoll={(total) => void run(api.rollSave(enc.id, x.combatantId, total))} />
               ) : (
                 <span className="text-xs italic text-parchment-700 dark:text-parchment-400">{t('saves.waiting')}</span>
               )
@@ -127,6 +125,7 @@ export function SaveRequestPanel({ enc, manage, onEnc, onlyOwn = false }: { enc:
               <span className={`flex items-center gap-1 text-xs font-semibold ${x.success ? 'text-emerald-800 dark:text-emerald-300' : 'text-red-800 dark:text-red-300'}`} data-testid="save-result">
                 {x.success ? <Check className="h-3.5 w-3.5" /> : <X className="h-3.5 w-3.5" />}
                 {x.total !== null && <span className="tabular-nums">{x.total}</span>}
+                {x.roll === null && x.total !== null && <span className="font-normal opacity-70">({t('rolls.manual')})</span>}
                 {x.roll !== null && x.bonus !== null && <span className="font-normal opacity-70">({x.roll}{x.bonus >= 0 ? '+' : '−'}{Math.abs(x.bonus)})</span>}
                 {t(x.success ? 'saves.success' : 'saves.fail')}
               </span>

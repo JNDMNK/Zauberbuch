@@ -1,7 +1,7 @@
 import type { startAuthentication, startRegistration } from '@simplewebauthn/browser';
 type PublicKeyCredentialCreationOptionsJSON = Parameters<typeof startRegistration>[0]['optionsJSON'];
 type PublicKeyCredentialRequestOptionsJSON = Parameters<typeof startAuthentication>[0]['optionsJSON'];
-import type { FactionDto, SessionPlanDto, ChronicleEntryDto, MapLink, MapLight, LootInput, DisplaySettingsDto, DisplayState, QuestBoardDto, QuestOfferInput, QuestDto, QuestInput, MapToken, RemoteBackupDto, RemoteBackupSettingsInput, AuthSessionDto, ServerStatusDto, NpcDto, NpcInput, SessionRecapDto, SessionRecapSessionDto, StoryMapDto, CalendarConfig, CalendarDto, CalendarEventInput, GameDate, CharacterVersionDto, CombatLogDto, PasskeyDto, TotpSetupDto, PartyStateDto, PartyCoinsInput, PartyItemInput, HandoutDto, HandoutInput, CombatNotice, AutoBackupSettings, BackupFileDto, PollAnswer, PollDto, PollInput, DiceRollDto, ServerRollInput, CharacterNoteDto, CharacterNoteInput, ChatMessageDto, ChatGroupInput, ChatMessageInput, ChatStoryDto } from '@zauberbuch/shared';
+import type { RollCandidateDto, RollRequestDto, RollRequestInput, FactionDto, SessionPlanDto, ChronicleEntryDto, MapLink, MapLight, LootInput, DisplaySettingsDto, DisplayState, QuestBoardDto, QuestOfferInput, QuestDto, QuestInput, MapToken, RemoteBackupDto, RemoteBackupSettingsInput, AuthSessionDto, ServerStatusDto, NpcDto, NpcInput, SessionRecapDto, SessionRecapSessionDto, StoryMapDto, CalendarConfig, CalendarDto, CalendarEventInput, GameDate, CharacterVersionDto, CombatLogDto, PasskeyDto, TotpSetupDto, PartyStateDto, PartyCoinsInput, PartyItemInput, HandoutDto, HandoutInput, CombatNotice, AutoBackupSettings, BackupFileDto, PollAnswer, PollDto, PollInput, DiceRollDto, ServerRollInput, CharacterNoteDto, CharacterNoteInput, ChatMessageDto, ChatGroupInput, ChatMessageInput, ChatStoryDto } from '@zauberbuch/shared';
 import type {
   SourceDto,
   SourceInput,
@@ -305,7 +305,11 @@ export const api = {
   deathSave: (id: string, input: { action: 'roll' } | { action: 'set'; successes: number; failures: number }) => request<{ encounter: EncounterDto; notices?: CombatNotice[] }>('POST', `/api/combat/combatants/${id}/death-save`, input),
   turnState: (id: string, input: { action?: boolean; bonus?: boolean; reaction?: boolean }) => request<{ encounter: EncounterDto }>('POST', `/api/combat/combatants/${id}/turn-state`, input),
   saveRequest: (encId: string, input: { ability: string; dc: number; label?: string; combatantIds: string[] }) => request<{ encounter: EncounterDto }>('POST', `/api/combat/encounters/${encId}/save-request`, input),
-  rollSave: (encId: string, combatantId: string) => request<{ encounter: EncounterDto }>('POST', `/api/combat/encounters/${encId}/save-request/roll`, { combatantId }),
+  rollSave: (encId: string, combatantId: string, total?: number) => request<{ encounter: EncounterDto }>('POST', `/api/combat/encounters/${encId}/save-request/roll`, { combatantId, total }),
+  rollRequest: (storyId: string) => request<{ request: RollRequestDto | null; candidates: RollCandidateDto[]; canManage: boolean }>('GET', `/api/roll-requests/stories/${storyId}`),
+  createRollRequest: (storyId: string, input: RollRequestInput) => request<{ request: RollRequestDto }>('POST', `/api/roll-requests/stories/${storyId}`, input),
+  rollRequestRoll: (id: string, characterId: string, total?: number) => request<{ request: RollRequestDto; done: boolean }>('POST', `/api/roll-requests/${id}/roll`, { characterId, total }),
+  closeRollRequest: (id: string) => request<{ request: RollRequestDto }>('DELETE', `/api/roll-requests/${id}`),
   applySave: (encId: string, input: { damage: number; halfOnSuccess: boolean }) => request<{ encounter: EncounterDto; notices?: CombatNotice[] }>('POST', `/api/combat/encounters/${encId}/save-request/apply`, input),
   cancelSave: (encId: string) => request<{ encounter: EncounterDto }>('DELETE', `/api/combat/encounters/${encId}/save-request`),
   combatantHp: (id: string, delta: number) => request<{ encounter: EncounterDto; notices?: CombatNotice[] }>('POST', `/api/combat/combatants/${id}/hp`, { delta }),

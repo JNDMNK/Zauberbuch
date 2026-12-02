@@ -6,8 +6,9 @@ import { DisplayPanelDialog, ShowOnDisplayButton } from '../components/display/D
 import { DropdownMenu, MENU_ITEM } from '../components/DropdownMenu';
 import { LootDialog } from '../components/party/LootDialog';
 import { SaveRequestDialog, SaveRequestPanel } from '../components/combat/SaveRequest';
+import { GroupRollDialog } from '../components/rolls/RollRequest';
 import { useStoredFlag } from '../hooks/useStoredFlag';
-import { ArrowDownAZ, ArrowDownWideNarrow, ArrowLeft, BookMarked, ChevronLeft, Award, ChevronRight, Dices, Flag, Coins, Gauge, Handshake, Keyboard, Map as MapIcon, Pencil, Play, Plus, RotateCcw, Settings2, ShieldAlert, Skull, Trash2, Tv, UserPlus, X } from 'lucide-react';
+import { Users, ArrowDownAZ, ArrowDownWideNarrow, ArrowLeft, BookMarked, ChevronLeft, Award, ChevronRight, Dices, Flag, Coins, Gauge, Handshake, Keyboard, Map as MapIcon, Pencil, Play, Plus, RotateCcw, Settings2, ShieldAlert, Skull, Trash2, Tv, UserPlus, X } from 'lucide-react';
 import {
   compareByInitiative,
   gridOf,
@@ -74,7 +75,7 @@ export function EncounterPage() {
   const [enc, setEnc] = useState<EncounterDto | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [sort, setSort] = useState<SortMode>(storedSort);
-  const [dialog, setDialog] = useState<'players' | 'monster' | 'ally' | 'rename' | 'xp' | 'loot' | 'display' | 'save' | null>(null);
+  const [dialog, setDialog] = useState<'players' | 'monster' | 'ally' | 'rename' | 'xp' | 'loot' | 'display' | 'save' | 'group' | null>(null);
   /** Mitlaufende Zug-Leiste: erscheint, sobald Runde/Zug oben aus dem Bild gescrollt sind */
   const roundBox = useRef<HTMLDivElement>(null);
   const [stuck, setStuck] = useState(false);
@@ -465,6 +466,10 @@ export function EncounterPage() {
                     <ShieldAlert className="h-4 w-4" />
                     {t('saves.request')}
                   </button>
+                  <button type="button" role="menuitem" className={MENU_ITEM} onClick={() => (close(), setDialog('group'))}>
+                    <Users className="h-4 w-4" />
+                    {t('rolls.button')}
+                  </button>
                   <button type="button" role="menuitem" className={MENU_ITEM} onClick={() => (close(), setDialog('display'))}>
                     <Tv className="h-4 w-4" />
                     {t('display.panel')}
@@ -712,6 +717,7 @@ export function EncounterPage() {
             />
           )}
           <DisplayPanelDialog storyId={enc.storyId} open={dialog === 'display'} onClose={() => setDialog(null)} />
+          {dialog === 'group' && <GroupRollDialog storyId={enc.storyId} preselect={enc.combatants.flatMap((c) => (c.characterId ? [c.characterId] : []))} onClose={() => setDialog(null)} />}
           {dialog === 'save' && <SaveRequestDialog enc={enc} preselect={templateHits} onClose={() => setDialog(null)} onDone={(e) => (setEnc(e), setDialog(null))} />}
           <RenameDialog open={dialog === 'rename'} enc={enc} onClose={() => setDialog(null)} onDone={(e) => (setEnc(e), setDialog(null))} />
         </>

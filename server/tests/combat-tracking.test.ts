@@ -55,6 +55,10 @@ describe('Kampf: Schaden auf Charaktere, Rettungswürfe, Zug-Tracker, Boss', () 
     expect(after.saveRequest).toBeNull();
     const dragon = after.combatants.find((c: { id: string }) => c.id === drake.id);
     expect(dragon.hpCurrent).toBe(de.success ? 90 : 80);
+    // selbst gewürfelt: eingetragener Gesamtwert
+    await dm.agent.post(`/api/combat/encounters/${enc.id}/save-request`).set(CSRF).send({ ability: 'con', dc: 12, combatantIds: [fcomb.id] });
+    const own = (await frodo.agent.post(`/api/combat/encounters/${enc.id}/save-request/roll`).set(CSRF).send({ combatantId: fcomb.id, total: 13 })).body.encounter.saveRequest.entries[0];
+    expect(own).toMatchObject({ roll: null, total: 13, success: true });
   });
 
   it('Zug-Tracker: abhaken, Bewegung beim Ziehen mitzählen, Reset zu Beginn des Zugs; legendäre Aktionen', async () => {
