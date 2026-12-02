@@ -3684,5 +3684,41 @@
     "volume": "Volume",
     "loop": "Loop",
     "enableSound": "Enable sound"
+  },
+  "random": {
+    "menu": "Random encounter",
+    "title": "Random encounter",
+    "terrain": "Terrain",
+    "terrains": {
+      "forest": "Forest",
+      "grassland": "Grassland",
+      "hills": "Hills",
+      "mountains": "Mountains",
+      "swamp": "Swamp",
+      "coast": "Coast & sea",
+      "desert": "Desert",
+      "arctic": "Arctic",
+      "underdark": "Underdark",
+      "urban": "Urban",
+      "dungeon": "Dungeon & ruins"
+    },
+    "difficulty": "Difficulty",
+    "difficulties": {
+      "low": "Low",
+      "moderate": "Moderate",
+      "high": "High"
+    },
+    "useDb": "Own monster database (“habitat” field)",
+    "useBuiltin": "Built-in SRD monsters",
+    "roll": "Roll suggestions",
+    "again": "Roll again",
+    "party_one": "Party: level {{levels}} · {{count}} matching monster to choose from",
+    "party_other": "Party: levels {{levels}} · {{count}} matching monsters to choose from",
+    "noParty": "This story has no characters yet – the party sets the XP budget.",
+    "none": "No matching combination found – try another difficulty or more monsters (database).",
+    "fromDb": "from the database",
+    "accept": "Accept",
+    "added": "Monsters added – initiative rolled.",
+    "hint": "Budget from the levels of the story’s characters (SRD). Monsters from your own database bring their stat block."
   }
 }

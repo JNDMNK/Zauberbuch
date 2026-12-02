@@ -7,6 +7,7 @@ import { DropdownMenu, MENU_ITEM } from '../components/DropdownMenu';
 import { LootDialog } from '../components/party/LootDialog';
 import { SaveRequestDialog, SaveRequestPanel } from '../components/combat/SaveRequest';
 import { GroupRollDialog } from '../components/rolls/RollRequest';
+import { RandomEncounterDialog } from '../components/combat/RandomEncounter';
 import { useStoredFlag } from '../hooks/useStoredFlag';
 import { Send, Users, ArrowDownAZ, ArrowDownWideNarrow, ArrowLeft, BookMarked, ChevronLeft, Award, ChevronRight, Dices, Flag, Coins, Gauge, Handshake, Keyboard, Map as MapIcon, Pencil, Play, Plus, RotateCcw, Settings2, ShieldAlert, Skull, Trash2, Tv, UserPlus, X } from 'lucide-react';
 import {
@@ -75,7 +76,7 @@ export function EncounterPage() {
   const [enc, setEnc] = useState<EncounterDto | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [sort, setSort] = useState<SortMode>(storedSort);
-  const [dialog, setDialog] = useState<'players' | 'monster' | 'ally' | 'rename' | 'xp' | 'loot' | 'display' | 'save' | 'group' | null>(null);
+  const [dialog, setDialog] = useState<'players' | 'monster' | 'ally' | 'rename' | 'xp' | 'loot' | 'display' | 'save' | 'group' | 'random' | null>(null);
   /** Mitlaufende Zug-Leiste: erscheint, sobald Runde/Zug oben aus dem Bild gescrollt sind */
   const roundBox = useRef<HTMLDivElement>(null);
   const [stuck, setStuck] = useState(false);
@@ -447,6 +448,10 @@ export function EncounterPage() {
                   <Skull className="h-4 w-4" />
                   {t('combat.addMonster')}
                 </button>
+                <button type="button" role="menuitem" className={MENU_ITEM} onClick={() => (close(), setDialog('random'))}>
+                  <Dices className="h-4 w-4" />
+                  {t('random.menu')}
+                </button>
                 <button type="button" role="menuitem" className={MENU_ITEM} onClick={() => (close(), setDialog('ally'))}>
                   <Handshake className="h-4 w-4" />
                   {t('combat.addAlly')}
@@ -735,6 +740,7 @@ export function EncounterPage() {
             />
           )}
           <DisplayPanelDialog storyId={enc.storyId} open={dialog === 'display'} onClose={() => setDialog(null)} />
+          {dialog === 'random' && <RandomEncounterDialog enc={enc} onClose={() => setDialog(null)} onDone={(e) => (setEnc(e), setDialog(null))} />}
           {dialog === 'group' && <GroupRollDialog storyId={enc.storyId} preselect={enc.combatants.flatMap((c) => (c.characterId ? [c.characterId] : []))} onClose={() => setDialog(null)} />}
           {dialog === 'save' && <SaveRequestDialog enc={enc} preselect={templateHits} onClose={() => setDialog(null)} onDone={(e) => (setEnc(e), setDialog(null))} />}
           <RenameDialog open={dialog === 'rename'} enc={enc} onClose={() => setDialog(null)} onDone={(e) => (setEnc(e), setDialog(null))} />

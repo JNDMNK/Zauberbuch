@@ -3684,5 +3684,41 @@
     "volume": "Lautstärke",
     "loop": "Wiederholen",
     "enableSound": "Ton einschalten"
+  },
+  "random": {
+    "menu": "Zufallsbegegnung",
+    "title": "Zufallsbegegnung",
+    "terrain": "Gebiet",
+    "terrains": {
+      "forest": "Wald",
+      "grassland": "Grasland",
+      "hills": "Hügel",
+      "mountains": "Gebirge",
+      "swamp": "Sumpf",
+      "coast": "Küste & Meer",
+      "desert": "Wüste",
+      "arctic": "Arktis",
+      "underdark": "Unterreich",
+      "urban": "Stadt",
+      "dungeon": "Dungeon & Ruinen"
+    },
+    "difficulty": "Schwierigkeit",
+    "difficulties": {
+      "low": "Niedrig",
+      "moderate": "Mittel",
+      "high": "Hoch"
+    },
+    "useDb": "Eigene Monster-Datenbank (Feld „Lebensraum“)",
+    "useBuiltin": "Eingebaute SRD-Monster",
+    "roll": "Vorschläge würfeln",
+    "again": "Neu würfeln",
+    "party_one": "Gruppe: Stufe {{levels}} · {{count}} passendes Monster zur Auswahl",
+    "party_other": "Gruppe: Stufen {{levels}} · {{count}} passende Monster zur Auswahl",
+    "noParty": "Diese Geschichte hat noch keine Charaktere – die Gruppe bestimmt das EP-Budget.",
+    "none": "Keine passende Zusammenstellung gefunden – andere Schwierigkeit oder mehr Monster (Datenbank) versuchen.",
+    "fromDb": "aus der Datenbank",
+    "accept": "Übernehmen",
+    "added": "Monster hinzugefügt – Initiative ist gewürfelt.",
+    "hint": "Budget nach den Stufen der Charaktere der Geschichte (SRD). Monster aus der eigenen Datenbank bringen ihren Werteblock mit."
   }
 }

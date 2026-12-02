@@ -43,6 +43,11 @@ import {
   turnStateSchema,
   savingThrowBonus,
   initiative as sheetInitiative,
+  builtinFor,
+  habitatMatches,
+  suggestEncounters,
+  randomEncounterSchema,
+  type RandomMonster,
   abilityModifier,
   type TurnState,
   type SaveRequestDto,
@@ -413,6 +418,35 @@ combatRouter.get('/encounters', async (req, res) => {
 combatRouter.get('/active', async (req, res) => {
   const count = await prisma.encounter.count({ where: { ended: false, story: storyFilter(req) } });
   res.json({ count });
+});
+
+/** Zufallsbegegnung vorschlagen (DM): Gebiet, Schwierigkeit; Gruppe aus den Charakteren der Geschichte (oder `levels`) */
+combatRouter.post('/random-encounter', async (req, res) => {
+  const input = validate(randomEncounterSchema, req.body);
+  const story = await prisma.story.findUnique({ where: { id: input.storyId }, select: { id: true } });
+  if (!story || (await storyRole(req.user!, story.id)) !== 'dm') throw forbidden();
+  let levels = input.levels ?? [];
+  if (!levels.length) {
+    const chars = await prisma.character.findMany({ where: { storyId: story.id }, select: { data: true } });
+    levels = chars.map((c) => parseSheet(c.data).identity.level || 1);
+  }
+  const pool: RandomMonster[] = input.builtin ? builtinFor(input.terrain) : [];
+  if (input.database) {
+    const tpls = await prisma.monsterTemplate.findMany({ select: { id: true, name: true, ac: true, hp: true, stats: true } });
+    for (const tp of tpls) {
+      const st = (() => {
+        try {
+          return monsterStatsSchema.parse(JSON.parse(tp.stats));
+        } catch {
+          return null;
+        }
+      })();
+      if (!st || !st.cr || !habitatMatches(`${st.habitat} ${st.tags}`, input.terrain)) continue;
+      const dex = st.abilities.dex;
+      pool.push({ name: tp.name, cr: st.cr, ac: tp.ac, hp: tp.hp, init: dex !== null ? Math.floor((dex - 10) / 2) : 0, templateId: tp.id });
+    }
+  }
+  res.json({ levels, poolSize: pool.length, suggestions: suggestEncounters(levels, input.difficulty, pool, 3) });
 });
 
 combatRouter.post('/encounters', async (req, res) => {

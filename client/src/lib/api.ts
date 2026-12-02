@@ -1,7 +1,7 @@
 import type { startAuthentication, startRegistration } from '@simplewebauthn/browser';
 type PublicKeyCredentialCreationOptionsJSON = Parameters<typeof startRegistration>[0]['optionsJSON'];
 type PublicKeyCredentialRequestOptionsJSON = Parameters<typeof startAuthentication>[0]['optionsJSON'];
-import type { Ambience, SoundDto, RollCandidateDto, RollRequestDto, RollRequestInput, FactionDto, SessionPlanDto, ChronicleEntryDto, MapLink, MapLight, LootInput, DisplaySettingsDto, DisplayState, QuestBoardDto, QuestOfferInput, QuestDto, QuestInput, MapToken, RemoteBackupDto, RemoteBackupSettingsInput, AuthSessionDto, ServerStatusDto, NpcDto, NpcInput, SessionRecapDto, SessionRecapSessionDto, StoryMapDto, CalendarConfig, CalendarDto, CalendarEventInput, GameDate, CharacterVersionDto, CombatLogDto, PasskeyDto, TotpSetupDto, PartyStateDto, PartyCoinsInput, PartyItemInput, HandoutDto, HandoutInput, CombatNotice, AutoBackupSettings, BackupFileDto, PollAnswer, PollDto, PollInput, DiceRollDto, ServerRollInput, CharacterNoteDto, CharacterNoteInput, ChatMessageDto, ChatGroupInput, ChatMessageInput, ChatStoryDto } from '@zauberbuch/shared';
+import type { EncounterSuggestion, RandomDifficulty, Terrain, Ambience, SoundDto, RollCandidateDto, RollRequestDto, RollRequestInput, FactionDto, SessionPlanDto, ChronicleEntryDto, MapLink, MapLight, LootInput, DisplaySettingsDto, DisplayState, QuestBoardDto, QuestOfferInput, QuestDto, QuestInput, MapToken, RemoteBackupDto, RemoteBackupSettingsInput, AuthSessionDto, ServerStatusDto, NpcDto, NpcInput, SessionRecapDto, SessionRecapSessionDto, StoryMapDto, CalendarConfig, CalendarDto, CalendarEventInput, GameDate, CharacterVersionDto, CombatLogDto, PasskeyDto, TotpSetupDto, PartyStateDto, PartyCoinsInput, PartyItemInput, HandoutDto, HandoutInput, CombatNotice, AutoBackupSettings, BackupFileDto, PollAnswer, PollDto, PollInput, DiceRollDto, ServerRollInput, CharacterNoteDto, CharacterNoteInput, ChatMessageDto, ChatGroupInput, ChatMessageInput, ChatStoryDto } from '@zauberbuch/shared';
 import type {
   SourceDto,
   SourceInput,
@@ -307,6 +307,7 @@ export const api = {
   deleteEncounter: (id: string) => request<void>('DELETE', `/api/combat/encounters/${id}`),
   encounterTurn: (id: string, direction: 1 | -1) => request<{ encounter: EncounterDto; notices?: CombatNotice[] }>('POST', `/api/combat/encounters/${id}/turn`, { direction }),
   addCombatCharacters: (id: string, characterIds: string[]) => request<{ encounter: EncounterDto }>('POST', `/api/combat/encounters/${id}/characters`, { characterIds }),
+  randomEncounter: (input: { storyId: string; terrain: Terrain; difficulty: RandomDifficulty; builtin: boolean; database: boolean; levels?: number[] }) => request<{ levels: number[]; poolSize: number; suggestions: EncounterSuggestion[] }>('POST', '/api/combat/random-encounter', input),
   addMonster: (id: string, input: AddMonsterInput) => request<{ encounter: EncounterDto; notices?: CombatNotice[] }>('POST', `/api/combat/encounters/${id}/monsters`, input),
   updateCombatant: (id: string, data: CombatantUpdate) => request<{ encounter: EncounterDto; notices?: CombatNotice[] }>('PATCH', `/api/combat/combatants/${id}`, data),
   rollInitiative: (id: string, which: 'missing' | 'all') => request<{ encounter: EncounterDto; notices?: CombatNotice[] }>('POST', `/api/combat/encounters/${id}/initiative`, { which }),
