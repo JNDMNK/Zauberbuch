@@ -951,6 +951,14 @@ Bei **jeder Wurf-Aufforderung** (Gruppenwurf, Initiative und Rettungswurf im Kam
 aus dem Bogen) **oder selbst würfeln und das Gesamtergebnis eintragen** – das Ergebnis ist dann als „selbst gewürfelt“
 markiert. Offen gewürfelte Ergebnisse erscheinen auch groß auf der Tisch-Anzeige.
 
+### Feste Spielabende (Serien)
+
+Unter Infotafel → **Termine** legt der DM mit **„Feste Spielabende anlegen“** eine Serie an – erster Termin, Uhrzeit,
+Rhythmus (jede Woche bis alle 8 Wochen) und Ort, z. B. „alle 2 Wochen, Freitag 19:00, bei Anna“. Die nächsten sechs
+Termine erscheinen als Karten; jeder sagt mit **Dabei / Vielleicht / Nicht dabei** zu oder ab, man sieht, wer schon
+geantwortet hat und wer noch offen ist. Der DM kann einzelne Termine **absagen** (oder wieder ansetzen) – alle
+werden benachrichtigt. Am Vortag erinnert die Glocke (und Push) an den nächsten Termin, mit Stand der Zusagen.
+
 ### Zufallsgeneratoren
 
 Im DM-Bereich der Infotafel öffnet **„Zufallsgeneratoren“** vier Würfeltabellen (eigene Inhalte, keine Buchtabellen):
@@ -1810,6 +1818,7 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `POST /api/combat/encounters/:id/initiative-request` · `POST /api/combat/combatants/:id/initiative-roll` | DM · Besitzer des Charakters oder DM | Initiative anfordern (Live-Ereignis `initiative_request`, Antwort mit `requested`); Initiative würfeln oder `{ total }` eintragen |
 | `POST /api/combat/random-encounter` | DM der Geschichte | `{ storyId, terrain, difficulty: low\|moderate\|high, levels?, builtin, database }` → `{ levels, poolSize, suggestions: [{ groups: [{ name, count, cr, ac, hp, init, templateId? }], totalXp, rating }] }` |
 | `GET /api/characters/:id/give-targets` · `POST /api/characters/:id/give` | Besitzer/Mitbearbeiter des Gebers | Empfänger der Geschichte; Übergabe `{ index, name?, qty, toCharacterId, note? }` (Verlauf der Gruppenkasse `item_give`, Benachrichtigung `item_given`) |
+| `GET`/`POST /api/series/stories/:storyId` · `PUT`/`DELETE /api/series/:id` · `POST /api/series/:id/rsvp` · `POST /api/series/:id/skip` | Mitglied (Anlegen/Ändern/Absagen: DM) | Serien `{ title, startDate, time, intervalWeeks, location, active }` mit den nächsten Terminen; Zusage `{ date, status: yes\|maybe\|no, note }`; Termin absagen `{ date, skipped }`; Erinnerung `series_reminder` am Vortag |
 | `GET /api/story-tools/stories/:storyId/export` · `POST /api/story-tools/stories/:storyId/import` | DM | Vorbereitete Inhalte der Geschichte als JSON (`format: "zauberbuch-story"`); Import fügt sie mit neuen Kennungen hinzu und antwortet mit `{ imported: { notes, maps, quests, … } }` (bis 300 MB) |
 | `POST /api/maps/:id/templates` · `DELETE /api/maps/:id/templates[/:templateId]` · `POST /api/maps/:id/links/:linkId/travel` | Mitglied (Reise: DM) | Geteilte Schablonen `{ shape, size, ox, oy, tx, ty, label? }` (Spieler entfernen eigene, DM alle); Reise über einen Übergang `{ party, encounterId? }`. Übergänge `links`, Lichter `lights` und Gelände `terrain` (Bitfolge) ändert der DM über `PUT /api/maps/:id` |
 | `POST /api/combat/encounters/:id/save-request` · `…/save-request/roll` · `…/save-request/apply` · `DELETE …/save-request` · `POST /api/combat/combatants/:id/turn-state` | DM (Würfeln: Spieler für eigenen Charakter; Zug-Tracker: auch Besitzer) | Rettungswurf `{ ability, dc, label?, combatantIds }` → `saveRequest` im Kampf; würfeln `{ combatantId }`; anwenden `{ damage, halfOnSuccess }`. Zug-Tracker `{ action?, bonus?, reaction? }`, Bewegung zählt beim Figurenzug. `POST /api/combat/combatants/:id/hp` gilt jetzt auch für Spielercharaktere (DM). Legendäre Aktionen/Resistenzen über `PATCH /api/combat/combatants/:id` |

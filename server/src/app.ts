@@ -37,6 +37,7 @@ import { storyToolsRouter } from './routes/storyTools';
 import { storyExportRouter } from './routes/storyExport';
 import { rollRequestsRouter } from './routes/rollRequests';
 import { soundsRouter } from './routes/sounds';
+import { seriesRouter } from './routes/series';
 import { partyRouter } from './routes/party';
 import { calendarRouter } from './routes/calendar';
 import { mapsRouter } from './routes/maps';
@@ -153,6 +154,7 @@ export function createApp(options: { accessLog?: boolean } = {}) {
   api.use('/story-tools', storyExportRouter);
   api.use('/roll-requests', rollRequestsRouter);
   api.use('/sounds', soundsRouter);
+  api.use('/series', seriesRouter);
   api.get('/events', requireAuth, (req, res) => addClient(req.user!, res, req.sessionId));
   // Profilbilder (für angemeldete Benutzer; die URL trägt eine Versionsangabe, daher lange zwischenspeicherbar)
   api.get('/avatars/:userId', requireAuth, async (req, res, next) => {

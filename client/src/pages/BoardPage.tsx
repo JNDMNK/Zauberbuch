@@ -29,6 +29,7 @@ import { SessionPlanPanel } from '../components/story/SessionPlanPanel';
 import { StoryTransferButton } from '../components/story/StoryTransfer';
 import { GroupRollButton } from '../components/rolls/RollRequest';
 import { GeneratorsButton } from '../components/story/Generators';
+import { SeriesPanel } from '../components/board/SeriesPanel';
 
 /** Sicherheitsnetz; neue Beiträge kommen normalerweise sofort per Live-Ereignis */
 const REFRESH_MS = 120_000;
@@ -314,6 +315,7 @@ function StoryBoard({ story, onRead }: { story: StoryDto; onRead: (id: string) =
               <CalendarDays className="h-5 w-5" />
               {t('board.tabs.polls')}
             </h2>
+            <SeriesPanel storyId={story.id} readOnly={readOnly} />
             <PollsPanel storyId={story.id} readOnly={readOnly} compact />
           </section>
           <section className="space-y-3" id="calendar">

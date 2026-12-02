@@ -29,7 +29,10 @@ export const PUSH_TEMPLATES: Record<'de' | 'en', Record<string, string>> = {
     "handout": "{{author}} zeigt euch ein Handout („{{story}}“): {{title}}",
     "session_poll": "{{author}} schlägt Termine vor („{{story}}“): {{title}} – bitte abstimmen",
     "session_scheduled": "Termin festgelegt („{{story}}“): {{title}} am {{when}}",
-    "session_reminder": "Erinnerung: {{title}} („{{story}}“) am {{when}}"
+    "session_reminder": "Erinnerung: {{title}} („{{story}}“) am {{when}}",
+    "series_reminder": "Morgen: {{title}} („{{story}}“), {{when}} – {{yes}} Zusagen, {{no}} Absagen",
+    "series_cancelled": "Abgesagt: {{title}} („{{story}}“) am {{when}}",
+    "series_restored": "Findet doch statt: {{title}} („{{story}}“) am {{when}}"
   },
   "en": {
     "admin_player_mode_off": "Admin “{{admin}}” turned off combat player mode and can see all values again (including hidden monsters).",
@@ -57,7 +60,10 @@ export const PUSH_TEMPLATES: Record<'de' | 'en', Record<string, string>> = {
     "handout": "{{author}} shows you a handout (“{{story}}”): {{title}}",
     "session_poll": "{{author}} proposes dates (“{{story}}”): {{title}} – please vote",
     "session_scheduled": "Session scheduled (“{{story}}”): {{title}} on {{when}}",
-    "session_reminder": "Reminder: {{title}} (“{{story}}”) on {{when}}"
+    "session_reminder": "Reminder: {{title}} (“{{story}}”) on {{when}}",
+    "series_reminder": "Tomorrow: {{title}} (“{{story}}”), {{when}} – {{yes}} yes, {{no}} no",
+    "series_cancelled": "Cancelled: {{title}} (“{{story}}”) on {{when}}",
+    "series_restored": "Back on: {{title}} (“{{story}}”) on {{when}}"
   }
 };
 

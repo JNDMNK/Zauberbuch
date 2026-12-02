@@ -80,6 +80,7 @@ model User {
   ownNpcs                 StoryNpc[]         @relation("NpcOwner")
   npcNotes                NpcNote[]          @relation("NpcNoteUser")
   questResponses          QuestResponse[]
+  seriesRsvps             SeriesRsvp[]       @relation("SeriesRsvpUser")
 }
 
 model Spell {
@@ -259,6 +260,7 @@ model Story {
   quests          Quest[]
   rollRequests    RollRequest[]
   storySounds     StorySound[]
+  gameSeries      GameSeries[]
 }
 
 /**
@@ -1349,4 +1351,38 @@ model StorySound {
   createdAt DateTime @default(now())
 
   @@index([storyId])
+}
+
+/// Spielabend-Serie (feste Termine mit Zu-/Absage)
+model GameSeries {
+  id            String       @id @default(cuid())
+  storyId       String
+  story         Story        @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  title         String
+  startDate     String
+  time          String
+  intervalWeeks Int          @default(1)
+  location      String       @default("")
+  active        Boolean      @default(true)
+  /// abgesagte Termine (JSON-Liste von YYYY-MM-DD)
+  skipped       String       @default("[]")
+  /// zuletzt erinnerter Termin
+  remindedFor   String       @default("")
+  rsvps         SeriesRsvp[]
+  createdAt     DateTime     @default(now())
+
+  @@index([storyId])
+}
+
+model SeriesRsvp {
+  id       String     @id @default(cuid())
+  seriesId String
+  series   GameSeries @relation(fields: [seriesId], references: [id], onDelete: Cascade)
+  date     String
+  userId   String
+  user     User       @relation("SeriesRsvpUser", fields: [userId], references: [id], onDelete: Cascade)
+  status   String
+  note     String     @default("")
+
+  @@unique([seriesId, date, userId])
 }

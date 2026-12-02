@@ -1138,7 +1138,10 @@
       "quest_declined": "{{name}} declined “{{quest}}”",
       "quest_xp": "{{character}} receives {{xp}} XP for “{{quest}}”",
       "save_request": "Saving throw: {{ability}} DC {{dc}} {{label}} – roll now",
-      "item_given": "{{from}} gave {{to}} “{{item}}”."
+      "item_given": "{{from}} gave {{to}} “{{item}}”.",
+      "series_reminder": "Tomorrow: {{title}} (“{{story}}”), {{when}} – {{yes}} yes, {{no}} no",
+      "series_cancelled": "Cancelled: {{title}} (“{{story}}”) on {{when}}",
+      "series_restored": "Back on: {{title}} (“{{story}}”) on {{when}}"
     },
     "open": "Open"
   },
@@ -3815,5 +3818,35 @@
     "savedNpc": "NPC created (not yet revealed)",
     "savedNote": "Saved in the campaign book",
     "savedLoot": "Loot is in the party stash"
+  },
+  "series": {
+    "hint": "Regular game nights – say yes or no for each date. The bell reminds everyone the day before.",
+    "add": "Add regular game nights",
+    "edit": "Edit game nights",
+    "empty": "No regular game nights yet. Add e.g. “every 2nd Friday, 7 pm”.",
+    "weekly": "every week",
+    "everyN": "every {{n}} weeks",
+    "paused": "paused",
+    "cancelled": "cancelled",
+    "count": "{{yes}} of {{total}} attending",
+    "cancel": "Cancel this date",
+    "restore": "Put this date back on",
+    "myAnswer": "My answer",
+    "status": {
+      "yes": "Yes",
+      "maybe": "Maybe",
+      "no": "No"
+    },
+    "open": "open: {{names}}",
+    "deleteConfirm": "Delete series “{{name}}”?",
+    "defaultTitle": "Game night",
+    "title": "Title",
+    "first": "First date",
+    "time": "Time",
+    "interval": "Rhythm",
+    "location": "Place (optional)",
+    "locationPlaceholder": "e.g. at Anna’s or online",
+    "active": "active (visible to players, with reminder)",
+    "formHint": "The weekday follows from the first date. You can cancel single dates later – everyone gets notified."
   }
 }

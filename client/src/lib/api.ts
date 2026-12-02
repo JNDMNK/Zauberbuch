@@ -1,7 +1,7 @@
 import type { startAuthentication, startRegistration } from '@simplewebauthn/browser';
 type PublicKeyCredentialCreationOptionsJSON = Parameters<typeof startRegistration>[0]['optionsJSON'];
 type PublicKeyCredentialRequestOptionsJSON = Parameters<typeof startAuthentication>[0]['optionsJSON'];
-import type { EncounterSuggestion, RandomDifficulty, Terrain, Ambience, SoundDto, RollCandidateDto, RollRequestDto, RollRequestInput, FactionDto, SessionPlanDto, ChronicleEntryDto, MapLink, MapLight, LootInput, DisplaySettingsDto, DisplayState, QuestBoardDto, QuestOfferInput, QuestDto, QuestInput, MapToken, RemoteBackupDto, RemoteBackupSettingsInput, AuthSessionDto, ServerStatusDto, NpcDto, NpcInput, SessionRecapDto, SessionRecapSessionDto, StoryMapDto, CalendarConfig, CalendarDto, CalendarEventInput, GameDate, CharacterVersionDto, CombatLogDto, PasskeyDto, TotpSetupDto, PartyStateDto, PartyCoinsInput, PartyItemInput, HandoutDto, HandoutInput, CombatNotice, AutoBackupSettings, BackupFileDto, PollAnswer, PollDto, PollInput, DiceRollDto, ServerRollInput, CharacterNoteDto, CharacterNoteInput, ChatMessageDto, ChatGroupInput, ChatMessageInput, ChatStoryDto } from '@zauberbuch/shared';
+import type { RsvpStatus, SeriesDto, EncounterSuggestion, RandomDifficulty, Terrain, Ambience, SoundDto, RollCandidateDto, RollRequestDto, RollRequestInput, FactionDto, SessionPlanDto, ChronicleEntryDto, MapLink, MapLight, LootInput, DisplaySettingsDto, DisplayState, QuestBoardDto, QuestOfferInput, QuestDto, QuestInput, MapToken, RemoteBackupDto, RemoteBackupSettingsInput, AuthSessionDto, ServerStatusDto, NpcDto, NpcInput, SessionRecapDto, SessionRecapSessionDto, StoryMapDto, CalendarConfig, CalendarDto, CalendarEventInput, GameDate, CharacterVersionDto, CombatLogDto, PasskeyDto, TotpSetupDto, PartyStateDto, PartyCoinsInput, PartyItemInput, HandoutDto, HandoutInput, CombatNotice, AutoBackupSettings, BackupFileDto, PollAnswer, PollDto, PollInput, DiceRollDto, ServerRollInput, CharacterNoteDto, CharacterNoteInput, ChatMessageDto, ChatGroupInput, ChatMessageInput, ChatStoryDto } from '@zauberbuch/shared';
 import type {
   SourceDto,
   SourceInput,
@@ -326,6 +326,12 @@ export const api = {
   initiativeRoll: (combatantId: string, total?: number) => request<{ encounter: EncounterDto }>('POST', `/api/combat/combatants/${combatantId}/initiative-roll`, { total }),
   giveTargets: (characterId: string) => request<{ targets: { id: string; name: string; player: string }[] }>('GET', `/api/characters/${characterId}/give-targets`),
   giveItem: (characterId: string, input: { index: number; name: string; qty: number; toCharacterId: string; note?: string }) => request<{ character: CharacterDto; given: { item: string; qty: number; to: string } }>('POST', `/api/characters/${characterId}/give`, input),
+  series: (storyId: string) => request<{ series: SeriesDto[]; canManage: boolean }>('GET', `/api/series/stories/${storyId}`),
+  createSeries: (storyId: string, input: { title: string; startDate: string; time: string; intervalWeeks: number; location: string }) => request<{ series: SeriesDto }>('POST', `/api/series/stories/${storyId}`, input),
+  updateSeries: (id: string, input: Partial<{ title: string; startDate: string; time: string; intervalWeeks: number; location: string; active: boolean }>) => request<{ series: SeriesDto }>('PUT', `/api/series/${id}`, input),
+  deleteSeries: (id: string) => request<void>('DELETE', `/api/series/${id}`),
+  seriesRsvp: (id: string, input: { date: string; status: RsvpStatus; note?: string }) => request<{ series: SeriesDto }>('POST', `/api/series/${id}/rsvp`, input),
+  seriesSkip: (id: string, date: string, skipped: boolean) => request<{ series: SeriesDto }>('POST', `/api/series/${id}/skip`, { date, skipped }),
   rollRequest: (storyId: string) => request<{ request: RollRequestDto | null; candidates: RollCandidateDto[]; canManage: boolean }>('GET', `/api/roll-requests/stories/${storyId}`),
   rollRequestById: (id: string) => request<{ request: RollRequestDto; canManage: boolean }>('GET', `/api/roll-requests/${id}`),
   createRollRequest: (storyId: string, input: RollRequestInput) => request<{ request: RollRequestDto }>('POST', `/api/roll-requests/stories/${storyId}`, input),

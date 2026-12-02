@@ -3,6 +3,7 @@ import type { PollOption, PollVote, SessionPoll, User } from '@prisma/client';
 import { boardSearchText, pollInputSchema, pollVoteSchema, type PollAnswer, type PollDto } from '@zauberbuch/shared';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma';
+import { sendSeriesReminders } from './series';
 import { validate } from '../lib/validate';
 import { badRequest, conflict, forbidden, notFound } from '../lib/errors';
 import { logger } from '../lib/logger';
@@ -150,5 +151,6 @@ export async function sendPollReminders(now = new Date()) {
 }
 
 export function startPollReminders() {
+  setInterval(() => void sendSeriesReminders().catch((err) => logger.error(`Spielabend-Erinnerung fehlgeschlagen: ${(err as Error).message}`)), 10 * 60 * 1000).unref();
   setInterval(() => void sendPollReminders().catch((err) => logger.error(`Terminerinnerung fehlgeschlagen: ${(err as Error).message}`)), 10 * 60 * 1000).unref();
 }

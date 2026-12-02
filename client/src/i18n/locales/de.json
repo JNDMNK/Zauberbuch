@@ -1138,7 +1138,10 @@
       "quest_declined": "{{name}} hat „{{quest}}“ abgelehnt",
       "quest_xp": "{{character}} erhält {{xp}} EP für „{{quest}}“",
       "save_request": "Rettungswurf: {{ability}} SG {{dc}} {{label}} – jetzt würfeln",
-      "item_given": "{{from}} hat {{to}} „{{item}}“ übergeben."
+      "item_given": "{{from}} hat {{to}} „{{item}}“ übergeben.",
+      "series_reminder": "Morgen: {{title}} („{{story}}“), {{when}} – {{yes}} Zusagen, {{no}} Absagen",
+      "series_cancelled": "Abgesagt: {{title}} („{{story}}“) am {{when}}",
+      "series_restored": "Findet doch statt: {{title}} („{{story}}“) am {{when}}"
     },
     "open": "Öffnen"
   },
@@ -3815,5 +3818,35 @@
     "savedNpc": "NPC angelegt (noch nicht freigegeben)",
     "savedNote": "Im Kampagnenbuch gespeichert",
     "savedLoot": "Beute liegt in der Gruppenkasse"
+  },
+  "series": {
+    "hint": "Feste Spielabende – sag für jeden Termin zu oder ab. Am Vortag erinnert die Glocke.",
+    "add": "Feste Spielabende anlegen",
+    "edit": "Spielabende bearbeiten",
+    "empty": "Noch keine festen Spielabende. Lege z. B. „jeden 2. Freitag, 19 Uhr“ an.",
+    "weekly": "jede Woche",
+    "everyN": "alle {{n}} Wochen",
+    "paused": "pausiert",
+    "cancelled": "fällt aus",
+    "count": "{{yes}} von {{total}} dabei",
+    "cancel": "Diesen Termin absagen",
+    "restore": "Termin doch ansetzen",
+    "myAnswer": "Meine Antwort",
+    "status": {
+      "yes": "Dabei",
+      "maybe": "Vielleicht",
+      "no": "Nicht dabei"
+    },
+    "open": "offen: {{names}}",
+    "deleteConfirm": "Serie „{{name}}“ löschen?",
+    "defaultTitle": "Spielabend",
+    "title": "Titel",
+    "first": "Erster Termin",
+    "time": "Uhrzeit",
+    "interval": "Rhythmus",
+    "location": "Ort (optional)",
+    "locationPlaceholder": "z. B. bei Anna oder online",
+    "active": "aktiv (für Spieler sichtbar, mit Erinnerung)",
+    "formHint": "Der Wochentag ergibt sich aus dem ersten Termin. Einzelne Termine kannst du später absagen – alle werden benachrichtigt."
   }
 }
