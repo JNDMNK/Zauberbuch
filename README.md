@@ -871,6 +871,11 @@ selbst neu und fragt zusätzlich jede Minute nach) und hält den Bildschirm wach
 
 - **Stimmungsbild:** im Dialog ein Bild mit Titel und Untertitel wählen (z. B. „Die Taverne zum Grünen Drachen“ oder
   „Pause – weiter in 10 Minuten“) – bildschirmfüllend mit langsamem Zoom, statt des schlichten Wartebilds.
+- **Würfel rollen über den TV:** Würfe erscheinen zuerst als animierte Würfel (Form je Würfelart, taumelnd, Zahlen
+  flackern), landen auf dem Ergebnis – danach die Karte mit Summe, Anlass und Erfolg.
+- **Pausen-Timer und Zug-Uhr:** im Dialog einen Countdown starten (5/10/15 Minuten oder eigene Zeit, eigene
+  Beschriftung) – groß unten auf dem TV, danach „Weiter geht’s!“. Die **Zug-Uhr** (30 s bis 3 min je Zug) läuft im Kampf
+  als Ring oben rechts ab und beginnt bei jedem Zugwechsel neu.
 - **Geräuschkulisse:** im Dialog eigene Audiodateien hochladen (MP3, OGG, WAV …, bis 20 MB je Datei), abspielen,
   anhalten, Lautstärke, Wiederholen. Der TV blendet weich über; weil Browser Ton erst nach einem Klick erlauben,
   zeigt der TV beim ersten Mal „Ton einschalten“.

@@ -3848,5 +3848,21 @@
     "locationPlaceholder": "e.g. at Anna’s or online",
     "active": "active (visible to players, with reminder)",
     "formHint": "The weekday follows from the first date. You can cancel single dates later – everyone gets notified."
+  },
+  "displayTimer": {
+    "pause": "Break",
+    "over": "Let’s go on!",
+    "turn": "{{name}}’s turn",
+    "turnOver": "Time’s up!",
+    "hint": "Countdown on the display (e.g. a break) and turn clock in fights",
+    "label": "Label",
+    "minutes": "{{n}} min",
+    "custom": "Custom minutes",
+    "start": "Start",
+    "stop": "Stop timer",
+    "clear": "Hide",
+    "turnClock": "Turn clock in fights:",
+    "off": "off",
+    "seconds": "{{n}} seconds per turn"
   }
 }

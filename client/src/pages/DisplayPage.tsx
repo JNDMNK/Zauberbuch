@@ -8,6 +8,7 @@ import { useAuth } from '../context/AuthContext';
 import { MapViewer, type TokenCombatInfo } from '../components/maps/MapViewer';
 import { CorkBoard, QuestNote, noteTilt } from '../components/quests/QuestBits';
 import { AmbiencePlayer, WeatherLayer } from '../components/display/Ambience';
+import { DiceTumble } from '../components/display/DiceTumble';
 
 /**
  * Tisch-Anzeige (TV am Spieltisch): ohne Anmeldung über den geheimen Link. Zeigt, was der DM dorthin schickt, und
@@ -22,7 +23,7 @@ export function DisplayPage() {
   const [rolls, setRolls] = useState<DisplayRollDto[]>([]);
   const addRoll = useCallback((r: DisplayRollDto) => {
     setRolls((l) => [...l.filter((x) => x.id !== r.id), r].slice(-3));
-    window.setTimeout(() => setRolls((l) => l.filter((x) => x.id !== r.id)), 7000);
+    window.setTimeout(() => setRolls((l) => l.filter((x) => x.id !== r.id)), 8500);
   }, []);
   const base = `/api/display/t/${encodeURIComponent(token)}`;
   // Ist im selben Browser jemand angemeldet (z. B. zweites Fenster des DMs), kommen Pings schon über dessen Verbindung
@@ -184,6 +185,8 @@ export function DisplayPage() {
         </>
       )}
       {data && <WeatherLayer kind={data.ambience.weather} />}
+      {data?.ambience.timer && <TimerOverlay label={data.ambience.timer.label} endsAt={data.ambience.timer.endsAt} />}
+      {enc && data && data.ambience.turnSeconds > 0 && !enc.ended && enc.turnCombatantId && <TurnClock key={enc.turnCombatantId + ':' + enc.round} seconds={data.ambience.turnSeconds} name={enc.combatants.find((c) => c.id === enc.turnCombatantId)?.name ?? ''} />}
       {data && <AmbiencePlayer url={data.ambience.soundUrl} playing={data.ambience.playing} loop={data.ambience.loop} volume={data.ambience.volume} />}
       {rolls.length > 0 && (
         <div className="pointer-events-none fixed inset-x-0 top-16 z-50 flex flex-wrap items-start justify-center gap-4 px-4" aria-live="polite" data-testid="display-rolls">
@@ -250,6 +253,14 @@ function Scene({ scene }: { scene: NonNullable<DisplayDto['scene']> }) {
 /** Ein Wurf, groß eingeblendet */
 function RollCard({ roll }: { roll: DisplayRollDto }) {
   const { t } = useTranslation();
+  const [landed, setLanded] = useState(false);
+  if (!landed)
+    return (
+      <div className="flex flex-col items-center gap-2">
+        <p className="rounded bg-black/60 px-3 py-1 text-xl font-semibold text-sky-300">{roll.name}</p>
+        <DiceTumble dice={roll.dice} onLanded={() => window.setTimeout(() => setLanded(true), 450)} />
+      </div>
+    );
   const nat = roll.dice.length === 1 && roll.dice[0].sides === 20 ? roll.dice[0].value : null;
   const tone = roll.success === true || nat === 20 ? 'border-emerald-400 shadow-[0_0_40px_rgba(52,211,153,0.5)]' : roll.success === false || nat === 1 ? 'border-red-500 shadow-[0_0_40px_rgba(239,68,68,0.5)]' : 'border-amber-400 shadow-[0_0_40px_rgba(251,191,36,0.4)]';
   return (
@@ -265,6 +276,65 @@ function RollCard({ roll }: { roll: DisplayRollDto }) {
       {nat === 20 && <p className="mt-1 text-lg font-bold text-emerald-300">{t('display.crit')}</p>}
       {nat === 1 && <p className="mt-1 text-lg font-bold text-red-400">{t('display.fumble')}</p>}
       {roll.success !== undefined && roll.success !== null && <p className={`mt-1 text-lg font-bold ${roll.success ? 'text-emerald-300' : 'text-red-400'}`}>{t(roll.success ? 'saves.success' : 'saves.fail')}</p>}
+    </div>
+  );
+}
+
+const mmss = (ms: number) => {
+  const s = Math.max(0, Math.ceil(ms / 1000));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+};
+
+/** Countdown (z. B. Pause) groß unten auf der Anzeige; danach kurz „Weiter geht's“ */
+function TimerOverlay({ label, endsAt }: { label: string; endsAt: string }) {
+  const { t } = useTranslation();
+  const end = new Date(endsAt).getTime();
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    const h = window.setInterval(() => setNow(Date.now()), 250);
+    return () => window.clearInterval(h);
+  }, []);
+  const left = end - now;
+  if (left < -15_000) return null;
+  return (
+    <div className="pointer-events-none fixed inset-x-0 bottom-8 z-50 flex justify-center" data-testid="display-timer">
+      <div className={`rounded-2xl border-4 px-10 py-4 text-center shadow-2xl ${left > 0 ? 'border-amber-400 bg-[#1a120c]/90' : 'border-emerald-400 bg-emerald-950/90'}`}>
+        {left > 0 ? (
+          <>
+            <p className="text-2xl font-semibold text-parchment-200">{label || t('displayTimer.pause')}</p>
+            <p className="font-display text-7xl font-bold tabular-nums">{mmss(left)}</p>
+          </>
+        ) : (
+          <p className="font-display text-5xl font-bold text-emerald-200">{t('displayTimer.over')}</p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Zug-Uhr: läuft ab, sobald jemand am Zug ist (Neustart bei jedem Zugwechsel) */
+function TurnClock({ seconds, name }: { seconds: number; name: string }) {
+  const { t } = useTranslation();
+  const [start] = useState(Date.now());
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    const h = window.setInterval(() => setNow(Date.now()), 200);
+    return () => window.clearInterval(h);
+  }, []);
+  const left = seconds * 1000 - (now - start);
+  const frac = Math.max(0, Math.min(1, left / (seconds * 1000)));
+  const r = 42;
+  const c = 2 * Math.PI * r;
+  return (
+    <div className="pointer-events-none fixed right-4 top-14 z-40 flex items-center gap-3 rounded-full bg-black/60 py-1.5 pl-1.5 pr-4" data-testid="turn-clock">
+      <svg viewBox="0 0 100 100" className="h-16 w-16 -rotate-90" aria-hidden="true">
+        <circle cx="50" cy="50" r={r} fill="none" stroke="rgba(255,255,255,0.15)" strokeWidth="10" />
+        <circle cx="50" cy="50" r={r} fill="none" stroke={left <= 10_000 ? '#ef4444' : '#f59e0b'} strokeWidth="10" strokeDasharray={c} strokeDashoffset={c * (1 - frac)} strokeLinecap="round" />
+      </svg>
+      <div>
+        <p className="max-w-[12rem] truncate text-sm text-parchment-300">{t('displayTimer.turn', { name })}</p>
+        <p className={`font-display text-3xl font-bold tabular-nums ${left <= 0 ? 'animate-pulse text-red-400' : ''}`}>{left > 0 ? mmss(left) : t('displayTimer.turnOver')}</p>
+      </div>
     </div>
   );
 }

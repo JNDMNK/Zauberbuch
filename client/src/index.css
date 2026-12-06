@@ -462,3 +462,28 @@
     animation: none !important;
   }
 }
+
+/* Tisch-Anzeige: Würfel rollen herein und taumeln */
+@keyframes dice-tumble {
+  0% {
+    transform: translate(-60vw, -30vh) rotateX(0) rotateY(0) rotateZ(0) scale(0.6);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  55% {
+    transform: translate(-8vw, 4vh) rotateX(540deg) rotateY(320deg) rotateZ(200deg) scale(1.1);
+  }
+  80% {
+    transform: translate(2vw, -2vh) rotateX(700deg) rotateY(400deg) rotateZ(330deg) scale(0.95);
+  }
+  100% {
+    transform: translate(0, 0) rotateX(720deg) rotateY(360deg) rotateZ(360deg) scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [class*='animate-[dice-tumble'] {
+    animation: none !important;
+  }
+}

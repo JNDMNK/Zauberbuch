@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CloudFog, CloudLightning, CloudRain, CloudSnow, Flame, Music, Pause, Play, Repeat, Sparkles, SunMedium, Trash2, Upload, Volume2 } from 'lucide-react';
+import { CloudFog, CloudLightning, CloudRain, CloudSnow, Flame, Music, Pause, Play, Repeat, Sparkles, SunMedium, Timer, Trash2, Upload, Volume2 } from 'lucide-react';
 import { WEATHER_KINDS, type Ambience, type DisplaySettingsDto, type SoundDto, type WeatherKind } from '@zauberbuch/shared';
 import { api, uploadSound } from '../../lib/api';
 import { errorMessage } from '../../lib/errors';
@@ -126,7 +126,52 @@ export function AmbienceEditor({ storyId, ambience, onChange }: { storyId: strin
           </label>
         </div>
       </div>
+      <TimerControls ambience={ambience} onSet={set} />
     </section>
+  );
+}
+
+/** Countdown (Pause) und Zug-Uhr für die Anzeige */
+function TimerControls({ ambience, onSet }: { ambience: Ambience; onSet: (a: Partial<Ambience>) => void }) {
+  const { t } = useTranslation();
+  const [label, setLabel] = useState(ambience.timer?.label || t('displayTimer.pause'));
+  const [custom, setCustom] = useState('');
+  const start = (min: number) => onSet({ timer: { label: label.trim(), endsAt: new Date(Date.now() + min * 60_000).toISOString() } });
+  const running = ambience.timer && new Date(ambience.timer.endsAt).getTime() > Date.now();
+  return (
+    <div className="space-y-2 border-t border-parchment-400/50 pt-3 text-sm dark:border-night-700" data-testid="timer-controls">
+      <p className="flex items-center gap-1.5 text-xs text-parchment-700 dark:text-parchment-400">
+        <Timer className="h-4 w-4" />
+        {t('displayTimer.hint')}
+      </p>
+      <div className="flex flex-wrap items-center gap-1.5">
+        <input className="input !w-36 !py-1" value={label} maxLength={60} onChange={(e) => setLabel(e.target.value)} aria-label={t('displayTimer.label')} />
+        {[5, 10, 15].map((m) => (
+          <button key={m} type="button" className="btn-secondary !px-2 !py-1 text-xs" onClick={() => start(m)}>
+            {t('displayTimer.minutes', { n: m })}
+          </button>
+        ))}
+        <input className="input !w-16 !py-1 text-center" inputMode="numeric" value={custom} placeholder="min" onChange={(e) => setCustom(e.target.value.replace(/\D/g, '').slice(0, 3))} aria-label={t('displayTimer.custom')} />
+        <button type="button" className="btn-secondary !px-2 !py-1 text-xs" disabled={!Number(custom)} onClick={() => start(Number(custom))}>
+          {t('displayTimer.start')}
+        </button>
+        {ambience.timer && (
+          <button type="button" className="btn-ghost !px-2 !py-1 text-xs text-red-700 dark:text-red-400" onClick={() => onSet({ timer: null })}>
+            {t(running ? 'displayTimer.stop' : 'displayTimer.clear')}
+          </button>
+        )}
+      </div>
+      <label className="flex flex-wrap items-center gap-2">
+        {t('displayTimer.turnClock')}
+        <select className="input !w-auto !py-1" value={ambience.turnSeconds} onChange={(e) => onSet({ turnSeconds: Number(e.target.value) })}>
+          {[0, 30, 60, 90, 120, 180].map((n) => (
+            <option key={n} value={n}>
+              {n === 0 ? t('displayTimer.off') : t('displayTimer.seconds', { n })}
+            </option>
+          ))}
+        </select>
+      </label>
+    </div>
   );
 }
 

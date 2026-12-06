@@ -29,6 +29,11 @@ describe('Geräuschkulisse und Wetter', () => {
     expect(part.headers['content-range']).toBe('bytes 0-99/4000');
     // nur das Wetter ändern
     expect((await dm.agent.put(`/api/display/stories/${story.id}/ambience`).set(CSRF).send({ weather: 'snow' })).body.ambience).toMatchObject({ soundId: snd.id, weather: 'snow' });
+    // Timer und Zug-Uhr
+    const endsAt = new Date(Date.now() + 600_000).toISOString();
+    expect((await dm.agent.put(`/api/display/stories/${story.id}/ambience`).set(CSRF).send({ timer: { label: 'Pause', endsAt }, turnSeconds: 60 })).body.ambience).toMatchObject({ timer: { label: 'Pause', endsAt }, turnSeconds: 60 });
+    expect((await request(app).get(`/api/display/t/${token}`)).body.ambience.timer.label).toBe('Pause');
+    expect((await dm.agent.put(`/api/display/stories/${story.id}/ambience`).set(CSRF).send({ turnSeconds: 9999 })).status).toBe(400);
     await dm.agent.delete(`/api/sounds/${snd.id}`).set(CSRF);
     const after = (await request(app).get(`/api/display/t/${token}`)).body.ambience;
     expect(after).toMatchObject({ soundId: null, playing: false, soundUrl: null, weather: 'snow' });

@@ -3848,5 +3848,21 @@
     "locationPlaceholder": "z. B. bei Anna oder online",
     "active": "aktiv (für Spieler sichtbar, mit Erinnerung)",
     "formHint": "Der Wochentag ergibt sich aus dem ersten Termin. Einzelne Termine kannst du später absagen – alle werden benachrichtigt."
+  },
+  "displayTimer": {
+    "pause": "Pause",
+    "over": "Weiter geht’s!",
+    "turn": "{{name}} ist am Zug",
+    "turnOver": "Zeit um!",
+    "hint": "Countdown auf der Anzeige (z. B. Pause) und Zug-Uhr im Kampf",
+    "label": "Beschriftung",
+    "minutes": "{{n}} Min.",
+    "custom": "Eigene Minuten",
+    "start": "Start",
+    "stop": "Timer stoppen",
+    "clear": "Ausblenden",
+    "turnClock": "Zug-Uhr im Kampf:",
+    "off": "aus",
+    "seconds": "{{n}} Sekunden je Zug"
   }
 }

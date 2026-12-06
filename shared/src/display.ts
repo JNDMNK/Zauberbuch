@@ -36,6 +36,10 @@ export const ambienceSchema = z.object({
   loop: z.boolean().default(true),
   volume: z.number().min(0).max(1).default(0.6),
   weather: z.enum(WEATHER_KINDS).default('none'),
+  /** Countdown auf der Anzeige (z. B. Pause) */
+  timer: z.object({ label: z.string().trim().max(60).default(''), endsAt: z.string().datetime() }).nullable().default(null),
+  /** Zug-Uhr im Kampf: Sekunden je Zug (0 = aus) */
+  turnSeconds: z.number().int().min(0).max(600).default(0),
 });
 export type Ambience = z.infer<typeof ambienceSchema>;
 
