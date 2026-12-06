@@ -464,6 +464,7 @@ export const api = {
   handouts: (storyId: string) => request<{ handouts: HandoutDto[]; canManage: boolean }>('GET', `/api/handouts/stories/${storyId}`),
   handout: (id: string) => request<{ handout: HandoutDto }>('GET', `/api/handouts/${id}`),
   createHandout: (storyId: string, input: HandoutInput) => request<{ handout: HandoutDto; shownTo: number }>('POST', `/api/handouts/stories/${storyId}`, input),
+  pinHandout: (id: string, pinned: boolean) => request<{ handout: HandoutDto }>('POST', `/api/handouts/${id}/pin`, { pinned }),
   showHandout: (id: string) => request<{ handout: HandoutDto; shownTo: number }>('POST', `/api/handouts/${id}/show`),
   deleteHandout: (id: string) => request<void>('DELETE', `/api/handouts/${id}`),
   uploadDmNoteImage: (storyId: string, image: string) => request<{ url: string }>('POST', `/api/dm-notes/stories/${storyId}/images`, { image }),

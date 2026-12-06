@@ -998,7 +998,8 @@ Infotafel → **Beiträge**, Filter **„Chronik“**: eine Zeitleiste aus Sitzu
 
 ### Sitzungsplan (Ablauf)
 
-Infotafel → **DM**, einklappbarer Kasten **„Ablauf“** über dem Kampagnenbuch (zugeklappt bleibt der aktuelle Schritt mit Zurück/Weiter sichtbar): Pläne mit Schritten – Notiz/Vorlesetext, Karte, Kampf, Handout oder schwarzes Brett. Am Spielabend schaltet der DM mit „Weiter“ durch; „Zeigen“ öffnet die Karte bzw. das Handout bei den Spielern, öffnet das Brett oder den Kampf und schaltet auf Wunsch die Tisch-Anzeige mit um.
+Infotafel → **DM**, einklappbarer Kasten **„Ablauf“** über dem Kampagnenbuch (zugeklappt bleibt der aktuelle Schritt mit Zurück/Weiter sichtbar): Pläne mit Schritten – Notiz/Vorlesetext, Karte, Kampf, Handout oder schwarzes Brett. Am Spielabend schaltet der DM mit „Weiter“ durch; „Zeigen“ öffnet die Karte bzw. das Handout bei den Spielern, öffnet das Brett oder den Kampf und schaltet auf Wunsch die Tisch-Anzeige mit um. Schrittart **„Szene“**: Karte oder Stimmungsbild (mit Titel und Bild), Musik (unverändert, aus oder eine
+Audiodatei) und Wetter – „Szene starten“ schaltet alles auf einen Klick um.
 
 ### Geschichte exportieren/importieren
 
@@ -1022,6 +1023,10 @@ aufs Bild zeigt es in Originalgröße zum Verschieben. Wer die App nicht offen h
 Aus den **DM-Notizen** geht es direkt über **Freigeben → Als Handout zeigen**: Das erste Bild im Abschnitt wird groß
 angezeigt, der übrige Text darunter, geheime Stellen werden wie bei jeder Freigabe entfernt.
 
+
+Im Handout-Fenster lässt sich das Bild **zoomen** (Plus/Minus bis 400 %, Doppeltipp, zwei Finger auf dem Handy) und
+vergrößert mit dem Finger verschieben. Mit **„Merken“** legt sich jeder Spieler Handouts zurecht – unter Handouts
+zeigt der Filter **„Gemerkt“** nur diese (für jeden einzeln, auf allen Geräten).
 ### DM-Notizen (Kampagnenbuch)
 
 Dungeon Master einer Geschichte (und der Admin, sofern er dort nicht Spieler ist) sehen auf der Infotafel den

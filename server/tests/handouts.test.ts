@@ -49,6 +49,13 @@ describe('Handouts', () => {
     // fremde Bild-URLs werden abgelehnt
     expect((await dm.agent.post(`/api/handouts/stories/${storyId}`).set(CSRF).send({ title: 'x', imageUrl: 'https://evil.example/x.png' })).status).toBe(400);
 
+    // merken: jeder für sich; fremdes (nicht sichtbares) Handout nicht
+    expect((await sam.agent.post(`/api/handouts/${secret.handout.id}/pin`).set(CSRF).send({ pinned: true })).body.handout.pinned).toBe(true);
+    expect((await frodo.agent.post(`/api/handouts/${secret.handout.id}/pin`).set(CSRF).send({ pinned: true })).status).toBe(404);
+    expect((await sam.agent.get(`/api/handouts/stories/${storyId}`)).body.handouts.find((h: { id: string }) => h.id === secret.handout.id).pinned).toBe(true);
+    expect((await dm.agent.get(`/api/handouts/stories/${storyId}`)).body.handouts.find((h: { id: string }) => h.id === secret.handout.id).pinned).toBe(false);
+    expect((await sam.agent.post(`/api/handouts/${secret.handout.id}/pin`).set(CSRF).send({ pinned: false })).body.handout.pinned).toBe(false);
+
     // erneut zeigen, löschen
     const again = await dm.agent.post(`/api/handouts/${secret.handout.id}/show`).set(CSRF);
     expect(again.body.shownTo).toBe(1);

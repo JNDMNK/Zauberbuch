@@ -2328,7 +2328,17 @@
     "zoom": "Original size",
     "fit": "Fit",
     "deleteTitle": "Delete handout?",
-    "deleteText": "“{{name}}” will be removed for everyone."
+    "deleteText": "“{{name}}” will be removed for everyone.",
+    "pin": "Keep",
+    "isPinned": "Kept",
+    "pinned": "Handout kept",
+    "unpinned": "No longer kept",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "zoomHint": "Zoom with +/−, double tap or two fingers; drag to move when zoomed. Kept handouts are under “Handouts” → “Kept”.",
+    "filter": "Filter",
+    "filterAll": "All",
+    "filterPinned": "Kept"
   },
   "cast": {
     "cast": "Cast",
@@ -3621,13 +3631,30 @@
       "map": "Map",
       "combat": "Fight",
       "handout": "Handout",
-      "board": "Notice board"
+      "board": "Notice board",
+      "scene": "Scene"
     },
     "show": {
       "map": "Show map",
       "combat": "Open fight",
       "handout": "Show handout",
-      "board": "Open board"
+      "board": "Open board",
+      "scene": "Start scene"
+    },
+    "sceneStarted": "Scene started",
+    "scene": {
+      "map": "Map",
+      "noMap": "Mood image instead of a map",
+      "mapOption": "Map: {{name}}",
+      "title": "Title",
+      "titlePlaceholder": "Title on the TV",
+      "image": "Image",
+      "imageChange": "other image",
+      "sound": "Music",
+      "soundKeep": "Music: unchanged",
+      "soundStop": "Music: off",
+      "weather": "Weather",
+      "weatherKeep": "Weather: unchanged"
     }
   },
   "transfer": {

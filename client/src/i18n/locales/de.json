@@ -2328,7 +2328,17 @@
     "zoom": "Originalgröße",
     "fit": "Einpassen",
     "deleteTitle": "Handout löschen?",
-    "deleteText": "„{{name}}“ wird für alle entfernt."
+    "deleteText": "„{{name}}“ wird für alle entfernt.",
+    "pin": "Merken",
+    "isPinned": "Gemerkt",
+    "pinned": "Handout gemerkt",
+    "unpinned": "Nicht mehr gemerkt",
+    "zoomIn": "Vergrößern",
+    "zoomOut": "Verkleinern",
+    "zoomHint": "Zoomen mit +/−, Doppeltipp oder zwei Fingern; vergrößert mit dem Finger verschieben. Gemerkte Handouts findest du unter „Handouts“ → „Gemerkt“.",
+    "filter": "Filter",
+    "filterAll": "Alle",
+    "filterPinned": "Gemerkt"
   },
   "cast": {
     "cast": "Wirken",
@@ -3621,13 +3631,30 @@
       "map": "Karte",
       "combat": "Kampf",
       "handout": "Handout",
-      "board": "Schwarzes Brett"
+      "board": "Schwarzes Brett",
+      "scene": "Szene"
     },
     "show": {
       "map": "Karte zeigen",
       "combat": "Kampf öffnen",
       "handout": "Handout zeigen",
-      "board": "Brett öffnen"
+      "board": "Brett öffnen",
+      "scene": "Szene starten"
+    },
+    "sceneStarted": "Szene gestartet",
+    "scene": {
+      "map": "Karte",
+      "noMap": "Stimmungsbild statt Karte",
+      "mapOption": "Karte: {{name}}",
+      "title": "Titel",
+      "titlePlaceholder": "Titel auf dem TV",
+      "image": "Bild",
+      "imageChange": "anderes Bild",
+      "sound": "Musik",
+      "soundKeep": "Musik: unverändert",
+      "soundStop": "Musik: aus",
+      "weather": "Wetter",
+      "weatherKeep": "Wetter: unverändert"
     }
   },
   "transfer": {

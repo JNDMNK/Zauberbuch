@@ -28,7 +28,8 @@ const recipientsOf = (h: Pick<Handout, 'recipientIds'>): string[] => {
   }
 };
 
-async function toDtos(list: HandoutFull[]): Promise<HandoutDto[]> {
+async function toDtos(list: HandoutFull[], userId?: string): Promise<HandoutDto[]> {
+  const pinned = new Set(userId ? (await prisma.handoutPin.findMany({ where: { userId, handoutId: { in: list.map((h) => h.id) } }, select: { handoutId: true } })).map((p) => p.handoutId) : []);
   const ids = [...new Set(list.flatMap(recipientsOf))];
   const names = new Map((await prisma.user.findMany({ where: { id: { in: ids } }, select: { id: true, username: true } })).map((u) => [u.id, u.username]));
   return list.map((h) => ({
@@ -41,6 +42,7 @@ async function toDtos(list: HandoutFull[]): Promise<HandoutDto[]> {
     createdBy: h.createdBy?.username ?? null,
     createdAt: h.createdAt.toISOString(),
     shownAt: h.shownAt.toISOString(),
+    pinned: pinned.has(h.id),
   }));
 }
 
@@ -100,7 +102,7 @@ handoutsRouter.get('/stories/:storyId', async (req, res) => {
   const storyId = String(req.params.storyId);
   const isDm = (await role(req, storyId)) === 'dm';
   const list = await prisma.handout.findMany({ where: { storyId }, include, orderBy: { shownAt: 'desc' }, take: 100 });
-  res.json({ handouts: await toDtos(list.filter((h) => canSee(h, req.user!.id, isDm))), canManage: isDm });
+  res.json({ handouts: await toDtos(list.filter((h) => canSee(h, req.user!.id, isDm)), req.user!.id), canManage: isDm });
 });
 
 handoutsRouter.get('/:id', async (req, res) => {
@@ -108,7 +110,19 @@ handoutsRouter.get('/:id', async (req, res) => {
   if (!h) throw notFound();
   const isDm = (await role(req, h.storyId)) === 'dm';
   if (!canSee(h, req.user!.id, isDm)) throw notFound();
-  res.json({ handout: (await toDtos([h]))[0] });
+  res.json({ handout: (await toDtos([h], req.user!.id))[0] });
+});
+
+/** Handout merken / nicht mehr merken (jeder für sich) */
+handoutsRouter.post('/:id/pin', async (req, res) => {
+  const h = await prisma.handout.findUnique({ where: { id: String(req.params.id) }, include });
+  if (!h) throw notFound();
+  const isDm = (await role(req, h.storyId)) === 'dm';
+  if (!canSee(h, req.user!.id, isDm)) throw notFound();
+  const pinned = (req.body as { pinned?: unknown })?.pinned !== false;
+  if (pinned) await prisma.handoutPin.upsert({ where: { handoutId_userId: { handoutId: h.id, userId: req.user!.id } }, create: { handoutId: h.id, userId: req.user!.id }, update: {} });
+  else await prisma.handoutPin.deleteMany({ where: { handoutId: h.id, userId: req.user!.id } });
+  res.json({ handout: (await toDtos([h], req.user!.id))[0] });
 });
 
 handoutsRouter.post('/stories/:storyId', async (req, res) => {

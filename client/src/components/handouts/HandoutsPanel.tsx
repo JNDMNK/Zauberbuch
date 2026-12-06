@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
-import { Eye, ImagePlus, Presentation, Plus, Send, Trash2, X } from 'lucide-react';
+import { Eye, ImagePlus, Presentation, Plus, Send, Trash2, X , BookmarkCheck } from 'lucide-react';
 import type { ChatContactDto, HandoutDto } from '@zauberbuch/shared';
 import { api } from '../../lib/api';
 import { errorMessage } from '../../lib/errors';
@@ -56,6 +56,7 @@ export function HandoutsPanel({ storyId, readOnly }: { storyId: string; readOnly
     }
   };
 
+  const [filter, setFilter] = useState<'all' | 'pinned'>('all');
   if (error) return <Alert>{errorMessage(t, error)}</Alert>;
   if (!list) return <PageSpinner />;
   return (
@@ -71,8 +72,17 @@ export function HandoutsPanel({ storyId, readOnly }: { storyId: string; readOnly
       </div>
       {creating && <HandoutForm storyId={storyId} onDone={(h) => (setCreating(false), h && setList((l) => [h, ...(l ?? [])]))} />}
       {list.length === 0 && !creating && <div className="parchment px-6 py-10 text-center italic">{t(canManage ? 'handouts.emptyDm' : 'handouts.empty')}</div>}
+      {list.some((h) => h.pinned) && (
+        <div className="flex gap-1.5" role="group" aria-label={t('handouts.filter')}>
+          {(['all', 'pinned'] as const).map((f) => (
+            <button key={f} type="button" aria-pressed={filter === f} onClick={() => setFilter(f)} className={`rounded-full border px-3 py-1 text-sm ${filter === f ? 'border-parchment-800 bg-parchment-800 text-parchment-50 dark:border-parchment-300 dark:bg-parchment-300 dark:text-ink' : 'border-parchment-400/70 dark:border-night-700'}`}>
+              {t(f === 'all' ? 'handouts.filterAll' : 'handouts.filterPinned')}
+            </button>
+          ))}
+        </div>
+      )}
       <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-        {list.map((h) => (
+        {list.filter((h) => filter === 'all' || h.pinned).map((h) => (
           <li key={h.id} className="parchment flex flex-col overflow-hidden">
             <button type="button" className="group block text-left" onClick={() => setOpen(h)} aria-label={`${t('handouts.open')}: ${h.title}`}>
               {h.imageUrl ? (
@@ -82,7 +92,10 @@ export function HandoutsPanel({ storyId, readOnly }: { storyId: string; readOnly
               )}
             </button>
             <div className="flex flex-1 flex-col gap-1 p-4">
-              <h3 className="font-display text-lg font-bold leading-tight">{h.title}</h3>
+              <h3 className="flex items-start gap-1.5 font-display text-lg font-bold leading-tight">
+                {h.pinned && <BookmarkCheck className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-label={t('handouts.isPinned')} />}
+                {h.title}
+              </h3>
               <p className="text-xs text-parchment-700 dark:text-parchment-400">
                 {new Date(h.shownAt).toLocaleString(i18n.language, { dateStyle: 'medium', timeStyle: 'short' })}
                 {' · '}
@@ -110,7 +123,7 @@ export function HandoutsPanel({ storyId, readOnly }: { storyId: string; readOnly
           </li>
         ))}
       </ul>
-      {open && <HandoutViewer handout={open} onClose={() => setOpen(null)} />}
+      {open && <HandoutViewer handout={open} onClose={() => setOpen(null)} onChange={(h) => setList((l) => l?.map((x) => (x.id === h.id ? h : x)) ?? null)} />}
       <ConfirmDialog
         open={confirm !== null}
         title={t('handouts.deleteTitle')}

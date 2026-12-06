@@ -81,6 +81,7 @@ model User {
   npcNotes                NpcNote[]          @relation("NpcNoteUser")
   questResponses          QuestResponse[]
   seriesRsvps             SeriesRsvp[]       @relation("SeriesRsvpUser")
+  handoutPins             HandoutPin[]       @relation("HandoutPinUser")
 }
 
 model Spell {
@@ -880,19 +881,20 @@ model PartyLog {
 
 /// Handout: Bild und/oder Text, das der DM den Spielern einer Geschichte sofort groß anzeigt
 model Handout {
-  id           String   @id @default(cuid())
+  id           String       @id @default(cuid())
   storyId      String
-  story        Story    @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  story        Story        @relation(fields: [storyId], references: [id], onDelete: Cascade)
   title        String
-  body         String   @default("")
+  body         String       @default("")
   /// Bild aus den DM-Notizen (/api/dm-notes/images/…), wird beim Zeigen für Mitglieder freigegeben
   imageUrl     String?
   /// JSON-Array der Empfänger (Benutzer-IDs); leer = alle Mitglieder
-  recipientIds String   @default("[]")
+  recipientIds String       @default("[]")
   createdById  String?
-  createdBy    User?    @relation("HandoutCreator", fields: [createdById], references: [id], onDelete: SetNull)
-  createdAt    DateTime @default(now())
-  shownAt      DateTime @default(now())
+  createdBy    User?        @relation("HandoutCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt    DateTime     @default(now())
+  shownAt      DateTime     @default(now())
+  pins         HandoutPin[]
 
   @@index([storyId, shownAt])
 }
@@ -1385,4 +1387,16 @@ model SeriesRsvp {
   note     String     @default("")
 
   @@unique([seriesId, date, userId])
+}
+
+/// gemerktes Handout eines Benutzers
+model HandoutPin {
+  id        String   @id @default(cuid())
+  handoutId String
+  handout   Handout  @relation(fields: [handoutId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation("HandoutPinUser", fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([handoutId, userId])
 }

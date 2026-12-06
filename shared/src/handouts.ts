@@ -28,4 +28,6 @@ export interface HandoutDto {
   createdBy: string | null;
   createdAt: string;
   shownAt: string;
+  /** vom Benutzer gemerkt */
+  pinned?: boolean;
 }

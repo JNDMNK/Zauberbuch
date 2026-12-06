@@ -17,7 +17,7 @@ export interface FactionDto {
 }
 
 /** Sitzungsplan: Schritte zum Durchschalten am Spielabend */
-export const PLAN_STEP_KINDS = ['note', 'map', 'combat', 'handout', 'board'] as const;
+export const PLAN_STEP_KINDS = ['note', 'scene', 'map', 'combat', 'handout', 'board'] as const;
 export type PlanStepKind = (typeof PLAN_STEP_KINDS)[number];
 export const planStepSchema = z.object({
   id: z.string().min(1).max(40),
@@ -25,6 +25,17 @@ export const planStepSchema = z.object({
   refId: z.string().min(1).max(64).nullable().default(null),
   text: z.string().trim().max(500).default(''),
   done: z.boolean().default(false),
+  /** Szene: schaltet auf einen Klick Anzeige (Karte oder Stimmungsbild), Musik und Wetter um */
+  scene: z
+    .object({
+      mapId: z.string().min(1).max(64).nullable().default(null),
+      imageUrl: z.string().regex(/^\/api\/dm-notes\/images\/[a-z0-9]{10,40}$/).nullable().default(null),
+      title: z.string().trim().max(120).default(''),
+      soundId: z.string().min(1).max(64).nullable().default(null),
+      weather: z.enum(['keep', 'none', 'rain', 'storm', 'snow', 'fog', 'flicker', 'embers']).default('keep'),
+    })
+    .nullable()
+    .default(null),
 });
 export type PlanStep = z.infer<typeof planStepSchema>;
 export const sessionPlanInputSchema = z.object({
