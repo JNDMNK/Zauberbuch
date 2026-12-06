@@ -59,6 +59,21 @@ describe('Kampf: Schaden auf Charaktere, Rettungswürfe, Zug-Tracker, Boss', () 
     await dm.agent.post(`/api/combat/encounters/${enc.id}/save-request`).set(CSRF).send({ ability: 'con', dc: 12, combatantIds: [fcomb.id] });
     const own = (await frodo.agent.post(`/api/combat/encounters/${enc.id}/save-request/roll`).set(CSRF).send({ combatantId: fcomb.id, total: 13 })).body.encounter.saveRequest.entries[0];
     expect(own).toMatchObject({ roll: null, total: 13, success: true });
+    // Flächenschaden: Würfel vorab, automatisch anwenden, sobald alle gewürfelt haben
+    expect((await dm.agent.post(`/api/combat/encounters/${enc.id}/save-request`).set(CSRF).send({ ability: 'dex', dc: 30, combatantIds: [fcomb.id, drake.id], damage: 'xyz' })).status).toBe(400);
+    const fl = (await dm.agent.post(`/api/combat/encounters/${enc.id}/save-request`).set(CSRF).send({ ability: 'dex', dc: 30, combatantIds: [fcomb.id, drake.id], damage: '2d6+1', autoApply: true })).body.encounter;
+    const dmg = fl.saveRequest.damage;
+    expect(dmg.rolls).toHaveLength(2);
+    expect(dmg.total).toBe(dmg.rolls[0] + dmg.rolls[1] + 1);
+    const before = fl.combatants.find((c: { id: string }) => c.id === drake.id).hpCurrent;
+    const done = (await frodo.agent.post(`/api/combat/encounters/${enc.id}/save-request/roll`).set(CSRF).send({ combatantId: fcomb.id, total: 5 })).body.encounter;
+    expect(done.saveRequest).toBeNull();
+    // Taktik nur für den DM
+    await dm.agent.patch(`/api/combat/combatants/${drake.id}`).set(CSRF).send({ tactics: 'flieht bei halben LP' });
+    expect((await frodo.agent.get(`/api/combat/encounters/${enc.id}`)).body.encounter.combatants.find((c: { id: string }) => c.id === drake.id).tactics).toBeNull();
+    const after2 = (await dm.agent.get(`/api/combat/encounters/${enc.id}`)).body.encounter;
+    expect(after2.combatants.find((c: { id: string }) => c.id === drake.id).hpCurrent).toBe(Math.max(0, before - dmg.total));
+    expect(after2.combatants.find((c: { id: string }) => c.id === drake.id).tactics).toBe('flieht bei halben LP');
   });
 
   it('Zug-Tracker: abhaken, Bewegung beim Ziehen mitzählen, Reset zu Beginn des Zugs; legendäre Aktionen', async () => {

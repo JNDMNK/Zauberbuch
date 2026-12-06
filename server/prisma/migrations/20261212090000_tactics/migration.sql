@@ -1,0 +1,1 @@
+ALTER TABLE "Combatant" ADD COLUMN "tactics" TEXT NOT NULL DEFAULT '';

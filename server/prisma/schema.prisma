@@ -435,6 +435,7 @@ model Combatant {
   legendaryUsed   Int              @default(0)
   resistMax       Int              @default(0)
   resistUsed      Int              @default(0)
+  tactics         String           @default("")
   description     String           @default("")
   /**
    * Vorlage aus der DM-Monster-Datenbank, aus der das Monster stammt (Werteblock im Kampf öffnen)

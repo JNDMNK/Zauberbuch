@@ -3563,7 +3563,15 @@
     "cancel": "Cancel",
     "apply": "Apply damage",
     "done": "Done",
-    "toCombat": "To the combat tracker"
+    "toCombat": "To the combat tracker",
+    "damageDice": "Damage on a failure",
+    "damageDicePlaceholder": "e.g. 8d6 or 28",
+    "autoApply": "apply automatically once everyone rolled",
+    "damageRolled": "Damage {{expr}} = {{total}}",
+    "halfShort": "success: {{n}}",
+    "autoBadge": "applied automatically",
+    "templateHits": "Template hits: {{names}} → saving throw + damage",
+    "templateHint": "Request a saving throw for everyone in the shared template and pass the damage along"
   },
   "factions": {
     "tab": "Factions",
@@ -3891,5 +3899,20 @@
     "turnClock": "Turn clock in fights:",
     "off": "off",
     "seconds": "{{n}} seconds per turn"
+  },
+  "tactics": {
+    "label": "Tactics",
+    "placeholder": "Tactics, e.g. “flees at half HP”, “attacks spellcasters first”",
+    "halfHp": "half HP",
+    "turn": "{{name}}’s turn – tactics: {{tactics}}",
+    "half": "{{name}} is at half HP – tactics: {{tactics}}"
+  },
+  "opportunity": {
+    "label": "Opportunity attack",
+    "bar": "{{mover}} leaves the reach:",
+    "roll": "{{name}}: opportunity attack",
+    "mark": "{{name}}: mark reaction",
+    "rollHint": "Roll attack and damage (target: the fleeing token) and mark the reaction",
+    "markHint": "No attack in the stat block – only mark the reaction"
   }
 }

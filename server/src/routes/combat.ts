@@ -43,6 +43,7 @@ import {
   turnStateSchema,
   savingThrowBonus,
   initiative as sheetInitiative,
+  parseDamageDice,
   builtinFor,
   habitatMatches,
   suggestEncounters,
@@ -141,7 +142,7 @@ function monsterSaveBonus(stats: string | undefined, ability: string): number {
   }
 }
 
-type StoredSave = { id: string; ability: SaveRequestDto['ability']; dc: number; label: string; entries: { combatantId: string; roll: number | null; bonus: number | null; total: number | null; success: boolean | null }[] };
+type StoredSave = { id: string; ability: SaveRequestDto['ability']; dc: number; label: string; damage?: SaveRequestDto['damage']; halfOnSuccess?: boolean; autoApply?: boolean; entries: { combatantId: string; roll: number | null; bonus: number | null; total: number | null; success: boolean | null }[] };
 const savedRequest = (raw: string): StoredSave | null => {
   try {
     const v = JSON.parse(raw) as StoredSave;
@@ -160,6 +161,9 @@ function saveRequestDto(req: Request, e: EncounterFull): SaveRequestDto | null {
     ability: sr.ability,
     dc: sr.dc,
     label: sr.label,
+    damage: sr.damage ?? null,
+    halfOnSuccess: sr.halfOnSuccess ?? true,
+    autoApply: !!sr.autoApply,
     entries: sr.entries.flatMap((x) => {
       const c = e.combatants.find((k) => k.id === x.combatantId);
       if (!c) return [];
@@ -319,6 +323,7 @@ function toCombatantDto(req: Request, c: CombatantWithCharacter): CombatantDto {
     // DM-Notizen: Spieler erhalten sie nie
     attack: isDm(req) ? c.attack : null,
     description: isDm(req) ? c.description : null,
+    tactics: isDm(req) ? c.tactics : null,
     damage: isDm(req) && c.damageDice && c.damageType ? { dice: c.damageDice, type: c.damageType as DamageType } : null,
     templateId: isDm(req) ? c.templateId : null,
     speed: isDm(req) ? monsterSpeed(c.template?.stats) : null,
@@ -550,7 +555,16 @@ combatRouter.post('/combatants/:id/turn-state', async (req, res) => {
 /** Rettungswurf anfordern (DM): Monster würfeln sofort, Spieler bekommen die Aufforderung */
 combatRouter.post('/encounters/:id/save-request', async (req, res) => {
   const e = await loadEncounter(req, String(req.params.id), { manage: true });
-  const { ability, dc, label, combatantIds } = validate(saveRequestSchema, req.body);
+  const { ability, dc, label, combatantIds, damage: damageExpr, halfOnSuccess, autoApply } = validate(saveRequestSchema, req.body);
+  // Schaden vorab: Zahl oder Würfelausdruck (der Server würfelt)
+  let damage: StoredSave['damage'] = null;
+  if (/^\d{1,4}$/.test(damageExpr)) damage = { expr: damageExpr, total: Number(damageExpr), rolls: [] };
+  else if (damageExpr) {
+    const parsed = parseDamageDice(damageExpr);
+    if (!parsed || typeof parsed.bonus !== 'number' || parsed.dice.count > 40) throw badRequest('damage_invalid', 'Damage must be a number or dice like 8d6');
+    const rolls = Array.from({ length: parsed.dice.count }, () => randomInt(1, parsed.dice.sides + 1));
+    damage = { expr: damageExpr, total: Math.max(0, rolls.reduce((a, b) => a + b, 0) + parsed.bonus), rolls };
+  }
   const picked = e.combatants.filter((c) => combatantIds.includes(c.id));
   if (!picked.length) throw badRequest('invalid_combatant', 'Unknown combatant');
   const entries = picked.map((c) => {
@@ -559,7 +573,7 @@ combatRouter.post('/encounters/:id/save-request', async (req, res) => {
     const roll = rollD20();
     return { combatantId: c.id, roll, bonus, total: roll + bonus, success: roll + bonus >= dc };
   });
-  const stored: StoredSave = { id: randomUUID(), ability, dc, label, entries };
+  const stored: StoredSave = { id: randomUUID(), ability, dc, label, entries, damage, halfOnSuccess, autoApply };
   await prisma.encounter.update({ where: { id: e.id }, data: { saveRequest: JSON.stringify(stored) } });
   const owners = picked.filter((c) => c.kind === 'character' && c.character).map((c) => c.character!.userId);
   publishToUsers(owners, { type: 'save_request', storyId: e.storyId, encounterId: e.id });
@@ -585,6 +599,8 @@ combatRouter.post('/encounters/:id/save-request/roll', async (req, res) => {
   const total = manual ?? roll! + bonus;
   Object.assign(entry, { roll, bonus: manual === null ? bonus : null, total, success: total >= sr.dc });
   await prisma.encounter.update({ where: { id: e.id }, data: { saveRequest: JSON.stringify(sr) } });
+  // alle gewürfelt und automatisch: Schaden anwenden
+  if (sr.autoApply && sr.damage && sr.entries.every((x) => x.success !== null)) await applySave(e, sr, sr.damage.total, sr.halfOnSuccess ?? true);
   publishToStory(e.storyId, { type: 'combat', storyId: e.storyId });
   if (c.kind === 'character' && roll !== null) void showRollOnDisplay(e.storyId, { id: `sv${Date.now()}`, name: c.name, label: `Rettungswurf SG ${sr.dc}`, expression: `1W20 ${bonus >= 0 ? '+' : '−'} ${Math.abs(bonus)}`, mode: 'normal', dice: [{ sides: 20, value: roll }], total: roll + bonus, success: roll + bonus >= sr.dc });
   await sendEncounter(req, res, e.id);
@@ -596,6 +612,12 @@ combatRouter.post('/encounters/:id/save-request/apply', async (req, res) => {
   const sr = savedRequest(e.saveRequest);
   if (!sr) throw notFound();
   const { damage, halfOnSuccess } = validate(saveApplySchema, req.body);
+  const notices = await applySave(e, sr, damage, halfOnSuccess);
+  await sendEncounter(req, res, e.id, notices);
+});
+
+/** Schaden nach Rettungswurf: Fehlschlag voll, Erfolg halb (oder keiner); danach ist die Anforderung erledigt */
+async function applySave(e: EncounterFull, sr: StoredSave, damage: number, halfOnSuccess: boolean) {
   const notices: CombatNotice[] = [];
   if (damage > 0)
     for (const x of sr.entries) {
@@ -606,8 +628,8 @@ combatRouter.post('/encounters/:id/save-request/apply', async (req, res) => {
     }
   await prisma.encounter.update({ where: { id: e.id }, data: { saveRequest: '' } });
   await touch(e.id);
-  await sendEncounter(req, res, e.id, notices);
-});
+  return notices;
+}
 
 combatRouter.delete('/encounters/:id/save-request', async (req, res) => {
   const e = await loadEncounter(req, String(req.params.id), { manage: true });
@@ -761,6 +783,7 @@ combatRouter.patch('/combatants/:id', async (req, res) => {
     if (input.resistMax !== undefined) data.resistMax = input.resistMax;
     if (input.resistUsed !== undefined) data.resistUsed = Math.min(input.resistUsed, input.resistMax ?? c.resistMax);
     if (input.attack !== undefined) data.attack = input.attack;
+    if (input.tactics !== undefined) data.tactics = input.tactics;
     if (input.description !== undefined) data.description = input.description;
     if (input.damageDice !== undefined || input.damageType !== undefined) {
       const dice = input.damageDice !== undefined ? input.damageDice : c.damageDice;

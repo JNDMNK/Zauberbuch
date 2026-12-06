@@ -179,6 +179,8 @@ export const combatantUpdateSchema = z
     legendaryUsed: z.number().int().min(0).max(5).optional(),
     resistMax: z.number().int().min(0).max(5).optional(),
     resistUsed: z.number().int().min(0).max(5).optional(),
+    /** Taktik-Notiz des DMs (z. B. „flieht bei halben LP“) */
+    tactics: z.string().trim().max(300).optional(),
   })
   .refine((v) => Object.values(v).some((x) => x !== undefined), { message: 'Nothing to update' });
 export type CombatantUpdate = z.input<typeof combatantUpdateSchema>;
@@ -200,6 +202,11 @@ export const saveRequestSchema = z.object({
   dc: z.number().int().min(1).max(40),
   label: z.string().trim().max(80).default(''),
   combatantIds: z.array(z.string().min(1).max(64)).min(1).max(MAX_COMBATANTS),
+  /** Schaden bei Fehlschlag: Zahl („28“) oder Würfel („8W6“, „2d10+3“) – der Server würfelt */
+  damage: z.string().trim().max(30).default(''),
+  halfOnSuccess: z.boolean().default(true),
+  /** Schaden automatisch anwenden, sobald alle gewürfelt haben */
+  autoApply: z.boolean().default(false),
 });
 export const saveApplySchema = z.object({
   damage: z.number().int().min(0).max(9999),
@@ -212,6 +219,10 @@ export interface SaveRequestDto {
   dc: number;
   label: string;
   entries: { combatantId: string; name: string; kind: 'character' | 'monster' | 'ally'; roll: number | null; bonus: number | null; total: number | null; success: boolean | null; canRoll: boolean }[];
+  /** vorab gewürfelter Schaden (Ausdruck, Summe) */
+  damage: { expr: string; total: number; rolls: number[] } | null;
+  halfOnSuccess: boolean;
+  autoApply: boolean;
 }
 
 /** Schaden (negativ) oder Heilung (positiv) für Monster */
@@ -278,6 +289,8 @@ export interface CombatantDto {
   canTrack: boolean;
   /** Boss-Monster (nur DM, sonst null) */
   legendary: { max: number; used: number; resistMax: number; resistUsed: number } | null;
+  /** Taktik-Notiz (nur DM, sonst null) */
+  tactics?: string | null;
 }
 
 export interface EncounterSummaryDto {

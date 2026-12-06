@@ -938,6 +938,19 @@ Monster-Datenbank** (passend über das Feld „Lebensraum“, mit Werteblock) un
 SRD-5.1-Monstern** (Werte CC-BY-4.0, Gebiete von uns zugeordnet). „Neu würfeln“ für andere Vorschläge, „Übernehmen“
 fügt die Monster mit gewürfelter Initiative hinzu.
 
+**Flächenschaden in einem Schritt:** Liegt eine geteilte Schablone auf der Kampfkarte, zeigt die Kampfhilfe „Schablone
+trifft: … → Rettungswurf + Schaden“. Im Dialog „Rettungswurf anfordern“ gibt man den Schaden als Zahl oder Würfel
+(„8W6“, „2d10+3“) gleich mit – der Server würfelt ihn sofort – und kann ihn **automatisch anwenden** lassen, sobald
+alle gewürfelt haben (Fehlschlag voll, Erfolg halb).
+
+**Gelegenheitsangriff auslösen:** Verlässt eine Figur die Reichweite von Gegnern, erscheint beim DM eine Leiste mit
+„Ork 1: Gelegenheitsangriff“ – ein Klick würfelt Angriff und Schaden aus dem Werteblock gegen die fliehende Figur und
+hakt die Reaktion im Zug-Tracker ab.
+
+**Monster-Taktik:** Beim Bearbeiten eines Monsters lässt sich eine Taktik-Notiz hinterlegen (z. B. „flieht bei halben
+LP“). Sie steht auf der Kampfkarte (nur DM), wird hervorgehoben, wenn das Monster am Zug ist oder auf halbe LP fällt,
+und meldet sich dann zusätzlich als Hinweis.
+
 **Konzentrationswurf automatisch:** Bekommt ein konzentrierender Teilnehmer im Kampf Schaden, wird sofort gewürfelt
 (SG 10 bzw. halber Schaden): **Monster** würfeln selbst (KON-Rettungswurf laut Werten), bei **Charakteren** öffnet sich
 beim Spieler die Aufforderung (würfeln oder eigenen Wert eintragen). Misslungen endet die Konzentration – im Bogen

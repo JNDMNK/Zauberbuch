@@ -28,10 +28,10 @@ import {
   type CombatNotice,
   type StoryMapDto,
 } from '@zauberbuch/shared';
-import { useLiveEvent } from '../hooks/useLiveEvents';
+import { useLiveEvent, useLiveEventRaw } from '../hooks/useLiveEvents';
 import { CombatLog } from '../components/combat/CombatLog';
 import { HotkeyBuffer, HotkeyHelp, useCombatHotkeys } from '../components/combat/CombatHotkeys';
-import { parseRollHref, rollMonster } from '../lib/monsterRolls';
+import { splitRolls, parseRollHref, rollMonster } from '../lib/monsterRolls';
 import { RollResults, type RollCard, type RollTarget } from '../components/combat/RollResults';
 import { api } from '../lib/api';
 import { errorMessage } from '../lib/errors';
@@ -249,6 +249,48 @@ export function EncounterPage() {
   const targetC = targetId ? enc?.combatants.find((c) => c.id === targetId) : undefined;
   const rollTarget: RollTarget = targetC ? { id: targetC.id, name: targetC.name, ac: targetC.ac ? Number(/\d+/.exec(targetC.ac)?.[0] ?? NaN) || null : null } : null;
   rollTargetRef.current = rollTarget;
+  /** Monster-Taktik (X7): Hinweis, wenn das Monster am Zug ist oder auf halbe LP fällt */
+  const halfSeen = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    if (!enc || !enc.canManage) return;
+    const cur = enc.combatants.find((c) => c.id === enc.turnCombatantId);
+    if (cur?.tactics && cur.kind !== 'character') toast.show(t('tactics.turn', { name: cur.name, tactics: cur.tactics }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [enc?.turnCombatantId]);
+  useEffect(() => {
+    if (!enc || !enc.canManage) return;
+    for (const c of enc.combatants) {
+      if (!c.tactics || !c.hpMax || c.hpCurrent === null) continue;
+      const half = c.hpCurrent > 0 && c.hpCurrent <= c.hpMax / 2;
+      if (half && !halfSeen.current.has(c.id)) toast.error(t('tactics.half', { name: c.name, tactics: c.tactics }));
+      if (half) halfSeen.current.add(c.id);
+      else halfSeen.current.delete(c.id);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [enc]);
+  /** Gelegenheitsangriff (X6): Gegner, deren Reichweite gerade verlassen wurde */
+  const [opportunity, setOpportunity] = useState<{ moverId: string | null; mover: string; attackers: { id: string; name: string; kind: string; href: string | null; dmgHref: string | null }[] } | null>(null);
+  useLiveEventRaw((e) => {
+    if (e.type !== 'opportunity' || !enc || !enc.canManage || !linkedMap || e.mapId !== linkedMap.id) return;
+    const byToken = (id: string) => linkedMap.tokens.find((tk) => tk.id === id)?.combatantId ?? null;
+    const attackers = e.attackers.flatMap((a) => {
+      const c = enc.combatants.find((x) => x.id === byToken(a.tokenId));
+      if (!c) return [];
+      const parts = splitRolls(c.attack ?? '').filter((p): p is { label: string; href: string } => typeof p !== 'string');
+      return [{ id: c.id, name: c.name, kind: c.kind, href: parts.find((p) => p.href.startsWith('#roll:atk'))?.href ?? null, dmgHref: parts.find((p) => p.href.startsWith('#roll:dmg'))?.href ?? null }];
+    });
+    if (attackers.length) setOpportunity({ moverId: byToken(e.tokenId), mover: e.mover, attackers });
+  });
+  const opportunityAttack = async (a: { id: string; name: string; href: string | null; dmgHref: string | null }) => {
+    if (!enc || !opportunity) return;
+    const mover = enc.combatants.find((c) => c.id === opportunity.moverId);
+    if (mover) rollTargetRef.current = { id: mover.id, name: mover.name, ac: mover.ac ? Number(/\d+/.exec(mover.ac)?.[0] ?? NaN) || null : null };
+    const fake = { shiftKey: false, altKey: false, ctrlKey: false, metaKey: false } as React.MouseEvent;
+    if (a.href) await monsterRoll(a.name)(a.href, t('opportunity.label'), fake);
+    if (a.dmgHref) await monsterRoll(a.name)(a.dmgHref, t('opportunity.label'), fake);
+    await act(() => api.turnState(a.id, { reaction: true }));
+    setOpportunity((o) => (o ? { ...o, attackers: o.attackers.filter((x) => x.id !== a.id) } : o));
+  };
   const [condSignal, setCondSignal] = useState<{ id: string; n: number } | null>(null);
   useEffect(() => setTargetId(null), [enc?.turnCombatantId]);
   const hkTarget = (targetId && enc?.combatants.find((c) => c.id === targetId)) || enc?.combatants.find((c) => c.id === enc.turnCombatantId) || null;
@@ -564,6 +606,26 @@ export function EncounterPage() {
             {manage && enc.mapId && linkedMap && !linkedMap.shown && <span className="text-xs text-amber-800 dark:text-amber-300">{t('combatMap.notShown')}</span>}
             {manage && storyMaps.length === 0 && <span className="text-xs italic text-parchment-700 dark:text-parchment-400">{t('combatMap.noMaps')}</span>}
           </>
+        )}
+        {manage && opportunity && opportunity.attackers.length > 0 && (
+          <span className="flex flex-wrap items-center gap-1.5 rounded-md border border-orange-500 bg-orange-50 px-2 py-0.5 text-xs dark:bg-orange-950/40" data-testid="opportunity-bar">
+            {t('opportunity.bar', { mover: opportunity.mover })}
+            {opportunity.attackers.map((a) => (
+              <button key={a.id} type="button" className="btn-secondary !px-2 !py-0.5 text-xs" onClick={() => void opportunityAttack(a)} title={a.href ? t('opportunity.rollHint') : t('opportunity.markHint')}>
+                {a.href ? <Dices className="h-3.5 w-3.5" /> : null}
+                {a.href ? t('opportunity.roll', { name: a.name }) : t('opportunity.mark', { name: a.name })}
+              </button>
+            ))}
+            <button type="button" className="btn-icon h-6 w-6" onClick={() => setOpportunity(null)} aria-label={t('common.close')}>
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </span>
+        )}
+        {manage && templateHits.length > 0 && !enc.saveRequest && (
+          <button type="button" className="btn-secondary !px-2 !py-0.5 text-xs" onClick={() => setDialog('save')} title={t('saves.templateHint')} data-testid="template-hits">
+            <ShieldAlert className="h-3.5 w-3.5" />
+            {t('saves.templateHits', { names: enc.combatants.filter((c) => templateHits.includes(c.id)).map((c) => c.name).join(', ') })}
+          </button>
         )}
         {manage && missingInitiative > 0 && <span className="text-amber-800 dark:text-amber-300">{t('combat.missingInitiative', { count: missingInitiative })}</span>}
         {manage && pcsMissing > 0 && (

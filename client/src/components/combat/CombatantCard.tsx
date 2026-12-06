@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Star, BookOpen, Eye, EyeOff, Handshake, Heart, Minus, Pencil, Plus, ScrollText, Shield, Skull, Swords, Tags, Trash2, UserRound, X } from 'lucide-react';
+import { Star, BookOpen, Eye, EyeOff, Handshake, Heart, Minus, Pencil, Plus, ScrollText, Shield, Skull, Swords, Tags, Trash2, UserRound, X , Brain } from 'lucide-react';
 import { DamageInput, checkDamage, type DamageState } from '../DamageInput';
 import { DamageValue } from '../DamageValue';
 import { CONDITIONS, crToXp, type CombatantDto, type CombatantUpdate, type Condition, type ConditionEntry, type HealthStatus } from '@zauberbuch/shared';
@@ -156,6 +156,15 @@ export function CombatantCard({ c, active, manage, onUpdate, onHp, onRemove, onO
       )}
 
       {manage && isMonster && !editing && <HpControls onHp={onHp} />}
+      {manage && isMonster && !editing && c.tactics && (
+        <p className={`flex items-start gap-1.5 rounded-md px-2 py-1 text-sm ${active || (c.hpMax && (c.hpCurrent ?? 0) <= c.hpMax / 2) ? 'bg-amber-100 font-semibold text-amber-900 dark:bg-amber-900/40 dark:text-amber-200' : 'italic text-parchment-700 dark:text-parchment-400'}`} data-testid="tactics">
+          <Brain className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>
+            {c.tactics}
+            {c.hpMax && (c.hpCurrent ?? 0) > 0 && (c.hpCurrent ?? 0) <= c.hpMax / 2 && <span className="ml-1 badge bg-red-100 text-red-900">{t('tactics.halfHp')}</span>}
+          </span>
+        </p>
+      )}
       {active && <TurnTracker c={c} onTrack={onTrack} />}
       {manage && isMonster && !editing && c.legendary && <LegendaryPips c={c} onUpdate={onUpdate} />}
       {c.deathSaves && (c.hpCurrent ?? 1) <= 0 && <DeathSaves saves={c.deathSaves} canRoll={c.canDeathSave} manage={manage} onDeathSave={onDeathSave} />}
@@ -332,6 +341,7 @@ function MonsterEdit({ c, onSave, onCancel }: { c: CombatantDto; onSave: (d: Com
   const [hpCurrent, setHpCurrent] = useState(String(c.hpCurrent ?? 0));
   const [attack, setAttack] = useState(c.attack ?? '');
   const [description, setDescription] = useState(c.description ?? '');
+  const [tactics, setTactics] = useState(c.tactics ?? '');
   const [damage, setDamage] = useState<DamageState>({ dice: c.damage?.dice ?? '', type: c.damage?.type ?? '' });
   const [legMax, setLegMax] = useState(String(c.legendary?.max ?? 0));
   const [resMax, setResMax] = useState(String(c.legendary?.resistMax ?? 0));
@@ -350,6 +360,7 @@ function MonsterEdit({ c, onSave, onCancel }: { c: CombatantDto; onSave: (d: Com
       hpCurrent: Math.min(9999, Number(hpCurrent) || 0),
       attack: attack.trim(),
       description: description.trim(),
+      tactics: tactics.trim(),
       legendaryMax: Math.min(5, Number(legMax) || 0),
       resistMax: Math.min(5, Number(resMax) || 0),
     });
@@ -382,6 +393,7 @@ function MonsterEdit({ c, onSave, onCancel }: { c: CombatantDto; onSave: (d: Com
       </div>
       <textarea className="input min-h-[2.5rem] !py-1 text-sm" rows={2} value={attack} maxLength={1000} onChange={(e) => setAttack(e.target.value)} placeholder={t('bestiary.attack')} aria-label={t('bestiary.attack')} />
       <textarea className="input min-h-[3rem] !py-1 text-sm" rows={3} value={description} maxLength={5000} onChange={(e) => setDescription(e.target.value)} placeholder={t('bestiary.description')} aria-label={t('bestiary.description')} />
+      <input className="input !py-1 text-sm" value={tactics} maxLength={300} onChange={(e) => setTactics(e.target.value)} placeholder={t('tactics.placeholder')} aria-label={t('tactics.label')} />
       <DamageInput value={damage} onChange={setDamage} compact />
       <div className="grid grid-cols-2 gap-2">
         <label className="text-xs">

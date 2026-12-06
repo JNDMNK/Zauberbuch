@@ -3563,7 +3563,15 @@
     "cancel": "Abbrechen",
     "apply": "Schaden anwenden",
     "done": "Fertig",
-    "toCombat": "Zur Kampfhilfe"
+    "toCombat": "Zur Kampfhilfe",
+    "damageDice": "Schaden bei Fehlschlag",
+    "damageDicePlaceholder": "z. B. 8W6 oder 28",
+    "autoApply": "automatisch anwenden, wenn alle gewürfelt haben",
+    "damageRolled": "Schaden {{expr}} = {{total}}",
+    "halfShort": "Erfolg: {{n}}",
+    "autoBadge": "wird automatisch angewendet",
+    "templateHits": "Schablone trifft: {{names}} → Rettungswurf + Schaden",
+    "templateHint": "Rettungswurf für alle in der geteilten Schablone anfordern und Schaden direkt mitgeben"
   },
   "factions": {
     "tab": "Fraktionen",
@@ -3891,5 +3899,20 @@
     "turnClock": "Zug-Uhr im Kampf:",
     "off": "aus",
     "seconds": "{{n}} Sekunden je Zug"
+  },
+  "tactics": {
+    "label": "Taktik",
+    "placeholder": "Taktik, z. B. „flieht bei halben LP“, „greift Zauberwirker zuerst an“",
+    "halfHp": "halbe LP",
+    "turn": "{{name}} ist am Zug – Taktik: {{tactics}}",
+    "half": "{{name}} ist auf halben LP – Taktik: {{tactics}}"
+  },
+  "opportunity": {
+    "label": "Gelegenheitsangriff",
+    "bar": "{{mover}} verlässt die Reichweite:",
+    "roll": "{{name}}: Gelegenheitsangriff",
+    "mark": "{{name}}: Reaktion abhaken",
+    "rollHint": "Angriff und Schaden würfeln (Ziel: die fliehende Figur) und die Reaktion abhaken",
+    "markHint": "Kein Angriff im Werteblock – nur die Reaktion abhaken"
   }
 }

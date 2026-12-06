@@ -20,6 +20,9 @@ export function SaveRequestDialog({ enc, preselect, onClose, onDone }: { enc: En
   const [dc, setDc] = useState(15);
   const [label, setLabel] = useState('');
   const [picked, setPicked] = useState<Set<string>>(new Set(preselect));
+  const [damage, setDamage] = useState('');
+  const [half, setHalf] = useState(true);
+  const [autoApply, setAutoApply] = useState(false);
   const [busy, setBusy] = useState(false);
   return (
     <Modal open onClose={onClose} title={t('saves.request')} size="max-w-lg">
@@ -29,7 +32,7 @@ export function SaveRequestDialog({ enc, preselect, onClose, onDone }: { enc: En
           e.preventDefault();
           setBusy(true);
           try {
-            onDone((await api.saveRequest(enc.id, { ability, dc, label: label.trim(), combatantIds: [...picked] })).encounter);
+            onDone((await api.saveRequest(enc.id, { ability, dc, label: label.trim(), combatantIds: [...picked], damage: damage.trim(), halfOnSuccess: half, autoApply: autoApply && !!damage.trim() })).encounter);
           } catch (err) {
             toast.error(errorMessage(t, err));
           } finally {
@@ -55,6 +58,20 @@ export function SaveRequestDialog({ enc, preselect, onClose, onDone }: { enc: En
           <label className="block">
             <span className="label">{t('saves.label')}</span>
             <input className="input" value={label} maxLength={80} placeholder={t('saves.labelPlaceholder')} onChange={(e) => setLabel(e.target.value)} />
+          </label>
+        </div>
+        <div className="flex flex-wrap items-end gap-3 rounded-md bg-parchment-100/70 p-2 text-sm dark:bg-night-900/50">
+          <label className="block">
+            <span className="label">{t('saves.damageDice')}</span>
+            <input className="input !w-32" value={damage} maxLength={30} placeholder={t('saves.damageDicePlaceholder')} onChange={(e) => setDamage(e.target.value)} />
+          </label>
+          <label className="flex items-center gap-1.5 pb-2">
+            <input type="checkbox" checked={half} onChange={(e) => setHalf(e.target.checked)} />
+            {t('saves.half')}
+          </label>
+          <label className="flex items-center gap-1.5 pb-2">
+            <input type="checkbox" checked={autoApply} disabled={!damage.trim()} onChange={(e) => setAutoApply(e.target.checked)} />
+            {t('saves.autoApply')}
           </label>
         </div>
         <fieldset>
@@ -87,8 +104,8 @@ export function SaveRequestDialog({ enc, preselect, onClose, onDone }: { enc: En
 export function SaveRequestPanel({ enc, manage, onEnc, onlyOwn = false }: { enc: EncounterDto; manage: boolean; onEnc: (e: EncounterDto) => void; onlyOwn?: boolean }) {
   const { t } = useTranslation();
   const toast = useToast();
-  const [damage, setDamage] = useState('');
-  const [half, setHalf] = useState(true);
+  const [damage, setDamage] = useState(enc.saveRequest?.damage ? String(enc.saveRequest.damage.total) : '');
+  const [half, setHalf] = useState(enc.saveRequest?.halfOnSuccess ?? true);
   const [busy, setBusy] = useState(false);
   const sr = enc.saveRequest;
   if (!sr) return null;
@@ -111,6 +128,14 @@ export function SaveRequestPanel({ enc, manage, onEnc, onlyOwn = false }: { enc:
         {t('saves.heading', { ability: t(`sheet.ability.${sr.ability}`), dc: sr.dc })}
         {sr.label && <span className="font-normal text-parchment-700 dark:text-parchment-400">– {sr.label}</span>}
       </h3>
+      {sr.damage && (
+        <p className="text-sm" data-testid="save-damage">
+          {t('saves.damageRolled', { expr: sr.damage.expr, total: sr.damage.total })}
+          {sr.damage.rolls.length > 0 && <span className="text-xs text-parchment-700 dark:text-parchment-400"> [{sr.damage.rolls.join(', ')}]</span>}
+          {sr.halfOnSuccess ? ` · ${t('saves.halfShort', { n: Math.floor(sr.damage.total / 2) })}` : ''}
+          {sr.autoApply && <span className="ml-1 badge bg-sky-100 text-sky-900">{t('saves.autoBadge')}</span>}
+        </p>
+      )}
       <ul className="grid gap-1.5 text-sm sm:grid-cols-2 xl:grid-cols-3">
         {entries.map((x) => (
           <li key={x.combatantId} className="flex flex-wrap items-center gap-2 rounded-md bg-parchment-100/80 px-2 py-1 dark:bg-night-900/60">
