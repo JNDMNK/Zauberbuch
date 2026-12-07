@@ -37,4 +37,15 @@ describe('Notiz-Nadeln der Spieler', () => {
     // DM entfernt geteilte Nadel
     expect((await dm.agent.delete(`/api/maps/${m.id}/pins/${shared.id}`).set(CSRF)).body.map.pins).toHaveLength(1);
   });
+
+  it('Stockwerke: Gebäude, Ebene und Reihenfolge werden gespeichert und ausgeliefert', async () => {
+    const dm = await createUser('meister', 'dungeonmaster');
+    const story = (await dm.agent.post('/api/stories').set(CSRF).send({ name: 'Burg' })).body.story;
+    const { url } = (await dm.agent.post(`/api/dm-notes/stories/${story.id}/images`).set(CSRF).send({ image: PNG })).body;
+    const m = (await dm.agent.post(`/api/maps/stories/${story.id}`).set(CSRF).send({ name: 'Keller', imageUrl: url, cols: 10, rows: 10 })).body.map;
+    expect(m).toMatchObject({ building: '', floor: 0, floorLabel: '' });
+    const r = await dm.agent.put(`/api/maps/${m.id}`).set(CSRF).send({ building: ' Burg Rabenstein ', floor: -1, floorLabel: 'Keller' });
+    expect(r.body.map).toMatchObject({ building: 'Burg Rabenstein', floor: -1, floorLabel: 'Keller' });
+    expect((await dm.agent.put(`/api/maps/${m.id}`).set(CSRF).send({ floor: 99 })).status).toBe(400);
+  });
 });

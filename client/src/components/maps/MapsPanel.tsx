@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, Eye, EyeOff, ImagePlus, Map as MapIcon, Pencil, Trash2 } from 'lucide-react';
+import { ArrowLeft, Building2, Eye, EyeOff, ImagePlus, Layers, Map as MapIcon, Pencil, Trash2 } from 'lucide-react';
 import type { StoryMapDto } from '@zauberbuch/shared';
 import { api } from '../../lib/api';
 import { errorMessage } from '../../lib/errors';
@@ -11,6 +11,7 @@ import { ConfirmDialog } from '../ConfirmDialog';
 import { Alert, PageSpinner, Spinner } from '../ui';
 import { FogOverlay, MapViewer } from './MapViewer';
 import { withWidth } from '../../lib/imageSize';
+import { Modal } from '../Modal';
 
 /** Infotafel → Karten: Liste und Ansicht; DMs laden Karten hoch */
 export function MapsPanel({ storyId, readOnly }: { storyId: string; readOnly: boolean }) {
@@ -23,6 +24,7 @@ export function MapsPanel({ storyId, readOnly }: { storyId: string; readOnly: bo
   const [openId, setOpenId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState<StoryMapDto | null>(null);
+  const [floorEdit, setFloorEdit] = useState<StoryMapDto | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const load = useCallback(() => {
     api.maps(storyId).then((r) => (setMaps(r.maps), setCanManage(r.canManage), setCharacters(r.characters ?? [])), setError);
@@ -58,6 +60,23 @@ export function MapsPanel({ storyId, readOnly }: { storyId: string; readOnly: bo
   if (error) return <Alert>{errorMessage(t, error)}</Alert>;
   if (!maps) return <PageSpinner />;
   const open = maps.find((m) => m.id === openId);
+  const floors = open?.building ? maps.filter((m) => m.building === open.building).sort(byFloor) : [];
+  const buildings = [...new Set(maps.map((m) => m.building).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  const floorDialog = floorEdit && (
+    <FloorDialog
+      map={floorEdit}
+      buildings={buildings}
+      onClose={() => setFloorEdit(null)}
+      onSave={async (v) => {
+        try {
+          replace((await api.updateMap(floorEdit.id, v)).map);
+          setFloorEdit(null);
+        } catch (err) {
+          toast.error(errorMessage(t, err));
+        }
+      }}
+    />
+  );
   if (open)
     return (
       <div className="space-y-3">
@@ -81,7 +100,26 @@ export function MapsPanel({ storyId, readOnly }: { storyId: string; readOnly: bo
               <Pencil className="h-4 w-4" />
             </button>
           )}
+          {manage && (
+            <button type="button" className="btn-ghost !px-2 text-sm" onClick={() => setFloorEdit(open)} title={t('maps.floors.edit')}>
+              <Layers className="h-4 w-4" />
+              {t('maps.floors.edit')}
+            </button>
+          )}
         </div>
+        {floors.length > 1 && (
+          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t('maps.floors.switch', { building: open.building })} data-testid="floor-switch">
+            <Building2 className="h-4 w-4 shrink-0 text-parchment-700 dark:text-parchment-400" aria-hidden="true" />
+            <span className="mr-1 text-sm font-semibold">{open.building}</span>
+            {floors.map((f) => (
+              <button key={f.id} type="button" aria-pressed={f.id === open.id} onClick={() => setOpenId(f.id)} className={`rounded-full border px-3 py-0.5 text-sm ${f.id === open.id ? 'border-parchment-800 bg-parchment-800 text-parchment-50 dark:border-parchment-300 dark:bg-parchment-300 dark:text-ink' : 'border-parchment-400 hover:bg-parchment-200 dark:border-night-600 dark:hover:bg-night-700'} inline-flex items-center gap-1`}>
+                {manage && !f.shown && <EyeOff className="h-3 w-3 opacity-70" aria-label={t('maps.hiddenMap')} />}
+                {f.floorLabel || f.name}
+              </button>
+            ))}
+          </div>
+        )}
+        {floorDialog}
         <MapViewer key={open.id} map={open} manage={manage} onChange={replace} characters={characters} storyId={storyId} maps={maps} onOpenMap={(id) => setOpenId(id)} onTraveled={(m) => (replace(m), setOpenId(m.id), load())} />
       </div>
     );
@@ -102,8 +140,18 @@ export function MapsPanel({ storyId, readOnly }: { storyId: string; readOnly: bo
       {maps.length === 0 ? (
         <div className="parchment px-6 py-10 text-center italic">{t(manage ? 'maps.emptyDm' : 'maps.empty')}</div>
       ) : (
+        <div className="space-y-5">
+        {groupMaps(maps).map(([building, list]) => (
+        <section key={building || '-'} aria-label={building || undefined}>
+        {building && (
+          <h3 className="mb-2 flex items-center gap-2 font-display text-lg font-bold">
+            <Building2 className="h-5 w-5" />
+            {building}
+            <span className="text-sm font-normal text-parchment-700 dark:text-parchment-400">{t('maps.floors.count', { count: list.length })}</span>
+          </h3>
+        )}
         <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {maps.map((m) => (
+          {list.map((m) => (
             <li key={m.id} className="parchment overflow-hidden">
               <button type="button" className="block w-full" onClick={() => setOpenId(m.id)} aria-label={`${t('maps.open')}: ${m.name}`}>
                 <div className="h-44 overflow-hidden">
@@ -117,6 +165,7 @@ export function MapsPanel({ storyId, readOnly }: { storyId: string; readOnly: bo
               <div className="flex items-center gap-2 p-3">
                 <MapIcon className="h-4 w-4 shrink-0" />
                 <span className="flex-1 truncate font-semibold">{m.name}</span>
+                {m.building && m.floorLabel && <span className="shrink-0 rounded-full bg-parchment-200 px-2 text-xs dark:bg-night-700">{m.floorLabel}</span>}
                 {manage && (m.shown ? <Eye className="h-4 w-4 text-emerald-700" aria-label={t('maps.shown')} /> : <EyeOff className="h-4 w-4 opacity-60" aria-label={t('maps.hiddenMap')} />)}
                 {manage && (
                   <button type="button" className="btn-icon h-8 w-8 text-red-700 dark:text-red-400" onClick={() => setConfirm(m)} aria-label={`${t('common.delete')}: ${m.name}`}>
@@ -127,7 +176,11 @@ export function MapsPanel({ storyId, readOnly }: { storyId: string; readOnly: bo
             </li>
           ))}
         </ul>
+        </section>
+        ))}
+        </div>
       )}
+      {floorDialog}
       <ConfirmDialog
         open={confirm !== null}
         title={t('maps.deleteTitle')}
@@ -146,5 +199,55 @@ export function MapsPanel({ storyId, readOnly }: { storyId: string; readOnly: bo
         }}
       />
     </div>
+  );
+}
+
+const byFloor = (a: StoryMapDto, b: StoryMapDto) => a.floor - b.floor || a.name.localeCompare(b.name);
+
+/** Karten ohne Gebäude zuerst, danach je Gebäude die Ebenen in Reihenfolge */
+function groupMaps(maps: StoryMapDto[]): [string, StoryMapDto[]][] {
+  const groups = new Map<string, StoryMapDto[]>();
+  for (const m of maps) groups.set(m.building, [...(groups.get(m.building) ?? []), m]);
+  return [...groups.entries()].sort(([a], [b]) => (a ? (b ? a.localeCompare(b) : 1) : -1)).map(([k, l]) => [k, k ? [...l].sort(byFloor) : l]);
+}
+
+function FloorDialog({ map, buildings, onClose, onSave }: { map: StoryMapDto; buildings: string[]; onClose: () => void; onSave: (v: { building: string; floor: number; floorLabel: string }) => void }) {
+  const { t } = useTranslation();
+  const [building, setBuilding] = useState(map.building);
+  const [floorLabel, setFloorLabel] = useState(map.floorLabel);
+  const [floor, setFloor] = useState(map.floor);
+  return (
+    <Modal open onClose={onClose} title={t('maps.floors.title')} size="max-w-md">
+      <form className="space-y-3" onSubmit={(e) => (e.preventDefault(), onSave({ building: building.trim(), floor, floorLabel: floorLabel.trim() }))}>
+        <p className="text-sm text-parchment-700 dark:text-parchment-400">{t('maps.floors.hint')}</p>
+        <label className="block">
+          <span className="label">{t('maps.floors.building')}</span>
+          <input className="input" list="map-buildings" value={building} maxLength={60} placeholder={t('maps.floors.buildingPlaceholder')} onChange={(e) => setBuilding(e.target.value)} autoFocus />
+          <datalist id="map-buildings">
+            {buildings.map((b) => (
+              <option key={b} value={b} />
+            ))}
+          </datalist>
+        </label>
+        <div className="grid grid-cols-[1fr_7rem] gap-2">
+          <label className="block">
+            <span className="label">{t('maps.floors.label')}</span>
+            <input className="input" value={floorLabel} maxLength={40} placeholder={t('maps.floors.labelPlaceholder')} onChange={(e) => setFloorLabel(e.target.value)} disabled={!building.trim()} />
+          </label>
+          <label className="block">
+            <span className="label">{t('maps.floors.order')}</span>
+            <input className="input" type="number" min={-20} max={50} value={floor} onChange={(e) => setFloor(Math.max(-20, Math.min(50, Math.round(Number(e.target.value) || 0))))} disabled={!building.trim()} />
+          </label>
+        </div>
+        <div className="flex justify-end gap-2">
+          <button type="button" className="btn-secondary" onClick={onClose}>
+            {t('common.cancel')}
+          </button>
+          <button type="submit" className="btn-primary">
+            {t('common.save')}
+          </button>
+        </div>
+      </form>
+    </Modal>
   );
 }

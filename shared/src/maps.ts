@@ -196,6 +196,10 @@ export const mapUpdateSchema = z
     notes: z.array(mapNoteSchema).max(200).optional(),
     /** schwieriges Gelände: Zellen als Base64-Bitfolge */
     terrain: z.string().max(8000).optional(),
+    /** Stockwerke: gleicher Gebäudename = eine Karte mit Ebenen */
+    building: z.string().trim().max(60).optional(),
+    floor: z.number().int().min(-20).max(50).optional(),
+    floorLabel: z.string().trim().max(40).optional(),
   })
   .refine((v) => Object.values(v).some((x) => x !== undefined), { message: 'Nothing to update' });
 
@@ -239,6 +243,9 @@ export interface StoryMapDto {
   /** Fallen und Raumnotizen – nur für den DM */
   traps: MapTrap[];
   notes: MapNote[];
+  building: string;
+  floor: number;
+  floorLabel: string;
   updatedAt: string;
 }
 

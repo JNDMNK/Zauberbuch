@@ -3008,6 +3008,19 @@
       "private": "nur für dich",
       "by": "Gesetzt von {{name}}",
       "hint": "Tippe auf die Karte, um eine Notiz-Nadel zu setzen."
+    },
+    "floors": {
+      "edit": "Ebene",
+      "title": "Gebäude und Ebene",
+      "hint": "Karten mit demselben Gebäudenamen werden zu einer Karte mit Ebenen zusammengefasst (z. B. Keller, Erdgeschoss, Turm) – oben in der Kartenansicht wechselst du zwischen ihnen.",
+      "building": "Gebäude",
+      "buildingPlaceholder": "z. B. „Burg Rabenstein“ (leer = eigenständige Karte)",
+      "label": "Name der Ebene",
+      "labelPlaceholder": "z. B. „Keller“",
+      "order": "Reihenfolge",
+      "switch": "Ebenen von {{building}}",
+      "count_one": "{{count}} Ebene",
+      "count_other": "{{count}} Ebenen"
     }
   },
   "recap": {

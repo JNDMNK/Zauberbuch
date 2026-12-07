@@ -816,6 +816,11 @@ Rettungswurf-Aufforderung (würfeln oder eigenen Wert eintragen); standardmäßi
 entschärft (grau). **„Raumnotiz“** (Taste O) setzt Nadeln mit Titel und Text – ein Klick zeigt z. B. den Vorlesetext
 des Raums, ohne das Kampagnenbuch zu öffnen.
 
+**Stockwerke (eine Karte mit Ebenen):** Über **„Ebene“** in der Kartenansicht ordnet der DM eine Karte einem Gebäude zu
+und gibt Ebenen-Namen und Reihenfolge an (z. B. Keller −1, Erdgeschoss 0, Turm 2). Karten desselben Gebäudes erscheinen
+in der Liste gruppiert und lassen sich oben in der Kartenansicht per Ebenen-Umschalter wechseln; nicht freigegebene
+Ebenen sehen Spieler nicht. Treppen zwischen den Ebenen lassen sich weiterhin als Übergänge anlegen.
+
 **Notiz-Nadeln für alle:** Mit dem Werkzeug **„Notiz-Nadel“** (Taste J) setzt jedes Mitglied eigene Nadeln auf eine
 freigegebene Karte – z. B. „Hier war die Falle“ – mit Farbe und wahlweise **für die ganze Gruppe** oder **nur für sich**
 (Schloss-Symbol). Geteilte Nadeln zeigen, wer sie gesetzt hat; ändern kann nur der Besitzer, der DM darf geteilte Nadeln
@@ -1852,6 +1857,7 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `GET /api/characters/:id/give-targets` · `POST /api/characters/:id/give` | Besitzer/Mitbearbeiter des Gebers | Empfänger der Geschichte; Übergabe `{ index, name?, qty, toCharacterId, note? }` (Verlauf der Gruppenkasse `item_give`, Benachrichtigung `item_given`) |
 | `GET`/`POST /api/series/stories/:storyId` · `PUT`/`DELETE /api/series/:id` · `POST /api/series/:id/rsvp` · `POST /api/series/:id/skip` | Mitglied (Anlegen/Ändern/Absagen: DM) | Serien `{ title, startDate, time, intervalWeeks, location, active }` mit den nächsten Terminen; Zusage `{ date, status: yes\|maybe\|no, note }`; Termin absagen `{ date, skipped }`; Erinnerung `series_reminder` am Vortag |
 | `GET /api/story-tools/stories/:storyId/export` · `POST /api/story-tools/stories/:storyId/import` | DM | Vorbereitete Inhalte der Geschichte als JSON (`format: "zauberbuch-story"`); Import fügt sie mit neuen Kennungen hinzu und antwortet mit `{ imported: { notes, maps, quests, … } }` (bis 300 MB) |
+| `PUT /api/maps/:id` `{ building, floor, floorLabel }` | DM | Stockwerke: gleicher Gebäudename fasst Karten zu Ebenen zusammen (`floor` −20…50 = Reihenfolge) |
 | `POST /api/maps/:id/pins` · `PUT`/`DELETE /api/maps/:id/pins/:pinId` | Mitglied (Karte freigegeben) | Notiz-Nadeln `{ x, y, label, color, shared }`; ändern nur der Besitzer, löschen Besitzer oder DM (geteilte); `pins` im Karten-DTO enthält eigene und geteilte Nadeln |
 | `POST /api/maps/:id/templates` · `DELETE /api/maps/:id/templates[/:templateId]` · `POST /api/maps/:id/links/:linkId/travel` | Mitglied (Reise: DM) | Geteilte Schablonen `{ shape, size, ox, oy, tx, ty, label? }` (Spieler entfernen eigene, DM alle); Reise über einen Übergang `{ party, encounterId? }`. Übergänge `links`, Lichter `lights` und Gelände `terrain` (Bitfolge) ändert der DM über `PUT /api/maps/:id` |
 | `POST /api/combat/encounters/:id/save-request` · `…/save-request/roll` · `…/save-request/apply` · `DELETE …/save-request` · `POST /api/combat/combatants/:id/turn-state` | DM (Würfeln: Spieler für eigenen Charakter; Zug-Tracker: auch Besitzer) | Rettungswurf `{ ability, dc, label?, combatantIds }` → `saveRequest` im Kampf; würfeln `{ combatantId }`; anwenden `{ damage, halfOnSuccess }`. Zug-Tracker `{ action?, bonus?, reaction? }`, Bewegung zählt beim Figurenzug. `POST /api/combat/combatants/:id/hp` gilt jetzt auch für Spielercharaktere (DM). Legendäre Aktionen/Resistenzen über `PATCH /api/combat/combatants/:id` |

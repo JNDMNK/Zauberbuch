@@ -3008,6 +3008,19 @@
       "private": "only for you",
       "by": "Placed by {{name}}",
       "hint": "Tap the map to place a note pin."
+    },
+    "floors": {
+      "edit": "Floor",
+      "title": "Building and floor",
+      "hint": "Maps with the same building name are combined into one map with floors (e.g. cellar, ground floor, tower) – switch between them at the top of the map view.",
+      "building": "Building",
+      "buildingPlaceholder": "e.g. “Ravenstone Castle” (empty = standalone map)",
+      "label": "Floor name",
+      "labelPlaceholder": "e.g. “Cellar”",
+      "order": "Order",
+      "switch": "Floors of {{building}}",
+      "count_one": "{{count}} floor",
+      "count_other": "{{count}} floors"
     }
   },
   "recap": {

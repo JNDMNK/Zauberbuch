@@ -286,6 +286,9 @@ const baseDto = (m: StoryMap, dm: boolean, own: Set<string> = new Set(), vis: bo
   traps: dm ? trapsOf(m) : [],
   notes: dm ? notesOf(m) : [],
   pins: pinsFor(m, userId),
+  building: m.building,
+  floor: m.floor,
+  floorLabel: m.floorLabel,
   updatedAt: m.updatedAt.toISOString(),
 });
 
@@ -347,6 +350,9 @@ mapsRouter.put('/:id', async (req, res) => {
       ...(input.traps !== undefined ? { traps: JSON.stringify(input.traps) } : {}),
       ...(input.notes !== undefined ? { notes: JSON.stringify(input.notes) } : {}),
       ...(input.terrain !== undefined ? { terrain: input.terrain } : {}),
+      ...(input.building !== undefined ? { building: input.building } : {}),
+      ...(input.floor !== undefined ? { floor: input.floor } : {}),
+      ...(input.floorLabel !== undefined ? { floorLabel: input.floorLabel } : {}),
     },
   });
   const explored = await updateExplored(updated);
