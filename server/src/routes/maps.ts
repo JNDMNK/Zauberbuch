@@ -1,6 +1,6 @@
 import { Router, type Request } from 'express';
 import type { StoryMap } from '@prisma/client';
-import { characterSheetSchema, computeVisibility, gridDistance, cellAt, tokenDistanceM, tokenCells, mapTrapSchema, mapNoteSchema, type MapTrap, type MapNote, METERS_PER_CELL, darkvisionFromText, encodeFog, type Lighting, cellIndexAt, cellRect, computeGrid, decodeFog, gridOf, mapGridSchema, mapWallSchema, doorToggleSchema, snapToGrid, type MapWall, type MapGrid, mapCreateSchema, mapMarkerSchema, mapPingSchema, mapTokenMoveSchema, mapTokenSchema, mapUpdateSchema, mapLinkSchema, mapLightSchema, mapTemplateShareSchema, mapTravelSchema, type MapLink, type MapLight, type MapTemplateDto, type MapMarker, type MapToken, type StoryMapDto } from '@zauberbuch/shared';
+import { characterSheetSchema, computeVisibility, gridDistance, cellAt, tokenDistanceM, tokenCells, mapTrapSchema, mapNoteSchema, type MapTrap, type MapNote, METERS_PER_CELL, darkvisionFromText, encodeFog, type Lighting, cellIndexAt, cellRect, computeGrid, decodeFog, gridOf, mapGridSchema, mapWallSchema, doorToggleSchema, snapToGrid, type MapWall, type MapGrid, mapCreateSchema, mapMarkerSchema, mapPingSchema, mapTokenMoveSchema, mapTokenSchema, mapUpdateSchema, mapLinkSchema, mapLightSchema, mapTemplateShareSchema, mapPinInputSchema, type MapPinDto, mapTravelSchema, type MapLink, type MapLight, type MapTemplateDto, type MapMarker, type MapToken, type StoryMapDto } from '@zauberbuch/shared';
 import { createHash } from 'node:crypto';
 import sharp from 'sharp';
 import { z } from 'zod';
@@ -117,6 +117,18 @@ async function ownCharacterIds(userId: string): Promise<Set<string>> {
   return new Set([...own.map((c) => c.id), ...edit.map((e) => e.characterId)]);
 }
 
+type StoredPin = Omit<MapPinDto, 'mine'>;
+const pinsOf = (m: StoryMap): StoredPin[] => {
+  try {
+    const v = JSON.parse(m.pins);
+    return Array.isArray(v) ? v : [];
+  } catch {
+    return [];
+  }
+};
+/** eigene Nadeln + geteilte der anderen (auch für den DM bleiben private Nadeln privat) */
+const pinsFor = (m: StoryMap, userId: string): MapPinDto[] => pinsOf(m).filter((p) => p.shared || p.userId === userId).map((p) => ({ ...p, mine: !!userId && p.userId === userId }));
+
 function playerMarkers(m: StoryMap) {
   const cells = decodeFog(m.fog, m.cols * m.rows);
   return markersOf(m)
@@ -188,10 +200,10 @@ async function updateExplored(m: StoryMap): Promise<StoryMap> {
 /** DTO für den Anfragenden (Spieler mit automatischem Nebel: eigene Sicht) */
 async function dtoFor(req: Request, m: StoryMap, dm: boolean, own?: Set<string>): Promise<StoryMapDto> {
   const mine = own ?? (await ownCharacterIds(req.user!.id));
-  if (!m.autoFog || !m.fogEnabled) return await toDto(m, dm, mine, null);
+  if (!m.autoFog || !m.fogEnabled) return await toDto(m, dm, mine, null, req.user!.id);
   // DM: Sicht der ganzen Gruppe (Vorschau), Spieler: eigene Sicht
-  if (dm) return { ...(await toDto(m, true, mine, null)), visible: encodeFog(await visibilityOf(m, 'party')) };
-  return await toDto(m, false, mine, await visibilityOf(m, mine));
+  if (dm) return { ...(await toDto(m, true, mine, null, req.user!.id)), visible: encodeFog(await visibilityOf(m, 'party')) };
+  return await toDto(m, false, mine, await visibilityOf(m, mine), req.user!.id);
 }
 
 // ---------------------------------------------------------------- Charakterbilder auf den Figuren
@@ -244,9 +256,9 @@ async function withLinkNames(dto: StoryMapDto, storyId: string, dm: boolean): Pr
   return { ...dto, links: dto.links.filter((l) => byId.has(l.targetMapId) && (dm || byId.get(l.targetMapId)!.shown)).map((l) => ({ ...l, targetName: byId.get(l.targetMapId)!.name })) };
 }
 
-const toDto = async (m: StoryMap, dm: boolean, own: Set<string> = new Set(), vis: boolean[] | null = null) => withLinkNames(await withPortraits(baseDto(m, dm, own, vis), '/api/maps'), m.storyId, dm);
+const toDto = async (m: StoryMap, dm: boolean, own: Set<string> = new Set(), vis: boolean[] | null = null, userId = '') => withLinkNames(await withPortraits(baseDto(m, dm, own, vis, userId), '/api/maps'), m.storyId, dm);
 
-const baseDto = (m: StoryMap, dm: boolean, own: Set<string> = new Set(), vis: boolean[] | null = null): StoryMapDto => ({
+const baseDto = (m: StoryMap, dm: boolean, own: Set<string> = new Set(), vis: boolean[] | null = null, userId = ''): StoryMapDto => ({
   id: m.id,
   name: m.name,
   // DMs sehen das Original, Spieler ein Bild mit eingebranntem Nebel (das Original bleibt verborgen)
@@ -273,6 +285,7 @@ const baseDto = (m: StoryMap, dm: boolean, own: Set<string> = new Set(), vis: bo
   lights: dm ? lightsOf(m) : [],
   traps: dm ? trapsOf(m) : [],
   notes: dm ? notesOf(m) : [],
+  pins: pinsFor(m, userId),
   updatedAt: m.updatedAt.toISOString(),
 });
 
@@ -304,7 +317,7 @@ mapsRouter.post('/stories/:storyId', async (req, res) => {
   const input = validate(mapCreateSchema, req.body);
   const m = await prisma.storyMap.create({ data: { storyId, ...input, aspect: input.aspect ?? 0 } });
   publishToStory(storyId, { type: 'maps', storyId });
-  res.status(201).json({ map: await toDto(m, true) });
+  res.status(201).json({ map: await toDto(m, true, undefined, null, req.user!.id) });
 });
 
 async function loadMap(req: Request) {
@@ -338,7 +351,7 @@ mapsRouter.put('/:id', async (req, res) => {
   });
   const explored = await updateExplored(updated);
   publishToStory(m.storyId, { type: 'maps', storyId: m.storyId });
-  res.json({ map: await toDto(explored, true) });
+  res.json({ map: await toDto(explored, true, undefined, null, req.user!.id) });
 });
 
 /** Karte bei allen Mitgliedern groß öffnen (gibt sie dabei frei) */
@@ -347,7 +360,7 @@ mapsRouter.post('/:id/present', async (req, res) => {
   const updated = m.shown ? m : await prisma.storyMap.update({ where: { id: m.id }, data: { shown: true } });
   publishToStory(m.storyId, { type: 'maps', storyId: m.storyId });
   publishToStory(m.storyId, { type: 'map_show', storyId: m.storyId, mapId: m.id, by: req.user!.id });
-  res.json({ map: await toDto(updated, true) });
+  res.json({ map: await toDto(updated, true, undefined, null, req.user!.id) });
 });
 
 // ---------------------------------------------------------------- Kartenbild mit eingebranntem Nebel
@@ -462,7 +475,7 @@ mapsRouter.put('/:id/grid', async (req, res) => {
     data: { cols: g.cols, rows: g.rows, gridX0: g.gridX0, gridY0: g.gridY0, cell: g.cell, aspect: g.aspect, fog: '', tokens: JSON.stringify(tokens) },
   });
   publishToStory(m.storyId, { type: 'maps', storyId: m.storyId });
-  res.json({ map: await toDto(updated, true, await ownCharacterIds(req.user!.id)) });
+  res.json({ map: await toDto(updated, true, await ownCharacterIds(req.user!.id), null, req.user!.id) });
 });
 
 /** Figur bewegen: DM jede, Spieler nur die ihres eigenen Charakters (auf freigegebenen Karten) */
@@ -616,6 +629,54 @@ mapsRouter.delete('/:id/templates{/:templateId}', async (req, res) => {
   res.json({ map: await dtoFor(req, updated, dm) });
 });
 
+// ---------------------------------------------------------------- Notiz-Nadeln der Spieler
+
+/** Nadel setzen (jedes Mitglied, das die Karte sieht) */
+mapsRouter.post('/:id/pins', async (req, res) => {
+  const m = await prisma.storyMap.findUnique({ where: { id: String(req.params.id) } });
+  if (!m) throw notFound();
+  const dm = await access(req, m.storyId);
+  if (!dm && !m.shown) throw notFound();
+  const input = validate(mapPinInputSchema, req.body);
+  const list = pinsOf(m);
+  if (list.filter((p) => p.userId === req.user!.id).length >= 50) throw conflict('too_many_pins', 'Too many pins');
+  const pin: StoredPin = { id: randomBytes(6).toString('hex'), ...input, userId: req.user!.id, username: req.user!.username };
+  const updated = await prisma.storyMap.update({ where: { id: m.id }, data: { pins: JSON.stringify([...list, pin]) } });
+  if (pin.shared) publishToStory(m.storyId, { type: 'maps', storyId: m.storyId });
+  res.status(201).json({ map: await dtoFor(req, updated, dm) });
+});
+
+/** eigene Nadel ändern */
+mapsRouter.put('/:id/pins/:pinId', async (req, res) => {
+  const m = await prisma.storyMap.findUnique({ where: { id: String(req.params.id) } });
+  if (!m) throw notFound();
+  const dm = await access(req, m.storyId);
+  if (!dm && !m.shown) throw notFound();
+  const list = pinsOf(m);
+  const old = list.find((p) => p.id === String(req.params.pinId) && (p.shared || p.userId === req.user!.id));
+  if (!old) throw notFound();
+  if (old.userId !== req.user!.id) throw forbidden();
+  const input = validate(mapPinInputSchema, req.body);
+  const updated = await prisma.storyMap.update({ where: { id: m.id }, data: { pins: JSON.stringify(list.map((p) => (p.id === old.id ? { ...p, ...input } : p))) } });
+  if (old.shared || input.shared) publishToStory(m.storyId, { type: 'maps', storyId: m.storyId });
+  res.json({ map: await dtoFor(req, updated, dm) });
+});
+
+/** Nadel entfernen (eigene; der DM darf auch geteilte Nadeln anderer entfernen) */
+mapsRouter.delete('/:id/pins/:pinId', async (req, res) => {
+  const m = await prisma.storyMap.findUnique({ where: { id: String(req.params.id) } });
+  if (!m) throw notFound();
+  const dm = await access(req, m.storyId);
+  if (!dm && !m.shown) throw notFound();
+  const list = pinsOf(m);
+  const old = list.find((p) => p.id === String(req.params.pinId) && (p.shared || p.userId === req.user!.id));
+  if (!old) throw notFound();
+  if (old.userId !== req.user!.id && !dm) throw forbidden();
+  const updated = await prisma.storyMap.update({ where: { id: m.id }, data: { pins: JSON.stringify(list.filter((p) => p.id !== old.id)) } });
+  if (old.shared) publishToStory(m.storyId, { type: 'maps', storyId: m.storyId });
+  res.json({ map: await dtoFor(req, updated, dm) });
+});
+
 // ---------------------------------------------------------------- Übergänge zwischen Karten
 
 /**
@@ -658,7 +719,7 @@ mapsRouter.post('/:id/links/:linkId/travel', async (req, res) => {
   }
   publishToStory(m.storyId, { type: 'maps', storyId: m.storyId });
   if (enc) publishToStory(m.storyId, { type: 'combat', storyId: m.storyId });
-  res.json({ map: await toDto(updated, true), moved: arrived.length });
+  res.json({ map: await toDto(updated, true, undefined, null, req.user!.id), moved: arrived.length });
 });
 
 mapsRouter.delete('/:id', async (req, res) => {

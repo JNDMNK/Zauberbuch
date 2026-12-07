@@ -2772,7 +2772,8 @@
       "terrain": "Gelände",
       "light": "Licht",
       "trap": "Falle",
-      "note": "Raumnotiz"
+      "note": "Raumnotiz",
+      "pin": "Notiz-Nadel"
     },
     "brush": "Pinsel",
     "revealAll": "Alles aufdecken",
@@ -2989,6 +2990,24 @@
       "text": "Text",
       "textPlaceholder": "Vorlesetext, Schätze, Hinweise …",
       "empty": "Kein Text."
+    },
+    "aim": {
+      "label": "Zauber zielen",
+      "pick": "Aus Zauber …",
+      "none": "keine Zauber mit Verknüpfung",
+      "cantrip": "Trick",
+      "range": "{{name}}: Reichweite {{m}} m (Ring)",
+      "noArea": "{{name}}: keine Fläche gefunden – Form und Größe bitte selbst wählen."
+    },
+    "pins": {
+      "pin": "Notiz-Nadel",
+      "new": "Neue Notiz-Nadel",
+      "label": "Notiz",
+      "placeholder": "z. B. „Hier war die Falle“",
+      "shared": "Für die ganze Gruppe sichtbar",
+      "private": "nur für dich",
+      "by": "Gesetzt von {{name}}",
+      "hint": "Tippe auf die Karte, um eine Notiz-Nadel zu setzen."
     }
   },
   "recap": {

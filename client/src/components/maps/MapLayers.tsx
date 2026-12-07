@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Bomb, Flame, FlameKindling, Signpost, StickyNote, Trash2, X } from 'lucide-react';
-import { gridOf, templateCells, type MapLight, type MapLink, type MapNote, type MapTrap, type StoryMapDto } from '@zauberbuch/shared';
+import { Bomb, Flame, FlameKindling, Lock, Pin, Signpost, StickyNote, Trash2, X } from 'lucide-react';
+import { MAP_COLORS, gridOf, templateCells, type MapPinDto, type MapLight, type MapLink, type MapNote, type MapTrap, type StoryMapDto } from '@zauberbuch/shared';
 import { Modal } from '../Modal';
 import { gridBoxStyle } from './gridStyle';
 import { withWidth } from '../../lib/imageSize';
@@ -445,6 +445,107 @@ export function NoteDialog({ note, editing, onClose, onSave, onDelete }: { note:
             <Trash2 className="h-4 w-4" />
             {t('common.delete')}
           </button>
+          <div className="flex gap-2">
+            <button type="button" className="btn-secondary" onClick={onClose}>
+              {t('common.cancel')}
+            </button>
+            <button type="submit" className="btn-primary">
+              {t('common.save')}
+            </button>
+          </div>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+const PIN_BG: Record<MapPinDto['color'], string> = {
+  red: 'bg-red-600',
+  blue: 'bg-blue-600',
+  green: 'bg-green-600',
+  amber: 'bg-amber-500',
+  purple: 'bg-purple-600',
+  black: 'bg-neutral-800',
+};
+export type PinDraft = Omit<MapPinDto, 'userId' | 'username' | 'mine'> & { userId?: string; username?: string; mine?: boolean };
+
+/** Notiz-Nadeln der Spieler: Stecknadel mit Beschriftung; Klick öffnet Ansicht/Bearbeitung */
+export function PinsLayer({ map, onOpen }: { map: StoryMapDto; onOpen: (p: MapPinDto) => void }) {
+  const { t } = useTranslation();
+  return (
+    <>
+      {map.pins.map((p) => (
+        <button
+          key={p.id}
+          type="button"
+          className="absolute z-[8] flex -translate-x-1/2 -translate-y-full flex-col items-center"
+          style={{ left: `${p.x * 100}%`, top: `${p.y * 100}%` }}
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={() => onOpen(p)}
+          title={`${p.label} – ${p.username}`}
+          aria-label={`${t('maps.pins.pin')}: ${p.label}`}
+          data-testid="map-pin"
+        >
+          <span className="mb-0.5 flex max-w-[9rem] items-center gap-0.5 truncate rounded bg-white/90 px-1 text-[10px] font-semibold text-neutral-900 shadow">
+            {!p.shared && <Lock className="h-2.5 w-2.5 shrink-0" aria-label={t('maps.pins.private')} />}
+            <span className="truncate">{p.label}</span>
+          </span>
+          <Pin className={`h-5 w-5 rounded-full p-0.5 text-white shadow ${PIN_BG[p.color]} ${p.mine ? 'ring-2 ring-yellow-300' : ''}`} />
+        </button>
+      ))}
+    </>
+  );
+}
+
+export function PinDialog({ pin, canDelete, onClose, onSave, onDelete }: { pin: PinDraft; canDelete: boolean; onClose: () => void; onSave: (p: PinDraft) => void; onDelete: () => void }) {
+  const { t } = useTranslation();
+  const [v, setV] = useState(pin);
+  const isNew = !pin.userId;
+  const own = isNew || !!pin.mine;
+  if (!own)
+    return (
+      <Modal open onClose={onClose} title={pin.label} size="max-w-sm">
+        <div className="space-y-3">
+          <p className="text-sm">{t('maps.pins.by', { name: pin.username })}</p>
+          <div className="flex justify-end gap-2">
+            {canDelete && (
+              <button type="button" className="btn-ghost text-red-700 dark:text-red-400" onClick={onDelete}>
+                <Trash2 className="h-4 w-4" />
+                {t('common.delete')}
+              </button>
+            )}
+            <button type="button" className="btn-secondary" onClick={onClose}>
+              {t('common.close')}
+            </button>
+          </div>
+        </div>
+      </Modal>
+    );
+  return (
+    <Modal open onClose={onClose} title={isNew ? t('maps.pins.new') : t('maps.pins.pin')} size="max-w-sm">
+      <form className="space-y-3" onSubmit={(e) => (e.preventDefault(), v.label.trim() && onSave(v))}>
+        <label className="block">
+          <span className="label">{t('maps.pins.label')}</span>
+          <input className="input" value={v.label} maxLength={80} required placeholder={t('maps.pins.placeholder')} onChange={(e) => setV({ ...v, label: e.target.value })} autoFocus />
+        </label>
+        <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={t('maps.color')}>
+          {MAP_COLORS.map((c) => (
+            <button key={c} type="button" role="radio" aria-checked={v.color === c} aria-label={t(`maps.colors.${c}`)} onClick={() => setV({ ...v, color: c })} className={`h-6 w-6 rounded-full border-2 ${PIN_BG[c]} ${v.color === c ? 'border-yellow-300 ring-2 ring-yellow-300' : 'border-white'}`} />
+          ))}
+        </div>
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={v.shared} onChange={(e) => setV({ ...v, shared: e.target.checked })} />
+          {t('maps.pins.shared')}
+        </label>
+        <div className="flex justify-between gap-2">
+          {!isNew ? (
+            <button type="button" className="btn-ghost text-red-700 dark:text-red-400" onClick={onDelete}>
+              <Trash2 className="h-4 w-4" />
+              {t('common.delete')}
+            </button>
+          ) : (
+            <span />
+          )}
           <div className="flex gap-2">
             <button type="button" className="btn-secondary" onClick={onClose}>
               {t('common.cancel')}

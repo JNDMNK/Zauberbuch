@@ -2772,7 +2772,8 @@
       "terrain": "Terrain",
       "light": "Light",
       "trap": "Trap",
-      "note": "Room note"
+      "note": "Room note",
+      "pin": "Note pin"
     },
     "brush": "Brush",
     "revealAll": "Reveal all",
@@ -2989,6 +2990,24 @@
       "text": "Text",
       "textPlaceholder": "Read-aloud text, treasure, hints …",
       "empty": "No text."
+    },
+    "aim": {
+      "label": "Aim spell",
+      "pick": "From spell …",
+      "none": "no linked spells",
+      "cantrip": "Cantrip",
+      "range": "{{name}}: range {{m}} m (ring)",
+      "noArea": "{{name}}: no area found – please pick shape and size yourself."
+    },
+    "pins": {
+      "pin": "Note pin",
+      "new": "New note pin",
+      "label": "Note",
+      "placeholder": "e.g. “The trap was here”",
+      "shared": "Visible to the whole group",
+      "private": "only for you",
+      "by": "Placed by {{name}}",
+      "hint": "Tap the map to place a note pin."
     }
   },
   "recap": {

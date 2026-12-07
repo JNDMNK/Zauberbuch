@@ -154,3 +154,46 @@ export function tokenDistanceM(g: MapGrid, a: P & { size?: number }, b: P & { si
   const gap = (a0: number, as: number, b0: number, bs: number) => Math.max(0, b0 - (a0 + as - 1), a0 - (b0 + bs - 1));
   return Math.max(gap(ca.i, sa, cb.i, sb), gap(ca.j, sa, cb.j, sb)) * METERS_PER_CELL;
 }
+
+/** Zahl mit Komma/Punkt → Meter; Fuß werden umgerechnet (5 Fuß = 1,5 m) */
+const toMeters = (n: string, unit: string) => {
+  const v = Number(n.replace(',', '.'));
+  return /^(fu|foot|feet|ft)/i.test(unit) ? Math.round((v * 0.3) * 10) / 10 : v;
+};
+
+/**
+ * Fläche eines Zaubers aus Reichweite und Beschreibung lesen (deutsch und englisch), z. B. „Kugel mit 6 m Radius“,
+ * „4,5-m-Kegel“, „Linie von 30 m Länge“, „20-foot-radius sphere“, „15-foot cone“. null, wenn nichts gefunden.
+ */
+export function spellArea(texts: (string | null | undefined)[]): { shape: TemplateShape; size: number } | null {
+  const text = texts.filter(Boolean).join('\n');
+  const num = '(\\d+(?:[.,]\\d+)?)';
+  const unit = '\\s*-?\\s*(m(?:eter)?|fu(?:ß|ss)|foot|feet|ft)\\.?';
+  const tries: [TemplateShape, RegExp][] = [
+    ['sphere', new RegExp(`${num}${unit}\\s*-?\\s*(?:radius|halbmesser)`, 'i')],
+    ['sphere', new RegExp(`(?:kugel|sphäre|sphere|zylinder|cylinder|kreis|radius)[^.\\d]{0,30}?${num}${unit}`, 'i')],
+    ['cone', new RegExp(`${num}${unit}\\s*-?\\s*(?:langen?\\s+)?(?:kegel|cone)`, 'i')],
+    ['cone', new RegExp(`(?:kegel|cone)[^.\\d]{0,30}?${num}${unit}`, 'i')],
+    ['line', new RegExp(`(?:linie|line)[^.\\d]{0,30}?${num}${unit}`, 'i')],
+    ['line', new RegExp(`${num}${unit}\\s*-?\\s*(?:lange\\s+)?(?:linie|line)`, 'i')],
+    ['cube', new RegExp(`${num}${unit}\\s*-?\\s*(?:würfel|cube)`, 'i')],
+    ['cube', new RegExp(`(?:würfel|cube)[^.\\d]{0,30}?${num}${unit}`, 'i')],
+  ];
+  for (const [shape, re] of tries) {
+    const m = re.exec(text);
+    if (m) {
+      const size = toMeters(m[1], m[2]);
+      if (size > 0 && size <= 300) return { shape, size };
+    }
+  }
+  return null;
+}
+
+/** Reichweite eines Zaubers in Metern (Selbst/Berührung = 0/1,5); null, wenn unbekannt */
+export function spellRangeMeters(range: string | null | undefined): number | null {
+  if (!range) return null;
+  if (/^(selbst|self)/i.test(range.trim())) return 0;
+  if (/(berührung|touch)/i.test(range)) return 1.5;
+  const m = /(\d+(?:[.,]\d+)?)\s*-?\s*(m(?:eter)?|fu(?:ß|ss)|foot|feet|ft)\b/i.exec(range);
+  return m ? toMeters(m[1], m[2]) : null;
+}

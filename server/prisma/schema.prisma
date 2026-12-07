@@ -776,6 +776,8 @@ model StoryMap {
   lights     String      @default("[]")
   traps      String      @default("[]")
   notes      String      @default("[]")
+  /// Notiz-Nadeln der Spieler: JSON [{ id, x, y, label, color, shared, userId, username }]
+  pins       String      @default("[]")
   encounters Encounter[]
   /// Raster in Bildbreiten (cell 0 = nicht kalibriert, Bild gleichmäßig geteilt)
   gridX0     Float       @default(0)

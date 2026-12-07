@@ -1,0 +1,1 @@
+ALTER TABLE "StoryMap" ADD COLUMN "pins" TEXT NOT NULL DEFAULT '[]';

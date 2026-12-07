@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Bomb, StickyNote, BrickWall, Brush, CircleUser, DoorClosed, DoorOpen, Eraser, Grid3x3, Lock, Ruler, Eye, EyeOff, Hand, MapPin, Minus, Plus, Presentation, Pencil, Radio, Signpost, Mountain, Flame, Users, Scan, Settings2, Shapes, Trash2, X } from 'lucide-react';
+import { Bomb, StickyNote, BrickWall, Brush, CircleUser, DoorClosed, DoorOpen, Eraser, Grid3x3, Lock, Ruler, Eye, EyeOff, Hand, MapPin, Minus, Plus, Presentation, Pencil, Radio, Signpost, Mountain, Flame, Pin, Users, Scan, Settings2, Shapes, Trash2, X } from 'lucide-react';
 import { useLiveEventRaw } from '../../hooks/useLiveEvents';
-import { MAP_COLORS, METERS_PER_CELL, gridDistance, cellAt, cellIndexAt, decodeFog, encodeFog, gridOf, snapToGrid, reachableCells, templateCells, templateOrigin, tokenCells, tokenDistanceM, TEMPLATE_SHAPES, TEMPLATE_DEFAULT_SIZE, type TemplateShape, type MapGrid, type MapMarker, type MapToken, type MapWall, type MapLink, type MapTrap, type MapNote, type DisplayState, type Condition, type StoryMapDto } from '@zauberbuch/shared';
+import { MAP_COLORS, METERS_PER_CELL, gridDistance, cellAt, cellIndexAt, decodeFog, encodeFog, gridOf, snapToGrid, reachableCells, templateCells, templateOrigin, tokenCells, tokenDistanceM, TEMPLATE_SHAPES, TEMPLATE_DEFAULT_SIZE, spellArea, spellRangeMeters, type TemplateShape, type MapGrid, type MapMarker, type MapToken, type MapWall, type MapLink, type MapTrap, type MapNote, type DisplayState, type Condition, type StoryMapDto } from '@zauberbuch/shared';
 import { api } from '../../lib/api';
 import { errorMessage } from '../../lib/errors';
 import { useToast } from '../../context/ToastContext';
@@ -12,7 +12,7 @@ import { DropdownMenu as MapMenu, MENU_ITEM } from '../DropdownMenu';
 import { screenWidth, withWidth } from '../../lib/imageSize';
 import { gridBoxStyle } from './gridStyle';
 import { CONDITION_ICONS } from './conditionIcons';
-import { LightsLayer, LinkDialog, LinksLayer, NoteDialog, NotesLayer, SharedTemplates, TerrainOverlay, TrapDialog, TrapsLayer } from './MapLayers';
+import { LightsLayer, LinkDialog, LinksLayer, NoteDialog, NotesLayer, PinDialog, PinsLayer, type PinDraft, SharedTemplates, TerrainOverlay, TrapDialog, TrapsLayer } from './MapLayers';
 import { useAuth } from '../../context/AuthContext';
 export { gridBoxStyle };
 
@@ -27,7 +27,7 @@ const PIN_CLS: Record<MapMarker['color'], string> = {
 
 const TALL_PAD = '3.5rem';
 const ZOOM_STEPS = [0.25, 0.5, 0.75, 1, 1.5, 2, 2.5, 3, 3.5, 4];
-type Tool = 'view' | 'reveal' | 'hide' | 'marker' | 'token' | 'ping' | 'grid' | 'measure' | 'walls' | 'template' | 'link' | 'terrain' | 'light' | 'trap' | 'note';
+type Tool = 'view' | 'reveal' | 'hide' | 'marker' | 'token' | 'ping' | 'grid' | 'measure' | 'walls' | 'template' | 'link' | 'terrain' | 'light' | 'trap' | 'note' | 'pin';
 const LIGHT_SIZES = [1.5, 6, 9, 12];
 const TEMPLATE_SIZES = [1.5, 3, 4.5, 6, 9, 12, 18, 30];
 type WallMode = 'wall' | 'door' | 'secret' | 'window' | 'room' | 'erase';
@@ -100,7 +100,7 @@ export function MapViewer({
   /** verknüpfter Kampf (Übergang: Kampf zieht mit) */
   encounterId?: string;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const toast = useToast();
   const { user } = useAuth();
   const count = map.cols * map.rows;
@@ -212,6 +212,31 @@ export function MapViewer({
   /** Zauber-Schablone (nur lokal): Form, Größe, Ursprung und Zielpunkt */
   const [tplShape, setTplShape] = useState<TemplateShape>('sphere');
   const [tplSize, setTplSize] = useState(TEMPLATE_DEFAULT_SIZE.sphere);
+  /** Zauber-Zielhilfe: Zauber der eigenen Charaktere, Reichweite als Ring um die eigene Figur */
+  const [ownSpells, setOwnSpells] = useState<{ name: string; slug: string; level: number }[] | null>(null);
+  const [rangeRing, setRangeRing] = useState<{ tokenId: string; meters: number; name: string } | null>(null);
+  const ownTokens = map.tokens.filter((tk) => tk.mine && tk.characterId);
+  const loadOwnSpells = async () => {
+    if (ownSpells) return;
+    const ids = [...new Set(ownTokens.map((tk) => tk.characterId!))];
+    const lists = await Promise.all(ids.map((id) => api.character(id).then((r) => r.character.data.spellcasting.spells, () => [])));
+    setOwnSpells(lists.flat().filter((sp) => sp.slug && sp.name.trim()).map((sp) => ({ name: sp.name, slug: sp.slug!, level: sp.level })).sort((a, b) => a.level - b.level || a.name.localeCompare(b.name)));
+  };
+  const aimSpell = async (slug: string) => {
+    if (!slug) return setRangeRing(null);
+    try {
+      const { spell } = await api.spell(slug);
+      const tr = spell.translations[i18n.language as 'de' | 'en'] ?? spell.translations.de ?? spell.translations.en;
+      const area = spellArea([tr?.rangeText, spell.range, tr?.description]);
+      if (area) (setTplShape(area.shape), setTplSize(area.size), setTpl(null));
+      const meters = spellRangeMeters(tr?.rangeText || spell.range);
+      const tok = ownTokens[0];
+      setRangeRing(tok && meters ? { tokenId: tok.id, meters, name: tr?.name ?? slug } : null);
+      if (!area) toast.show(t('maps.aim.noArea', { name: tr?.name ?? slug }));
+    } catch (err) {
+      toast.error(errorMessage(t, err));
+    }
+  };
   const [tpl, setTpl] = useState<{ origin: Pt; target: Pt } | null>(null);
   const tplCells = useMemo(() => (tpl ? templateCells(g, tplShape, tpl.origin, tpl.target, tplSize) : null), [g, tpl, tplShape, tplSize]);
   const tplHit = useMemo(() => (tplCells ? map.tokens.filter((tk) => tokenCells(g, tk).some((k) => tplCells.has(k))) : []), [g, map.tokens, tplCells]);
@@ -332,6 +357,24 @@ export function MapViewer({
   const [linkEdit, setLinkEdit] = useState<MapLink | null>(null);
   const [trapEdit, setTrapEdit] = useState<MapTrap | null>(null);
   const [noteEdit, setNoteEdit] = useState<MapNote | null>(null);
+  const [pinEdit, setPinEdit] = useState<PinDraft | null>(null);
+  const savePin = async (p: PinDraft) => {
+    const input = { x: p.x, y: p.y, label: p.label.trim(), color: p.color, shared: p.shared };
+    try {
+      onChange?.((p.userId ? await api.updateMapPin(map.id, p.id, input) : await api.addMapPin(map.id, input)).map);
+      setPinEdit(null);
+    } catch (err) {
+      toast.error(errorMessage(t, err));
+    }
+  };
+  const deletePin = async (p: PinDraft) => {
+    try {
+      onChange?.((await api.deleteMapPin(map.id, p.id)).map);
+      setPinEdit(null);
+    } catch (err) {
+      toast.error(errorMessage(t, err));
+    }
+  };
   const upsert = <T extends { id: string }>(list: T[], item: T) => (list.some((x) => x.id === item.id) ? list.map((x) => (x.id === item.id ? item : x)) : [...list, item]);
   const [lightSize, setLightSize] = useState(6);
   const stripLinks = (list: StoryMapDto['links']): MapLink[] => list.map(({ targetName, ...l }) => (void targetName, l));
@@ -470,6 +513,11 @@ export function MapViewer({
       setTpl({ origin, target: tplShape === 'sphere' ? origin : p });
       return;
     }
+    if (tool === 'pin') {
+      const { x, y } = relPos(e.clientX, e.clientY);
+      setPinEdit({ id: '', x, y, label: '', color: 'blue', shared: true });
+      return;
+    }
     if (tool === 'ping') {
       const { x, y } = relPos(e.clientX, e.clientY);
       void api.pingMap(map.id, x, y).catch((err) => toast.error(errorMessage(t, err)));
@@ -568,6 +616,7 @@ export function MapViewer({
     ['ping', Radio, t('maps.tools.ping'), 'P'],
     ['measure', Ruler, t('maps.tools.measure'), 'M'],
     ['template', Shapes, t('maps.tools.template'), 'T'],
+    ['pin', Pin, t('maps.tools.pin'), 'J'],
   ];
   const battle = !!combat;
   const moreTools: ToolDef[] = !manage
@@ -780,13 +829,25 @@ export function MapViewer({
         <label className="ml-1 flex items-center gap-1 text-xs">
           {t(`maps.templateSize.${tplShape}`)}
           <select className="input !w-auto !py-0.5" value={tplSize} onChange={(e) => setTplSize(Number(e.target.value))}>
-            {TEMPLATE_SIZES.map((n) => (
+            {[...new Set([...TEMPLATE_SIZES, tplSize])].sort((a, b) => a - b).map((n) => (
               <option key={n} value={n}>
                 {n.toLocaleString()} m
               </option>
             ))}
           </select>
         </label>
+        {ownTokens.length > 0 && (
+          <select className="input !w-auto !py-0.5 text-xs" defaultValue="" onFocus={() => void loadOwnSpells()} onMouseDown={() => void loadOwnSpells()} onChange={(e) => void aimSpell(e.target.value)} aria-label={t('maps.aim.label')} data-testid="aim-spell">
+            <option value="">{t('maps.aim.pick')}</option>
+            {ownSpells?.length === 0 && <option disabled>{t('maps.aim.none')}</option>}
+            {ownSpells?.map((sp) => (
+              <option key={sp.slug} value={sp.slug}>
+                {sp.level === 0 ? t('maps.aim.cantrip') : `${sp.level}.`} {sp.name}
+              </option>
+            ))}
+          </select>
+        )}
+        {rangeRing && <span className="text-xs text-indigo-800 dark:text-indigo-300">{t('maps.aim.range', { name: rangeRing.name, m: rangeRing.meters.toLocaleString() })}</span>}
         <span className="ml-2">{hint(tpl ? (tplHit.length ? t('maps.templateHit', { names: tplHit.map((x) => x.label).join(', '), n: tplHit.length }) : t('maps.templateNone')) : t(`maps.templateHints.${tplShape}`))}</span>
         {tpl && !display && (
           <button
@@ -856,6 +917,8 @@ export function MapViewer({
       hint(t('maps.mapNote.hint'))
     ) : tool === 'link' && manage ? (
       hint(t('maps.link.hint'))
+    ) : tool === 'pin' ? (
+      hint(t('maps.pins.hint'))
     ) : tool === 'ping' ? (
       hint(t('maps.pingHint'))
     ) : tool === 'measure' ? (
@@ -957,7 +1020,7 @@ export function MapViewer({
           )}
           {tool === 'grid' && manage && <GridCalibrator map={map} imgAspect={imgAspect} stage={stage} onDone={(m) => (onChange?.(m), setTool('view'))} onCancel={() => setTool('view')} />}
           <div
-            className={`absolute inset-0 ${tool === 'measure' || tool === 'walls' || tool === 'template' ? 'cursor-crosshair' : ''} ${tool === 'ping' || (manage && (tool === 'marker' || tool === 'token')) ? 'cursor-crosshair' : manage && tool !== 'view' ? 'cursor-cell' : ''}`}
+            className={`absolute inset-0 ${tool === 'measure' || tool === 'walls' || tool === 'template' ? 'cursor-crosshair' : ''} ${tool === 'ping' || tool === 'pin' || (manage && (tool === 'marker' || tool === 'token')) ? 'cursor-crosshair' : manage && tool !== 'view' ? 'cursor-cell' : ''}`}
             onPointerDown={onPointerDown}
             onPointerMove={(e) => {
               if (painting.current) (tool === 'terrain' ? paintTerrain(e) : paint(e));
@@ -1058,9 +1121,16 @@ export function MapViewer({
           {manage && !display && <TrapsLayer map={map} editing={tool === 'trap'} onEdit={setTrapEdit} />}
           {manage && !display && <NotesLayer map={map} editing={tool === 'note'} onEdit={setNoteEdit} />}
           {manage && !display && <LightsLayer map={map} editing={tool === 'light'} onToggle={(l) => void save({ lights: map.lights.map((x) => (x.id === l.id ? { ...x, on: !x.on } : x)) })} onRemove={(l) => void save({ lights: map.lights.filter((x) => x.id !== l.id) })} />}
+          {!display && <PinsLayer map={map} onOpen={setPinEdit} />}
           {!display && <LinksLayer map={map} manage={manage} editing={manage && tool === 'link'} inCombat={!!encounterId} onEdit={setLinkEdit} onTravel={(l, c) => void travel(l, c)} onOpenMap={onOpenMap} onMove={(l, x, y) => void moveLink(l, x, y)} />}
           <WallsLayer walls={map.walls} manage={manage} editing={tool === 'walls'} preview={tool === 'walls' && wallStart && wallHover ? { a: wallStart, b: wallHover, kind: wallMode } : null} room={roomRect} onDoor={tool === 'view' || !manage ? toggleDoor : undefined} />
           {measure && (measure.a.x !== measure.b.x || measure.a.y !== measure.b.y) && <MeasureLine g={g} a={measure.a} b={measure.b} />}
+          {tool === 'template' && rangeRing && (() => {
+            const tok = map.tokens.find((x) => x.id === rangeRing.tokenId);
+            if (!tok) return null;
+            const r = (rangeRing.meters / METERS_PER_CELL + (tok.size ?? 1) / 2) * g.cell;
+            return <span className="pointer-events-none absolute z-[3] -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-dashed border-indigo-500 bg-indigo-500/10" style={{ left: `${tok.x * 100}%`, top: `${tok.y * 100}%`, width: `${r * 200}%`, aspectRatio: '1' }} aria-hidden="true" data-testid="range-ring" />;
+          })()}
           {pings.map((p) => (
             <div key={p.id} className="pointer-events-none absolute z-30 -translate-x-1/2 -translate-y-1/2" style={{ left: `${p.x * 100}%`, top: `${p.y * 100}%` }} aria-hidden="true">
               <span className="map-ping block h-16 w-16 rounded-full border-4 border-yellow-300" />
@@ -1103,6 +1173,7 @@ export function MapViewer({
       </div>
       </div>
       {trapEdit && <TrapDialog trap={trapEdit} onClose={() => setTrapEdit(null)} onSave={(tr) => (void save({ traps: upsert(map.traps, tr) }), setTrapEdit(null))} onDelete={() => (void save({ traps: map.traps.filter((x) => x.id !== trapEdit.id) }), setTrapEdit(null))} />}
+      {pinEdit && <PinDialog pin={pinEdit} canDelete={manage} onClose={() => setPinEdit(null)} onSave={(p) => void savePin(p)} onDelete={() => void deletePin(pinEdit)} />}
       {noteEdit && <NoteDialog note={noteEdit} editing={tool === 'note'} onClose={() => setNoteEdit(null)} onSave={(n) => (void save({ notes: upsert(map.notes, n) }), setNoteEdit(null))} onDelete={() => (void save({ notes: map.notes.filter((x) => x.id !== noteEdit.id) }), setNoteEdit(null))} />}
       {linkEdit && <LinkDialog map={map} maps={maps} link={linkEdit} onClose={() => setLinkEdit(null)} onSave={(l, back) => void saveLink(l, back)} onDelete={() => (void save({ links: stripLinks(map.links).filter((x) => x.id !== linkEdit.id) }), setLinkEdit(null))} />}
       {marker && <MarkerDialog marker={marker} onClose={() => setMarker(null)} onSave={saveMarker} />}

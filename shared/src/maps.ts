@@ -20,6 +20,26 @@ export const mapMarkerSchema = z.object({
 });
 export type MapMarker = z.output<typeof mapMarkerSchema>;
 
+/** Notiz-Nadel eines Spielers (z. B. „hier war die Falle“) – für alle oder nur für sich */
+export const mapPinInputSchema = z.object({
+  x: z.number().min(0).max(1),
+  y: z.number().min(0).max(1),
+  label: z.string().trim().min(1).max(80),
+  color: z.enum(MAP_COLORS).default('blue'),
+  shared: z.boolean().default(true),
+});
+export interface MapPinDto {
+  id: string;
+  x: number;
+  y: number;
+  label: string;
+  color: (typeof MAP_COLORS)[number];
+  shared: boolean;
+  userId: string;
+  username: string;
+  mine: boolean;
+}
+
 /** Spielfigur: Charakter der Gruppe (Besitzer darf sie bewegen) oder freie Figur (Monster, NPC) */
 export const mapTokenSchema = z.object({
   id: z.string().min(1).max(40),
@@ -214,6 +234,8 @@ export interface StoryMapDto {
   terrain: string;
   /** feste Lichtquellen – nur für den DM */
   lights: MapLight[];
+  /** Notiz-Nadeln der Spieler (eigene + geteilte) */
+  pins: MapPinDto[];
   /** Fallen und Raumnotizen – nur für den DM */
   traps: MapTrap[];
   notes: MapNote[];
