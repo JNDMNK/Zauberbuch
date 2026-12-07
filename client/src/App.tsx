@@ -18,6 +18,7 @@ const SpellCardsPage = lazyPage(() => import('./pages/SpellCardsPage'), 'SpellCa
 const ResetPasswordPage = lazyPage(() => import('./pages/ResetPasswordPage'), 'ResetPasswordPage');
 const RevokeSessionPage = lazyPage(() => import('./pages/RevokeSessionPage'), 'RevokeSessionPage');
 const AccountPage = lazyPage(() => import('./pages/AccountPage'), 'AccountPage');
+const SetupWizardPage = lazyPage(() => import('./pages/SetupWizardPage'), 'SetupWizardPage');
 const AdminLayout = lazyPage(() => import('./pages/admin/AdminLayout'), 'AdminLayout');
 const AdminSpellsPage = lazyPage(() => import('./pages/admin/AdminSpellsPage'), 'AdminSpellsPage');
 const SpellFormPage = lazyPage(() => import('./pages/admin/SpellFormPage'), 'SpellFormPage');
@@ -101,6 +102,14 @@ export default function App() {
               }
             />
             <Route path="account" element={<AccountPage />} />
+            <Route
+              path="setup"
+              element={
+                <AdminOnly>
+                  <SetupWizardPage />
+                </AdminOnly>
+              }
+            />
             <Route
               path="admin"
               element={
@@ -215,6 +224,14 @@ function AdminGuard({ children }: { children: ReactNode }) {
   // Zauber-Bearbeiter dürfen sofort; sonst erst nach der Prüfung „DM einer Geschichte?“ entscheiden
   if (!canAccessAdmin && storyDmLoading) return <PageSpinner />;
   if (!canAccessAdmin) return <Navigate to="/" replace />;
+  return <>{children}</>;
+}
+
+/** nur Admins (Einrichtungs-Assistent) */
+function AdminOnly({ children }: { children: ReactNode }) {
+  const { user, loading } = useAuth();
+  if (loading) return <PageSpinner />;
+  if (user?.role !== 'admin') return <Navigate to="/" replace />;
   return <>{children}</>;
 }
 

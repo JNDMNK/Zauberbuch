@@ -57,6 +57,7 @@ Verwaltungsoberfläche gepflegt. Die App ist nur nach Anmeldung nutzbar; Benutze
 1. [Schnellstart (docker compose)](#schnellstart-docker-compose)
 2. [Installation auf Unraid](#installation-auf-unraid)
 3. [Rollen & Benutzer](#rollen--benutzer)
+   - [Einrichtungs-Assistent](#einrichtungs-assistent)
    - [Infotafel](#infotafel)
    - [Kampfhilfe](#kampfhilfe)
    - [Schnellsuche](#schnellsuche)
@@ -1612,6 +1613,20 @@ cp backups/zauberbuch-20250101-120000.db zauberbuch.db
 docker start zauberbuch
 ```
 
+## Einrichtungs-Assistent
+
+Nach der Installation zeigt die App Admins oben einen Hinweis, dass die Einrichtung noch nicht abgeschlossen ist. Der Assistent unter
+`/setup` führt in fünf Schritten durch das Nötigste:
+
+1. **Willkommen** – kurzer Überblick, was eingerichtet wird.
+2. **Passwort** – erinnert daran, das Start-Passwort aus `ADMIN_PASSWORD` zu ändern (wird erkannt, solange es noch gilt).
+3. **Spieler** – mehrere Konten auf einmal anlegen; ist E-Mail-Versand eingerichtet, gehen Einladungen per Mail raus.
+4. **Erste Geschichte** – Geschichte anlegen, dich als DM und die neuen Spieler als Mitglieder eintragen.
+5. **E-Mail & Sicherung** – zeigt, ob SMTP und automatische/externe Sicherung aktiv sind, mit Links zur Einrichtung.
+
+„Fertig“ öffnet die Infotafel der neuen Geschichte. „Später erledigen“ oder „Ausblenden“ blendet den Hinweis dauerhaft
+aus; der Assistent bleibt über `/setup` erreichbar.
+
 ## Schnellsuche
 
 Überall in der App öffnet die Taste **/** (oder **Strg/⌘+K**, oder die Lupe in der Kopfzeile) die Schnellsuche. Ab zwei
@@ -1873,6 +1888,7 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `GET /api/maps/portraits/:characterId` | Mitglied der Geschichte des Charakters | Charakterbild als Vorschaubild (WebP, 160 px) für Figuren; Figuren im Karten-DTO tragen dafür `portraitUrl` |
 | `GET`/`POST /api/quests/stories/:storyId` · `PUT`/`DELETE /api/quests/:id` · `POST /api/quests/:id/offer` · `…/withdraw` · `…/reveal` · `…/respond` · `POST /api/quests/stories/:storyId/boards` · `PUT`/`DELETE /api/quests/boards/:id` | Mitglied (Antworten: Spieler mit Angebot; sonst DM) | Quests mit Entwurf, Brett (`boardId`), Angebot `{ characterId?, until? }` (an alle bzw. geheim an einen Charakter, Frist als Spielwelt-Datum), Antwort `{ accept, reason? }`; Bretter `{ name, description, open }` – beim Öffnen kommen ignorierte Zettel zurück. Live-Ereignisse `quest_offer`/`quest_board` öffnen das Angebot bzw. Brett bei den Spielern; `POST /api/quests/:id/reward` `{ loot?, xp: [{ characterId, xp }] }` (DM) verteilt die Belohnung und schließt ab |
 | `GET /api/search?q=…&locale=de\|en` | angemeldet | Schnellsuche (ab 2 Zeichen): `{ hits: [{ kind: spell\|character\|story\|npc\|map\|quest\|wiki, id, title, subtitle, link }] }`, je Bereich bis zu 6 Treffer, nur Sichtbares |
+| `GET /api/setup` · `PUT /api/setup` | Admin | Status des Einrichtungs-Assistenten (`done`, `initialPassword`, `users`, `stories`, `mail`, `autoBackup`, `remoteBackup`) bzw. `{ done }` setzen |
 | `GET`/`POST /api/relations/stories/:storyId` · `PUT`/`DELETE /api/relations/:id` | Mitglied (ändern: DM) | Beziehungsnetz: `{ nodes, relations, canManage }`; Verbindung `{ fromKind, fromId, toKind, toId (npc\|faction\|pc), label, tone, public }` |
 | `GET`/`POST /api/story-tools/stories/:storyId/factions` · `PUT`/`DELETE /api/story-tools/factions/:id` · `GET`/`POST /api/story-tools/stories/:storyId/plans` · `PUT`/`DELETE /api/story-tools/plans/:id` · `GET /api/story-tools/stories/:storyId/chronicle` | Mitglied (Fraktionen ändern, Pläne: DM) | Fraktionen `{ name, description, reputation (−3…3), public }`; Sitzungspläne `{ title, steps: [{ id, kind, refId, text, done }], current }`; Chronik aus Sitzungsberichten, erfüllten Quests, beendeten Kämpfen und vergangenen Ereignissen. Quests haben zusätzlich `objectives`, `nextQuestId` und `reputation: [{ factionId, delta }]` |
 | `GET`/`POST /api/roll-requests/stories/:storyId` · `POST /api/roll-requests/:id/roll` · `DELETE /api/roll-requests/:id` | Mitglied (Anfordern/Abschließen: DM; Würfeln: eigene Charaktere oder DM) | Gruppenwurf `{ kind: check\|save, skill?, ability?, dc?, label, hidden, characterIds }`; Wurf `{ characterId, total? }` – ohne `total` würfelt der Server, mit `total` gilt der eingetragene Wert (gilt ebenso für `…/save-request/roll`). Live-Ereignis `roll_request` |

@@ -13,6 +13,7 @@ import { InitiativePresenter } from './combat/InitiativeRequest';
 import { OfflineSync } from './OfflineSync';
 import { NpcLinkPresenter } from './npcs/NpcLinkPresenter';
 import { useAuth } from '../context/AuthContext';
+import { SetupBanner } from './SetupBanner';
 
 export function Layout() {
   const { t } = useTranslation();
@@ -27,6 +28,7 @@ export function Layout() {
         {t('common.skipToContent')}
       </a>
       <Header />
+      {user?.role === 'admin' && <SetupBanner />}
       <OfflineSync />
       <HandoutPresenter />
       <MapPresenter />
