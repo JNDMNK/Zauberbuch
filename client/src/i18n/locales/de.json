@@ -3997,5 +3997,23 @@
       "faction": "Fraktionen",
       "npc": "NPCs"
     }
+  },
+  "quickSearch": {
+    "title": "Schnellsuche",
+    "placeholder": "Zauber, Charaktere, NPCs, Karten, Quests, Wiki …",
+    "hint": "Mindestens 2 Zeichen. Tipp: Taste / oder Strg+K öffnet die Suche überall; ↑ ↓ wählen, Enter öffnet.",
+    "none": "Nichts gefunden.",
+    "results": "Treffer",
+    "cantrip": "Zaubertrick",
+    "level": "Grad {{level}}",
+    "kinds": {
+      "spell": "Zauber",
+      "character": "Charaktere",
+      "story": "Geschichten",
+      "npc": "NPCs",
+      "map": "Karten",
+      "quest": "Quests",
+      "wiki": "Wiki"
+    }
   }
 }

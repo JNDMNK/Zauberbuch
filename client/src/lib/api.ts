@@ -26,6 +26,7 @@ import type {
   MonsterTemplateDto,
   EncounterTemplateDto,
   RelationDto,
+  SearchHitDto,
   RelationGraphDto,
   MonsterTemplateInput,
   NotificationDto,
@@ -427,6 +428,7 @@ export const api = {
   createQuest: (storyId: string, input: QuestInput) => request<{ quest: QuestDto }>('POST', `/api/quests/stories/${storyId}`, input),
   updateQuest: (id: string, input: Partial<QuestInput>) => request<{ quest: QuestDto }>('PUT', `/api/quests/${id}`, input),
   deleteQuest: (id: string) => request<void>('DELETE', `/api/quests/${id}`),
+  search: (q: string, locale: string) => request<{ hits: SearchHitDto[] }>('GET', `/api/search?q=${encodeURIComponent(q)}&locale=${locale}`),
   relations: (storyId: string) => request<RelationGraphDto>('GET', `/api/relations/stories/${storyId}`),
   createRelation: (storyId: string, input: Omit<RelationDto, 'id'>) => request<{ relation: RelationDto }>('POST', `/api/relations/stories/${storyId}`, input),
   updateRelation: (id: string, input: Omit<RelationDto, 'id'> & { id?: string }) => {

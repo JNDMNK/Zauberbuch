@@ -3997,5 +3997,23 @@
       "faction": "Factions",
       "npc": "NPCs"
     }
+  },
+  "quickSearch": {
+    "title": "Quick search",
+    "placeholder": "Spells, characters, NPCs, maps, quests, wiki …",
+    "hint": "At least 2 characters. Tip: press / or Ctrl+K anywhere; ↑ ↓ to choose, Enter to open.",
+    "none": "Nothing found.",
+    "results": "Results",
+    "cantrip": "Cantrip",
+    "level": "Level {{level}}",
+    "kinds": {
+      "spell": "Spells",
+      "character": "Characters",
+      "story": "Stories",
+      "npc": "NPCs",
+      "map": "Maps",
+      "quest": "Quests",
+      "wiki": "Wiki"
+    }
   }
 }

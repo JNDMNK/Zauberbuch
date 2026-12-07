@@ -34,3 +34,4 @@ export * from './randomEncounter';
 export * from './generators';
 export * from './series';
 export * from './relations';
+export * from './search';

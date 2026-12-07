@@ -52,12 +52,12 @@ const untilOf = (q: Quest): GameDay | null => (q.offerUntilYear !== null && q.of
 const after = (a: GameDay, b: GameDay) => a.year - b.year || a.month - b.month || a.day - b.day;
 
 /** Heutiges Datum der Spielwelt (für Fristen); ohne Kalender verfallen Angebote nicht */
-async function gameToday(storyId: string): Promise<GameDay | null> {
+export async function gameToday(storyId: string): Promise<GameDay | null> {
   const c = await prisma.storyCalendar.findUnique({ where: { storyId }, select: { year: true, month: true, day: true } });
   return c ? { year: c.year, month: c.month, day: c.day } : null;
 }
 
-type FullQuest = Quest & { board: QuestBoard | null; responses: QuestResponse[] };
+export type FullQuest = Quest & { board: QuestBoard | null; responses: QuestResponse[] };
 
 /** Läuft für diese Quest gerade ein Angebot? */
 function offerState(q: FullQuest, today: GameDay | null): QuestDto['offer'] {
@@ -71,7 +71,7 @@ function offerState(q: FullQuest, today: GameDay | null): QuestDto['offer'] {
 }
 
 /** Kontext des Betrachters: eigene/mitbearbeitete Charaktere und Namen für Antworten */
-async function viewerContext(userId: string) {
+export async function viewerContext(userId: string) {
   const [own, edit] = await Promise.all([
     prisma.character.findMany({ where: { userId }, select: { id: true } }),
     prisma.characterEditor.findMany({ where: { userId }, select: { characterId: true } }),
@@ -80,7 +80,7 @@ async function viewerContext(userId: string) {
 }
 
 /** Sieht ein Spieler diese Quest? (DMs sehen alles) */
-function visibleFor(q: FullQuest, userId: string, myChars: Set<string>, today: GameDay | null) {
+export function visibleFor(q: FullQuest, userId: string, myChars: Set<string>, today: GameDay | null) {
   if (q.draft) return false;
   if (q.offerCharacterId && !myChars.has(q.offerCharacterId)) return false;
   const mine = q.responses.find((r) => r.userId === userId);

@@ -10,6 +10,7 @@ import { useBoardUnread } from '../hooks/useBoardUnread';
 import { useCombatActive } from '../hooks/useCombatActive';
 import { StorySwitcher } from './StorySwitcher';
 import { NotificationBell } from './NotificationBell';
+import { QuickSearch, SearchButton } from './QuickSearch';
 import { DiceRoller } from './DiceRoller';
 import { ChatButton } from './chat/Chat';
 import { Avatar } from './Avatar';
@@ -258,6 +259,8 @@ export function Header() {
         </Link>
         <nav className="ml-4 hidden items-center gap-1 lg:flex">{desktopLinks}</nav>
         <div className="ml-auto flex items-center gap-1.5">
+          {user && <QuickSearch />}
+          {user && <SearchButton />}
           {user && <StorySwitcher />}
           {/* Auf schmalen Handys: Sprache und Design im Menü */}
           <span className={user ? 'hidden sm:contents' : 'contents'}>
