@@ -3962,5 +3962,40 @@
     "added": "„{{name}}“ übernommen – Initiative gewürfelt.",
     "confirmDelete": "Vorlage „{{name}}“ löschen?",
     "hint": "Vorlagen gehören dir und stehen in allen Geschichten zur Verfügung. Gleicher Name überschreibt die Vorlage."
+  },
+  "relations": {
+    "title": "Beziehungsnetz",
+    "empty": "Noch keine Verbindungen – unten zwei Knoten verbinden.",
+    "list": "Verbindungen",
+    "from": "Von",
+    "to": "Zu",
+    "tone": "Art",
+    "label": "Beschriftung",
+    "labelPlaceholder": "z. B. „schuldet Geld“",
+    "visible": "für Spieler sichtbar",
+    "add": "Verbinden",
+    "pick": "– wählen –",
+    "public": "für Spieler sichtbar",
+    "private": "nur für den DM",
+    "makePublic": "Für Spieler sichtbar machen",
+    "makePrivate": "Vor Spielern verbergen",
+    "tones": {
+      "ally": "Verbündet",
+      "friend": "Freundschaft",
+      "family": "Familie",
+      "neutral": "Neutral",
+      "rival": "Rivalität",
+      "enemy": "Feindschaft"
+    },
+    "kinds": {
+      "pc": "Charakter",
+      "faction": "Fraktion",
+      "npc": "NPC"
+    },
+    "kindsPlural": {
+      "pc": "Charaktere",
+      "faction": "Fraktionen",
+      "npc": "NPCs"
+    }
   }
 }

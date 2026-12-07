@@ -20,6 +20,7 @@ export type LiveEvent =
   | { type: 'calendar'; storyId: string }
   | { type: 'maps'; storyId: string }
   | { type: 'npcs'; storyId: string }
+  | { type: 'relations'; storyId: string }
   | { type: 'quests'; storyId: string }
   | { type: 'map_ping'; storyId: string; mapId: string; x: number; y: number; by: string; userId: string }
   | { type: 'map_show'; storyId: string; mapId: string; by: string }

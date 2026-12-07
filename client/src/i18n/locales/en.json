@@ -3962,5 +3962,40 @@
     "added": "“{{name}}” added – initiative rolled.",
     "confirmDelete": "Delete template “{{name}}”?",
     "hint": "Templates belong to you and are available in all stories. Saving with the same name overwrites the template."
+  },
+  "relations": {
+    "title": "Relationship web",
+    "empty": "No connections yet – connect two nodes below.",
+    "list": "Connections",
+    "from": "From",
+    "to": "To",
+    "tone": "Kind",
+    "label": "Label",
+    "labelPlaceholder": "e.g. “owes money”",
+    "visible": "visible to players",
+    "add": "Connect",
+    "pick": "– choose –",
+    "public": "visible to players",
+    "private": "DM only",
+    "makePublic": "Make visible to players",
+    "makePrivate": "Hide from players",
+    "tones": {
+      "ally": "Allied",
+      "friend": "Friendship",
+      "family": "Family",
+      "neutral": "Neutral",
+      "rival": "Rivalry",
+      "enemy": "Enmity"
+    },
+    "kinds": {
+      "pc": "Character",
+      "faction": "Faction",
+      "npc": "NPC"
+    },
+    "kindsPlural": {
+      "pc": "Characters",
+      "faction": "Factions",
+      "npc": "NPCs"
+    }
   }
 }

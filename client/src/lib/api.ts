@@ -25,6 +25,8 @@ import type {
   BestiaryEntryInput,
   MonsterTemplateDto,
   EncounterTemplateDto,
+  RelationDto,
+  RelationGraphDto,
   MonsterTemplateInput,
   NotificationDto,
   CombatantUpdate,
@@ -425,6 +427,13 @@ export const api = {
   createQuest: (storyId: string, input: QuestInput) => request<{ quest: QuestDto }>('POST', `/api/quests/stories/${storyId}`, input),
   updateQuest: (id: string, input: Partial<QuestInput>) => request<{ quest: QuestDto }>('PUT', `/api/quests/${id}`, input),
   deleteQuest: (id: string) => request<void>('DELETE', `/api/quests/${id}`),
+  relations: (storyId: string) => request<RelationGraphDto>('GET', `/api/relations/stories/${storyId}`),
+  createRelation: (storyId: string, input: Omit<RelationDto, 'id'>) => request<{ relation: RelationDto }>('POST', `/api/relations/stories/${storyId}`, input),
+  updateRelation: (id: string, input: Omit<RelationDto, 'id'> & { id?: string }) => {
+    const { id: _id, ...body } = input;
+    return request<{ relation: RelationDto }>('PUT', `/api/relations/${id}`, body);
+  },
+  deleteRelation: (id: string) => request<void>('DELETE', `/api/relations/${id}`),
   npcs: (storyId: string) => request<{ npcs: NpcDto[]; canManage: boolean }>('GET', `/api/npcs/stories/${storyId}`),
   createNpc: (storyId: string, input: Partial<NpcInput>) => request<{ npc: NpcDto }>('POST', `/api/npcs/stories/${storyId}`, input),
   updateNpc: (id: string, input: Partial<NpcInput>) => request<{ npc: NpcDto }>('PUT', `/api/npcs/${id}`, input),

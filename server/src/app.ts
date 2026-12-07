@@ -42,6 +42,7 @@ import { partyRouter } from './routes/party';
 import { calendarRouter } from './routes/calendar';
 import { mapsRouter } from './routes/maps';
 import { npcsRouter } from './routes/npcs';
+import { relationsRouter } from './routes/relations';
 import { questsRouter } from './routes/quests';
 import { passkeysRouter } from './routes/passkeys';
 import { mailSettingsRouter } from './routes/mailSettings';
@@ -147,6 +148,7 @@ export function createApp(options: { accessLog?: boolean } = {}) {
   api.use('/calendar', calendarRouter);
   api.use('/maps', mapsRouter);
   api.use('/npcs', npcsRouter);
+  api.use('/relations', relationsRouter);
   api.use('/quests', questsRouter);
   api.use('/push', pushRouter);
   api.use('/display', displayRouter);

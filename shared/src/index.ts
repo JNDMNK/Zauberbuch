@@ -33,3 +33,4 @@ export * from './rollRequests';
 export * from './randomEncounter';
 export * from './generators';
 export * from './series';
+export * from './relations';

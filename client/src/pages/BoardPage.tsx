@@ -24,6 +24,7 @@ import { PartyPanel } from '../components/party/PartyPanel';
 import { HandoutsPanel } from '../components/handouts/HandoutsPanel';
 import { PollsPanel } from '../components/board/PollsPanel';
 import { FactionsPanel } from '../components/story/FactionsPanel';
+import { RelationsPanel } from '../components/story/RelationsPanel';
 import { ChroniclePanel } from '../components/story/ChroniclePanel';
 import { SessionPlanPanel } from '../components/story/SessionPlanPanel';
 import { StoryTransferButton } from '../components/story/StoryTransfer';
@@ -344,6 +345,7 @@ function StoryBoard({ story, onRead }: { story: StoryDto; onRead: (id: string) =
               <FactionsPanel storyId={story.id} readOnly={readOnly} />
             </section>
           )}
+          <RelationsPanel storyId={story.id} readOnly={readOnly} />
         </div>
       ) : tab === 'quests' ? (
         <QuestsPanel storyId={story.id} readOnly={readOnly} />

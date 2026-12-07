@@ -1024,6 +1024,15 @@ Bereiche ausgeblendet – ohne gezeigte Handouts kein Unterpunkt „Handouts“,
 
 Infotafel → **Welt → NPCs & Fraktionen** (Abschnitt unter den NPCs): Gilden, Häuser und Mächte mit einem Ruf von −3 (verfeindet) bis +3 (verbündet). Der DM ändert den Ruf mit −/+ und kann Fraktionen verbergen, bis die Gruppe sie kennt.
 
+### Beziehungsnetz
+
+Infotafel → **Welt → NPCs & Fraktionen**, Abschnitt **„Beziehungsnetz“**: Der DM verbindet NPCs, Fraktionen und
+Spielercharaktere (Art: verbündet, Freundschaft, Familie, neutral, Rivalität, Feindschaft; mit optionaler Beschriftung wie
+„schuldet Geld“). Das Netz zeigt die verbundenen Knoten im Kreis, Verbindungen farbig (gestrichelt für neutral und
+Rivalität); ein Klick auf einen Knoten hebt seine Verbindungen hervor. Jede Verbindung ist zunächst nur für den DM
+sichtbar und lässt sich per Auge freigeben – Spieler sehen nur freigegebene Verbindungen, deren beide Enden sie kennen
+(freigegebene NPCs, sichtbare Fraktionen).
+
 ### Kampagnen-Chronik
 
 Infotafel → **Beiträge**, Filter **„Chronik“**: eine Zeitleiste aus Sitzungsberichten (Beiträge der Kategorie „Sitzungen“), erfüllten Quests, beendeten Kämpfen und vergangenen Kalender-Ereignissen – nach Spielwelt-Datum sortiert, wo bekannt. Spieler sehen nur, was für sie sichtbar ist.
@@ -1855,6 +1864,7 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `GET /api/display/t/:token` · `…/events` · `…/maps/:id/image` · `…/handouts/:id/image` · `…/scene/:imageId` · `…/portraits/:characterId` | ohne Anmeldung (Link) | Inhalt der Tisch-Anzeige (Karte mit Gruppen-Sicht, Kampf wie für Spieler, Handout), Live-Signale (SSE) und Bilder – nur des gerade gezeigten Inhalts |
 | `GET /api/maps/portraits/:characterId` | Mitglied der Geschichte des Charakters | Charakterbild als Vorschaubild (WebP, 160 px) für Figuren; Figuren im Karten-DTO tragen dafür `portraitUrl` |
 | `GET`/`POST /api/quests/stories/:storyId` · `PUT`/`DELETE /api/quests/:id` · `POST /api/quests/:id/offer` · `…/withdraw` · `…/reveal` · `…/respond` · `POST /api/quests/stories/:storyId/boards` · `PUT`/`DELETE /api/quests/boards/:id` | Mitglied (Antworten: Spieler mit Angebot; sonst DM) | Quests mit Entwurf, Brett (`boardId`), Angebot `{ characterId?, until? }` (an alle bzw. geheim an einen Charakter, Frist als Spielwelt-Datum), Antwort `{ accept, reason? }`; Bretter `{ name, description, open }` – beim Öffnen kommen ignorierte Zettel zurück. Live-Ereignisse `quest_offer`/`quest_board` öffnen das Angebot bzw. Brett bei den Spielern; `POST /api/quests/:id/reward` `{ loot?, xp: [{ characterId, xp }] }` (DM) verteilt die Belohnung und schließt ab |
+| `GET`/`POST /api/relations/stories/:storyId` · `PUT`/`DELETE /api/relations/:id` | Mitglied (ändern: DM) | Beziehungsnetz: `{ nodes, relations, canManage }`; Verbindung `{ fromKind, fromId, toKind, toId (npc\|faction\|pc), label, tone, public }` |
 | `GET`/`POST /api/story-tools/stories/:storyId/factions` · `PUT`/`DELETE /api/story-tools/factions/:id` · `GET`/`POST /api/story-tools/stories/:storyId/plans` · `PUT`/`DELETE /api/story-tools/plans/:id` · `GET /api/story-tools/stories/:storyId/chronicle` | Mitglied (Fraktionen ändern, Pläne: DM) | Fraktionen `{ name, description, reputation (−3…3), public }`; Sitzungspläne `{ title, steps: [{ id, kind, refId, text, done }], current }`; Chronik aus Sitzungsberichten, erfüllten Quests, beendeten Kämpfen und vergangenen Ereignissen. Quests haben zusätzlich `objectives`, `nextQuestId` und `reputation: [{ factionId, delta }]` |
 | `GET`/`POST /api/roll-requests/stories/:storyId` · `POST /api/roll-requests/:id/roll` · `DELETE /api/roll-requests/:id` | Mitglied (Anfordern/Abschließen: DM; Würfeln: eigene Charaktere oder DM) | Gruppenwurf `{ kind: check\|save, skill?, ability?, dc?, label, hidden, characterIds }`; Wurf `{ characterId, total? }` – ohne `total` würfelt der Server, mit `total` gilt der eingetragene Wert (gilt ebenso für `…/save-request/roll`). Live-Ereignis `roll_request` |
 | `POST /api/combat/encounters/:id/initiative-request` · `POST /api/combat/combatants/:id/initiative-roll` | DM · Besitzer des Charakters oder DM | Initiative anfordern (Live-Ereignis `initiative_request`, Antwort mit `requested`); Initiative würfeln oder `{ total }` eintragen |

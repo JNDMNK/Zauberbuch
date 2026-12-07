@@ -204,6 +204,7 @@ model Character {
  * Geschichte (Story/Kampagne) mit eigener Infotafel; Admin und Dungeon Master verwalten sie.
  */
 model Story {
+  relations       StoryRelation[]
   id              String          @id @default(cuid())
   name            String
   description     String          @default("")
@@ -1322,6 +1323,24 @@ model Faction {
   /// für Spieler sichtbar
   public      Boolean  @default(true)
   createdAt   DateTime @default(now())
+
+  @@index([storyId])
+}
+
+/// Beziehungsnetz: Verbindung zwischen zwei Knoten (npc | faction | pc)
+model StoryRelation {
+  id        String   @id @default(cuid())
+  storyId   String
+  story     Story    @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  fromKind  String
+  fromId    String
+  toKind    String
+  toId      String
+  label     String   @default("")
+  /// ally | friend | family | neutral | rival | enemy
+  tone      String   @default("neutral")
+  public    Boolean  @default(false)
+  createdAt DateTime @default(now())
 
   @@index([storyId])
 }
