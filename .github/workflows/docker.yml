@@ -35,6 +35,29 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  e2e:
+    name: Browser-Tests (Playwright)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: lts/*
+          cache: npm
+      - run: npm ci
+      - run: npx prisma generate --schema server/prisma/schema.prisma
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
+
   prepare:
     name: Vorbereitung
     runs-on: ubuntu-latest
@@ -69,7 +92,7 @@ jobs:
 
   build:
     name: Image (${{ matrix.platform }})
-    needs: [test, prepare]
+    needs: [test, e2e, prepare]
     runs-on: ${{ matrix.runner }}
     permissions:
       contents: read

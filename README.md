@@ -1988,6 +1988,17 @@ für DM/Admin) ab.
 npm run typecheck   # TypeScript-Prüfung aller Pakete
 ```
 
+**Browser-Tests (Playwright):** Smoke-Tests im Ordner `e2e/` starten den gebauten Server mit frischer Datenbank
+(Port 8090) und prüfen im echten Browser u. a. Anmeldung, Schnellsuche, Infotafel-Sichtbarkeit, Begegnungsvorlagen,
+Notiz-Nadeln auf Karten und das Handy-Menü. In GitHub Actions läuft der Job „Browser-Tests“ bei jedem Push; das Image
+wird nur gebaut, wenn er grün ist (bei Fehlern liegen Bericht, Screenshots und Traces als Artefakt bereit).
+
+```bash
+npm run build
+npx playwright install chromium   # einmalig
+npm run e2e
+```
+
 ## Image bauen & veröffentlichen
 
 **Lokal (amd64):**
