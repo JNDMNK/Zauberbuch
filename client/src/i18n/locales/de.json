@@ -3946,5 +3946,21 @@
     "mark": "{{name}}: Reaktion abhaken",
     "rollHint": "Angriff und Schaden würfeln (Ziel: die fliehende Figur) und die Reaktion abhaken",
     "markHint": "Kein Angriff im Werteblock – nur die Reaktion abhaken"
+  },
+  "encTemplates": {
+    "menu": "Vorlagen …",
+    "title": "Begegnungsvorlagen",
+    "saveTitle": "Gegner dieses Kampfs als Vorlage speichern",
+    "name": "Name der Vorlage",
+    "save": "Speichern",
+    "saved": "Vorlage „{{name}}“ gespeichert.",
+    "noFoes": "Noch keine Monster oder Verbündeten im Kampf.",
+    "use": "Vorlage übernehmen",
+    "empty": "Noch keine Vorlagen gespeichert.",
+    "ally": "Verbündeter",
+    "add": "Übernehmen",
+    "added": "„{{name}}“ übernommen – Initiative gewürfelt.",
+    "confirmDelete": "Vorlage „{{name}}“ löschen?",
+    "hint": "Vorlagen gehören dir und stehen in allen Geschichten zur Verfügung. Gleicher Name überschreibt die Vorlage."
   }
 }

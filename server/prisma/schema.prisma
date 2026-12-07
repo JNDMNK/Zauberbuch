@@ -14,20 +14,21 @@ datasource db {
 }
 
 model User {
-  id                      String             @id @default(cuid())
-  username                String             @unique
-  email                   String?            @unique
+  id                      String              @id @default(cuid())
+  encounterTemplates      EncounterTemplate[]
+  username                String              @unique
+  email                   String?             @unique
   passwordHash            String
-  role                    String             @default("user") // "admin" | "user"
-  language                String             @default("de") // "de" | "en"
-  tokenVersion            Int                @default(0) // erhöht sich bei Passwortänderung -> alte JWTs ungültig
-  canEditSpells           Boolean            @default(false) // Zusatzrecht: Zauber anlegen/bearbeiten/duplizieren (ohne Löschen)
-  combatAsPlayer          Boolean            @default(false) // Admin: Kampfhilfe im Spielermodus (serverseitig, damit DMs beim Ausschalten benachrichtigt werden)
+  role                    String              @default("user") // "admin" | "user"
+  language                String              @default("de") // "de" | "en"
+  tokenVersion            Int                 @default(0) // erhöht sich bei Passwortänderung -> alte JWTs ungültig
+  canEditSpells           Boolean             @default(false) // Zusatzrecht: Zauber anlegen/bearbeiten/duplizieren (ohne Löschen)
+  combatAsPlayer          Boolean             @default(false) // Admin: Kampfhilfe im Spielermodus (serverseitig, damit DMs beim Ausschalten benachrichtigt werden)
   /**
    * Geschichten-Ansicht: aktive Geschichte (null = Allgemein)
    */
   activeStoryId           String?
-  activeStory             Story?             @relation("ActiveStory", fields: [activeStoryId], references: [id], onDelete: SetNull)
+  activeStory             Story?              @relation("ActiveStory", fields: [activeStoryId], references: [id], onDelete: SetNull)
   /**
    * Profilbild: Zeitpunkt der letzten Änderung (null = kein Bild); das Bild selbst liegt in UserAvatar
    */
@@ -37,51 +38,51 @@ model User {
    * Zwei-Faktor-Anmeldung (TOTP): Geheimnis (Base32), aktiv erst nach Bestätigung mit einem Code
    */
   totpSecret              String?
-  totpEnabled             Boolean            @default(false)
+  totpEnabled             Boolean             @default(false)
   /// bekannte Geräte (Browser|System) für den Hinweis bei Anmeldung von einem neuen Gerät, JSON-Liste
-  knownDevices            String             @default("[]")
+  knownDevices            String              @default("[]")
   /// per E-Mail eingeladen, Passwort noch nicht selbst gesetzt
-  invitePending           Boolean            @default(false)
+  invitePending           Boolean             @default(false)
   /**
    * Wiederherstellungscodes (JSON-Liste von SHA-256-Werten; benutzte werden entfernt)
    */
-  recoveryCodes           String             @default("[]")
+  recoveryCodes           String              @default("[]")
   passwordResets          PasswordReset[]
   passkeys                Passkey[]
-  createdAt               DateTime           @default(now())
-  updatedAt               DateTime           @updatedAt
+  createdAt               DateTime            @default(now())
+  updatedAt               DateTime            @updatedAt
   favorites               Favorite[]
   characters              Character[]
   storyMemberships        StoryMember[]
-  boardPosts              BoardPost[]        @relation("BoardPostAuthor")
-  boardPostsEdited        BoardPost[]        @relation("BoardPostEditor")
-  boardPostsDeleted       BoardPost[]        @relation("BoardPostDeleter")
+  boardPosts              BoardPost[]         @relation("BoardPostAuthor")
+  boardPostsEdited        BoardPost[]         @relation("BoardPostEditor")
+  boardPostsDeleted       BoardPost[]         @relation("BoardPostDeleter")
   boardComments           BoardComment[]
   boardReads              BoardRead[]
   boardReactions          BoardReaction[]
   notifications           Notification[]
-  chatSent                ChatMessage[]      @relation("ChatSender")
-  chatReceived            ChatMessage[]      @relation("ChatRecipient")
-  chatGroupsCreated       ChatGroup[]        @relation("ChatGroupCreator")
-  pollsCreated            SessionPoll[]      @relation("PollCreator")
+  chatSent                ChatMessage[]       @relation("ChatSender")
+  chatReceived            ChatMessage[]       @relation("ChatRecipient")
+  chatGroupsCreated       ChatGroup[]         @relation("ChatGroupCreator")
+  pollsCreated            SessionPoll[]       @relation("PollCreator")
   pushSubscriptions       PushSubscription[]
   pollVotes               PollVote[]
   diceRolls               DiceRoll[]
   chatGroups              ChatGroupMember[]
   characterEdits          CharacterEditor[]
-  monsterTemplatesCreated MonsterTemplate[]  @relation("MonsterTemplateCreator")
-  monsterTemplatesUpdated MonsterTemplate[]  @relation("MonsterTemplateUpdater")
-  bestiaryCreated         BestiaryEntry[]    @relation("BestiaryCreator")
-  bestiaryUpdated         BestiaryEntry[]    @relation("BestiaryUpdater")
-  handouts                Handout[]          @relation("HandoutCreator")
-  partyLogs               PartyLog[]         @relation("PartyLogUser")
-  chatReactions           ChatReaction[]     @relation("ChatReactionUser")
+  monsterTemplatesCreated MonsterTemplate[]   @relation("MonsterTemplateCreator")
+  monsterTemplatesUpdated MonsterTemplate[]   @relation("MonsterTemplateUpdater")
+  bestiaryCreated         BestiaryEntry[]     @relation("BestiaryCreator")
+  bestiaryUpdated         BestiaryEntry[]     @relation("BestiaryUpdater")
+  handouts                Handout[]           @relation("HandoutCreator")
+  partyLogs               PartyLog[]          @relation("PartyLogUser")
+  chatReactions           ChatReaction[]      @relation("ChatReactionUser")
   authSessions            AuthSession[]
-  ownNpcs                 StoryNpc[]         @relation("NpcOwner")
-  npcNotes                NpcNote[]          @relation("NpcNoteUser")
+  ownNpcs                 StoryNpc[]          @relation("NpcOwner")
+  npcNotes                NpcNote[]           @relation("NpcNoteUser")
   questResponses          QuestResponse[]
-  seriesRsvps             SeriesRsvp[]       @relation("SeriesRsvpUser")
-  handoutPins             HandoutPin[]       @relation("HandoutPinUser")
+  seriesRsvps             SeriesRsvp[]        @relation("SeriesRsvpUser")
+  handoutPins             HandoutPin[]        @relation("HandoutPinUser")
 }
 
 model Spell {
@@ -471,6 +472,18 @@ model Notification {
 /**
  * Monster-Datenbank des DM (gemeinsam für alle Dungeon Master und Admins); Vorlagen für Kämpfe
  */
+/// Begegnungsvorlage eines DMs: Monstergruppen, in jeden Kampf übernehmbar (geschichtsübergreifend)
+model EncounterTemplate {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  groups    String   @default("[]")
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
 model MonsterTemplate {
   id          String   @id @default(cuid())
   name        String

@@ -375,3 +375,33 @@ export const xpAwardSchema = z.object({
   awards: z.array(z.object({ characterId: z.string().min(1).max(64), xp: z.number().int().min(0).max(1_000_000) })).min(1).max(MAX_COMBATANTS),
   end: z.boolean().optional().default(false),
 });
+
+// ---------------------------------------------------------------- Begegnungsvorlagen
+
+/** eine Monstergruppe einer Vorlage (Werte wie beim Hinzufügen, ohne Initiative) */
+export const encounterTemplateGroupSchema = z.object({
+  name: z.string().trim().min(1).max(80),
+  count: z.number().int().min(1).max(20),
+  ac: z.number().int().min(0).max(50).nullable().default(null),
+  hpMax: z.number().int().min(0).max(9999),
+  initiativeBonus: z.number().int().min(-10).max(20).default(0),
+  cr: z.string().max(10).default(''),
+  hideStats: z.boolean().default(true),
+  allied: z.boolean().default(false),
+  attack: z.string().max(1000).default(''),
+  description: z.string().max(5000).default(''),
+  damageDice: z.string().max(40).nullable().default(null),
+  damageType: z.string().max(20).nullable().default(null),
+  tactics: z.string().max(300).default(''),
+  legendaryMax: z.number().int().min(0).max(10).default(0),
+  resistMax: z.number().int().min(0).max(10).default(0),
+  templateId: z.string().max(64).nullable().default(null),
+});
+export type EncounterTemplateGroup = z.output<typeof encounterTemplateGroupSchema>;
+export const encounterTemplateSaveSchema = z.object({ name: z.string().trim().min(1).max(80) });
+export interface EncounterTemplateDto {
+  id: string;
+  name: string;
+  groups: EncounterTemplateGroup[];
+  createdAt: string;
+}

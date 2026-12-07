@@ -3946,5 +3946,21 @@
     "mark": "{{name}}: mark reaction",
     "rollHint": "Roll attack and damage (target: the fleeing token) and mark the reaction",
     "markHint": "No attack in the stat block – only mark the reaction"
+  },
+  "encTemplates": {
+    "menu": "Templates …",
+    "title": "Encounter templates",
+    "saveTitle": "Save this encounter's foes as a template",
+    "name": "Template name",
+    "save": "Save",
+    "saved": "Template “{{name}}” saved.",
+    "noFoes": "No monsters or allies in this encounter yet.",
+    "use": "Use a template",
+    "empty": "No templates saved yet.",
+    "ally": "ally",
+    "add": "Add",
+    "added": "“{{name}}” added – initiative rolled.",
+    "confirmDelete": "Delete template “{{name}}”?",
+    "hint": "Templates belong to you and are available in all stories. Saving with the same name overwrites the template."
   }
 }

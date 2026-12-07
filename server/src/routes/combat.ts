@@ -1,5 +1,6 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import { Router, type Request } from 'express';
+import { z } from 'zod';
 import type { Character, CombatLog, Combatant, Encounter, Prisma, Story, User } from '@prisma/client';
 import {
   concentrationDc,
@@ -18,6 +19,10 @@ import {
   MAX_COMBATANTS,
   addCharactersSchema,
   addMonsterSchema,
+  encounterTemplateGroupSchema,
+  encounterTemplateSaveSchema,
+  type EncounterTemplateDto,
+  type EncounterTemplateGroup,
   characterSheetSchema,
   combatantUpdateSchema,
   compareByInitiative,
@@ -751,6 +756,118 @@ combatRouter.post('/encounters/:id/monsters', async (req, res) => {
   await touch(e.id);
   await syncEncounterTokens(e.id);
   await sendEncounter(req, res, e.id, rolls.length ? [{ type: 'initiative', rolls }] : []);
+});
+
+// ---------------------------------------------------------------- Begegnungsvorlagen
+
+const templateDto = (t: { id: string; name: string; groups: string; createdAt: Date }): EncounterTemplateDto => ({
+  id: t.id,
+  name: t.name,
+  groups: z.array(encounterTemplateGroupSchema).catch([]).parse(safeJson(t.groups)),
+  createdAt: t.createdAt.toISOString(),
+});
+
+/** eigene Vorlagen (für jeden DM über alle Geschichten) */
+combatRouter.get('/templates', async (req, res) => {
+  const list = await prisma.encounterTemplate.findMany({ where: { userId: req.user!.id }, orderBy: { createdAt: 'desc' } });
+  res.json({ templates: list.map(templateDto) });
+});
+
+/** Monster und Verbündete des Kampfs als Vorlage speichern; gleichnamige („Ork 1“, „Ork 2“) mit gleichen Werten werden zur Gruppe */
+combatRouter.post('/encounters/:id/template', async (req, res) => {
+  const e = await loadEncounter(req, String(req.params.id), { manage: true });
+  const { name } = validate(encounterTemplateSaveSchema, req.body);
+  const groups: EncounterTemplateGroup[] = [];
+  for (const c of e.combatants) {
+    if (c.kind === 'character') continue;
+    const g: EncounterTemplateGroup = encounterTemplateGroupSchema.parse({
+      name: c.name.replace(/\s+\d+$/, '') || c.name,
+      count: 1,
+      ac: c.ac,
+      hpMax: c.hpMax,
+      initiativeBonus: Math.max(-10, Math.min(20, c.initiativeBonus)),
+      cr: c.cr,
+      hideStats: c.hideStats,
+      allied: c.kind === 'ally',
+      attack: c.attack,
+      description: c.description,
+      damageDice: c.damageDice,
+      damageType: c.damageType,
+      tactics: c.tactics,
+      legendaryMax: c.legendaryMax,
+      resistMax: c.resistMax,
+      templateId: c.templateId,
+    });
+    const same = groups.find((x) => JSON.stringify({ ...x, count: 1 }) === JSON.stringify(g));
+    if (same && same.count < 20) same.count++;
+    else groups.push(g);
+  }
+  if (!groups.length) throw badRequest('no_monsters', 'No monsters to save');
+  const existing = await prisma.encounterTemplate.findFirst({ where: { userId: req.user!.id, name } });
+  const data = { name, groups: JSON.stringify(groups) };
+  const t = existing ? await prisma.encounterTemplate.update({ where: { id: existing.id }, data }) : await prisma.encounterTemplate.create({ data: { ...data, userId: req.user!.id } });
+  res.status(existing ? 200 : 201).json({ template: templateDto(t) });
+});
+
+/** Vorlage in einen Kampf übernehmen: alle Gruppen mit einzeln gewürfelter Initiative */
+combatRouter.post('/encounters/:id/template/:templateId', async (req, res) => {
+  const e = await loadEncounter(req, String(req.params.id), { manage: true });
+  const t = await prisma.encounterTemplate.findFirst({ where: { id: String(req.params.templateId), userId: req.user!.id } });
+  if (!t) throw notFound();
+  const { groups } = templateDto(t);
+  const total = groups.reduce((n, g) => n + g.count, 0);
+  if (e.combatants.length + total > MAX_COMBATANTS) throw badRequest('too_many_combatants', `At most ${MAX_COMBATANTS} combatants`);
+  const known = new Set((await prisma.monsterTemplate.findMany({ where: { id: { in: groups.flatMap((g) => (g.templateId ? [g.templateId] : [])) } }, select: { id: true } })).map((x) => x.id));
+  const taken = new Set(e.combatants.map((c) => c.name));
+  const rolls: InitiativeRoll[] = [];
+  const data: Prisma.CombatantCreateManyInput[] = [];
+  for (const g of groups) {
+    // fortlaufende Nummern, ohne vorhandene Namen zu doppeln
+    let n = g.count > 1 ? 1 : 2;
+    for (let i = 0; i < g.count; i++) {
+      let name = g.name;
+      if (g.count > 1 || taken.has(name)) {
+        while (taken.has(`${g.name} ${n}`)) n++;
+        name = `${g.name} ${n}`;
+      }
+      taken.add(name);
+      const roll = rollD20();
+      const init = clampInitiative(roll + g.initiativeBonus);
+      rolls.push({ name, roll, bonus: g.initiativeBonus, total: init });
+      data.push({
+        encounterId: e.id,
+        kind: g.allied ? 'ally' : 'monster',
+        name: name.slice(0, 80),
+        ac: g.ac,
+        hpMax: g.hpMax,
+        hpCurrent: g.hpMax,
+        initiative: init,
+        initiativeBonus: g.initiativeBonus,
+        cr: g.cr,
+        hideStats: g.hideStats,
+        attack: g.attack,
+        description: g.description,
+        damageDice: g.damageDice,
+        damageType: g.damageType,
+        tactics: g.tactics,
+        legendaryMax: g.legendaryMax,
+        resistMax: g.resistMax,
+        templateId: g.templateId && known.has(g.templateId) ? g.templateId : null,
+      });
+    }
+  }
+  await prisma.combatant.createMany({ data });
+  await logCombat(e.id, 'join', { names: data.map((d) => d.name ?? '') }, { round: e.round });
+  await logCombat(e.id, 'initiative', { rolls }, { round: e.round });
+  await touch(e.id);
+  await syncEncounterTokens(e.id);
+  await sendEncounter(req, res, e.id, [{ type: 'initiative', rolls }]);
+});
+
+combatRouter.delete('/templates/:templateId', async (req, res) => {
+  const r = await prisma.encounterTemplate.deleteMany({ where: { id: String(req.params.templateId), userId: req.user!.id } });
+  if (!r.count) throw notFound();
+  res.status(204).end();
 });
 
 combatRouter.patch('/combatants/:id', async (req, res) => {

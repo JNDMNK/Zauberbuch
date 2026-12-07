@@ -945,6 +945,11 @@ und Anlass. Im Dialog stehen bei jedem Charakter der Bonus laut Bogen und der **
 sehen Spieler nur den eigenen Wurf, ohne SG und Erfolg; der DM sieht alles. Bei den Spielern öffnet sich die
 Aufforderung auf jeder Seite.
 
+**Begegnungsvorlagen:** Unter „Hinzufügen ▾ → Vorlagen …“ speichert der DM die Gegner eines Kampfs unter einem Namen
+(gleichnamige Monster mit gleichen Werten werden zur Gruppe, z. B. „3× Ork · 1× Ork-Häuptling“; Taktik, legendäre
+Aktionen und Verknüpfung zur Monster-Datenbank bleiben erhalten). In jedem anderen Kampf – auch in anderen Geschichten –
+fügt **„Übernehmen“** die Gruppen mit fortlaufenden Namen und frisch gewürfelter Initiative hinzu.
+
 **Zufallsbegegnung:** In der Kampfhilfe unter „Hinzufügen ▾ → Zufallsbegegnung“ Gebiet (Wald, Gebirge, Sumpf,
 Unterreich, Stadt, Dungeon …) und Schwierigkeit (niedrig/mittel/hoch) wählen. Die App rechnet mit den Stufen der
 Charaktere der Geschichte das EP-Budget (SRD) aus und schlägt drei Zusammenstellungen vor – aus der **eigenen
@@ -1853,6 +1858,7 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `GET`/`POST /api/story-tools/stories/:storyId/factions` · `PUT`/`DELETE /api/story-tools/factions/:id` · `GET`/`POST /api/story-tools/stories/:storyId/plans` · `PUT`/`DELETE /api/story-tools/plans/:id` · `GET /api/story-tools/stories/:storyId/chronicle` | Mitglied (Fraktionen ändern, Pläne: DM) | Fraktionen `{ name, description, reputation (−3…3), public }`; Sitzungspläne `{ title, steps: [{ id, kind, refId, text, done }], current }`; Chronik aus Sitzungsberichten, erfüllten Quests, beendeten Kämpfen und vergangenen Ereignissen. Quests haben zusätzlich `objectives`, `nextQuestId` und `reputation: [{ factionId, delta }]` |
 | `GET`/`POST /api/roll-requests/stories/:storyId` · `POST /api/roll-requests/:id/roll` · `DELETE /api/roll-requests/:id` | Mitglied (Anfordern/Abschließen: DM; Würfeln: eigene Charaktere oder DM) | Gruppenwurf `{ kind: check\|save, skill?, ability?, dc?, label, hidden, characterIds }`; Wurf `{ characterId, total? }` – ohne `total` würfelt der Server, mit `total` gilt der eingetragene Wert (gilt ebenso für `…/save-request/roll`). Live-Ereignis `roll_request` |
 | `POST /api/combat/encounters/:id/initiative-request` · `POST /api/combat/combatants/:id/initiative-roll` | DM · Besitzer des Charakters oder DM | Initiative anfordern (Live-Ereignis `initiative_request`, Antwort mit `requested`); Initiative würfeln oder `{ total }` eintragen |
+| `GET /api/combat/templates` · `POST /api/combat/encounters/:id/template` · `POST /api/combat/encounters/:id/template/:templateId` · `DELETE /api/combat/templates/:templateId` | DM (eigene Vorlagen) | Begegnungsvorlagen: auflisten, Gegner des Kampfs speichern `{ name }` (gleicher Name überschreibt), Vorlage in einen Kampf übernehmen (Initiative gewürfelt), löschen |
 | `POST /api/combat/random-encounter` | DM der Geschichte | `{ storyId, terrain, difficulty: low\|moderate\|high, levels?, builtin, database }` → `{ levels, poolSize, suggestions: [{ groups: [{ name, count, cr, ac, hp, init, templateId? }], totalXp, rating }] }` |
 | `GET /api/characters/:id/give-targets` · `POST /api/characters/:id/give` | Besitzer/Mitbearbeiter des Gebers | Empfänger der Geschichte; Übergabe `{ index, name?, qty, toCharacterId, note? }` (Verlauf der Gruppenkasse `item_give`, Benachrichtigung `item_given`) |
 | `GET`/`POST /api/series/stories/:storyId` · `PUT`/`DELETE /api/series/:id` · `POST /api/series/:id/rsvp` · `POST /api/series/:id/skip` | Mitglied (Anlegen/Ändern/Absagen: DM) | Serien `{ title, startDate, time, intervalWeeks, location, active }` mit den nächsten Terminen; Zusage `{ date, status: yes\|maybe\|no, note }`; Termin absagen `{ date, skipped }`; Erinnerung `series_reminder` am Vortag |
