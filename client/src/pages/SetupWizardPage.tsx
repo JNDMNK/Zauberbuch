@@ -116,7 +116,7 @@ export function SetupWizardPage() {
                 <span className="label">{t('setup.pwCurrent')}</span>
                 <input className="input" type="password" autoComplete="current-password" value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} required />
               </label>
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <label className="block">
                   <span className="label">{t('setup.pwNew')}</span>
                   <input className="input" type="password" autoComplete="new-password" minLength={8} value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} required />
@@ -166,7 +166,7 @@ export function SetupWizardPage() {
               {t(status.mail ? 'setup.playersHintMail' : 'setup.playersHint', { count: status.users })}
             </p>
             {rows.map((r, i) => (
-              <div key={i} className="grid gap-2 sm:grid-cols-[1fr_1fr_1fr_auto_auto]" data-testid="setup-player-row">
+              <div key={i} className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_1fr_1fr_auto_auto]" data-testid="setup-player-row">
                 <input className="input" placeholder={t('setup.username')} aria-label={t('setup.username')} value={r.username} onChange={(e) => setRows(rows.map((x, j) => (j === i ? { ...x, username: e.target.value } : x)))} />
                 <input className="input" type="email" placeholder={t('setup.email')} aria-label={t('setup.email')} value={r.email} onChange={(e) => setRows(rows.map((x, j) => (j === i ? { ...x, email: e.target.value } : x)))} />
                 <input className="input" type="text" autoComplete="off" placeholder={t(status.mail ? 'setup.passwordOrInvite' : 'setup.password')} aria-label={t('setup.password')} value={r.password} minLength={8} required={!status.mail || !r.email} onChange={(e) => setRows(rows.map((x, j) => (j === i ? { ...x, password: e.target.value } : x)))} />

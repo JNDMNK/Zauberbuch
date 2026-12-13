@@ -278,8 +278,9 @@ function StoryBoard({ story, onRead }: { story: StoryDto; onRead: (id: string) =
     <div className="space-y-4">
       <section className="parchment p-5">
         <div className="flex flex-wrap items-start gap-3">
-          <div className="min-w-0 flex-1">
-            <h2 className="font-display text-2xl font-bold">{story.name}</h2>
+          {/* Handy: Titel über die ganze Breite, Knöpfe darunter */}
+          <div className="min-w-0 basis-full sm:basis-auto sm:flex-1">
+            <h2 className="break-words font-display text-2xl font-bold">{story.name}</h2>
             {story.description && <p className="mt-1 whitespace-pre-wrap">{story.description}</p>}
           </div>
           {story.archived && <span className="badge bg-parchment-200 text-parchment-900 dark:bg-night-700 dark:text-parchment-200">{t('board.archived')}</span>}

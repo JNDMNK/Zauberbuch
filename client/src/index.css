@@ -11,6 +11,8 @@
 @layer base {
   html {
     -webkit-tap-highlight-color: transparent;
+    /* Handy: nichts darf die Seite seitlich verschiebbar machen (z. B. ein Menü im Moment des Öffnens) */
+    overflow-x: clip;
   }
   body {
     @apply min-h-screen bg-parchment-100 font-serif text-[17px] text-ink antialiased dark:bg-night-900 dark:text-parchment-100;

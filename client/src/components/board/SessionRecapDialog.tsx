@@ -114,7 +114,7 @@ export function SessionRecapDialog({ storyId, onClose, onDraft }: { storyId: str
         {source && !recap && !error && <Spinner />}
         {recap && (
           <div className="space-y-3">
-            <fieldset className="grid gap-1.5 sm:grid-cols-2">
+            <fieldset className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
               <legend className="label">{t('recap.include')}</legend>
               {(['session', 'participants', 'encounters', 'loot', 'dice'] as const).map((s) => (
                 <label key={s} className={`flex items-center gap-2 text-sm ${count[s] ? '' : 'opacity-50'}`}>

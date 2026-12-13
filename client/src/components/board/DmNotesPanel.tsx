@@ -329,7 +329,7 @@ export function DmNotesPanel({ storyId, readOnly }: { storyId: string; readOnly:
         <EyeOff className="h-4 w-4 shrink-0" />
         {t('dmNotes.hint')}
       </p>
-      <div className="grid gap-4 lg:grid-cols-[minmax(16rem,22rem)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(16rem,22rem)_minmax(0,1fr)]">
         {/* Übersicht */}
         <aside className="parchment flex min-w-0 flex-col gap-2 p-3 lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)]">
           <div className="flex items-center gap-2">
@@ -881,7 +881,7 @@ function VersionsDialog({ note, onClose, onRestored }: { note: DmNoteDto; onClos
       ) : versions.length === 0 ? (
         <p className="italic">{t('dmNotes.noVersions')}</p>
       ) : (
-        <div className="grid gap-3 sm:grid-cols-[14rem_minmax(0,1fr)]">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-[14rem_minmax(0,1fr)]">
           <ul className="max-h-[60vh] space-y-1 overflow-y-auto">
             {versions.map((v) => (
               <li key={v.id}>
@@ -1026,7 +1026,7 @@ function NoteForm({
       }}
     >
       {error ? <Alert>{errorMessage(t, error)}</Alert> : null}
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="sm:col-span-2">
           <label className="label" htmlFor="dmn-title">
             {t('dmNotes.title')}

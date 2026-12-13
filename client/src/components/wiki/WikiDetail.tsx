@@ -320,7 +320,7 @@ export function WikiDetail({ entry, findEntry, onOpen }: { entry: WikiEntryDto; 
           )}
           {(['personalityTraits', 'ideals', 'bonds', 'flaws'] as const).some((k) => entry.data[k].length > 0) && (
             <Section title={t('wiki.background.characteristics')}>
-              <div className="grid gap-4 md:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 {(
                   [
                     ['personalityTraits', 8],

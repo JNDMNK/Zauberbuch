@@ -89,7 +89,7 @@ function ShopCard({ shop, st, storyId, editable, busy, run, onEdit }: { shop: Sh
   return (
     <section className="parchment space-y-3 p-5" data-testid="shop-card">
       <div className="flex flex-wrap items-start gap-2">
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-[1_1_12rem]">
           <h3 className="flex flex-wrap items-center gap-2 font-display text-lg font-bold">
             {shop.name}
             {st.isDm && <span className={`badge ${shop.open ? 'bg-emerald-200 text-emerald-900 dark:bg-emerald-900/60 dark:text-emerald-100' : 'bg-parchment-200 text-parchment-900 dark:bg-night-700 dark:text-parchment-200'}`}>{t(shop.open ? 'shops.open' : 'shops.closed')}</span>}
@@ -115,7 +115,7 @@ function ShopCard({ shop, st, storyId, editable, busy, run, onEdit }: { shop: Sh
         <ul className="divide-y divide-parchment-300/70 dark:divide-night-700">
           {shop.items.map((i) => (
             <li key={i.id} className="flex flex-wrap items-center gap-2 py-1.5" data-testid="shop-item">
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0 flex-[1_1_9rem]">
                 <span className="font-semibold">{i.name}</span>
                 {i.note && <span className="text-sm italic text-parchment-700 dark:text-parchment-400"> – {i.note}</span>}
                 <div className="text-xs text-parchment-700 dark:text-parchment-400">

@@ -62,7 +62,7 @@ export function HandoutsPanel({ storyId, readOnly }: { storyId: string; readOnly
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <p className="flex-1 text-sm text-parchment-700 dark:text-parchment-400">{t(canManage ? 'handouts.hintDm' : 'handouts.hint')}</p>
+        <p className="min-w-0 flex-[1_1_14rem] text-sm text-parchment-700 dark:text-parchment-400">{t(canManage ? 'handouts.hintDm' : 'handouts.hint')}</p>
         {canManage && !readOnly && !creating && (
           <button type="button" className="btn-primary" onClick={() => setCreating(true)}>
             <Plus className="h-4 w-4" />
@@ -81,7 +81,7 @@ export function HandoutsPanel({ storyId, readOnly }: { storyId: string; readOnly
           ))}
         </div>
       )}
-      <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+      <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
         {list.filter((h) => filter === 'all' || h.pinned).map((h) => (
           <li key={h.id} className="parchment flex flex-col overflow-hidden">
             <button type="button" className="group block text-left" onClick={() => setOpen(h)} aria-label={`${t('handouts.open')}: ${h.title}`}>

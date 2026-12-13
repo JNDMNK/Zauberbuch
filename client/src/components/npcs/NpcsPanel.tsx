@@ -80,7 +80,7 @@ export function NpcsPanel({ storyId, readOnly }: { storyId: string; readOnly: bo
       {shown.length === 0 ? (
         <div className="parchment px-6 py-10 text-center italic">{t(npcs.length ? 'npcs.noMatch' : manage ? 'npcs.emptyDm' : 'npcs.empty')}</div>
       ) : (
-        <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {shown.map((n) => (
             <li key={n.id}>
               <button type="button" onClick={() => setOpenId(n.id)} className="parchment flex w-full items-start gap-3 p-3 text-left transition hover:-translate-y-0.5 hover:shadow-lg">
@@ -340,7 +340,7 @@ function NpcForm({ storyId, npc, dm, onClose, onSaved }: { storyId: string; npc:
               <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={upload} aria-label={t('npcs.image')} />
             </div>
           )}
-          <div className="grid flex-1 gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 flex-1 gap-3 sm:grid-cols-2">
             <label className="sm:col-span-2">
               <span className="label">{t('npcs.name')}</span>
               <input className="input" value={f.name} maxLength={100} required autoFocus onChange={(e) => setF({ ...f, name: e.target.value })} />

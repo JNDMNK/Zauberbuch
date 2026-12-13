@@ -278,7 +278,7 @@ export function WikiPage() {
           }}
           onPick={pickHit}
         />
-        <div className="grid gap-5 md:grid-cols-[14rem_minmax(0,1fr)] md:items-start">
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-[14rem_minmax(0,1fr)] md:items-start">
           <nav
             className="sticky top-20 hidden max-h-[calc(100vh-6rem)] overflow-y-auto rounded-lg border border-parchment-400/70 bg-parchment-50/70 p-2 dark:border-night-700 dark:bg-night-800/60 md:block print:hidden"
             aria-label={t('wiki.navigation')}

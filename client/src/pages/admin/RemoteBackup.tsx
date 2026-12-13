@@ -90,7 +90,7 @@ export function RemoteBackup() {
       </div>
       <p className="text-xs text-parchment-700 dark:text-parchment-400">{t(`remote.typeHints.${form.type}`)}</p>
       {form.type === 'webdav' && (
-        <div className="grid gap-3 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
           <div className="md:col-span-3">
             <Text label={t('remote.url')} value={form.url} onChange={(v) => set('url', v)} placeholder="https://cloud.example.org/remote.php/dav/files/ich/Zauberbuch/" />
           </div>
@@ -99,7 +99,7 @@ export function RemoteBackup() {
         </div>
       )}
       {form.type === 's3' && (
-        <div className="grid gap-3 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
           <div className="md:col-span-2">
             <Text label={t('remote.endpoint')} value={form.endpoint} onChange={(v) => set('endpoint', v)} placeholder="https://s3.eu-central-1.amazonaws.com" />
           </div>

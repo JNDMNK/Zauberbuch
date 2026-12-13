@@ -63,7 +63,7 @@ export function StatusPage() {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-2">
-        <p className="flex-1 text-sm text-parchment-700 dark:text-parchment-400">{t('status.hint')}</p>
+        <p className="min-w-0 flex-[1_1_14rem] text-sm text-parchment-700 dark:text-parchment-400">{t('status.hint')}</p>
         <button type="button" className="btn-secondary" onClick={load} disabled={loading}>
           <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
           {t('status.refresh')}
@@ -81,7 +81,7 @@ export function StatusPage() {
           ))}
         </div>
       )}
-      <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-3">
         <Card icon={<Server className="h-5 w-5" />} title={t('status.server')}>
           <Row label={t('status.version')}>{s.version}</Row>
           <Row label="Node.js">{s.node}</Row>

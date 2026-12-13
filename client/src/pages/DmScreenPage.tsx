@@ -107,7 +107,7 @@ export function DmScreenPage() {
         </Link>
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-12">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
         <div className="space-y-4 xl:col-span-8">
           {data.encounter && (
             <Link to={`/combat/${data.encounter.id}`} className="card flex flex-wrap items-center gap-3 border-red-700/40 p-3 hover:bg-parchment-100 dark:hover:bg-night-700" data-testid="dm-screen-encounter">
@@ -208,7 +208,7 @@ export function DmScreenPage() {
             <p className="mt-2 text-xs text-parchment-700 dark:text-parchment-400">{t('dmScreen.passiveHint')}</p>
           </section>
 
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <section className="card space-y-2 p-3">
               <h2 className="flex items-center gap-1.5 font-display text-lg font-bold">
                 <EyeOff className="h-4 w-4" />

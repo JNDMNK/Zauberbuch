@@ -103,7 +103,7 @@ export function QuestsPanel({ storyId, readOnly }: { storyId: string; readOnly: 
             </button>
           ))}
         </div>
-        <p className="flex-1 text-sm text-parchment-700 dark:text-parchment-400">{t(manage ? 'quests.hintDm' : 'quests.hint')}</p>
+        <p className="min-w-0 flex-[1_1_14rem] text-sm text-parchment-700 dark:text-parchment-400">{t(manage ? 'quests.hintDm' : 'quests.hint')}</p>
         {manage && (
           <>
             <button type="button" className="btn-secondary" onClick={() => setBoardEdit('new')}>
@@ -124,7 +124,7 @@ export function QuestsPanel({ storyId, readOnly }: { storyId: string; readOnly: 
             <Megaphone className="h-5 w-5" />
             {t('quests.offer.newOffers')}
           </h3>
-          <ul className="grid gap-4 lg:grid-cols-2">
+          <ul className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             {directOffers.map((q) => (
               <li key={q.id} id={`quest-${q.id}`} className="parchment space-y-2 border-l-4 border-amber-500 p-4">
                 <div className="flex items-start gap-2">
@@ -207,7 +207,7 @@ export function QuestsPanel({ storyId, readOnly }: { storyId: string; readOnly: 
       {shown.length === 0 ? (
         <div className="parchment px-6 py-10 text-center italic">{t(quests.length ? 'quests.noneInFilter' : manage ? 'quests.emptyDm' : 'quests.empty')}</div>
       ) : (
-        <ul className="grid gap-4 lg:grid-cols-2">
+        <ul className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           {shown.map((q) => {
             const due = dueText(q.due);
             return (
@@ -451,7 +451,7 @@ function QuestForm({ storyId, quest, npcs, boards, quests, factions, defaultBoar
           <span className="label">{t('quests.title')}</span>
           <input className="input" value={f.title} maxLength={150} required autoFocus onChange={(e) => setF({ ...f, title: e.target.value })} />
         </label>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <label className="block">
             <span className="label">{t('quests.giver')}</span>
             <select className="input" value={f.giverNpcId ?? ''} onChange={(e) => setF({ ...f, giverNpcId: e.target.value || null })}>
@@ -541,7 +541,7 @@ function QuestForm({ storyId, quest, npcs, boards, quests, factions, defaultBoar
             </button>
           </div>
         </fieldset>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <label className="block">
             <span className="label">{t('quests.chain.nextLabel')}</span>
             <select className="input" value={f.nextQuestId ?? ''} onChange={(e) => setF({ ...f, nextQuestId: e.target.value || null })}>
@@ -756,7 +756,7 @@ function RewardDialog({ storyId, quest, characters, onClose, onDone }: { storyId
             <input type="number" min={0} max={1000000} className="input !w-28 !py-1" value={xpEach || ''} placeholder="0" onChange={(e) => (setXpEach(Math.max(0, Math.floor(Number(e.target.value) || 0))), setXp({}))} aria-label={t('quests.complete.xpEach')} />
             <span className="text-xs font-normal normal-case">{t('quests.complete.xpEach')}</span>
           </legend>
-          <div className="grid gap-2 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {participants.map((c) => (
               <label key={c.id} className="flex items-center justify-between gap-2 text-sm">
                 {c.name}

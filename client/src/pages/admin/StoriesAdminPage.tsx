@@ -650,7 +650,7 @@ function WikiPickEditor({
       </summary>
       <div className="mt-3 space-y-3">
         <div className="flex flex-wrap items-start gap-2">
-          <p className="flex-1 text-sm text-parchment-700 dark:text-parchment-400">{hint}</p>
+          <p className="min-w-0 flex-[1_1_14rem] text-sm text-parchment-700 dark:text-parchment-400">{hint}</p>
           <button type="button" className="btn-ghost !py-1 text-sm" onClick={() => onChange([...allWiki, ...custom])} disabled={allWiki.length === 0}>
             <RotateCcw className="h-4 w-4" />
             {t('stories.languagesAllWiki')}
@@ -771,7 +771,7 @@ function OptionListEditor({
       </summary>
       <div className="mt-3 space-y-3">
         <div className="flex flex-wrap items-start gap-2">
-          <p className="flex-1 text-sm text-parchment-700 dark:text-parchment-400">{hint}</p>
+          <p className="min-w-0 flex-[1_1_14rem] text-sm text-parchment-700 dark:text-parchment-400">{hint}</p>
           <button type="button" className="btn-ghost !py-1 text-sm" onClick={() => onChange(defaults)}>
             <RotateCcw className="h-4 w-4" />
             {t('stories.lifestylesReset')}

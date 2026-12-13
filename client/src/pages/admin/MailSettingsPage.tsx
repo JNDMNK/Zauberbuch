@@ -116,7 +116,7 @@ export function MailSettingsPage() {
           {hint && <p className="mt-1 text-xs text-amber-800 dark:text-amber-300">{t(`mailSettings.presetHint.${hint}`)}</p>}
         </div>
 
-        <form onSubmit={save} className="grid gap-4 sm:grid-cols-2">
+        <form onSubmit={save} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
             <label htmlFor="ms-host" className="label">
               {t('mailSettings.host')}

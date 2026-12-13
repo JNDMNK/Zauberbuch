@@ -75,7 +75,7 @@ export function RollRequestPanel({ req, manage, onChange, onlyOwn = false }: { r
         {req.label && <span className="font-normal text-parchment-700 dark:text-parchment-400">– {req.label}</span>}
         {!req.open && <span className="text-sm font-normal italic text-parchment-700 dark:text-parchment-400">({t('rolls.closed')})</span>}
       </h3>
-      <ul className="grid gap-1.5 text-sm sm:grid-cols-2">
+      <ul className="grid grid-cols-1 gap-1.5 text-sm sm:grid-cols-2">
         {entries.map((e) => (
           <li key={e.characterId} className="flex flex-wrap items-center gap-2 rounded-md bg-parchment-100/80 px-2 py-1 dark:bg-night-900/60">
             <span className="flex-1 truncate text-sky-800 dark:text-sky-300">{e.name}</span>
@@ -188,7 +188,7 @@ export function GroupRollDialog({ storyId, preselect, onClose }: { storyId: stri
               </button>
             ))}
           </div>
-          <div className="grid gap-2 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
             {kind === 'check' ? (
               <label className="block">
                 <span className="label">{t('rolls.skill')}</span>
@@ -234,7 +234,7 @@ export function GroupRollDialog({ storyId, preselect, onClose }: { storyId: stri
             {data.candidates.length === 0 ? (
               <p className="text-sm italic">{t('rolls.noCharacters')}</p>
             ) : (
-              <div className="grid gap-1 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
                 {data.candidates.map((c) => (
                   <label key={c.id} className="flex items-center gap-2 rounded-md px-1 py-0.5 text-sm hover:bg-parchment-200/60 dark:hover:bg-night-700/60">
                     <input type="checkbox" checked={picked?.has(c.id) ?? false} onChange={(e) => setPicked((s) => new Set(e.target.checked ? [...(s ?? []), c.id] : [...(s ?? [])].filter((x) => x !== c.id)))} />

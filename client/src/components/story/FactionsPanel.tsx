@@ -46,7 +46,7 @@ export function FactionsPanel({ storyId, readOnly }: { storyId: string; readOnly
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <p className="flex-1 text-sm text-parchment-700 dark:text-parchment-400">{t(manage ? 'factions.hintDm' : 'factions.hint')}</p>
+        <p className="min-w-0 flex-[1_1_14rem] text-sm text-parchment-700 dark:text-parchment-400">{t(manage ? 'factions.hintDm' : 'factions.hint')}</p>
         {manage && (
           <button type="button" className="btn-primary" onClick={() => setEdit('new')}>
             <Plus className="h-4 w-4" />
@@ -57,7 +57,7 @@ export function FactionsPanel({ storyId, readOnly }: { storyId: string; readOnly
       {list.length === 0 ? (
         <div className="parchment px-6 py-10 text-center italic">{t(manage ? 'factions.emptyDm' : 'factions.empty')}</div>
       ) : (
-        <ul className="grid gap-4 md:grid-cols-2">
+        <ul className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {list.map((f) => (
             <li key={f.id} className="parchment space-y-2 p-4">
               <div className="flex items-start gap-2">

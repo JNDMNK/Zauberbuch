@@ -32,7 +32,7 @@ export function SeriesPanel({ storyId, readOnly }: { storyId: string; readOnly: 
   return (
     <div className="space-y-3" data-testid="series">
       <div className="flex flex-wrap items-center gap-2">
-        <p className="flex-1 text-sm text-parchment-700 dark:text-parchment-400">{t('series.hint')}</p>
+        <p className="min-w-0 flex-[1_1_14rem] text-sm text-parchment-700 dark:text-parchment-400">{t('series.hint')}</p>
         {manage && (
           <button type="button" className="btn-secondary !py-1" onClick={() => setEdit('new')}>
             <Plus className="h-4 w-4" />
@@ -66,7 +66,7 @@ export function SeriesPanel({ storyId, readOnly }: { storyId: string; readOnly: 
               </span>
             )}
           </div>
-          <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+          <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
             {s.next.slice(0, 6).map((o) => {
               const yes = o.rsvps.filter((r) => r.status === 'yes');
               const open = s.members.filter((m) => !o.rsvps.some((r) => r.userId === m.userId));

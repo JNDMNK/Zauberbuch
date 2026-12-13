@@ -104,7 +104,7 @@ export function CorkBoard({ board, header, children, large = false }: { board: P
         {header}
       </div>
       {board.description && <p className={`mb-3 italic text-[#2b1a0b] ${large ? 'text-xl' : 'text-sm'}`}>{board.description}</p>}
-      <ul className={`grid gap-5 ${large ? 'grid-cols-3' : 'sm:grid-cols-2 xl:grid-cols-3'}`}>{children}</ul>
+      <ul className={`grid gap-5 ${large ? 'grid-cols-3' : 'grid-cols-1 sm:grid-cols-2 xl:grid-cols-3'}`}>{children}</ul>
     </section>
   );
 }

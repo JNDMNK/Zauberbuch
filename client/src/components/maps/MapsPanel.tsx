@@ -126,7 +126,7 @@ export function MapsPanel({ storyId, readOnly }: { storyId: string; readOnly: bo
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <p className="flex-1 text-sm text-parchment-700 dark:text-parchment-400">{t(manage ? 'maps.hintDm' : 'maps.hint')}</p>
+        <p className="min-w-0 flex-[1_1_14rem] text-sm text-parchment-700 dark:text-parchment-400">{t(manage ? 'maps.hintDm' : 'maps.hint')}</p>
         {manage && (
           <>
             <button type="button" className="btn-primary" disabled={busy} onClick={() => fileRef.current?.click()}>
@@ -150,7 +150,7 @@ export function MapsPanel({ storyId, readOnly }: { storyId: string; readOnly: bo
             <span className="text-sm font-normal text-parchment-700 dark:text-parchment-400">{t('maps.floors.count', { count: list.length })}</span>
           </h3>
         )}
-        <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {list.map((m) => (
             <li key={m.id} className="parchment overflow-hidden">
               <button type="button" className="block w-full" onClick={() => setOpenId(m.id)} aria-label={`${t('maps.open')}: ${m.name}`}>

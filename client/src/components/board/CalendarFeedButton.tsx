@@ -44,9 +44,9 @@ export function CalendarFeedButton({ storyId }: { storyId: string }) {
   };
   return (
     <>
-      <button type="button" className="btn-ghost !py-1 text-sm" onClick={show}>
+      <button type="button" className="btn-ghost shrink-0 !py-1 text-sm" onClick={show} aria-label={t('calendarFeed.button')} title={t('calendarFeed.button')}>
         <CalendarPlus className="h-4 w-4" />
-        {t('calendarFeed.button')}
+        <span className="hidden sm:inline">{t('calendarFeed.button')}</span>
       </button>
       {createPortal(
       <Modal open={open} title={t('calendarFeed.title')} onClose={() => setOpen(false)} size="max-w-lg">

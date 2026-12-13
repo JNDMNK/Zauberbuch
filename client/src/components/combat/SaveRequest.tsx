@@ -76,7 +76,7 @@ export function SaveRequestDialog({ enc, preselect, onClose, onDone }: { enc: En
         </div>
         <fieldset>
           <legend className="label">{t('saves.who')}</legend>
-          <div className="grid gap-1 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
             {enc.combatants.map((c) => (
               <label key={c.id} className="flex items-center gap-2 text-sm">
                 <input type="checkbox" checked={picked.has(c.id)} onChange={(e) => setPicked((s) => (e.target.checked ? new Set([...s, c.id]) : new Set([...s].filter((x) => x !== c.id))))} />
@@ -136,7 +136,7 @@ export function SaveRequestPanel({ enc, manage, onEnc, onlyOwn = false }: { enc:
           {sr.autoApply && <span className="ml-1 badge bg-sky-100 text-sky-900">{t('saves.autoBadge')}</span>}
         </p>
       )}
-      <ul className="grid gap-1.5 text-sm sm:grid-cols-2 xl:grid-cols-3">
+      <ul className="grid grid-cols-1 gap-1.5 text-sm sm:grid-cols-2 xl:grid-cols-3">
         {entries.map((x) => (
           <li key={x.combatantId} className="flex flex-wrap items-center gap-2 rounded-md bg-parchment-100/80 px-2 py-1 dark:bg-night-900/60">
             <span className={`flex-1 truncate ${x.kind === 'character' ? 'text-sky-800 dark:text-sky-300' : ''}`}>{x.name}</span>

@@ -48,7 +48,7 @@ export function PartyPanel({ storyId, readOnly }: { storyId: string; readOnly: b
   const num = (n: number) => n.toLocaleString(i18n.language, { maximumFractionDigits: 2 });
 
   return (
-    <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+    <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <div className="space-y-4">
         <CoinsCard st={st} storyId={storyId} editable={editable} busy={busy} run={run} num={num} />
         <LogCard log={st.log} />

@@ -92,7 +92,7 @@ export function CalendarPanel({ storyId, readOnly }: { storyId: string; readOnly
   const firstOffset = c.weekdays.length ? dayNumber(c, { year: view.year, month: view.month, day: 1, hour: 0 }) % wd : 0;
 
   return (
-    <div className="grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+    <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
       <div className="space-y-4">
         <section className="parchment space-y-3 p-5">
           <div className="flex flex-wrap items-start gap-3">

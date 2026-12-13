@@ -74,7 +74,7 @@ function UserMenu() {
   if (!user) return null;
   return (
     <div ref={ref} className="relative">
-      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="menu" className="btn-ghost !px-2">
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="menu" aria-label={user.username} title={user.username} className="btn-ghost !px-2">
         {user.avatarUrl ? <Avatar src={user.avatarUrl} name={user.username} className="h-6 w-6" /> : <UserRound className="h-5 w-5" />}
         <span className="hidden max-w-[10rem] truncate sm:inline">{user.username}</span>
         <ChevronDown className="h-4 w-4" />
@@ -175,6 +175,12 @@ export function Header() {
   const combats = useCombatActive(Boolean(user));
 
   useEffect(() => setMobileOpen(false), [location.pathname]);
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMobileOpen(false);
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [mobileOpen]);
 
   const navCls = ({ isActive }: { isActive: boolean }) =>
     `flex items-center gap-2 rounded-lg px-3 py-2 font-display text-sm font-semibold tracking-wide transition ${

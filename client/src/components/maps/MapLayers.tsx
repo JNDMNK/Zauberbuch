@@ -141,7 +141,7 @@ export function LinkDialog({
             onSave(l, isNew && back);
           }}
         >
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <label className="block">
               <span className="label">{t('maps.link.label')}</span>
               <input className="input" value={l.label} maxLength={60} autoFocus placeholder={t('maps.link.labelPlaceholder')} onChange={(e) => setL({ ...l, label: e.target.value })} />

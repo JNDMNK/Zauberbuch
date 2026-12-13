@@ -47,7 +47,7 @@ export function PollsPanel({ storyId, readOnly, compact = false }: { storyId: st
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <p className="flex-1 text-sm text-parchment-700 dark:text-parchment-400">{t('polls.hint')}</p>
+        <p className="min-w-0 flex-[1_1_14rem] text-sm text-parchment-700 dark:text-parchment-400">{t('polls.hint')}</p>
         {canManage && !readOnly && !creating && (
           <button type="button" className="btn-primary" onClick={() => setCreating(true)}>
             <Plus className="h-4 w-4" />
@@ -114,7 +114,7 @@ function PollForm({ storyId, onDone }: { storyId: string; onDone: (p: PollDto | 
   };
   return (
     <form onSubmit={submit} className="parchment space-y-3 p-4">
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
           <label htmlFor="poll-title" className="label">
             {t('polls.title')}

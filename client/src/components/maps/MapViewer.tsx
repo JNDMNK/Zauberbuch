@@ -1278,7 +1278,7 @@ function TokenDialog({ token, isNew, characters, onClose, onSave, onDelete }: { 
             ))}
           </select>
         </label>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <label className="block">
             <span className="label">{t('maps.tokenLight')}</span>
             <select className="input" value={tk.light ?? 0} onChange={(e) => setTk({ ...tk, light: Number(e.target.value) })}>
