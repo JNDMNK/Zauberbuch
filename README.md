@@ -1301,6 +1301,13 @@ Charakter mit 1 TP zurück. Drei Erfolge: stabil; drei Fehlschläge: tot. Der Wu
 Kampf-Protokoll, der Stand wird im Charakterbogen gespeichert (ein offener Bogen übernimmt ihn sofort). Der DM kann
 die Kreise anklicken, um den Stand zu korrigieren (z. B. Fehlschlag durch Schaden bei 0 TP), oder alles zurücksetzen.
 
+### Initiative-Ansage
+
+Schaltet der DM in der Kampfhilfe zum nächsten Zug, bekommt der Spieler, dessen Charakter dran ist, einen großen
+Hinweis **„Du bist dran!“** (mit „Danach: …“ und Link zum Kampf) – das Handy vibriert, wo der Browser das unterstützt.
+Wer als Nächstes an der Reihe ist, bekommt einen kleinen Vorab-Hinweis. Auf der **Tisch-Anzeige** erscheint bei jedem
+Zugwechsel fünf Sekunden lang groß, wer am Zug ist und wer folgt.
+
 ### Tastenkürzel in der Kampfhilfe
 
 Der DM steuert den Kampf auch per Tastatur (Übersicht über das Tastatur-Symbol neben „Nächster Zug“ oder mit `?`):
@@ -1946,7 +1953,7 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `GET`/`POST /api/dice/stories/:storyId` | Mitglied der Geschichte | Würfe der Gruppe (letzte 50, verdeckte nur für DMs/Würfelnde) bzw. auf dem Server würfeln (`{ pool, modifier?, mode?, label?, characterName?, visibility }`) |
 | `GET /api/dice/stories/:storyId/stats?range=session\|all` | Mitglied der Geschichte | Würfelstatistik öffentlicher Würfe je Spieler/Charakter (`rows` mit Anzahl, W20, Ø W20, natürlichen 20/1) plus `lucky`/`unlucky`; `session` = letzte 12 Stunden |
 | `GET /api/dm-screen/stories/:storyId` | DM der Geschichte | DM-Bildschirm: Charaktere mit RK, LP, passiven Werten, Zauber-SG, Sinnen, Sprachen und Hinweisen sowie laufender Kampf |
-| `GET /api/events` | angemeldet | Live-Aktualisierung (Server-Sent Events): Ereignis `change` mit `{ type: board \| chat \| combat, storyId }` bzw. `{ type: notifications }` |
+| `GET /api/events` | angemeldet | Live-Aktualisierung (Server-Sent Events): Ereignis `change` mit `{ type: board \| chat \| combat, storyId }`, Zugwechsel als `{ type: turn, name, nextName, … }` bzw. `{ type: notifications }` |
 | `GET /api/chat/unread` | angemeldet | Ungelesene Chat-Nachrichten (`{ total, byStory }`) |
 | `GET /api/chat/stories/:storyId` · `GET …/portraits` | Mitglied der Geschichte | Gesprächspartner mit letzter Nachricht/Ungelesenen, eigene Charaktere, gespeicherte Wahl `speakAs`; Charakterporträts |
 | `PUT /api/chat/stories/:storyId/speak-as` | Mitglied der Geschichte | „Schreiben als“ merken (`{ characterId }`, `null` = als Benutzer) |

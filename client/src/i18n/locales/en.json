@@ -4218,5 +4218,14 @@
     "rulesFilter": "Search rules …",
     "noRules": "No rules found.",
     "rulesHint": "From the wiki (rules per SRD 5.1) – you can add more there."
+  },
+  "turnAlert": {
+    "now": "Your turn: {{name}}!",
+    "next": "You're up next ({{name}})",
+    "after": "Then: {{name}}",
+    "current": "Current turn: {{name}} · round {{round}}",
+    "open": "Open combat",
+    "tvNow": "Round {{round}} · now",
+    "tvNext": "Up next"
   }
 }

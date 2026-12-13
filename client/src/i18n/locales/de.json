@@ -4218,5 +4218,14 @@
     "rulesFilter": "Regel suchen …",
     "noRules": "Keine Regeln gefunden.",
     "rulesHint": "Aus dem Wiki (Regeln nach SRD 5.1) – dort lassen sie sich ergänzen."
+  },
+  "turnAlert": {
+    "now": "Du bist dran: {{name}}!",
+    "next": "Gleich bist du dran ({{name}})",
+    "after": "Danach: {{name}}",
+    "current": "Gerade am Zug: {{name}} · Runde {{round}}",
+    "open": "Zum Kampf",
+    "tvNow": "Runde {{round}} · am Zug",
+    "tvNext": "Als Nächstes"
   }
 }

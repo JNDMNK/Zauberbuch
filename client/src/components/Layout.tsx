@@ -14,6 +14,7 @@ import { OfflineSync } from './OfflineSync';
 import { NpcLinkPresenter } from './npcs/NpcLinkPresenter';
 import { useAuth } from '../context/AuthContext';
 import { SetupBanner } from './SetupBanner';
+import { TurnAlert } from './combat/TurnAlert';
 
 export function Layout() {
   const { t } = useTranslation();
@@ -36,6 +37,7 @@ export function Layout() {
       <SaveRequestPresenter />
       <RollRequestPresenter />
       <InitiativePresenter />
+      <TurnAlert />
       <NpcLinkPresenter />
       <main id="main" className="mx-auto w-full max-w-[2200px] flex-1 px-4 py-6">
         <Suspense fallback={<PageSpinner />}>

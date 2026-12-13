@@ -563,6 +563,29 @@ combatRouter.post('/encounters/:id/turn', async (req, res) => {
   if (direction === 1) await prisma.combatant.update({ where: { id: next }, data: { turnState: JSON.stringify(FRESH_TURN), legendaryUsed: 0 } });
   for (const n of notices) if (n.type === 'expired') await logCombat(e.id, 'expired', { name: n.name, condition: n.condition, note: n.note }, { round });
   await logCombat(e.id, 'turn', { name: order.find((o) => o.c.id === next)?.dto.name ?? '', back: direction === -1 }, { round });
+  // Ansage: wer ist dran, wer folgt (Handy des Spielers vibriert, Tisch-Anzeige blendet groß ein)
+  if (!e.ended) {
+    const at = order.findIndex((o) => o.c.id === next);
+    let following: (typeof order)[number] | null = null;
+    for (let step = 1; step < order.length; step++) {
+      const cand = order[(at + step) % order.length];
+      if (eligible.includes(cand) && cand.c.id !== next) {
+        following = cand;
+        break;
+      }
+    }
+    const cur = order[at];
+    publishToStory(e.storyId, {
+      type: 'turn',
+      storyId: e.storyId,
+      encounterId: e.id,
+      round,
+      name: cur.dto.name,
+      userId: cur.c.kind === 'character' ? (cur.c.character?.userId ?? null) : null,
+      nextName: following?.dto.name ?? null,
+      nextUserId: following && following.c.kind === 'character' ? (following.c.character?.userId ?? null) : null,
+    });
+  }
   await sendEncounter(req, res, e.id, notices);
 });
 

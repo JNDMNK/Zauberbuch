@@ -13,6 +13,8 @@ export type LiveEvent =
   | { type: 'chat'; storyId: string }
   | { type: 'notifications' }
   | { type: 'combat'; storyId: string; encounterId?: string }
+  /** Zugwechsel im Kampf: wer ist dran, wer folgt (userId = Besitzer des Charakters) */
+  | { type: 'turn'; storyId: string; encounterId: string; round: number; name: string; userId: string | null; nextName: string | null; nextUserId: string | null }
   | { type: 'dice'; storyId: string }
   | { type: 'polls'; storyId: string }
   /** by = zeigender DM (bei ihm öffnet sich nichts) */
@@ -64,7 +66,7 @@ interface DisplayClient {
 }
 const displays = new Set<DisplayClient>();
 /** Ereignisse, die eine Tisch-Anzeige bekommt (nur Signale; Inhalte lädt sie über ihren Link nach) */
-const DISPLAY_EVENTS = new Set<LiveEvent['type']>(['maps', 'combat', 'map_ping', 'display', 'quests', 'display_roll', 'dice']);
+const DISPLAY_EVENTS = new Set<LiveEvent['type']>(['maps', 'combat', 'map_ping', 'display', 'quests', 'display_roll', 'dice', 'turn']);
 
 function openStream(res: Response) {
   res.status(200);
@@ -105,7 +107,7 @@ export function closeDisplayClients(storyId: string) {
 export function publishToDisplays(storyId: string, event: LiveEvent) {
   if (!DISPLAY_EVENTS.has(event.type)) return;
   // Pings ohne Benutzerkennung weitergeben
-  const safe = event.type === 'map_ping' ? { ...event, userId: '' } : event;
+  const safe = event.type === 'map_ping' ? { ...event, userId: '' } : event.type === 'turn' ? { ...event, userId: null, nextUserId: null } : event;
   const payload = `event: change\ndata: ${JSON.stringify(safe)}\n\n`;
   for (const d of displays) {
     if (d.storyId !== storyId) continue;

@@ -29,6 +29,13 @@ export function DisplayPage() {
     setRolls((l) => [...l.filter((x) => x.id !== r.id), r].slice(-3));
     window.setTimeout(() => setRolls((l) => l.filter((x) => x.id !== r.id)), 8500);
   }, []);
+  // Zugwechsel: groß einblenden, wer dran ist und wer folgt (5 s)
+  const [turn, setTurn] = useState<{ name: string; nextName: string | null; round: number; key: number } | null>(null);
+  const showTurn = useCallback((e: { name: string; nextName: string | null; round: number }) => {
+    const key = Date.now();
+    setTurn({ name: e.name, nextName: e.nextName, round: e.round, key });
+    window.setTimeout(() => setTurn((x) => (x?.key === key ? null : x)), 5000);
+  }, []);
   const base = `/api/display/t/${encodeURIComponent(token)}`;
   // Ist im selben Browser jemand angemeldet (z. B. zweites Fenster des DMs), kommen Pings schon über dessen Verbindung
   const { user } = useAuth();
@@ -67,7 +74,10 @@ export function DisplayPage() {
           if (e.type === 'map_ping') {
             if (!viaSession.current) emitLiveEvent(e);
           } else if (e.type === 'display_roll') addRoll(e.roll);
-          else if (e.type === 'dice') {
+          else if (e.type === 'turn') {
+            showTurn(e);
+            soon();
+          } else if (e.type === 'dice') {
             if (kindRef.current === 'stats') soon();
           } else soon();
         } catch {
@@ -203,6 +213,22 @@ export function DisplayPage() {
       {data?.ambience.timer && <TimerOverlay label={data.ambience.timer.label} endsAt={data.ambience.timer.endsAt} />}
       {enc && data && data.ambience.turnSeconds > 0 && !enc.ended && enc.turnCombatantId && <TurnClock key={enc.turnCombatantId + ':' + enc.round} seconds={data.ambience.turnSeconds} name={enc.combatants.find((c) => c.id === enc.turnCombatantId)?.name ?? ''} />}
       {data && <AmbiencePlayer url={data.ambience.soundUrl} playing={data.ambience.playing} loop={data.ambience.loop} volume={data.ambience.volume} />}
+      {turn && (
+        <div className="pointer-events-none fixed inset-x-0 bottom-16 z-40 flex justify-center px-4" aria-live="polite" data-testid="display-turn">
+          <div className="flex items-center gap-6 rounded-2xl border-2 border-red-700 bg-black/85 px-8 py-4 shadow-2xl">
+            <div>
+              <p className="text-sm uppercase tracking-widest text-parchment-400">{t('turnAlert.tvNow', { round: turn.round })}</p>
+              <p className="font-display text-5xl font-bold text-parchment-50">{turn.name}</p>
+            </div>
+            {turn.nextName && (
+              <div className="border-l border-parchment-700 pl-6">
+                <p className="text-sm uppercase tracking-widest text-parchment-400">{t('turnAlert.tvNext')}</p>
+                <p className="font-display text-3xl text-parchment-200">{turn.nextName}</p>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
       {rolls.length > 0 && (
         <div className="pointer-events-none fixed inset-x-0 top-16 z-50 flex flex-wrap items-start justify-center gap-4 px-4" aria-live="polite" data-testid="display-rolls">
           {rolls.map((r) => (

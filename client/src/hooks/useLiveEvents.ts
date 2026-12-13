@@ -13,6 +13,7 @@ export type LiveEvent =
   | { type: 'chat'; storyId: string }
   | { type: 'notifications' }
   | { type: 'combat'; storyId: string }
+  | { type: 'turn'; storyId: string; encounterId: string; round: number; name: string; userId: string | null; nextName: string | null; nextUserId: string | null }
   | { type: 'dice'; storyId: string }
   | { type: 'polls'; storyId: string }
   | { type: 'handout'; storyId: string; handoutId: string; by: string }
