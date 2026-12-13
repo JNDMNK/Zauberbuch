@@ -590,6 +590,8 @@ function Conversation({
   const toast = useToast();
   const { user } = useAuth();
   const [messages, setMessages] = useState<ChatMessageDto[] | null>(null);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingOlder, setLoadingOlder] = useState(false);
   const [text, setText] = useState('');
   const [editing, setEditing] = useState<{ id: string; body: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -629,8 +631,10 @@ function Conversation({
       try {
         const r = isGroup ? await api.chatGroupMessages(target.id, since.current ?? undefined) : await api.chatMessages(storyId, target.id, since.current ?? undefined);
         if (!alive) return;
-        if (since.current === null) setMessages(r.messages);
-        else if (r.messages.length) merge(r.messages);
+        if (since.current === null) {
+          setMessages(r.messages);
+          setHasMore(r.hasMore);
+        } else if (r.messages.length) merge(r.messages);
         if (r.messages.some((m) => m.senderId !== user?.id)) onRead();
         since.current = r.serverTime;
       } catch {
@@ -645,6 +649,28 @@ function Conversation({
       window.clearInterval(id);
     };
   }, [storyId, target.kind, target.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /** Ältere Seite oben anhängen; die Leseposition bleibt stehen */
+  const loadOlder = async () => {
+    const first = messages?.[0];
+    const el = listRef.current;
+    if (!first || loadingOlder) return;
+    setLoadingOlder(true);
+    try {
+      const r = isGroup ? await api.chatGroupMessages(target.id, undefined, first.createdAt) : await api.chatMessages(storyId, target.id, undefined, first.createdAt);
+      const height = el?.scrollHeight ?? 0;
+      stick.current = false;
+      merge(r.messages);
+      setHasMore(r.hasMore);
+      requestAnimationFrame(() => {
+        if (el) el.scrollTop += el.scrollHeight - height;
+      });
+    } catch (err) {
+      toast.error(errorMessage(t, err));
+    } finally {
+      setLoadingOlder(false);
+    }
+  };
 
   // Neue Nachrichten: nach unten scrollen, solange man unten war
   useEffect(() => {
@@ -743,7 +769,15 @@ function Conversation({
         ) : messages.length === 0 ? (
           <p className="p-6 text-center italic text-parchment-700 dark:text-parchment-400">{isGroup ? t('chat.group.start') : t('chat.startWith', { name: partnerName })}</p>
         ) : (
-          messages.map((m) => {
+          <>
+          {hasMore && (
+            <div className="flex justify-center">
+              <button type="button" className="btn-ghost text-xs" onClick={() => void loadOlder()} disabled={loadingOlder} data-testid="chat-older">
+                {loadingOlder ? <Spinner /> : t('chat.loadOlder')}
+              </button>
+            </div>
+          )}
+          {messages.map((m) => {
             const mine = m.senderId === user?.id;
             // „als Charakter“ geschrieben → immer das Charakterbild, sonst nach der Regel oben
             const portrait = (m.characterId ? portraits[m.characterId] : undefined) ?? (m.characterName ? null : pic(m.senderId));
@@ -854,7 +888,7 @@ function Conversation({
                 )}
                 </div>
                 {!m.deleted && !data.archived && editing?.id !== m.id && (
-                  <div className="flex shrink-0 flex-col opacity-0 transition group-hover:opacity-100 group-focus-within:opacity-100">
+                  <div className="grid shrink-0 grid-cols-2 content-end opacity-0 transition group-hover:opacity-100 group-focus-within:opacity-100">
                     <button type="button" className="btn-icon !p-1" onClick={() => (setReplyTo(m), inputRef.current?.focus())} aria-label={t('chat.reply')} title={t('chat.reply')}>
                       <Reply className="h-3.5 w-3.5" />
                     </button>
@@ -875,7 +909,8 @@ function Conversation({
                 )}
               </div>
             );
-          })
+          })}
+          </>
         )}
       </div>
 

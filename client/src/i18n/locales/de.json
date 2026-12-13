@@ -1768,7 +1768,9 @@
       "conditionHint": "Verknüpft den Zustand im Kampf mit dieser Regel: Ein Klick auf den Zustand zeigt sie an.",
       "inCombat": "Im Kampf: {{name}}"
     },
-    "equipmentHint": "Für den Charakter-Assistenten: ein Gegenstand bzw. eine Auswahl pro Zeile, z. B. „- (a) ein Rapier oder (b) ein Kurzschwert“ oder Optionen untereinander („A) Rapier“ / „B) Kurzschwert“); Anzahl voranstellen („zwei Dolche“, „20 Pfeile“), Gold als „15 GM“. Namen aus der Gegenstands-Datenbank werden verknüpft."
+    "equipmentHint": "Für den Charakter-Assistenten: ein Gegenstand bzw. eine Auswahl pro Zeile, z. B. „- (a) ein Rapier oder (b) ein Kurzschwert“ oder Optionen untereinander („A) Rapier“ / „B) Kurzschwert“); Anzahl voranstellen („zwei Dolche“, „20 Pfeile“), Gold als „15 GM“. Namen aus der Gegenstands-Datenbank werden verknüpft.",
+    "showMore": "Weitere {{count}} anzeigen",
+    "showMoreOf": "Weitere {{count}} anzeigen (noch {{total}})"
   },
   "sources": {
     "title": "Quellen",
@@ -2136,7 +2138,8 @@
     "openImage": "Bild in voller Größe öffnen",
     "attachImage": "Bild anhängen",
     "removeImage": "Bild entfernen",
-    "mention": "Erwähnen"
+    "mention": "Erwähnen",
+    "loadOlder": "Ältere Nachrichten laden"
   },
   "content": {
     "enHint": "Leere englische Felder zeigen die deutsche Fassung.",
@@ -2584,7 +2587,8 @@
     "concentrationKept": "{{name}} hält die Konzentration ({{total}} gegen SG {{dc}})",
     "concentrationFailed": "{{name}} scheitert an der Konzentration ({{total}} gegen SG {{dc}})",
     "concentrationKeptHidden": "{{name}} hält die Konzentration",
-    "concentrationFailedHidden": "{{name}} scheitert an der Konzentration"
+    "concentrationFailedHidden": "{{name}} scheitert an der Konzentration",
+    "loadOlder": "Ältere Einträge laden"
   },
   "xp": {
     "button": "EP verteilen",

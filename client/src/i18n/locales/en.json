@@ -1768,7 +1768,9 @@
       "conditionHint": "Links the combat condition to this rule: clicking the condition shows it.",
       "inCombat": "In combat: {{name}}"
     },
-    "equipmentHint": "For the character wizard: one item or choice per line, e.g. “- (a) a rapier or (b) a shortsword” or options below each other (“A) Rapier” / “B) Shortsword”); put the quantity first (“two daggers”, “20 arrows”), gold as “15 gp”. Names from the item database are linked."
+    "equipmentHint": "For the character wizard: one item or choice per line, e.g. “- (a) a rapier or (b) a shortsword” or options below each other (“A) Rapier” / “B) Shortsword”); put the quantity first (“two daggers”, “20 arrows”), gold as “15 gp”. Names from the item database are linked.",
+    "showMore": "Show {{count}} more",
+    "showMoreOf": "Show {{count}} more ({{total}} left)"
   },
   "sources": {
     "title": "Sources",
@@ -2136,7 +2138,8 @@
     "openImage": "Open image in full size",
     "attachImage": "Attach image",
     "removeImage": "Remove image",
-    "mention": "Mention"
+    "mention": "Mention",
+    "loadOlder": "Load older messages"
   },
   "content": {
     "enHint": "Empty English fields show the German version.",
@@ -2584,7 +2587,8 @@
     "concentrationKept": "{{name}} keeps concentration ({{total}} vs DC {{dc}})",
     "concentrationFailed": "{{name}} fails the concentration check ({{total}} vs DC {{dc}})",
     "concentrationKeptHidden": "{{name}} keeps concentration",
-    "concentrationFailedHidden": "{{name}} fails the concentration check"
+    "concentrationFailedHidden": "{{name}} fails the concentration check",
+    "loadOlder": "Load older entries"
   },
   "xp": {
     "button": "Award XP",

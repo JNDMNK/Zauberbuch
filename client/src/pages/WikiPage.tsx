@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
@@ -56,6 +56,9 @@ const NAV_GROUPS: [string, Tab[]][] = [
   ['world', ['language', 'god', 'rule']],
 ];
 const NAV_ORDER = NAV_GROUPS.flatMap(([, tabs]) => tabs);
+
+/** Karten je Schritt in der Wiki-Liste (großes Wiki: Rest auf Knopfdruck) */
+const WIKI_PAGE = 60;
 
 const KIND_ICON: Record<WikiKind, typeof Users2> = { race: Users2, class: GraduationCap, feat: Award, background: ScrollText, language: Languages, god: Sun, rule: Gavel };
 const KIND_ACCENT: Record<WikiKind, string> = {
@@ -128,7 +131,15 @@ export function WikiPage() {
     setParams(next, { replace: true });
   };
 
-  const needle = q.trim().toLocaleLowerCase('de');
+  // Suche ohne Ruckeln beim Tippen (großes Wiki): gefiltert wird mit dem nachlaufenden Wert
+  const needle = useDeferredValue(q).trim().toLocaleLowerCase('de');
+  /** Suchtext je Eintrag nur einmal bauen statt bei jedem Tastendruck */
+  const haystack = useMemo(
+    () => new Map((entries ?? []).map((e) => [e.id, `${e.name}\n${e.summary}\n${e.description}\n${e.nameEn}\n${e.summaryEn}\n${e.descriptionEn}\n${JSON.stringify(e.data)}`.toLocaleLowerCase('de')])),
+    [entries],
+  );
+  // nur die ersten Karten zeichnen, Rest auf Knopfdruck
+  const [limit, setLimit] = useState(WIKI_PAGE);
   /** Anzeige in der gewählten Sprache (Bearbeiten nutzt weiterhin den gespeicherten Eintrag) */
   const loc = <T extends WikiEntryDto>(e: T): T =>
     i18n.language === 'en' ? { ...e, name: localized(e.name, e.nameEn, 'en'), summary: localized(e.summary, e.summaryEn, 'en'), description: localized(e.description, e.descriptionEn, 'en') } : e;
@@ -143,10 +154,11 @@ export function WikiPage() {
           (kind !== 'feat' || !featCategory || (e.kind === 'feat' && e.data.category === featCategory)) &&
           (kind !== 'god' || !pantheon || (e.kind === 'god' && e.data.pantheon === pantheon)) &&
           (kind !== 'rule' || !ruleCategory || (e.kind === 'rule' && e.data.category === ruleCategory)) &&
-          (!needle || `${e.name}\n${e.summary}\n${e.description}\n${e.nameEn}\n${e.summaryEn}\n${e.descriptionEn}\n${JSON.stringify(e.data)}`.toLocaleLowerCase('de').includes(needle)),
+          (!needle || !!haystack.get(e.id)?.includes(needle)),
       ),
-    [entries, kind, needle, sourceFilter, featCategory, pantheon, ruleCategory],
+    [entries, haystack, kind, needle, sourceFilter, featCategory, pantheon, ruleCategory],
   );
+  useEffect(() => setLimit(WIKI_PAGE), [kind, needle, sourceFilter, featCategory, pantheon, ruleCategory]);
   // nach dem angezeigten Namen sortieren (auf Englisch also nach dem englischen)
   const sortedShown = useMemo(() => (i18n.language === 'en' ? [...shown].sort((a, b) => localized(a.name, a.nameEn, 'en').localeCompare(localized(b.name, b.nameEn, 'en'), 'en')) : shown), [shown, i18n.language]);
   const opened = entries?.find((e) => e.id === openId) ?? null;
@@ -393,7 +405,7 @@ export function WikiPage() {
                   <div className="parchment px-6 py-12 text-center italic">{needle ? t('wiki.noHits') : t('wiki.empty')}</div>
                 ) : (
                   <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 3xl:grid-cols-4 4xl:grid-cols-5">
-                    {sortedShown.map((e) => {
+                    {sortedShown.slice(0, limit).map((e) => {
                       const Icon = KIND_ICON[e.kind];
                       const sub =
                         e.kind === 'race'
@@ -468,6 +480,13 @@ export function WikiPage() {
                       );
                     })}
                   </ul>
+                )}
+                {sortedShown.length > limit && (
+                  <div className="flex justify-center">
+                    <button type="button" className="btn-secondary" onClick={() => setLimit((l) => l + WIKI_PAGE)} data-testid="wiki-more">
+                      {sortedShown.length - limit > WIKI_PAGE ? t('wiki.showMoreOf', { count: WIKI_PAGE, total: sortedShown.length - limit }) : t('wiki.showMore', { count: sortedShown.length - limit })}
+                    </button>
+                  </div>
                 )}
               </>
             )}

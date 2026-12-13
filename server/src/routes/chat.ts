@@ -18,6 +18,24 @@ export const chatRouter = Router();
 chatRouter.use(requireAuth);
 
 const MAX_PAGE = 200;
+/** Erste Seite bzw. „ältere laden“: so viele Nachrichten auf einmal (große Kampagnen) */
+export const CHAT_PAGE = 60;
+
+function dateParam(v: unknown): Date | null {
+  const d = typeof v === 'string' ? new Date(v) : null;
+  return d && !Number.isNaN(d.getTime()) ? d : null;
+}
+
+/** Neueste Seite (oder die vor `before`), aufsteigend sortiert, mit hasMore */
+async function messagePage(where: Prisma.ChatMessageWhereInput, before: Date | null) {
+  const rows = await prisma.chatMessage.findMany({
+    where: { ...where, ...(before ? { createdAt: { lt: before } } : {}) },
+    orderBy: { createdAt: 'desc' },
+    take: CHAT_PAGE + 1,
+    include: withSender,
+  });
+  return { rows: rows.slice(0, CHAT_PAGE).reverse(), hasMore: rows.length > CHAT_PAGE };
+}
 
 type MessageWithSender = ChatMessage & {
   sender?: { username: string } | null;
@@ -244,16 +262,15 @@ chatRouter.get('/stories/:storyId/with/:userId', async (req, res) => {
   const me = req.user!;
   const story = await loadStory(me, String(req.params.storyId));
   const other = partner(story, String(req.params.userId)).userId;
-  const sinceRaw = typeof req.query.since === 'string' ? new Date(req.query.since) : null;
-  const since = sinceRaw && !Number.isNaN(sinceRaw.getTime()) ? sinceRaw : null;
+  const since = dateParam(req.query.since);
+  const before = dateParam(req.query.before);
   const serverTime = new Date();
-  const messages = since
-    ? await prisma.chatMessage.findMany({ where: { ...between(story.id, me.id, other), updatedAt: { gt: since } }, orderBy: { createdAt: 'asc' }, take: MAX_PAGE, include: withSender })
-    : (await prisma.chatMessage.findMany({ where: between(story.id, me.id, other), orderBy: { createdAt: 'desc' }, take: MAX_PAGE, include: withSender })).reverse();
+  const page = since ? null : await messagePage(between(story.id, me.id, other), before);
+  const messages = page ? page.rows : await prisma.chatMessage.findMany({ where: { ...between(story.id, me.id, other), updatedAt: { gt: since! } }, orderBy: { createdAt: 'asc' }, take: MAX_PAGE, include: withSender });
   const read = await prisma.chatMessage.updateMany({ where: { storyId: story.id, senderId: other, recipientId: me.id, readAt: null }, data: { readAt: serverTime } });
   // Lesebestätigung live an den Absender
   if (read.count > 0) publishToUsers([other], { type: 'chat', storyId: story.id });
-  res.json({ messages: messages.map((x) => toDto(x, me.id)), serverTime: serverTime.toISOString() });
+  res.json({ messages: messages.map((x) => toDto(x, me.id)), serverTime: serverTime.toISOString(), hasMore: page?.hasMore ?? false });
 });
 
 chatRouter.post('/stories/:storyId/with/:userId', async (req, res) => {
@@ -474,14 +491,13 @@ chatRouter.delete('/groups/:id', async (req, res) => {
 chatRouter.get('/groups/:id/messages', async (req, res) => {
   const me = req.user!;
   const g = await loadGroup(me, String(req.params.id));
-  const sinceRaw = typeof req.query.since === 'string' ? new Date(req.query.since) : null;
-  const since = sinceRaw && !Number.isNaN(sinceRaw.getTime()) ? sinceRaw : null;
+  const since = dateParam(req.query.since);
+  const before = dateParam(req.query.before);
   const serverTime = new Date();
-  const messages = since
-    ? await prisma.chatMessage.findMany({ where: { groupId: g.id, updatedAt: { gt: since } }, orderBy: { createdAt: 'asc' }, take: MAX_PAGE, include: withSender })
-    : (await prisma.chatMessage.findMany({ where: { groupId: g.id }, orderBy: { createdAt: 'desc' }, take: MAX_PAGE, include: withSender })).reverse();
+  const page = since ? null : await messagePage({ groupId: g.id }, before);
+  const messages = page ? page.rows : await prisma.chatMessage.findMany({ where: { groupId: g.id, updatedAt: { gt: since! } }, orderBy: { createdAt: 'asc' }, take: MAX_PAGE, include: withSender });
   await prisma.chatGroupMember.update({ where: { groupId_userId: { groupId: g.id, userId: me.id } }, data: { lastReadAt: serverTime } });
-  res.json({ messages: messages.map((x) => toDto(x, me.id)), serverTime: serverTime.toISOString() });
+  res.json({ messages: messages.map((x) => toDto(x, me.id)), serverTime: serverTime.toISOString(), hasMore: page?.hasMore ?? false });
 });
 
 chatRouter.post('/groups/:id/messages', async (req, res) => {

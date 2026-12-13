@@ -1059,19 +1059,35 @@ const logDto = (l: CombatLog, dm: boolean): CombatLogDto => {
 };
 
 /** Protokoll samt Würfen der Geschichte während des Kampfes (verdeckte Würfe nur für DMs bzw. die Würfelnden) */
+/** Einträge je Seite im Kampf-Protokoll (lange Kämpfe) */
+export const COMBAT_LOG_PAGE = 150;
+
 combatRouter.get('/encounters/:id/log', async (req, res) => {
   const e = await loadEncounter(req, String(req.params.id));
   const dm = isDm(req);
-  const [entries, rolls] = await Promise.all([
-    prisma.combatLog.findMany({ where: { encounterId: e.id }, orderBy: { createdAt: 'asc' }, take: 2000 }),
-    prisma.diceRoll.findMany({
-      where: { storyId: e.storyId, createdAt: { gte: e.createdAt, ...(e.ended ? { lte: e.updatedAt } : {}) }, ...(dm ? {} : { OR: [{ visibility: 'public' }, { userId: req.user!.id }] }) },
-      include: { user: { select: { username: true } } },
-      orderBy: { createdAt: 'asc' },
-      take: 500,
-    }),
-  ]);
+  // Seitenweise von hinten (neueste zuerst): ?before=<Eintrags-id> lädt ältere, ?all=1 alles (zum Veröffentlichen)
+  const all = req.query.all === '1';
+  const cursor = typeof req.query.before === 'string' ? await prisma.combatLog.findFirst({ where: { id: req.query.before, encounterId: e.id } }) : null;
+  const take = all ? 2000 : COMBAT_LOG_PAGE;
+  const rows = await prisma.combatLog.findMany({
+    where: { encounterId: e.id },
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    ...(cursor ? { cursor: { id: cursor.id }, skip: 1 } : {}),
+    take: take + 1,
+  });
+  const hasMore = rows.length > take;
+  const entries = rows.slice(0, take).reverse();
+  // Würfe nur aus dem Zeitraum dieser Seite
+  const from = hasMore && entries.length ? entries[0].createdAt : e.createdAt;
+  const to = cursor ? cursor.createdAt : e.ended ? e.updatedAt : null;
+  const rolls = await prisma.diceRoll.findMany({
+    where: { storyId: e.storyId, createdAt: { gte: from, ...(to ? (cursor ? { lt: to } : { lte: to }) : {}) }, ...(dm ? {} : { OR: [{ visibility: 'public' }, { userId: req.user!.id }] }) },
+    include: { user: { select: { username: true } } },
+    orderBy: { createdAt: 'asc' },
+    take: 500,
+  });
   res.json({
+    hasMore,
     entries: entries.map((l) => logDto(l, dm)),
     rolls: rolls.map((r) => ({ id: r.id, user: r.user.username, characterName: r.characterName, label: r.label, expression: r.expression, total: r.total, visibility: r.visibility, createdAt: r.createdAt.toISOString() })),
   });

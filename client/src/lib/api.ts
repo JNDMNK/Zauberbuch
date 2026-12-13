@@ -170,6 +170,12 @@ export interface MyStoryDto {
   sources: string[] | null;
 }
 
+/** ?a=1&b=2 aus gesetzten Werten (leer → '') */
+function query(params: Record<string, string | undefined>): string {
+  const q = new URLSearchParams(Object.entries(params).filter((e): e is [string, string] => !!e[1])).toString();
+  return q ? `?${q}` : '';
+}
+
 export const api = {
   config: () => request<AppConfigDto>('GET', '/api/config'),
 
@@ -243,11 +249,11 @@ export const api = {
   setAvatar: (avatar: string | null) => request<{ user: UserDto }>('PUT', '/api/auth/me/avatar', { avatar }),
   chatSpeakAs: (storyId: string, characterId: string | null) => request<{ speakAs: string | null }>('PUT', `/api/chat/stories/${storyId}/speak-as`, { characterId }),
   chatPortraits: (storyId: string) => request<{ portraits: Record<string, string> }>('GET', `/api/chat/stories/${storyId}/portraits`),
-  chatMessages: (storyId: string, userId: string, since?: string) =>
-    request<{ messages: ChatMessageDto[]; serverTime: string }>('GET', `/api/chat/stories/${storyId}/with/${userId}${since ? `?since=${encodeURIComponent(since)}` : ''}`),
+  chatMessages: (storyId: string, userId: string, since?: string, before?: string) =>
+    request<{ messages: ChatMessageDto[]; serverTime: string; hasMore: boolean }>('GET', `/api/chat/stories/${storyId}/with/${userId}${query({ since, before })}`),
   sendChat: (storyId: string, userId: string, input: ChatMessageInput) => request<{ message: ChatMessageDto }>('POST', `/api/chat/stories/${storyId}/with/${userId}`, input),
-  chatGroupMessages: (groupId: string, since?: string) =>
-    request<{ messages: ChatMessageDto[]; serverTime: string }>('GET', `/api/chat/groups/${groupId}/messages${since ? `?since=${encodeURIComponent(since)}` : ''}`),
+  chatGroupMessages: (groupId: string, since?: string, before?: string) =>
+    request<{ messages: ChatMessageDto[]; serverTime: string; hasMore: boolean }>('GET', `/api/chat/groups/${groupId}/messages${query({ since, before })}`),
   sendGroupChat: (groupId: string, input: ChatMessageInput) => request<{ message: ChatMessageDto }>('POST', `/api/chat/groups/${groupId}/messages`, input),
   createChatGroup: (storyId: string, input: ChatGroupInput) => request<{ group: { id: string } }>('POST', `/api/chat/stories/${storyId}/groups`, input),
   updateChatGroup: (id: string, input: ChatGroupInput) => request<{ group: { id: string } }>('PUT', `/api/chat/groups/${id}`, input),
@@ -321,7 +327,8 @@ export const api = {
   updateCombatant: (id: string, data: CombatantUpdate) => request<{ encounter: EncounterDto; notices?: CombatNotice[] }>('PATCH', `/api/combat/combatants/${id}`, data),
   rollInitiative: (id: string, which: 'missing' | 'all') => request<{ encounter: EncounterDto; notices?: CombatNotice[] }>('POST', `/api/combat/encounters/${id}/initiative`, { which }),
   awardXp: (id: string, awards: { characterId: string; xp: number }[], end: boolean) => request<{ encounter: EncounterDto }>('POST', `/api/combat/encounters/${id}/xp`, { awards, end }),
-  combatLog: (id: string) => request<{ entries: CombatLogDto[]; rolls: CombatLogRollDto[] }>('GET', `/api/combat/encounters/${id}/log`),
+  combatLog: (id: string, opts: { before?: string; all?: boolean } = {}) =>
+    request<{ entries: CombatLogDto[]; rolls: CombatLogRollDto[]; hasMore: boolean }>('GET', `/api/combat/encounters/${id}/log${query({ before: opts.before, all: opts.all ? '1' : undefined })}`),
   addCombatNote: (id: string, text: string) => request<{ ok: true }>('POST', `/api/combat/encounters/${id}/log`, { text }),
   deleteCombatLogEntry: (id: string, entryId: string) => request<void>('DELETE', `/api/combat/encounters/${id}/log/${entryId}`),
   publishCombatLog: (id: string, title: string, body: string) => request<{ postId: string }>('POST', `/api/combat/encounters/${id}/log/publish`, { title, body }),

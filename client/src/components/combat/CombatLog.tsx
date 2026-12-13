@@ -1,5 +1,5 @@
 import { useStoredFlag } from '../../hooks/useStoredFlag';
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { ChevronRight, Dices, Megaphone, ScrollText, Send, Trash2 } from 'lucide-react';
@@ -67,32 +67,73 @@ const rollText = (t: TFunction, r: CombatLogRollDto) => t('combatLog.roll', { wh
 
 type Item = { at: string; round: number; entry?: CombatLogDto; roll?: CombatLogRollDto };
 
+type LogData = { entries: CombatLogDto[]; rolls: CombatLogRollDto[] };
+
+/** Zwei Seiten zusammenführen (ältere zuerst, doppelte raus) */
+function joinPages(a: LogData, b: LogData): LogData {
+  const ids = new Set(b.entries.map((e) => e.id));
+  const rids = new Set(b.rolls.map((r) => r.id));
+  return { entries: [...a.entries.filter((e) => !ids.has(e.id)), ...b.entries], rolls: [...a.rolls.filter((r) => !rids.has(r.id)), ...b.rolls] };
+}
+
+/** Würfe der Runde zuordnen, in der sie gefallen sind */
+function buildItems(data: LogData, withRolls: boolean): Item[] {
+  const list: Item[] = data.entries.map((e) => ({ at: e.createdAt, round: e.round, entry: e }));
+  if (withRolls)
+    for (const r of data.rolls) {
+      const before = [...data.entries].reverse().find((e) => e.createdAt <= r.createdAt);
+      list.push({ at: r.createdAt, round: before?.round ?? 1, roll: r });
+    }
+  return list.sort((a, b) => a.at.localeCompare(b.at));
+}
+
 /** Kampf-Protokoll: Zeitleiste nach Runden; der DM schreibt eigene Einträge und veröffentlicht auf der Infotafel */
 export function CombatLog({ encounterId, storyId, name, manage }: { encounterId: string; storyId: string; name: string; manage: boolean }) {
   const { t, i18n } = useTranslation();
   const toast = useToast();
-  const [data, setData] = useState<{ entries: CombatLogDto[]; rolls: CombatLogRollDto[] } | null>(null);
+  const [data, setData] = useState<LogData | null>(null);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  // neueste Seite (wird live neu geladen) + bereits nachgeladene ältere Seiten
+  const latest = useRef<LogData>({ entries: [], rolls: [] });
+  const older = useRef<LogData>({ entries: [], rolls: [] });
+  const show = () => setData(joinPages(older.current, latest.current));
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [withRolls, setWithRolls] = useState(true);
   const [open, setOpen] = useStoredFlag('zb-combatlog-open', true);
   const load = useCallback(() => {
-    api.combatLog(encounterId).then(setData, () => setData({ entries: [], rolls: [] }));
-  }, [encounterId]);
-  useEffect(load, [load]);
+    api.combatLog(encounterId).then(
+      (r) => {
+        latest.current = r;
+        if (!older.current.entries.length) setHasMore(r.hasMore);
+        show();
+      },
+      () => setData((d) => d ?? { entries: [], rolls: [] }),
+    );
+  }, [encounterId]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    older.current = { entries: [], rolls: [] };
+    load();
+  }, [load]);
+  const loadOlder = async () => {
+    const first = data?.entries[0];
+    if (!first) return;
+    setLoadingOlder(true);
+    try {
+      const r = await api.combatLog(encounterId, { before: first.id });
+      older.current = joinPages(r, older.current);
+      setHasMore(r.hasMore);
+      show();
+    } catch (err) {
+      toast.error(errorMessage(t, err));
+    } finally {
+      setLoadingOlder(false);
+    }
+  };
   useLiveEvent((e) => (e.type === 'combat' || e.type === 'dice') && e.storyId === storyId, load);
 
-  // Würfe der Runde zuordnen, in der sie gefallen sind
-  const items = useMemo(() => {
-    if (!data) return [];
-    const list: Item[] = data.entries.map((e) => ({ at: e.createdAt, round: e.round, entry: e }));
-    if (withRolls)
-      for (const r of data.rolls) {
-        const before = [...data.entries].reverse().find((e) => e.createdAt <= r.createdAt);
-        list.push({ at: r.createdAt, round: before?.round ?? 1, roll: r });
-      }
-    return list.sort((a, b) => a.at.localeCompare(b.at));
-  }, [data, withRolls]);
+  const items = useMemo(() => (data ? buildItems(data, withRolls) : []), [data, withRolls]);
   const rounds = [...new Set(items.map((i) => i.round))];
 
   const addNote = async (e: FormEvent) => {
@@ -111,12 +152,14 @@ export function CombatLog({ encounterId, storyId, name, manage }: { encounterId:
   };
   const publish = async () => {
     if (!data) return;
+    setBusy(true);
+    // das ganze Protokoll, nicht nur die geladenen Seiten
+    const full = hasMore ? await api.combatLog(encounterId, { all: true }).catch(() => data) : data;
     // nur, was Spieler sehen dürfen: keine verdeckten Würfe, keine Zahlen verdeckter Monster
-    const visible: Item[] = items.filter((i) => !i.roll || i.roll.visibility === 'public');
+    const visible: Item[] = buildItems(full, withRolls).filter((i) => !i.roll || i.roll.visibility === 'public');
     const body = [...new Set(visible.map((i) => i.round))]
       .map((r) => `**${t('combatLog.round', { round: r })}**\n\n${visible.filter((i) => i.round === r).map((i) => `- ${i.entry ? logText(t, i.entry, true) : rollText(t, i.roll!)}`).join('\n')}`)
       .join('\n\n');
-    setBusy(true);
     try {
       await api.publishCombatLog(encounterId, t('combatLog.postTitle', { name }), body.slice(0, 20000));
       toast.success(t('combatLog.published'));
@@ -136,7 +179,7 @@ export function CombatLog({ encounterId, storyId, name, manage }: { encounterId:
             <ChevronRight className={`h-4 w-4 transition-transform ${open ? 'rotate-90' : ''}`} />
             <ScrollText className="h-5 w-5" />
             {t('combatLog.title')}
-            {!open && data && <span className="text-sm font-normal text-parchment-700 dark:text-parchment-400">({t('combatLog.entries', { count: data.entries.length })})</span>}
+            {!open && data && <span className="text-sm font-normal text-parchment-700 dark:text-parchment-400">({t('combatLog.entries', { count: data.entries.length })}{hasMore ? '+' : ''})</span>}
           </button>
         </h2>
         {open && (<>
@@ -167,6 +210,11 @@ export function CombatLog({ encounterId, storyId, name, manage }: { encounterId:
         <p className="text-sm italic text-parchment-700 dark:text-parchment-400">{t('combatLog.empty')}</p>
       ) : (
         <div className="max-h-[28rem] space-y-3 overflow-y-auto pr-1">
+          {hasMore && (
+            <button type="button" className="btn-ghost w-full justify-center text-xs" onClick={() => void loadOlder()} disabled={loadingOlder} data-testid="combat-log-older">
+              {loadingOlder ? <Spinner className="h-4 w-4" /> : t('combatLog.loadOlder')}
+            </button>
+          )}
           {rounds.map((r) => (
             <div key={r}>
               <h3 className="sheet-label sticky top-0 bg-parchment-50/90 py-0.5 dark:bg-night-800/90">{t('combatLog.round', { round: r })}</h3>

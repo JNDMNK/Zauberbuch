@@ -1070,6 +1070,19 @@ Thunderbird-Kalender abonnieren ihn und aktualisieren ihn selbst. Enthalten sind
 (8 Wochen zurück bis ein halbes Jahr voraus, in Ortszeit, je 4 Stunden; abgesagte Termine als „abgesagt“) und
 festgelegte Terminabstimmungen. Der Link funktioniert ohne Anmeldung, aber nur solange der Benutzer Mitglied der
 Geschichte ist; „Neuen Link erzeugen“ macht den alten sofort ungültig.
+
+### Große Kampagnen: seitenweise laden
+
+Lange Listen werden nicht mehr am Stück geladen und gezeichnet:
+
+- **Chat** lädt die neuesten 60 Nachrichten; „Ältere Nachrichten laden“ holt die nächsten 60, ohne dass die
+  Leseposition springt. Der Abgleich im Hintergrund (`?since=`) bleibt klein.
+- **Kampf-Protokoll** zeigt die neuesten 150 Einträge (live aktualisiert), ältere auf Knopfdruck. „Auf der Infotafel
+  veröffentlichen“ nimmt trotzdem das ganze Protokoll.
+- **Wiki** zeichnet je Reiter 60 Karten, „Weitere anzeigen“ den Rest. Die Suche filtert über einen vorbereiteten
+  Suchtext und läuft beim Tippen nach, damit nichts ruckelt.
+- Die **Beiträge** der Infotafel werden schon seitenweise geladen.
+
 ### Zufallsgeneratoren
 
 Im DM-Bereich der Infotafel öffnet **„Zufallsgeneratoren“** vier Würfeltabellen (eigene Inhalte, keine Buchtabellen):
@@ -1954,7 +1967,7 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `POST /api/combat/encounters/:id/turn` | DM/Admin | `{ direction: 1 \| -1 }` – nächster/vorheriger Zug |
 | `POST /api/combat/encounters/:id/characters` · `/monsters` | DM/Admin | Spielercharaktere bzw. Monster/verbündete NPCs (`allied: true`) hinzufügen; `cr` (leer = aus der Vorlage), `initiativeBonus`, `rollInitiative: each\|group\|none` würfelt fehlende Initiative |
 | `POST /api/combat/encounters/:id/initiative` | DM/Admin | Initiative für Monster/NPCs würfeln: `{ which: missing\|all }`; Würfe in `notices` |
-| `GET`/`POST /api/combat/encounters/:id/log` · `DELETE …/log/:entryId` · `POST …/log/publish` | Mitglied (schreiben: DM) | Kampf-Protokoll mit Würfen; eigener Eintrag `{ text }`; als Infotafel-Beitrag `{ title, body }` |
+| `GET`/`POST /api/combat/encounters/:id/log` · `DELETE …/log/:entryId` · `POST …/log/publish` | Mitglied (schreiben: DM) | Kampf-Protokoll mit Würfen, neueste 150 Einträge (`?before=<Eintrags-id>` ältere, `?all=1` alles, `hasMore`); eigener Eintrag `{ text }`; als Infotafel-Beitrag `{ title, body }` |
 | `POST /api/combat/encounters/:id/xp` | DM/Admin | EP verteilen `{ awards: [{ characterId, xp }], end? }` |
 | `PATCH /api/combat/combatants/:id` · `POST …/hp` · `DELETE …` | DM/Admin | Initiative, Zustände (`conditions`: Namen oder `{ condition, rounds?, note? }`), Monster-/NPC-Werte; `{ delta }` Schaden/Heilung. Antworten von `…/hp` und `…/turn` enthalten `notices` (abgelaufene Zustände, Konzentrationswurf) |
 | `GET`/`POST /api/bestiary/dm?storyId=` · `GET`/`PUT`/`DELETE /api/bestiary/dm/:id?storyId=` | DM der angegebenen Geschichte | DM-Datenbank (Vorlagen) |
@@ -2004,12 +2017,12 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `GET /api/chat/unread` | angemeldet | Ungelesene Chat-Nachrichten (`{ total, byStory }`) |
 | `GET /api/chat/stories/:storyId` · `GET …/portraits` | Mitglied der Geschichte | Gesprächspartner mit letzter Nachricht/Ungelesenen, eigene Charaktere, gespeicherte Wahl `speakAs`; Charakterporträts |
 | `PUT /api/chat/stories/:storyId/speak-as` | Mitglied der Geschichte | „Schreiben als“ merken (`{ characterId }`, `null` = als Benutzer) |
-| `GET`/`POST /api/chat/stories/:storyId/with/:userId` | Mitglied (nur die beiden Beteiligten) | Verlauf (`?since=ISO` für Änderungen, markiert als gelesen) bzw. senden (`{ body, characterId?, dice? }`) |
+| `GET`/`POST /api/chat/stories/:storyId/with/:userId` | Mitglied (nur die beiden Beteiligten) | Verlauf (neueste 60, `?before=ISO` ältere, `hasMore`; `?since=ISO` für Änderungen; markiert als gelesen) bzw. senden (`{ body, characterId?, dice? }`) |
 | `POST /api/chat/stories/:storyId/groups` | Mitglied der Geschichte | Gruppe anlegen (`{ name, memberIds }`, Ersteller ist automatisch dabei) |
 | `PUT /api/chat/groups/:id` | Besitzer, Gruppenadmins | Name/Mitglieder ändern (`{ name, memberIds, adminIds? }` – `adminIds` nur vom Besitzer) |
 | `DELETE /api/chat/groups/:id` · `POST …/leave` | Besitzer / Gruppenmitglied | Gruppe löschen bzw. verlassen |
 | `PUT`/`GET /api/chat/groups/:id/image` | Besitzer, Gruppenadmins / Gruppenmitglied | Gruppenbild setzen (`{ image: Data-URL \| null }`) bzw. abrufen |
-| `GET`/`POST /api/chat/groups/:id/messages` | Gruppenmitglied | Verlauf (`?since=ISO`, markiert als gelesen) bzw. senden (`{ body, characterId?, dice? }`) |
+| `GET`/`POST /api/chat/groups/:id/messages` | Gruppenmitglied | Verlauf (neueste 60, `?before=ISO` ältere; `?since=ISO`; markiert als gelesen) bzw. senden (`{ body, characterId?, dice? }`) |
 | `PUT`/`DELETE /api/chat/messages/:id` | Absender | Eigene Nachricht bearbeiten (`{ body }`) bzw. löschen |
 | `POST /api/chat/messages/:id/reactions` · `GET /api/chat/images/:id` | Gesprächspartner / Gruppenmitglied | Reaktion an/aus `{ emoji }` (👍 ❤️ 😂 😮 😢 🎲 ⚔️ 🔥); Bild einer Nachricht. Neue Nachrichten akzeptieren zusätzlich `replyToId` und `image` (Data-URL) |
 | `PUT /api/characters/:id/milestone` | DM der Geschichte | Meilenstein-Aufstieg freigeben (`{ level }` bzw. `{ level: null }`) |
