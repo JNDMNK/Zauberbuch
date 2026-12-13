@@ -4295,5 +4295,83 @@
     "addManual": "Add",
     "added_one": "{{count}} item added.",
     "added_other": "{{count}} items added."
+  },
+  "travel": {
+    "tab": "Travel",
+    "title": "Travel mode",
+    "new": "New journey",
+    "empty": "The party is not travelling right now.",
+    "emptyDm": "No journey in progress. Create one and let the days pass – with weather, encounter rolls and rations.",
+    "past": "Past journeys",
+    "supplies": "Supplies",
+    "rations_one": "{{count}} ration",
+    "rations_other": "{{count}} rations",
+    "partyRations": "Shared inventory",
+    "progress": "{{done}} of {{total}} · {{days}} days on the road",
+    "daysLeft_one": "about {{count}} day left",
+    "daysLeft_other": "about {{count}} days left",
+    "arrived": "Arrived!",
+    "resume": "Resume",
+    "deleteTitle": "Delete journey?",
+    "deleteMessage": "“{{name}}” and all its days will be deleted.",
+    "pace": "Pace",
+    "paces": {
+      "fast": "Fast",
+      "normal": "Normal",
+      "slow": "Slow"
+    },
+    "paceHint": {
+      "fast": "Fast: −5 to passive Wisdom (Perception)",
+      "normal": "Normal: no effect",
+      "slow": "Slow: able to use stealth"
+    },
+    "perDay": "{{km}} per day",
+    "dayShort": "day",
+    "difficult": "Difficult terrain (half distance)",
+    "encounterChance": "Encounter per day (%)",
+    "autoRations": "Deduct rations automatically",
+    "showWeather": "Weather on the table display",
+    "public": "Visible to players",
+    "note": "Note for the day",
+    "notePlaceholder": "Note for the day (optional), e.g. “camp at the old bridge”",
+    "travelDay": "Travel one day",
+    "dayDone": "Day {{day}}: travelled {{km}}.",
+    "hungryToast": "No ration left for: {{names}}",
+    "undo": "Undo last day",
+    "dayN": "Day {{day}}",
+    "fromParty": "Ration from the shared inventory: {{names}}.",
+    "hungry": "No ration: {{names}} (risk of exhaustion).",
+    "encounterRolled": "Encounter (d100: {{roll}})",
+    "noEncounter": "No encounter (d100: {{roll}})",
+    "startEncounter": "Create combat",
+    "encounterName": "Encounter on the road (day {{day}})",
+    "weather": {
+      "temp": {
+        "freezing": "freezing",
+        "cold": "cold",
+        "mild": "mild",
+        "warm": "warm",
+        "hot": "hot"
+      },
+      "wind": {
+        "calm": "calm",
+        "light": "light wind",
+        "strong": "strong wind"
+      },
+      "prec": {
+        "none": "dry",
+        "light": "light precipitation",
+        "heavy": "heavy precipitation",
+        "fog": "fog"
+      }
+    },
+    "name": "Name",
+    "namePlaceholder": "e.g. Across the Misty Mountains",
+    "from": "From",
+    "to": "To",
+    "distanceKm": "Distance (km)",
+    "distanceMi": "Distance (miles)",
+    "formHint": "Normal pace: 24 miles per day, fast 30, slow 18. Each day one ration per character is deducted (own inventory first, then the shared one), and the campaign calendar moves one day ahead.",
+    "start": "Start journey"
   }
 }

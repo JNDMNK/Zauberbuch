@@ -95,6 +95,18 @@ displayRouter.put('/stories/:storyId/state', requireAuth, async (req, res) => {
   res.json(settings(updated));
 });
 
+/** Geräuschkulisse/Wetter aus anderen Bereichen ändern (Reise-Modus, Szenen-Schritt); ungültige Geräusche werden ignoriert */
+export async function updateAmbience(storyId: string, patch: Partial<Ambience>) {
+  const story = await prisma.story.findUnique({ where: { id: storyId }, select: { displayAmbience: true } });
+  if (!story) return;
+  const next = ambienceSchema.parse({ ...ambienceOf(story), ...patch });
+  if (next.soundId && !(await prisma.storySound.count({ where: { id: next.soundId, storyId } }))) return;
+  if (!next.soundId) next.playing = false;
+  await prisma.story.update({ where: { id: storyId }, data: { displayAmbience: JSON.stringify(next) } });
+  publishToDisplays(storyId, { type: 'display', storyId });
+  publishToStory(storyId, { type: 'display', storyId }, 'dm');
+}
+
 /** Geräuschkulisse und Wetter setzen (DM); die Audiodatei muss zur Geschichte gehören */
 displayRouter.put('/stories/:storyId/ambience', requireAuth, async (req, res) => {
   const story = await dmStory(req);

@@ -4295,5 +4295,83 @@
     "addManual": "Hinzufügen",
     "added_one": "{{count}} Ware hinzugefügt.",
     "added_other": "{{count}} Waren hinzugefügt."
+  },
+  "travel": {
+    "tab": "Reisen",
+    "title": "Reise-Modus",
+    "new": "Neue Reise",
+    "empty": "Gerade ist die Gruppe nicht unterwegs.",
+    "emptyDm": "Keine laufende Reise. Lege eine an und lass Tag für Tag vergehen – mit Wetter, Begegnungswurf und Rationen.",
+    "past": "Frühere Reisen",
+    "supplies": "Vorräte",
+    "rations_one": "{{count}} Ration",
+    "rations_other": "{{count}} Rationen",
+    "partyRations": "Gemeinsames Inventar",
+    "progress": "{{done}} von {{total}} · {{days}} Tage unterwegs",
+    "daysLeft_one": "noch etwa {{count}} Tag",
+    "daysLeft_other": "noch etwa {{count}} Tage",
+    "arrived": "Angekommen!",
+    "resume": "Fortsetzen",
+    "deleteTitle": "Reise löschen?",
+    "deleteMessage": "„{{name}}“ und alle Reisetage werden gelöscht.",
+    "pace": "Reisetempo",
+    "paces": {
+      "fast": "Schnell",
+      "normal": "Normal",
+      "slow": "Langsam"
+    },
+    "paceHint": {
+      "fast": "Schnell: −5 auf passive Weisheit (Wahrnehmung)",
+      "normal": "Normal: keine Auswirkungen",
+      "slow": "Langsam: Heimlichkeit möglich"
+    },
+    "perDay": "{{km}} pro Tag",
+    "dayShort": "Tag",
+    "difficult": "Schwieriges Gelände (halbe Strecke)",
+    "encounterChance": "Begegnung je Tag (%)",
+    "autoRations": "Rationen automatisch abziehen",
+    "showWeather": "Wetter auf der Tisch-Anzeige",
+    "public": "Für Spieler sichtbar",
+    "note": "Notiz zum Tag",
+    "notePlaceholder": "Notiz zum Tag (optional), z. B. „Rast an der alten Brücke“",
+    "travelDay": "Einen Tag reisen",
+    "dayDone": "Tag {{day}}: {{km}} zurückgelegt.",
+    "hungryToast": "Keine Ration mehr für: {{names}}",
+    "undo": "Letzten Tag zurücknehmen",
+    "dayN": "Tag {{day}}",
+    "fromParty": "Ration aus dem gemeinsamen Inventar: {{names}}.",
+    "hungry": "Ohne Ration: {{names}} (Erschöpfung droht).",
+    "encounterRolled": "Begegnung (W100: {{roll}})",
+    "noEncounter": "Keine Begegnung (W100: {{roll}})",
+    "startEncounter": "Als Kampf anlegen",
+    "encounterName": "Begegnung auf der Reise (Tag {{day}})",
+    "weather": {
+      "temp": {
+        "freezing": "eisig",
+        "cold": "kalt",
+        "mild": "mild",
+        "warm": "warm",
+        "hot": "heiß"
+      },
+      "wind": {
+        "calm": "windstill",
+        "light": "leichter Wind",
+        "strong": "starker Wind"
+      },
+      "prec": {
+        "none": "trocken",
+        "light": "leichter Niederschlag",
+        "heavy": "starker Niederschlag",
+        "fog": "Nebel"
+      }
+    },
+    "name": "Name",
+    "namePlaceholder": "z. B. Über die Nebelberge",
+    "from": "Von",
+    "to": "Nach",
+    "distanceKm": "Strecke (km)",
+    "distanceMi": "Strecke (Meilen)",
+    "formHint": "Normales Tempo: 36 km pro Tag, schnell 45 km, langsam 27 km. Je Tag wird eine Ration pro Charakter abgezogen (erst aus dem eigenen, dann aus dem gemeinsamen Inventar), der Kampagnenkalender läuft einen Tag weiter.",
+    "start": "Reise beginnen"
   }
 }

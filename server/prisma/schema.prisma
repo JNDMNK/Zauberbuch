@@ -253,6 +253,7 @@ model Story {
   diceRolls       DiceRoll[]
   diceStats       DiceStat[]
   shops           Shop[]
+  journeys        Journey[]
   dmNoteImages    DmNoteImage[]
   chatGroups      ChatGroup[]
   handouts        Handout[]
@@ -1494,4 +1495,31 @@ model ShopItem {
   createdAt DateTime @default(now())
 
   @@index([shopId])
+}
+
+/// Reise (Y9): Strecke, Tempo, Gelände; Reisetage mit Wetter, Begegnungen und Rationen als JSON
+model Journey {
+  id              String   @id @default(cuid())
+  storyId         String
+  story           Story    @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  name            String
+  from            String   @default("")
+  to              String   @default("")
+  /// Gesamtstrecke in km
+  distance        Float
+  travelled       Float    @default(0)
+  pace            String   @default("normal")
+  terrain         String   @default("grassland")
+  difficult       Boolean  @default(false)
+  encounterChance Int      @default(15)
+  rations         Boolean  @default(true)
+  showWeather     Boolean  @default(false)
+  public          Boolean  @default(true)
+  active          Boolean  @default(true)
+  /// JSON: JourneyDay[]
+  days            String   @default("[]")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([storyId])
 }

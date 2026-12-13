@@ -30,14 +30,14 @@ function parseConfig(raw: string): CalendarConfig {
   }
 }
 
-async function load(storyId: string) {
+export async function loadCalendar(storyId: string) {
   const row = await prisma.storyCalendar.findUnique({ where: { storyId } });
   const config = row ? parseConfig(row.config) : CALENDAR_PRESETS.simple;
   const now: GameDate = row ? clampDate(config, { year: row.year, month: row.month, day: row.day, hour: row.hour }) : { year: 1, month: 0, day: 1, hour: 8 };
   return { config, now };
 }
 
-async function save(storyId: string, config: CalendarConfig, now: GameDate) {
+export async function saveCalendar(storyId: string, config: CalendarConfig, now: GameDate) {
   const data = { config: JSON.stringify(config), ...clampDate(config, now) };
   await prisma.storyCalendar.upsert({ where: { storyId }, create: { storyId, ...data }, update: data });
   publishToStory(storyId, { type: 'calendar', storyId });
@@ -46,7 +46,7 @@ async function save(storyId: string, config: CalendarConfig, now: GameDate) {
 const eventDto = (e: CalendarEvent): CalendarEventDto => ({ id: e.id, title: e.title, description: e.description, year: e.year, month: e.month, day: e.day, yearly: e.yearly, public: e.public, kind: e.kind as CalendarEventDto['kind'] });
 
 async function dto(storyId: string, dm: boolean): Promise<CalendarDto> {
-  const { config, now } = await load(storyId);
+  const { config, now } = await loadCalendar(storyId);
   const events = await prisma.calendarEvent.findMany({ where: { storyId, ...(dm ? {} : { public: true }) }, orderBy: [{ year: 'asc' }, { month: 'asc' }, { day: 'asc' }] });
   // Fristen offener Quests als (nur lesbare) Ereignisse
   const quests = await prisma.quest.findMany({ where: { storyId, status: { in: ['open', 'active'] }, dueYear: { not: null }, ...(dm ? {} : { public: true, draft: false, offerCharacterId: null }) } });
@@ -64,8 +64,8 @@ calendarRouter.put('/stories/:storyId/config', async (req, res) => {
   const storyId = String(req.params.storyId);
   await access(req, storyId, true);
   const config = validate(calendarConfigSchema, req.body);
-  const { now } = await load(storyId);
-  await save(storyId, config, now);
+  const { now } = await loadCalendar(storyId);
+  await saveCalendar(storyId, config, now);
   res.json(await dto(storyId, true));
 });
 
@@ -74,8 +74,8 @@ calendarRouter.put('/stories/:storyId/date', async (req, res) => {
   const storyId = String(req.params.storyId);
   await access(req, storyId, true);
   const date = validate(gameDateSchema, req.body);
-  const { config } = await load(storyId);
-  await save(storyId, config, date);
+  const { config } = await loadCalendar(storyId);
+  await saveCalendar(storyId, config, date);
   res.json(await dto(storyId, true));
 });
 
@@ -84,8 +84,8 @@ calendarRouter.post('/stories/:storyId/advance', async (req, res) => {
   const storyId = String(req.params.storyId);
   await access(req, storyId, true);
   const { hours } = validate(z.object({ hours: z.number().int().min(-24 * 3650).max(24 * 3650) }), req.body);
-  const { config, now } = await load(storyId);
-  await save(storyId, config, addHours(config, now, hours));
+  const { config, now } = await loadCalendar(storyId);
+  await saveCalendar(storyId, config, addHours(config, now, hours));
   res.json(await dto(storyId, true));
 });
 

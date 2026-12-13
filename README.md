@@ -706,6 +706,22 @@ Vorrat. Erst wenn der Laden **für Spieler geöffnet** ist, sehen ihn die Spiele
 Spieler kaufen aus der **eigenen Börse** oder der **Gruppenkasse** (mit Wechselgeld); die Ware landet im Inventar des
 Charakters bzw. im gemeinsamen Inventar, der Vorrat sinkt, Käufe aus der Gruppenkasse stehen im Verlauf. Waren, die der
 Händler selbst führt, lassen sich zum Ankaufspreis wieder verkaufen.
+
+### Reise-Modus
+
+Unter **Infotafel → Welt → Reisen** legt der DM eine Reise an: Start, Ziel, Strecke, **Reisetempo** (schnell 45 km,
+normal 36 km, langsam 27 km pro Tag; schwieriges Gelände halbiert), Gebiet und die Chance auf eine Begegnung je Tag.
+Mit **„Einen Tag reisen“** vergeht ein Reisetag:
+
+- die Strecke wird gutgeschrieben, ein Fortschrittsbalken zeigt die restlichen Tage,
+- das **Wetter** wird passend zum Gebiet gewürfelt (auf Wunsch direkt als Effekt auf der Tisch-Anzeige),
+- ein **W100 auf eine Zufallsbegegnung** – bei einem Treffer schlägt die App passende SRD-Monster vor, die der DM mit
+  einem Klick als Kampf anlegt (Spieler sehen die Begegnungswürfe nicht),
+- je Charakter wird eine **Ration** abgezogen – erst aus dem eigenen Inventar, sonst aus dem gemeinsamen; wer leer
+  ausgeht, wird rot markiert,
+- der **Kampagnenkalender** läuft einen Tag weiter.
+
+Spieler sehen öffentliche Reisen mit Fortschritt, Wetter und Vorräten. Der letzte Tag lässt sich zurücknehmen.
 ### Kampagnenkalender
 
 Unter **Infotafel → Kalender** führt jede Geschichte ihr **Spielwelt-Datum** mit Uhrzeit („1. März 1492 NR, Freitag ·
@@ -1960,12 +1976,13 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `GET /api/calendar/stories/:storyId` · `PUT …/config` · `PUT …/date` · `POST …/advance` · `POST …/events` · `PUT`/`DELETE /api/calendar/events/:id` | Mitglied (ändern: DM) | Kampagnenkalender: Monate/Wochentage `{ months: [{ name, days }], weekdays, yearSuffix }`, Datum `{ year, month, day, hour }`, Zeit vergehen `{ hours }`, Ereignis `{ title, description?, year, month, day, yearly?, public?, kind? }` |
 | `GET /api/party/stories/:storyId` · `POST …/coins` · `POST …/split` · `POST …/items` · `PATCH`/`DELETE /api/party/items/:id` · `POST …/take` | Mitglied der Geschichte | Gruppenkasse: Münzen `{ delta: { pp, gp, ep, sp, cp }, characterId?, note? }` (positiv = einzahlen), aufteilen `{ characterIds }`, Gegenstand `{ name, qty, weight, note }` oder `{ characterId, index, qty }` (aus dem Bogen), nehmen `{ characterId, qty }` |
 | `GET`/`POST /api/shops/stories/:storyId` · `PATCH`/`DELETE /api/shops/:id` · `POST /api/shops/:id/items` · `PATCH`/`DELETE /api/shops/items/:id` · `POST /api/shops/items/:id/buy` · `POST /api/shops/:id/sell` | Mitglied (Verwalten: DM) | Läden: Laden `{ name, description, open, priceFactor, buyback }`, Waren `{ items: [{ name, priceCp, stock, weight, ref }] }`, kaufen `{ characterId, qty, payFrom: character \| party }`, verkaufen `{ characterId, index, qty }` |
+| `GET`/`POST /api/travel/stories/:storyId` · `PATCH`/`DELETE /api/travel/:id` · `POST`/`DELETE /api/travel/:id/day` | Mitglied (Verwalten: DM) | Reise-Modus: Reise `{ name, from, to, distance (km), pace, terrain, difficult, encounterChance, rations, showWeather, public }`, Reisetag `{ note? }` (Wetter, Begegnung, Rationen, Kalender), letzten Tag zurücknehmen |
 | `GET`/`POST /api/handouts/stories/:storyId` · `GET /api/handouts/:id` · `POST …/show` · `DELETE /api/handouts/:id` | Mitglied (anlegen/zeigen/löschen: DM) | Handouts: `{ title, body?, imageUrl? (/api/dm-notes/images/…), recipientIds? }` – leere Empfängerliste = alle |
 | `GET /api/push/key` · `POST /api/push/subscribe` · `POST /api/push/unsubscribe` · `POST /api/push/test` | Angemeldet | Push: öffentlicher VAPID-Schlüssel und Zahl der eigenen Geräte, Abo `{ endpoint, keys: { p256dh, auth } }` an-/abmelden, Testnachricht an eigene Geräte |
 | `GET`/`POST /api/dice/stories/:storyId` | Mitglied der Geschichte | Würfe der Gruppe (letzte 50, verdeckte nur für DMs/Würfelnde) bzw. auf dem Server würfeln (`{ pool, modifier?, mode?, label?, characterName?, visibility }`) |
 | `GET /api/dice/stories/:storyId/stats?range=session\|all` | Mitglied der Geschichte | Würfelstatistik öffentlicher Würfe je Spieler/Charakter (`rows` mit Anzahl, W20, Ø W20, natürlichen 20/1) plus `lucky`/`unlucky`; `session` = letzte 12 Stunden |
 | `GET /api/dm-screen/stories/:storyId` | DM der Geschichte | DM-Bildschirm: Charaktere mit RK, LP, passiven Werten, Zauber-SG, Sinnen, Sprachen und Hinweisen sowie laufender Kampf |
-| `GET /api/events` | angemeldet | Live-Aktualisierung (Server-Sent Events): Ereignis `change` mit `{ type: board \| chat \| combat, storyId }`, Zugwechsel als `{ type: turn, name, nextName, … }` bzw. `{ type: notifications }` |
+| `GET /api/events` | angemeldet | Live-Aktualisierung (Server-Sent Events): Ereignis `change` mit `{ type: board \| chat \| combat, storyId }`, Zugwechsel als `{ type: turn, name, nextName, … }`, außerdem `shop` und `travel` bzw. `{ type: notifications }` |
 | `GET /api/chat/unread` | angemeldet | Ungelesene Chat-Nachrichten (`{ total, byStory }`) |
 | `GET /api/chat/stories/:storyId` · `GET …/portraits` | Mitglied der Geschichte | Gesprächspartner mit letzter Nachricht/Ungelesenen, eigene Charaktere, gespeicherte Wahl `speakAs`; Charakterporträts |
 | `PUT /api/chat/stories/:storyId/speak-as` | Mitglied der Geschichte | „Schreiben als“ merken (`{ characterId }`, `null` = als Benutzer) |
