@@ -38,3 +38,4 @@ export * from './search';
 export * from './setup';
 export * from './companions';
 export * from './dmScreen';
+export * from './shops';

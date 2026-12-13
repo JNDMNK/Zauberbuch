@@ -45,6 +45,7 @@ import { npcsRouter } from './routes/npcs';
 import { relationsRouter } from './routes/relations';
 import { searchRouter } from './routes/search';
 import { dmScreenRouter } from './routes/dmScreen';
+import { shopsRouter } from './routes/shops';
 import { setupRouter } from './routes/setup';
 import { questsRouter } from './routes/quests';
 import { passkeysRouter } from './routes/passkeys';
@@ -155,6 +156,7 @@ export function createApp(options: { accessLog?: boolean } = {}) {
   api.use('/search', searchRouter);
   api.use('/setup', setupRouter);
   api.use('/dm-screen', dmScreenRouter);
+  api.use('/shops', shopsRouter);
   api.use('/quests', questsRouter);
   api.use('/push', pushRouter);
   api.use('/display', displayRouter);

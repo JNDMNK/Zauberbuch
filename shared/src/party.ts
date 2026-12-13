@@ -62,7 +62,7 @@ export interface PartyItemDto {
 export interface PartyLogDto {
   id: string;
   user: string | null;
-  action: 'coins' | 'split' | 'item_add' | 'item_take' | 'item_deposit' | 'item_edit' | 'item_delete' | 'item_give';
+  action: 'coins' | 'split' | 'item_add' | 'item_take' | 'item_deposit' | 'item_edit' | 'item_delete' | 'item_give' | 'shop_buy';
   /** Münzen (Vorzeichen wie bei der Einzahlung), Gegenstand, Anzahl, Charakter(e), Notiz */
   data: { coins?: Partial<Coins>; item?: string; qty?: number; character?: string; characters?: string[]; note?: string; to?: string };
   createdAt: string;

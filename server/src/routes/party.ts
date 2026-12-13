@@ -35,7 +35,7 @@ const MAX_LOG = 200;
 const emptyCoins = (): Coins => ({ pp: 0, gp: 0, ep: 0, sp: 0, cp: 0 });
 const pickCoins = (o: Coins) => Object.fromEntries(COIN_KEYS.map((k) => [k, o[k]])) as Coins;
 
-function parseSheet(raw: string): CharacterSheet {
+export function parseSheet(raw: string): CharacterSheet {
   try {
     return characterSheetSchema.parse(JSON.parse(raw));
   } catch {
@@ -52,13 +52,13 @@ async function access(req: Request, storyId: string, write = false) {
   return { story, role };
 }
 
-async function stash(storyId: string): Promise<Coins> {
+export async function stash(storyId: string): Promise<Coins> {
   const s = await prisma.partyStash.findUnique({ where: { storyId } });
   return s ? pickCoins(s) : emptyCoins();
 }
 
 /** Charakter dieser Geschichte, den der Benutzer bearbeiten darf (Besitzer oder Mitbearbeiter) */
-async function editableCharacter(req: Request, storyId: string, characterId: string) {
+export async function editableCharacter(req: Request, storyId: string, characterId: string) {
   const c = await prisma.character.findUnique({ where: { id: characterId }, include: { editors: { select: { userId: true } } } });
   if (!c || c.storyId !== storyId) throw badRequest('party_character_invalid', 'Character is not part of this story');
   if (c.userId !== req.user!.id && !c.editors.some((e) => e.userId === req.user!.id)) throw forbidden('party_character_forbidden', 'Not your character');
@@ -66,12 +66,12 @@ async function editableCharacter(req: Request, storyId: string, characterId: str
 }
 
 /** Bogen speichern und offene Bögen benachrichtigen (laden Münzen und Inventar neu) */
-async function saveSheet(c: { id: string; userId: string; editors: { userId: string }[] }, sheet: CharacterSheet) {
+export async function saveSheet(c: { id: string; userId: string; editors: { userId: string }[] }, sheet: CharacterSheet) {
   await prisma.character.update({ where: { id: c.id }, data: { data: JSON.stringify(sheet) } });
   publishToUsers([c.userId, ...c.editors.map((e) => e.userId)], { type: 'character', characterId: c.id });
 }
 
-async function log(storyId: string, userId: string, action: PartyLogDto['action'], data: PartyLogDto['data']) {
+export async function log(storyId: string, userId: string, action: PartyLogDto['action'], data: PartyLogDto['data']) {
   await prisma.partyLog.create({ data: { storyId, userId, action, data: JSON.stringify(data) } });
   const old = await prisma.partyLog.findMany({ where: { storyId }, orderBy: { createdAt: 'desc' }, skip: MAX_LOG, select: { id: true } });
   if (old.length) await prisma.partyLog.deleteMany({ where: { id: { in: old.map((o) => o.id) } } });

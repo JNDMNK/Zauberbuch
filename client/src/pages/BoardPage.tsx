@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { DisplayPanelButton } from '../components/display/DisplayControls';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Archive, BookOpenText, CalendarDays, Flag, ListOrdered, Coins, Contact, ListChecks, Hourglass, Map as MapIcon, Presentation, MessagesSquare, ScrollText, NotebookPen, Plus, Search, Settings2, Trash, Users, X, MonitorCog } from 'lucide-react';
+import { Archive, BookOpenText, CalendarDays, Flag, ListOrdered, Coins, Contact, ListChecks, Hourglass, Map as MapIcon, Presentation, MessagesSquare, ScrollText, NotebookPen, Plus, Search, Settings2, Trash, Users, X, MonitorCog, Store } from 'lucide-react';
 import { BOARD_CATEGORIES, type BoardCategory, type BoardPostDto, type StoryDto } from '@zauberbuch/shared';
 import { useLiveEvent } from '../hooks/useLiveEvents';
 import { api } from '../lib/api';
@@ -21,6 +21,7 @@ import { QuestsPanel } from '../components/quests/QuestsPanel';
 import { MapsPanel } from '../components/maps/MapsPanel';
 import { CalendarPanel } from '../components/calendar/CalendarPanel';
 import { PartyPanel } from '../components/party/PartyPanel';
+import { ShopsPanel } from '../components/party/ShopsPanel';
 import { HandoutsPanel } from '../components/handouts/HandoutsPanel';
 import { PollsPanel } from '../components/board/PollsPanel';
 import { FactionsPanel } from '../components/story/FactionsPanel';
@@ -186,7 +187,7 @@ function StoryBoard({ story, onRead }: { story: StoryDto; onRead: (id: string) =
     if (qParam !== null) setQ(qParam);
   }, [qParam]);
   // Reiter: Hauptbereiche mit Unterpunkten; alte Adressen (?tab=npcs, ?tab=factions …) gelten weiter
-  const SUBS = ['posts', 'chronicle', 'dates', 'calendar', 'maps', 'npcs', 'handouts', 'quests', 'party', 'plan', 'dm'] as const;
+  const SUBS = ['posts', 'chronicle', 'dates', 'calendar', 'maps', 'npcs', 'handouts', 'quests', 'party', 'shops', 'plan', 'dm'] as const;
   type Sub = (typeof SUBS)[number];
   const rawTab = params_.get('tab') === 'factions' ? 'npcs' : params_.get('tab');
   const tab: Sub = SUBS.includes(rawTab as Sub) && (isDm || (rawTab !== 'plan' && rawTab !== 'dm')) ? (rawTab as Sub) : 'posts';
@@ -337,6 +338,8 @@ function StoryBoard({ story, onRead }: { story: StoryDto; onRead: (id: string) =
         <HandoutsPanel storyId={story.id} readOnly={readOnly} />
       ) : tab === 'party' ? (
         <PartyPanel storyId={story.id} readOnly={readOnly} />
+      ) : tab === 'shops' ? (
+        <ShopsPanel storyId={story.id} readOnly={readOnly} />
       ) : tab === 'maps' ? (
         <MapsPanel storyId={story.id} readOnly={readOnly} />
       ) : tab === 'npcs' ? (
@@ -479,7 +482,7 @@ function CategoryChip({ active, onClick, label }: { active: boolean; onClick: ()
   );
 }
 
-type TabKey = 'posts' | 'chronicle' | 'dates' | 'calendar' | 'maps' | 'npcs' | 'handouts' | 'quests' | 'party' | 'plan' | 'dm';
+type TabKey = 'posts' | 'chronicle' | 'dates' | 'calendar' | 'maps' | 'npcs' | 'handouts' | 'quests' | 'party' | 'shops' | 'plan' | 'dm';
 type TabIcon = typeof MessagesSquare;
 
 /** Hauptreiter der Infotafel mit Unterpunkten (zweite Zeile nur, wenn es mehr als einen gibt) */
@@ -496,7 +499,7 @@ function BoardTabs({ tab, isDm, counts, onPick }: { tab: TabKey; isDm: boolean; 
       subs: [['maps', MapIcon, t('maps.tab')], ['npcs', Contact, isDm || (counts?.factions ?? 0) > 0 ? t('board.tabs.npcsFactions') : t('npcs.tab')], ...(isDm || (counts?.handouts ?? 1) > 0 ? ([['handouts', Presentation, t('handouts.tab')]] as [TabKey, TabIcon, string][]) : [])],
     },
     { key: 'quests', icon: ListChecks, label: t('quests.tab'), subs: [['quests', ListChecks, t('quests.tab')]] },
-    { key: 'party', icon: Coins, label: t('party.tab'), subs: [['party', Coins, t('party.tab')]] },
+    { key: 'party', icon: Coins, label: t('party.tab'), subs: [['party', Coins, t('party.tab')], ['shops', Store, t('shops.tab')]] },
     // DM: Kampagnenbuch mit dem Ablauf als einklappbarem Kasten oben
     ...(isDm ? [{ key: 'dm', icon: NotebookPen, label: t('board.tabs.dm'), subs: [['dm', NotebookPen, t('dmNotes.tab')], ['plan', ListOrdered, t('plan.tab')]] as [TabKey, TabIcon, string][], flat: true }] : []),
   ];

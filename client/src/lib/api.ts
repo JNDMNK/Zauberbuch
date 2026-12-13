@@ -1,7 +1,7 @@
 import type { startAuthentication, startRegistration } from '@simplewebauthn/browser';
 type PublicKeyCredentialCreationOptionsJSON = Parameters<typeof startRegistration>[0]['optionsJSON'];
 type PublicKeyCredentialRequestOptionsJSON = Parameters<typeof startAuthentication>[0]['optionsJSON'];
-import type { RsvpStatus, SeriesDto, EncounterSuggestion, RandomDifficulty, Terrain, Ambience, SoundDto, RollCandidateDto, RollRequestDto, RollRequestInput, FactionDto, SessionPlanDto, ChronicleEntryDto, MapLink, MapLight, LootInput, DisplaySettingsDto, DisplayState, QuestBoardDto, QuestOfferInput, QuestDto, QuestInput, MapToken, RemoteBackupDto, RemoteBackupSettingsInput, AuthSessionDto, ServerStatusDto, NpcDto, NpcInput, SessionRecapDto, SessionRecapSessionDto, StoryMapDto, CalendarConfig, CalendarDto, CalendarEventInput, GameDate, CharacterVersionDto, CombatLogDto, PasskeyDto, TotpSetupDto, PartyStateDto, PartyCoinsInput, PartyItemInput, HandoutDto, HandoutInput, CombatNotice, AutoBackupSettings, BackupFileDto, PollAnswer, PollDto, PollInput, DiceRollDto, DiceStatsDto, DiceStatsRange, DmScreenDto, ServerRollInput, CharacterNoteDto, CharacterNoteInput, ChatMessageDto, ChatGroupInput, ChatMessageInput, ChatStoryDto } from '@zauberbuch/shared';
+import type { RsvpStatus, SeriesDto, EncounterSuggestion, RandomDifficulty, Terrain, Ambience, SoundDto, RollCandidateDto, RollRequestDto, RollRequestInput, FactionDto, SessionPlanDto, ChronicleEntryDto, MapLink, MapLight, LootInput, DisplaySettingsDto, DisplayState, QuestBoardDto, QuestOfferInput, QuestDto, QuestInput, MapToken, RemoteBackupDto, RemoteBackupSettingsInput, AuthSessionDto, ServerStatusDto, NpcDto, NpcInput, SessionRecapDto, SessionRecapSessionDto, StoryMapDto, CalendarConfig, CalendarDto, CalendarEventInput, GameDate, CharacterVersionDto, CombatLogDto, PasskeyDto, TotpSetupDto, PartyStateDto, ShopsStateDto, ShopInput, ShopItemInput, ShopBuyInput, ShopSellInput, PartyCoinsInput, PartyItemInput, HandoutDto, HandoutInput, CombatNotice, AutoBackupSettings, BackupFileDto, PollAnswer, PollDto, PollInput, DiceRollDto, DiceStatsDto, DiceStatsRange, DmScreenDto, ServerRollInput, CharacterNoteDto, CharacterNoteInput, ChatMessageDto, ChatGroupInput, ChatMessageInput, ChatStoryDto } from '@zauberbuch/shared';
 import type {
   SourceDto,
   SourceInput,
@@ -485,6 +485,15 @@ export const api = {
   partyUpdateItem: (id: string, input: { name?: string; qty?: number; weight?: number; note?: string }) => request<PartyStateDto>('PATCH', `/api/party/items/${id}`, input),
   partyTakeItem: (id: string, characterId: string, qty: number) => request<PartyStateDto>('POST', `/api/party/items/${id}/take`, { characterId, qty }),
   partyDeleteItem: (id: string) => request<PartyStateDto>('DELETE', `/api/party/items/${id}`),
+  shops: (storyId: string) => request<ShopsStateDto>('GET', `/api/shops/stories/${storyId}`),
+  createShop: (storyId: string, input: ShopInput) => request<{ id: string; state: ShopsStateDto }>('POST', `/api/shops/stories/${storyId}`, input),
+  updateShop: (id: string, input: Partial<ShopInput>) => request<ShopsStateDto>('PATCH', `/api/shops/${id}`, input),
+  deleteShop: (id: string) => request<ShopsStateDto>('DELETE', `/api/shops/${id}`),
+  addShopItems: (id: string, items: ShopItemInput[]) => request<ShopsStateDto>('POST', `/api/shops/${id}/items`, { items }),
+  updateShopItem: (id: string, input: Partial<ShopItemInput>) => request<ShopsStateDto>('PATCH', `/api/shops/items/${id}`, input),
+  deleteShopItem: (id: string) => request<ShopsStateDto>('DELETE', `/api/shops/items/${id}`),
+  buyShopItem: (id: string, input: ShopBuyInput) => request<{ total: number; state: ShopsStateDto }>('POST', `/api/shops/items/${id}/buy`, input),
+  sellToShop: (id: string, input: ShopSellInput) => request<{ total: number; state: ShopsStateDto }>('POST', `/api/shops/${id}/sell`, input),
   handouts: (storyId: string) => request<{ handouts: HandoutDto[]; canManage: boolean }>('GET', `/api/handouts/stories/${storyId}`),
   handout: (id: string) => request<{ handout: HandoutDto }>('GET', `/api/handouts/${id}`),
   createHandout: (storyId: string, input: HandoutInput) => request<{ handout: HandoutDto; shownTo: number }>('POST', `/api/handouts/stories/${storyId}`, input),
