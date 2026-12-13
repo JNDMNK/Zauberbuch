@@ -4379,5 +4379,22 @@
     "distanceMi": "Strecke (Meilen)",
     "formHint": "Normales Tempo: 36 km pro Tag, schnell 45 km, langsam 27 km. Je Tag wird eine Ration pro Charakter abgezogen (erst aus dem eigenen, dann aus dem gemeinsamen Inventar), der Kampagnenkalender läuft einen Tag weiter.",
     "start": "Reise beginnen"
+  },
+  "calendarFeed": {
+    "button": "Kalender abonnieren",
+    "title": "Spielabende im eigenen Kalender",
+    "intro": "Abonniere die Spielabende dieser Geschichte in Google-, Apple- oder Outlook-Kalender. Feste Spielabende, abgesagte Termine und festgelegte Terminabstimmungen erscheinen automatisch und bleiben aktuell.",
+    "create": "Persönlichen Abo-Link erstellen",
+    "link": "Abo-Link",
+    "copy": "Kopieren",
+    "copied": "Link kopiert.",
+    "copyFailed": "Kopieren nicht möglich – bitte den Link markieren und kopieren.",
+    "openApp": "In Kalender-App öffnen",
+    "renew": "Neuen Link erzeugen",
+    "renewed": "Neuer Link erzeugt – der alte funktioniert nicht mehr.",
+    "delete": "Abo löschen",
+    "deleted": "Abo gelöscht.",
+    "secret": "Der Link ist persönlich und funktioniert ohne Anmeldung – gib ihn nicht weiter. Wer ihn kennt, sieht die Termine dieser Geschichte; ein neuer Link macht den alten ungültig.",
+    "howto": "Google Kalender: „Weitere Kalender“ → „Per URL“ und den Link einfügen. Apple/Outlook: „In Kalender-App öffnen“. Kalender-Apps aktualisieren Abos meist alle paar Stunden."
   }
 }

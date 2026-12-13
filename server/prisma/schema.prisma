@@ -68,6 +68,7 @@ model User {
   pushSubscriptions       PushSubscription[]
   pollVotes               PollVote[]
   diceRolls               DiceRoll[]
+  calendarFeeds           CalendarFeed[]
   diceStats               DiceStat[]
   chatGroups              ChatGroupMember[]
   characterEdits          CharacterEditor[]
@@ -254,6 +255,7 @@ model Story {
   diceStats       DiceStat[]
   shops           Shop[]
   journeys        Journey[]
+  calendarFeeds   CalendarFeed[]
   dmNoteImages    DmNoteImage[]
   chatGroups      ChatGroup[]
   handouts        Handout[]
@@ -1525,4 +1527,17 @@ model Journey {
   updatedAt       DateTime @updatedAt
 
   @@index([storyId])
+}
+
+/// Kalender-Abo (iCal) eines Benutzers für eine Geschichte: geheimer Link, Spielabende und festgelegte Termine
+model CalendarFeed {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  storyId   String
+  story     Story    @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, storyId])
 }

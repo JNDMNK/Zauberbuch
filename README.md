@@ -1061,6 +1061,15 @@ Termine erscheinen als Karten; jeder sagt mit **Dabei / Vielleicht / Nicht dabei
 geantwortet hat und wer noch offen ist. Der DM kann einzelne Termine **absagen** (oder wieder ansetzen) – alle
 werden benachrichtigt. Am Vortag erinnert die Glocke (und Push) an den nächsten Termin, mit Stand der Zusagen.
 
+
+### Kalender-Abo (iCal)
+
+Bisher gab es keinen Kalender-Export – jetzt kann jedes Mitglied unter **Infotafel → Termine → „Kalender abonnieren“**
+einen persönlichen Abo-Link erzeugen (`…/api/calendar-feed/<geheim>.ics`). Google-, Apple-, Outlook- oder
+Thunderbird-Kalender abonnieren ihn und aktualisieren ihn selbst. Enthalten sind die festen Spielabende der Geschichte
+(8 Wochen zurück bis ein halbes Jahr voraus, in Ortszeit, je 4 Stunden; abgesagte Termine als „abgesagt“) und
+festgelegte Terminabstimmungen. Der Link funktioniert ohne Anmeldung, aber nur solange der Benutzer Mitglied der
+Geschichte ist; „Neuen Link erzeugen“ macht den alten sofort ungültig.
 ### Zufallsgeneratoren
 
 Im DM-Bereich der Infotafel öffnet **„Zufallsgeneratoren“** vier Würfeltabellen (eigene Inhalte, keine Buchtabellen):
@@ -1974,6 +1983,7 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `POST /api/combat/random-encounter` | DM der Geschichte | `{ storyId, terrain, difficulty: low\|moderate\|high, levels?, builtin, database }` → `{ levels, poolSize, suggestions: [{ groups: [{ name, count, cr, ac, hp, init, templateId? }], totalXp, rating }] }` |
 | `GET /api/characters/:id/give-targets` · `POST /api/characters/:id/give` | Besitzer/Mitbearbeiter des Gebers | Empfänger der Geschichte; Übergabe `{ index, name?, qty, toCharacterId, note? }` (Verlauf der Gruppenkasse `item_give`, Benachrichtigung `item_given`) |
 | `GET`/`POST /api/series/stories/:storyId` · `PUT`/`DELETE /api/series/:id` · `POST /api/series/:id/rsvp` · `POST /api/series/:id/skip` | Mitglied (Anlegen/Ändern/Absagen: DM) | Serien `{ title, startDate, time, intervalWeeks, location, active }` mit den nächsten Terminen; Zusage `{ date, status: yes\|maybe\|no, note }`; Termin absagen `{ date, skipped }`; Erinnerung `series_reminder` am Vortag |
+| `GET`/`POST`/`DELETE /api/calendar-feed/stories/:storyId` · `GET /api/calendar-feed/:token.ics` | Mitglied · öffentlich mit Token | Kalender-Abo: eigenen Link abfragen, (neu) erzeugen, löschen; der `.ics`-Abruf liefert Spielabende und festgelegte Termine als iCalendar |
 | `GET /api/story-tools/stories/:storyId/export` · `POST /api/story-tools/stories/:storyId/import` | DM | Vorbereitete Inhalte der Geschichte als JSON (`format: "zauberbuch-story"`); Import fügt sie mit neuen Kennungen hinzu und antwortet mit `{ imported: { notes, maps, quests, … } }` (bis 300 MB) |
 | `PUT /api/maps/:id` `{ building, floor, floorLabel }` | DM | Stockwerke: gleicher Gebäudename fasst Karten zu Ebenen zusammen (`floor` −20…50 = Reihenfolge) |
 | `PUT /api/maps/:id` `{ soundId, weather }` | DM | Geräuschkulisse (Audiodatei der Geschichte oder `null`) und Wetter (`keep` = unverändert) der Karte – starten automatisch, wenn die Karte auf der Tisch-Anzeige erscheint |

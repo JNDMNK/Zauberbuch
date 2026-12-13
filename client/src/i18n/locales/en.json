@@ -4379,5 +4379,22 @@
     "distanceMi": "Distance (miles)",
     "formHint": "Normal pace: 24 miles per day, fast 30, slow 18. Each day one ration per character is deducted (own inventory first, then the shared one), and the campaign calendar moves one day ahead.",
     "start": "Start journey"
+  },
+  "calendarFeed": {
+    "button": "Subscribe to calendar",
+    "title": "Game nights in your own calendar",
+    "intro": "Subscribe to this story’s game nights in Google, Apple or Outlook calendar. Regular game nights, cancelled dates and decided date polls appear automatically and stay up to date.",
+    "create": "Create personal subscription link",
+    "link": "Subscription link",
+    "copy": "Copy",
+    "copied": "Link copied.",
+    "copyFailed": "Copying failed – please select and copy the link.",
+    "openApp": "Open in calendar app",
+    "renew": "Generate new link",
+    "renewed": "New link generated – the old one no longer works.",
+    "delete": "Delete subscription",
+    "deleted": "Subscription deleted.",
+    "secret": "The link is personal and works without signing in – don’t share it. Anyone with it can see this story’s dates; a new link invalidates the old one.",
+    "howto": "Google Calendar: “Other calendars” → “From URL” and paste the link. Apple/Outlook: “Open in calendar app”. Calendar apps usually refresh subscriptions every few hours."
   }
 }

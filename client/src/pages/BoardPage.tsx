@@ -23,6 +23,7 @@ import { CalendarPanel } from '../components/calendar/CalendarPanel';
 import { PartyPanel } from '../components/party/PartyPanel';
 import { ShopsPanel } from '../components/party/ShopsPanel';
 import { TravelPanel } from '../components/travel/TravelPanel';
+import { CalendarFeedButton } from '../components/board/CalendarFeedButton';
 import { HandoutsPanel } from '../components/handouts/HandoutsPanel';
 import { PollsPanel } from '../components/board/PollsPanel';
 import { FactionsPanel } from '../components/story/FactionsPanel';
@@ -322,7 +323,8 @@ function StoryBoard({ story, onRead }: { story: StoryDto; onRead: (id: string) =
           <section className="space-y-3">
             <h2 className="flex items-center gap-2 border-b border-parchment-400/60 pb-1 font-display text-xl font-bold dark:border-night-700">
               <CalendarDays className="h-5 w-5" />
-              {t('board.tabs.polls')}
+              <span className="flex-1">{t('board.tabs.polls')}</span>
+              <CalendarFeedButton storyId={story.id} />
             </h2>
             <SeriesPanel storyId={story.id} readOnly={readOnly} />
             <PollsPanel storyId={story.id} readOnly={readOnly} compact />
