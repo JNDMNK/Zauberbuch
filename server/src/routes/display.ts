@@ -4,6 +4,7 @@ import { randomBytes } from 'node:crypto';
 import { z } from 'zod';
 import { ambienceSchema, displayStateSchema, type Ambience, type DisplayDto, type DisplaySettingsDto, type DisplayState } from '@zauberbuch/shared';
 import { prisma } from '../lib/prisma';
+import { diceStats } from './dice';
 import { validate } from '../lib/validate';
 import { conflict, forbidden, notFound } from '../lib/errors';
 import { requireAuth } from '../middleware/auth';
@@ -82,7 +83,7 @@ displayRouter.put('/stories/:storyId/state', requireAuth, async (req, res) => {
   if (state.kind === 'scene') {
     const imageId = imageIdOf(state.imageUrl);
     if (imageId && !(await prisma.dmNoteImage.count({ where: { id: imageId, storyId: story.id } }))) throw notFound();
-  } else if (state.kind !== 'idle') {
+  } else if (state.kind !== 'idle' && state.kind !== 'stats') {
     const where = { id: state.id, storyId: story.id };
     const found =
       state.kind === 'map' ? await prisma.storyMap.count({ where }) : state.kind === 'combat' ? await prisma.encounter.count({ where }) : state.kind === 'board' ? await prisma.questBoard.count({ where }) : await prisma.handout.count({ where });
@@ -135,7 +136,7 @@ displayRouter.get('/t/:token', async (req, res) => {
   const story = await byToken(req);
   const state = stateOf(story);
   const base = `/api/display/t/${story.displayToken}`;
-  const out: DisplayDto = { storyName: story.name, state, map: null, encounter: null, handout: null, board: null, scene: null, ambience: { ...ambienceOf(story), soundUrl: null, soundName: null } };
+  const out: DisplayDto = { storyName: story.name, state, map: null, encounter: null, handout: null, board: null, scene: null, diceStats: null, ambience: { ...ambienceOf(story), soundUrl: null, soundName: null } };
   if (out.ambience.soundId) {
     const snd = await prisma.storySound.findFirst({ where: { id: out.ambience.soundId, storyId: story.id }, select: { id: true, name: true } });
     if (snd) Object.assign(out.ambience, { soundUrl: `${base}/sounds/${snd.id}`, soundName: snd.name });
@@ -152,6 +153,7 @@ displayRouter.get('/t/:token', async (req, res) => {
   }
   if (state.kind === 'scene') out.scene = { title: state.title, subtitle: state.subtitle, imageUrl: state.imageUrl ? `${base}/scene/${imageIdOf(state.imageUrl)}` : null };
   if (state.kind === 'board') out.board = await displayBoard(state.id, story.id);
+  if (state.kind === 'stats') out.diceStats = await diceStats(story.id, 'session');
   res.setHeader('Cache-Control', 'no-store');
   res.json(out);
 });

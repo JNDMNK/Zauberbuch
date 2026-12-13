@@ -61,6 +61,7 @@ import {
 } from '@zauberbuch/shared';
 import { distributeLoot } from './party';
 import { requestConcentration } from './rollRequests';
+import { recordDiceStat } from './dice';
 import { removeEncounterTokens, syncEncounterTokens } from '../lib/mapCombat';
 import { prisma } from '../lib/prisma';
 import { validate } from '../lib/validate';
@@ -998,6 +999,7 @@ combatRouter.post('/combatants/:id/death-save', async (req, res) => {
     notices.push({ type: 'deathSave', name, roll, result: r.result, successes: r.successes, failures: r.failures });
     // im Würfelverlauf der Geschichte (öffentlich) und im Protokoll
     await prisma.diceRoll.create({ data: { storyId: e.storyId, userId: req.user!.id, characterName: name, label: 'Todesrettungswurf', expression: '1W20', dice: JSON.stringify([{ sides: 20, value: roll }]), total: roll, visibility: 'public' } });
+    await recordDiceStat(e.storyId, req.user!.id, name, [{ sides: 20, value: roll }]);
     publishToStory(e.storyId, { type: 'dice', storyId: e.storyId });
     void showRollOnDisplay(e.storyId, { id: `ds${Date.now()}`, name, label: 'Todesrettungswurf', expression: '1W20', mode: 'normal', dice: [{ sides: 20, value: roll }], total: roll, success: roll >= 10 });
     await logCombat(e.id, 'death_save', { name, roll, result: r.result, successes: r.successes, failures: r.failures }, { round: e.round });

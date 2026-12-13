@@ -64,7 +64,7 @@ interface DisplayClient {
 }
 const displays = new Set<DisplayClient>();
 /** Ereignisse, die eine Tisch-Anzeige bekommt (nur Signale; Inhalte lädt sie über ihren Link nach) */
-const DISPLAY_EVENTS = new Set<LiveEvent['type']>(['maps', 'combat', 'map_ping', 'display', 'quests', 'display_roll']);
+const DISPLAY_EVENTS = new Set<LiveEvent['type']>(['maps', 'combat', 'map_ping', 'display', 'quests', 'display_roll', 'dice']);
 
 function openStream(res: Response) {
   res.status(200);

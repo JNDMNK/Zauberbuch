@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { Dices, EyeOff, History, MessageCircle, Minus, Plus, RotateCcw, Trash2, UserRound, Users } from 'lucide-react';
+import { BarChart3, Dices, EyeOff, History, MessageCircle, Minus, Plus, RotateCcw, Trash2, UserRound, Users } from 'lucide-react';
 import { ABILITIES, SKILLS, abilityModifier, attackBonus, formatModifier, initiative, savingThrowBonus, skillBonus, spellAttackBonus, type CharacterSheet, type CharacterSummaryDto } from '@zauberbuch/shared';
 import { api } from '../lib/api';
 import { errorMessage } from '../lib/errors';
@@ -11,6 +11,7 @@ import type { DiceRollDto } from '@zauberbuch/shared';
 import { useActiveStory } from '../hooks/useActiveStory';
 import { useChat } from './chat/Chat';
 import { Modal } from './Modal';
+import { DiceStatsView } from './DiceStats';
 
 /** Würfel in D&D */
 const DICE = [4, 6, 8, 10, 12, 20, 100] as const;
@@ -590,6 +591,7 @@ function DiceDialog({ onClose }: { onClose: () => void }) {
 function GroupRolls({ storyId, lastOwnId }: { storyId: string; lastOwnId: number }) {
   const { t, i18n } = useTranslation();
   const [rolls, setRolls] = useState<DiceRollDto[] | null>(null);
+  const [showStats, setShowStats] = useState(false);
   const load = () => {
     api.diceLog(storyId).then((r) => setRolls(r.rolls), () => setRolls([]));
   };
@@ -600,8 +602,13 @@ function GroupRolls({ storyId, lastOwnId }: { storyId: string; lastOwnId: number
     <section className="space-y-1.5">
       <h3 className="flex items-center gap-1.5 font-display font-bold">
         <Users className="h-4 w-4" />
-        {t('dice.groupRolls')}
+        <span className="flex-1">{t('dice.groupRolls')}</span>
+        <button type="button" className={`btn-ghost !px-2 !py-0.5 text-xs ${showStats ? 'bg-parchment-200 dark:bg-night-700' : ''}`} aria-pressed={showStats} onClick={() => setShowStats((v) => !v)}>
+          <BarChart3 className="h-3.5 w-3.5" />
+          {t('diceStats.title')}
+        </button>
       </h3>
+      {showStats ? <DiceStatsView storyId={storyId} /> : (
       <ul className="max-h-56 divide-y divide-parchment-300/70 overflow-y-auto text-sm dark:divide-night-700">
         {rolls.slice(0, 30).map((r) => {
           const crit = r.dice.some((d) => d.sides === 20 && d.value === 20);
@@ -625,6 +632,7 @@ function GroupRolls({ storyId, lastOwnId }: { storyId: string; lastOwnId: number
           );
         })}
       </ul>
+      )}
     </section>
   );
 }

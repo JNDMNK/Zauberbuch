@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Copy, Dices, ExternalLink, ImageIcon, RefreshCw, Tv, Unlink, X } from 'lucide-react';
+import { Copy, Dices, ExternalLink, ImageIcon, RefreshCw, Tv, Unlink, X, BarChart3 } from 'lucide-react';
 import qrcode from 'qrcode-generator';
 import type { DisplaySettingsDto, DisplayState } from '@zauberbuch/shared';
 import { api } from '../../lib/api';
@@ -123,6 +123,12 @@ export function DisplayPanelDialog({ storyId, open, onClose }: { storyId: string
               {s.state.kind !== 'idle' && (
                 <button type="button" className="btn-ghost !py-1" onClick={() => run(api.setDisplay(storyId, { kind: 'idle' }))}>
                   {t('display.showIdle')}
+                </button>
+              )}
+              {s.state.kind !== 'stats' && (
+                <button type="button" className="btn-ghost !py-1" onClick={() => run(api.setDisplay(storyId, { kind: 'stats' }))}>
+                  <BarChart3 className="h-4 w-4" />
+                  {t('display.showStats')}
                 </button>
               )}
               <span className="text-xs text-parchment-700 dark:text-parchment-400">{t('display.howTo')}</span>

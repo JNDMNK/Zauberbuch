@@ -3542,7 +3542,8 @@
       "combat": "Kampf",
       "handout": "Handout",
       "board": "Schwarzes Brett",
-      "scene": "Stimmungsbild"
+      "scene": "Stimmungsbild",
+      "stats": "Würfelstatistik"
     },
     "showIdle": "Wartebild zeigen",
     "howTo": "Umschalten mit „Auf Tisch-Anzeige“ bei Karten, Kämpfen und Handouts.",
@@ -3572,7 +3573,8 @@
       "subtitleLabel": "Untertitel",
       "subtitlePlaceholder": "z. B. Pause – weiter in 10 Minuten",
       "show": "Auf der Anzeige zeigen"
-    }
+    },
+    "showStats": "Würfelstatistik zeigen"
   },
   "saves": {
     "request": "Rettungswurf anfordern",
@@ -4141,5 +4143,28 @@
     "discard": "Verwerfen",
     "recovered": "Eingesammelt: {{list}}",
     "nothingRecovered": "Nichts mehr zu finden."
+  },
+  "diceStats": {
+    "title": "Statistik",
+    "tvTitle": "Würfelglück heute Abend",
+    "range": "Zeitraum",
+    "ranges": {
+      "session": "Heute",
+      "all": "Gesamt"
+    },
+    "lucky": "Glückspilz",
+    "unlucky": "Pechvogel",
+    "avg": "Ø W20 {{avg}}",
+    "nat20_one": "{{count}}× 20",
+    "nat20_other": "{{count}}× 20",
+    "nat1_one": "{{count}}× 1",
+    "nat1_other": "{{count}}× 1",
+    "who": "Wer",
+    "rolls": "Würfe",
+    "d20": "W20",
+    "empty": "Noch keine öffentlichen Würfe.",
+    "sessionHint": "Öffentliche Würfe der letzten 12 Stunden. Glückspilz und Pechvogel ab 3 W20.",
+    "allHint": "Alle öffentlichen Würfe seit Beginn der Zählung (verworfene Würfel bei Vorteil/Nachteil zählen nicht).",
+    "avgHead": "Ø W20"
   }
 }

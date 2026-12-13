@@ -68,6 +68,7 @@ model User {
   pushSubscriptions       PushSubscription[]
   pollVotes               PollVote[]
   diceRolls               DiceRoll[]
+  diceStats               DiceStat[]
   chatGroups              ChatGroupMember[]
   characterEdits          CharacterEditor[]
   monsterTemplatesCreated MonsterTemplate[]   @relation("MonsterTemplateCreator")
@@ -250,6 +251,7 @@ model Story {
   chatMessages    ChatMessage[]
   polls           SessionPoll[]
   diceRolls       DiceRoll[]
+  diceStats       DiceStat[]
   dmNoteImages    DmNoteImage[]
   chatGroups      ChatGroup[]
   handouts        Handout[]
@@ -1126,6 +1128,24 @@ model DiceRoll {
   createdAt     DateTime @default(now())
 
   @@index([storyId, createdAt])
+}
+
+/// Laufende Würfelstatistik je Spieler und Charakter einer Geschichte (öffentliche Würfe; der Verlauf selbst ist gekürzt)
+model DiceStat {
+  id            String   @id @default(cuid())
+  storyId       String
+  story         Story    @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  characterName String   @default("")
+  rolls         Int      @default(0)
+  d20Rolls      Int      @default(0)
+  d20Sum        Int      @default(0)
+  nat20         Int      @default(0)
+  nat1          Int      @default(0)
+  updatedAt     DateTime @updatedAt
+
+  @@unique([storyId, userId, characterName])
 }
 
 /// Terminabstimmung einer Geschichte (Infotafel → Termine)

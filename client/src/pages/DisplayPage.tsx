@@ -9,6 +9,7 @@ import { MapViewer, type TokenCombatInfo } from '../components/maps/MapViewer';
 import { CorkBoard, QuestNote, noteTilt } from '../components/quests/QuestBits';
 import { AmbiencePlayer, WeatherLayer } from '../components/display/Ambience';
 import { DiceTumble } from '../components/display/DiceTumble';
+import { DiceStatsTable, LuckCards } from '../components/DiceStats';
 
 /**
  * Tisch-Anzeige (TV am Spieltisch): ohne Anmeldung über den geheimen Link. Zeigt, was der DM dorthin schickt, und
@@ -18,6 +19,9 @@ export function DisplayPage() {
   const { token = '' } = useParams();
   const { t } = useTranslation();
   const [data, setData] = useState<DisplayDto | null>(null);
+  // Würfe laden die Anzeige nur neu, solange die Statistik gezeigt wird
+  const kindRef = useRef<string>('idle');
+  kindRef.current = data?.state.kind ?? 'idle';
   const [gone, setGone] = useState(false);
   // Würfe: groß einblenden, nach 7 s wieder weg (bis zu drei gleichzeitig)
   const [rolls, setRolls] = useState<DisplayRollDto[]>([]);
@@ -63,7 +67,9 @@ export function DisplayPage() {
           if (e.type === 'map_ping') {
             if (!viaSession.current) emitLiveEvent(e);
           } else if (e.type === 'display_roll') addRoll(e.roll);
-          else soon();
+          else if (e.type === 'dice') {
+            if (kindRef.current === 'stats') soon();
+          } else soon();
         } catch {
           /* ignorieren */
         }
@@ -175,7 +181,16 @@ export function DisplayPage() {
               </div>
             )}
             {data.state.kind === 'scene' && data.scene && <Scene scene={data.scene} />}
-            {(data.state.kind === 'idle' || (!heading && data.state.kind !== 'map' && data.state.kind !== 'scene' && !(data.state.kind === 'board' && data.board))) && (
+            {data.state.kind === 'stats' && data.diceStats && (
+              <div className="mx-auto flex h-full max-w-5xl flex-col justify-center gap-8 overflow-auto px-4" data-testid="display-stats">
+                <p className="text-center font-display text-5xl font-bold tracking-wide">{t('diceStats.tvTitle')}</p>
+                <LuckCards stats={data.diceStats} big />
+                <div className="rounded-2xl bg-white/5 p-6 text-parchment-100 [&_td]:py-2">
+                  <DiceStatsTable stats={data.diceStats} big />
+                </div>
+              </div>
+            )}
+            {(data.state.kind === 'idle' || (!heading && data.state.kind !== 'map' && data.state.kind !== 'scene' && data.state.kind !== 'stats' && !(data.state.kind === 'board' && data.board))) && (
               <div className="flex h-full flex-col items-center justify-center text-center">
                 <p className="font-display text-6xl font-bold tracking-wide">{data.storyName}</p>
                 <p className="mt-4 text-lg text-parchment-400">{t('display.idle')}</p>

@@ -1,7 +1,7 @@
 import { randomInt } from 'node:crypto';
 import { Router } from 'express';
 import type { DiceRoll, User } from '@prisma/client';
-import { DICE_SIDES, serverRollSchema, type DiceRollDto } from '@zauberbuch/shared';
+import { DICE_SIDES, DICE_STATS_RANGES, diceCounts, luckOf, serverRollSchema, type DiceRollDto, type DiceStatsDto, type DiceStatsRow } from '@zauberbuch/shared';
 import { prisma } from '../lib/prisma';
 import { validate } from '../lib/validate';
 import { badRequest, notFound } from '../lib/errors';
@@ -38,6 +38,61 @@ async function member(req: Express.Request, storyId: string) {
   if (!role) throw notFound('story_not_found', 'Story not found');
   return role;
 }
+
+/** Laufende Statistik fortschreiben (nur öffentliche Würfe) */
+export async function recordDiceStat(storyId: string, userId: string, characterName: string, dice: { sides: number; value: number }[]) {
+  const c = diceCounts(dice);
+  const name = characterName.trim().slice(0, 100);
+  await prisma.diceStat.upsert({
+    where: { storyId_userId_characterName: { storyId, userId, characterName: name } },
+    create: { storyId, userId, characterName: name, rolls: 1, ...c },
+    update: { rolls: { increment: 1 }, d20Rolls: { increment: c.d20Rolls }, d20Sum: { increment: c.d20Sum }, nat20: { increment: c.nat20 }, nat1: { increment: c.nat1 } },
+  });
+}
+
+/** Spielabend = öffentliche Würfe der letzten 12 Stunden */
+const SESSION_HOURS = 12;
+
+export async function diceStats(storyId: string, range: DiceStatsDto['range']): Promise<DiceStatsDto> {
+  const rows = new Map<string, DiceStatsRow & { d20Sum: number }>();
+  const add = (userId: string, username: string, characterName: string, v: { rolls: number; d20Rolls: number; d20Sum: number; nat20: number; nat1: number }) => {
+    const key = `${userId}\u0000${characterName}`;
+    const r = rows.get(key) ?? { userId, username, characterName, rolls: 0, d20Rolls: 0, d20Sum: 0, avgD20: null, nat20: 0, nat1: 0 };
+    r.rolls += v.rolls;
+    r.d20Rolls += v.d20Rolls;
+    r.d20Sum += v.d20Sum;
+    r.nat20 += v.nat20;
+    r.nat1 += v.nat1;
+    rows.set(key, r);
+  };
+  if (range === 'all') {
+    const stats = await prisma.diceStat.findMany({ where: { storyId }, include: { user: { select: { username: true } } } });
+    for (const s of stats) add(s.userId, s.user.username, s.characterName, s);
+  } else {
+    const since = new Date(Date.now() - SESSION_HOURS * 3600_000);
+    const rolls = await prisma.diceRoll.findMany({ where: { storyId, visibility: 'public', createdAt: { gte: since } }, include: { user: { select: { username: true } } } });
+    for (const r of rolls) {
+      let dice: { sides: number; value: number }[] = [];
+      try {
+        dice = JSON.parse(r.dice);
+      } catch {
+        /* defekter Eintrag */
+      }
+      add(r.userId, r.user.username, r.characterName.trim(), { rolls: 1, ...diceCounts(dice) });
+    }
+  }
+  const list: DiceStatsRow[] = [...rows.values()]
+    .map(({ d20Sum, ...r }) => ({ ...r, avgD20: r.d20Rolls ? Math.round((d20Sum / r.d20Rolls) * 10) / 10 : null }))
+    .sort((a, b) => b.rolls - a.rolls || a.username.localeCompare(b.username));
+  return { range, rows: list, ...luckOf(list) };
+}
+
+diceRouter.get('/stories/:storyId/stats', async (req, res) => {
+  const storyId = String(req.params.storyId);
+  await member(req, storyId);
+  const range = (DICE_STATS_RANGES as readonly string[]).includes(String(req.query.range)) ? (String(req.query.range) as DiceStatsDto['range']) : 'session';
+  res.json(await diceStats(storyId, range));
+});
 
 diceRouter.get('/stories/:storyId', async (req, res) => {
   const storyId = String(req.params.storyId);
@@ -79,6 +134,7 @@ diceRouter.post('/stories/:storyId', async (req, res) => {
     data: { storyId, userId: req.user!.id, characterName: input.characterName, label: input.label, expression, mode: input.mode, modifier: input.modifier, dice: JSON.stringify(dice), total, visibility: input.visibility },
     include: { user: { select: { id: true, username: true } } },
   });
+  if (input.visibility === 'public') await recordDiceStat(storyId, req.user!.id, input.characterName, dice);
   // ältere Würfe der Geschichte entfernen
   const old = await prisma.diceRoll.findMany({ where: { storyId }, orderBy: { createdAt: 'desc' }, skip: KEEP, select: { id: true } });
   if (old.length) await prisma.diceRoll.deleteMany({ where: { id: { in: old.map((o) => o.id) } } });
