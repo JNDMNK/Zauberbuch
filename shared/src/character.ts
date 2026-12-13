@@ -79,6 +79,8 @@ export const attackSchema = z.object({
   damage: text(50),
   damageType: text(50),
   description: text(500),
+  /** Munition aus dem Inventar (Name), wird bei jedem Angriffswurf um 1 verringert */
+  ammo: text(150),
 });
 
 /** Gegenstand übergeben: Eintrag im Inventar (Index), Anzahl, Empfänger */
@@ -107,6 +109,47 @@ export const sheetSpellSchema = z.object({
   slug: z.string().max(120).nullable().catch(null).default(null),
   /** Zählt nicht gegen bekannte/vorbereitete Zauber und Zaubertricks (Volk, Domäne, Schwur, Talent …); immer vorbereitet */
   extra: bool(),
+});
+
+/** Angriff eines Begleiters / einer Tiergestalt */
+export const beastAttackSchema = z.object({
+  name: text(60),
+  bonus: int(-5, 20, 0),
+  damage: text(40),
+  damageType: text(30),
+});
+
+/** Begleiter: Tiergefährte, Vertrauter, Reittier oder Beschworenes */
+export const COMPANION_KINDS = ['companion', 'familiar', 'mount', 'summon'] as const;
+export const companionSchema = z.object({
+  name: text(60),
+  kind: z.enum(COMPANION_KINDS).catch('companion').default('companion'),
+  /** Schlüssel eines SRD-Tiers (Vorlage), sonst null */
+  beast: z.string().max(40).nullable().catch(null).default(null),
+  ac: int(0, 40, 10),
+  hpMax: int(0, 999, 1),
+  hpCurrent: int(-999, 999, 1),
+  speed: text(80),
+  abilities: z
+    .object({ str: int(1, 30, 10), dex: int(1, 30, 10), con: int(1, 30, 10), int: int(1, 30, 10), wis: int(1, 30, 10), cha: int(1, 30, 10) })
+    .default({}),
+  attacks: z.array(beastAttackSchema).max(6).catch([]).default([]),
+  notes: text(1000),
+});
+
+/** Tiergestalt (Druide): eigene TP, KÖR/GES/KON und Angriffe der Gestalt; geistige Werte bleiben die des Charakters */
+export const wildShapeSchema = z.object({
+  active: bool(),
+  beast: z.string().max(40).nullable().catch(null).default(null),
+  form: text(60),
+  ac: int(0, 40, 10),
+  hpMax: int(0, 999, 0),
+  hpCurrent: int(0, 999, 0),
+  speed: text(80),
+  str: int(1, 30, 10),
+  dex: int(1, 30, 10),
+  con: int(1, 30, 10),
+  attacks: z.array(beastAttackSchema).max(6).catch([]).default([]),
 });
 
 export const characterSheetSchema = z.object({
@@ -216,6 +259,10 @@ export const characterSheetSchema = z.object({
     .max(30)
     .catch([])
     .default([]),
+  companions: z.array(companionSchema).max(10).catch([]).default([]),
+  wildShape: wildShapeSchema.catch(() => wildShapeSchema.parse({})).default({}),
+  /** Verschossene Munition seit dem letzten Einsammeln (Name → Anzahl) */
+  ammoSpent: z.array(z.object({ name: text(150), count: int(0, 9999, 0) })).max(20).catch([]).default([]),
   portrait: image(),
   symbol: image(),
   symbolName: text(100),
@@ -229,6 +276,9 @@ export type CharacterSheet = z.infer<typeof characterSheetSchema>;
 export type SheetAttack = z.infer<typeof attackSchema>;
 export type SheetItem = z.infer<typeof itemSchema>;
 export type SheetSpell = z.infer<typeof sheetSpellSchema>;
+export type SheetCompanion = z.infer<typeof companionSchema>;
+export type BeastAttack = z.infer<typeof beastAttackSchema>;
+export type WildShapeState = z.infer<typeof wildShapeSchema>;
 
 /** Leerer Bogen mit allen Standardwerten */
 export const emptyCharacterSheet = (): CharacterSheet => characterSheetSchema.parse({});

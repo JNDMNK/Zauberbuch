@@ -36,6 +36,8 @@ export function logText(t: TFunction, e: CombatLogDto, forPlayers = false): stri
       return hideNumbers || d.total == null ? t(d.success ? 'combatLog.concentrationKeptHidden' : 'combatLog.concentrationFailedHidden', { name: d.name }) : t(d.success ? 'combatLog.concentrationKept' : 'combatLog.concentrationFailed', { name: d.name, total: d.total, dc: d.dc });
     case 'concentration_lost':
       return t('combatLog.concentrationLost', { name: d.name, spell: d.note ? ` (${d.note})` : '' });
+    case 'wild_shape_ended':
+      return t('combatLog.wildShapeEnded', { name: d.name, form: d.note ?? '' });
     case 'initiative':
       return t('combatLog.initiative', { list: (d.rolls ?? []).map((r) => `${r.name} ${r.total}`).join(', ') });
     case 'join':

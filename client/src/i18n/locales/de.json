@@ -588,7 +588,8 @@
       "spells": "Zauber",
       "settings": "Einstellungen",
       "items": "Magische Gegenstände",
-      "notes": "Notizen"
+      "notes": "Notizen",
+      "companions": "Begleiter"
     },
     "characterName": "Charaktername",
     "classLevel": "Klassen & Stufen",
@@ -1045,6 +1046,7 @@
       "expired": "{{name}}: {{condition}} ist abgelaufen.",
       "concentrationCheck": "{{name}} muss die Konzentration halten{{spell}}: Rettungswurf auf Konstitution, SG {{dc}}.",
       "concentrationLost": "{{name}} verliert die Konzentration{{spell}} (0 LP).",
+      "wildShapeEnded": "{{name}} verwandelt sich zurück ({{form}} auf 0 LP).",
       "concentrationRequested": "{{name}} muss die Konzentration halten{{spell}} – Aufforderung an den Spieler geschickt (SG {{dc}}).",
       "concentrationKept": "{{name}} hält die Konzentration{{spell}}: {{total}} gegen SG {{dc}}.",
       "concentrationFailed": "{{name}} verliert die Konzentration{{spell}}: {{total}} gegen SG {{dc}}."
@@ -2568,6 +2570,7 @@
     "concentrationCheck": "{{name}} muss die Konzentration halten{{spell}} – SG {{dc}}",
     "concentrationCheckHidden": "{{name}} muss die Konzentration halten",
     "concentrationLost": "{{name}} verliert die Konzentration{{spell}}",
+    "wildShapeEnded": "{{name}}: Tiergestalt ({{form}}) endet – zurückverwandelt",
     "initiative": "Initiative: {{list}}",
     "join": "Neu im Kampf: {{names}}",
     "leave": "{{name}} verlässt den Kampf",
@@ -4080,5 +4083,63 @@
     "banner": "Die Einrichtung ist noch nicht abgeschlossen – Passwort, Spieler und erste Geschichte in wenigen Schritten.",
     "open": "Einrichtung öffnen",
     "dismiss": "Ausblenden"
+  },
+  "companions": {
+    "title": "Begleiter",
+    "empty": "Noch keine Begleiter. Tiergefährten, Vertraute, Reittiere und Beschworenes lassen sich hier mit eigenen Werten führen.",
+    "name": "Name",
+    "kind": "Art",
+    "kinds": {
+      "companion": "Tiergefährte",
+      "familiar": "Vertrauter",
+      "mount": "Reittier",
+      "summon": "Beschworen"
+    },
+    "ac": "RK",
+    "hp": "LP",
+    "hpCurrent": "LP aktuell",
+    "hpMax": "LP max.",
+    "speed": "Bewegung",
+    "attacks": "Angriffe",
+    "addAttack": "Angriff hinzufügen",
+    "notes": "Notizen (Fähigkeiten, Sinne …)",
+    "template": "Vorlage",
+    "blank": "Leer (eigene Werte)",
+    "add": "Begleiter hinzufügen",
+    "cr": "HG",
+    "damage": "Schaden",
+    "heal": "Heilen",
+    "hpAdjust": "Schaden oder Heilung für {{name}}",
+    "srdNote": "Vorlagen: Tiere aus dem SRD 5.1. Werte lassen sich frei anpassen.",
+    "wildShape": {
+      "title": "Tiergestalt",
+      "inForm": "In Tiergestalt: {{form}}",
+      "banner": "Tiergestalt: {{form}} – {{hp}}/{{max}} LP, RK {{ac}}",
+      "limits": "Bis HG {{cr}}, höchstens {{hours}} Std.; {{restrictions}}.",
+      "noSwim": "keine Schwimmgeschwindigkeit",
+      "noFly": "keine Fluggeschwindigkeit",
+      "noRestrictions": "ohne Einschränkungen",
+      "moon": "(Zirkel des Mondes)",
+      "uses": "Anwendungen übrig: {{left}} von {{max}}",
+      "choose": "Gestalt wählen …",
+      "start": "Verwandeln",
+      "noUsesLeft": "Keine Anwendung mehr übrig – trotzdem verwandelt.",
+      "end": "Zurückverwandeln",
+      "hpAdjust": "Schaden oder Heilung in Tiergestalt",
+      "reverted": "Die {{form}}-Gestalt fällt auf 0 LP – zurückverwandelt, verbleibend {{hp}} LP.",
+      "rules": "STÄ, GES und KON sowie RK, LP und Angriffe stammen von der Gestalt; INT, WEI und CHA, Fertigkeiten und Rettungswürfe bleiben. Fällt die Gestalt auf 0 LP, geht der übrige Schaden auf deine normalen LP.",
+      "tooLow": "Tiergestalt gibt es ab Druidenstufe 2."
+    }
+  },
+  "ammo": {
+    "label": "Munition",
+    "none": "keine",
+    "left": "{{name}}: noch {{count}}",
+    "empty": "Keine {{name}} mehr im Inventar.",
+    "spent": "Verschossen: {{list}}",
+    "recover": "Hälfte einsammeln",
+    "discard": "Verwerfen",
+    "recovered": "Eingesammelt: {{list}}",
+    "nothingRecovered": "Nichts mehr zu finden."
   }
 }

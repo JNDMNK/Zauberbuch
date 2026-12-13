@@ -1,7 +1,7 @@
 import { ConcentrationBanner } from './Casting';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowBigUpDash, ExternalLink, Plus, Star, Trash2 } from 'lucide-react';
+import { ArrowBigUpDash, Crosshair, ExternalLink, Plus, Star, Trash2 } from 'lucide-react';
 import { OptionListField, type OptionGroup } from './OptionListField';
 import { Modal } from '../Modal';
 import { CatalogCard } from '../catalog/CatalogCard';
@@ -24,10 +24,13 @@ import {
   skillBonus,
   type SheetAttack,
   localized,
+  looksLikeAmmo,
+  recoverAmmo,
 } from '@zauberbuch/shared';
 import { useContentLabels } from '../wiki/WikiLinks';
 import { ResourcesBox, RestButtons } from './RestPanel';
 import { AttackRollButton } from './AttackRoll';
+import { WildShapeBanner } from './CompanionsTab';
 import { useSheet } from './SheetContext';
 import { useToast } from '../../context/ToastContext';
 import { errorMessage } from '../../lib/errors';
@@ -263,6 +266,7 @@ function CombatBlock() {
           </div>
         </Box>
       </div>
+      <WildShapeBanner />
       <ConcentrationBanner />
       <RestButtons />
       <ResourcesBox />
@@ -283,7 +287,7 @@ function Personality() {
   );
 }
 
-const emptyAttack = (): SheetAttack => ({ name: '', ability: 'none', proficient: false, bonus: 0, range: '', damage: '', damageType: '', description: '' });
+const emptyAttack = (): SheetAttack => ({ name: '', ability: 'none', proficient: false, bonus: 0, range: '', damage: '', damageType: '', description: '', ammo: '' });
 
 function Attacks() {
   const { t } = useTranslation();
@@ -325,6 +329,7 @@ function Attacks() {
           {!readOnly && attacks.length > MAX_ATTACKS && <> · {t('sheet.attackLimitExceeded', { max: MAX_ATTACKS })}</>}
         </span>
       </div>
+      <AmmoSpent />
     </Box>
   );
 }
@@ -390,10 +395,72 @@ function AttackRow({ index, attack }: { index: number; attack: SheetAttack }) {
       </tr>
       <tr className="sheet-subrow">
         <td colSpan={8}>
-          <TF path={p('description')} placeholder={t('sheet.attack.description')} maxLength={500} inputClassName="!text-sm italic" />
+          <div className="flex flex-wrap items-center gap-2">
+            <TF path={p('description')} placeholder={t('sheet.attack.description')} maxLength={500} className="min-w-[12rem] flex-1" inputClassName="!text-sm italic" />
+            <AmmoSelect index={index} attack={attack} />
+          </div>
         </td>
       </tr>
     </>
+  );
+}
+
+/** Munition für den Angriff: Auswahl aus dem Inventar (Munition zuerst); jeder Angriffswurf zieht 1 ab */
+function AmmoSelect({ index, attack }: { index: number; attack: SheetAttack }) {
+  const { t } = useTranslation();
+  const { sheet, set, readOnly } = useSheet();
+  const names = [...new Set([...sheet.inventory, ...sheet.extraEquipment].map((i) => i.name.trim()).filter(Boolean))];
+  const sorted = [...names.filter(looksLikeAmmo), ...names.filter((n) => !looksLikeAmmo(n))];
+  if (readOnly && !attack.ammo) return null;
+  if (!attack.ammo && sorted.length === 0) return null;
+  const qty = [...sheet.inventory, ...sheet.extraEquipment].filter((i) => i.name.trim() === attack.ammo.trim()).reduce((n, i) => n + i.qty, 0);
+  return (
+    <label className="flex items-center gap-1 text-xs text-parchment-700 dark:text-parchment-400 print:hidden">
+      <Crosshair className="h-3.5 w-3.5" />
+      {t('ammo.label')}
+      <select className="sheet-input !w-auto !px-1 !py-0 text-xs" value={attack.ammo} onChange={(e) => set(['attacks', index, 'ammo'], e.target.value)} aria-label={`${t('ammo.label')}: ${attack.name}`}>
+        <option value="">{t('ammo.none')}</option>
+        {attack.ammo && !sorted.includes(attack.ammo.trim()) && <option value={attack.ammo}>{attack.ammo}</option>}
+        {sorted.map((n) => (
+          <option key={n} value={n}>
+            {n}
+          </option>
+        ))}
+      </select>
+      {attack.ammo && <span className={qty === 0 ? 'font-semibold text-red-800 dark:text-red-300' : ''}>({qty})</span>}
+    </label>
+  );
+}
+
+/** Verschossene Munition: nach dem Kampf die Hälfte einsammeln (SRD) */
+function AmmoSpent() {
+  const { t } = useTranslation();
+  const { sheet, set, readOnly } = useSheet();
+  const toast = useToast();
+  if (sheet.ammoSpent.length === 0) return null;
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-2 rounded-lg border border-dashed border-parchment-400 px-3 py-2 text-sm dark:border-night-700 print:hidden" data-testid="ammo-spent">
+      <Crosshair className="h-4 w-4" />
+      <span>{t('ammo.spent', { list: sheet.ammoSpent.map((a) => `${a.count}× ${a.name}`).join(', ') })}</span>
+      {!readOnly && (
+        <span className="ml-auto flex gap-2">
+          <button
+            type="button"
+            className="btn-secondary !px-2 !py-1 text-xs"
+            onClick={() => {
+              const r = recoverAmmo(sheet);
+              set([], r.sheet);
+              toast.success(r.recovered.length ? t('ammo.recovered', { list: r.recovered.map((a) => `${a.count}× ${a.name}`).join(', ') }) : t('ammo.nothingRecovered'));
+            }}
+          >
+            {t('ammo.recover')}
+          </button>
+          <button type="button" className="btn-ghost !px-2 !py-1 text-xs" onClick={() => set(['ammoSpent'], [])}>
+            {t('ammo.discard')}
+          </button>
+        </span>
+      )}
+    </div>
   );
 }
 

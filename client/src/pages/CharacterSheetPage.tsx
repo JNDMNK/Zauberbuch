@@ -19,8 +19,9 @@ import { SpellsTab } from '../components/sheet/SpellsTab';
 import { SettingsTab } from '../components/sheet/SettingsTab';
 import { NotesTab } from '../components/sheet/NotesTab';
 import { ItemsTab } from '../components/sheet/ItemsTab';
+import { CompanionsTab } from '../components/sheet/CompanionsTab';
 
-const TABS = ['main', 'features', 'background', 'spells', 'items'] as const;
+const TABS = ['main', 'features', 'background', 'spells', 'items', 'companions'] as const;
 /** „Einstellungen“ nur für Besitzer, DM und Admin; nicht im Druck */
 type Tab = (typeof TABS)[number] | 'notes' | 'settings';
 type SaveState = 'saved' | 'dirty' | 'saving' | 'error' | 'offline';
@@ -401,6 +402,7 @@ export function CharacterSheetPage() {
               )}
               {k === 'spells' && <SpellsTab />}
               {k === 'items' && <ItemsTab characterId={character.id} />}
+              {k === 'companions' && <CompanionsTab />}
             </div>
           ))}
         </fieldset>

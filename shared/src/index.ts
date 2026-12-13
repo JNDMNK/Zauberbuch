@@ -36,3 +36,4 @@ export * from './series';
 export * from './relations';
 export * from './search';
 export * from './setup';
+export * from './companions';

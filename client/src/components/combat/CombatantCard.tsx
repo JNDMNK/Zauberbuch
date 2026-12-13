@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Star, BookOpen, Eye, EyeOff, Handshake, Heart, Minus, Pencil, Plus, ScrollText, Shield, Skull, Swords, Tags, Trash2, UserRound, X , Brain } from 'lucide-react';
+import { Star, BookOpen, Eye, EyeOff, Handshake, Heart, Minus, Pencil, Plus, ScrollText, Shield, Skull, Swords, Tags, Trash2, UserRound, X , Brain, PawPrint } from 'lucide-react';
 import { DamageInput, checkDamage, type DamageState } from '../DamageInput';
 import { DamageValue } from '../DamageValue';
 import { CONDITIONS, crToXp, type CombatantDto, type CombatantUpdate, type Condition, type ConditionEntry, type HealthStatus } from '@zauberbuch/shared';
@@ -94,6 +94,12 @@ export function CombatantCard({ c, active, manage, onUpdate, onHp, onRemove, onO
             </button>
           )}
           {c.owner && <p className="text-xs text-parchment-700 dark:text-parchment-400">{t('combat.playedBy', { name: c.owner })}</p>}
+          {c.wildShape && (
+            <span className="badge mt-0.5 bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200" data-testid="wild-shape-badge">
+              <PawPrint className="mr-1 inline h-3.5 w-3.5" />
+              {t('companions.wildShape.inForm', { form: c.wildShape })}
+            </span>
+          )}
           {c.kind === 'character' && (manage && onInspire ? (
             <button type="button" onClick={() => onInspire(!c.inspiration)} aria-pressed={c.inspiration} title={t(c.inspiration ? 'inspiration.remove' : 'inspiration.give')} className={`mt-0.5 inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold transition ${c.inspiration ? 'border-amber-500 bg-amber-100 text-amber-900 dark:bg-amber-900/60 dark:text-amber-100' : 'border-parchment-400 text-parchment-700 hover:bg-parchment-200 dark:border-night-700 dark:text-parchment-400 dark:hover:bg-night-700'}`}>
               <Star className={`h-3.5 w-3.5 ${c.inspiration ? 'fill-amber-500 text-amber-600' : ''}`} />

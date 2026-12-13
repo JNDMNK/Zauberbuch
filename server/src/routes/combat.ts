@@ -3,6 +3,7 @@ import { Router, type Request } from 'express';
 import { z } from 'zod';
 import type { Character, CombatLog, Combatant, Encounter, Prisma, Story, User } from '@prisma/client';
 import {
+  applyWildShapeHp,
   concentrationDc,
   boardSearchText,
   combatNoteSchema,
@@ -186,8 +187,25 @@ async function applyHp(c: Combatant, delta: number): Promise<CombatNotice[]> {
   if (c.kind === 'character' && c.characterId) {
     const ch = await prisma.character.findUnique({ where: { id: c.characterId }, include: { editors: { select: { userId: true } } } });
     if (!ch) return notices;
-    const sheet = parseSheet(ch.data);
+    let sheet = parseSheet(ch.data);
     const before = sheet.combat.hpCurrent ?? 0;
+    if (sheet.wildShape.active) {
+      // Tiergestalt fängt Schaden ab; bei 0 TP Rückverwandlung, Rest auf die normalen TP
+      const wsBefore = sheet.wildShape.hpCurrent;
+      const form = sheet.wildShape.form;
+      const r = applyWildShapeHp(sheet, delta);
+      sheet = r.sheet;
+      const cname = sheet.identity.name || ch.name;
+      await logHpChange(c.encounterId, `${cname} (${form})`, wsBefore, sheet.wildShape.hpCurrent, { hidden: false });
+      if (r.reverted) {
+        notices.push({ type: 'wildShapeEnded', name: cname, note: form });
+        await logCombat(c.encounterId, 'wild_shape_ended', { name: cname, note: form });
+      }
+      await prisma.character.update({ where: { id: ch.id }, data: { data: JSON.stringify(sheet) } });
+      publishToUsers([ch.userId, ...ch.editors.map((x) => x.userId)], { type: 'character', characterId: ch.id });
+      if (r.reverted && sheet.combat.hpCurrent !== before) await logHpChange(c.encounterId, cname, before, sheet.combat.hpCurrent, { hidden: false });
+      return notices;
+    }
     if (delta < 0) {
       let dmg = -delta;
       const temp = Math.min(sheet.combat.hpTemp || 0, dmg);
@@ -271,6 +289,7 @@ function toCombatantDto(req: Request, c: CombatantWithCharacter): CombatantDto {
       conditions.push('concentrating');
     }
     const own = c.character.userId === req.user!.id;
+    const ws = sheet.wildShape;
     return {
       id: c.id,
       kind: 'character',
@@ -282,11 +301,13 @@ function toCombatantDto(req: Request, c: CombatantWithCharacter): CombatantDto {
       inspiration: sheet.inspiration,
       deathSaves: { successes: sheet.combat.deathSuccesses, failures: sheet.combat.deathFailures },
       canDeathSave: own || isDm(req),
-      ac: sheet.combat.ac || null,
-      hpCurrent: sheet.combat.hpCurrent,
-      hpMax: sheet.combat.hpMax,
+      // In Tiergestalt zählen RK und TP der Gestalt
+      ac: ws.active ? String(ws.ac) : sheet.combat.ac || null,
+      hpCurrent: ws.active ? ws.hpCurrent : sheet.combat.hpCurrent,
+      hpMax: ws.active ? ws.hpMax : sheet.combat.hpMax,
       hpTemp: sheet.combat.hpTemp || null,
-      status: healthStatus(sheet.combat.hpCurrent, sheet.combat.hpMax),
+      status: ws.active ? healthStatus(ws.hpCurrent, ws.hpMax) : healthStatus(sheet.combat.hpCurrent, sheet.combat.hpMax),
+      wildShape: ws.active ? ws.form || '—' : null,
       hideStats: false,
       conditions,
       conditionDetails,

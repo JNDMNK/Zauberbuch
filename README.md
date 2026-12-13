@@ -272,6 +272,22 @@ doppelt), eine **natürliche 1** verfehlt. Das Schadensfeld versteht z. B. „1W
 steht dort nur ein Würfel, kommt der Attributsmodifikator automatisch dazu. In einer Geschichte landen die Würfe im
 gemeinsamen Würfelverlauf.
 
+**Munition:** Unter jedem Angriff lässt sich ein Inventar-Eintrag als Munition wählen (z. B. „Pfeile“). Jeder
+Angriffswurf zieht einen Schuss ab; ist nichts mehr da, wird nicht gewürfelt. Verschossene Munition wird gemerkt –
+nach dem Kampf holt „Hälfte einsammeln“ (wie im SRD) die Hälfte zurück ins Inventar.
+
+### Begleiter und Tiergestalt
+
+Der Reiter **Begleiter** im Charakterbogen führt Tiergefährten, Vertraute, Reittiere und Beschworenes mit eigenen
+Werten (RK, LP, Bewegung, Attribute, Angriffe mit Würfel-Knopf). Als Vorlage stehen Tiere aus dem SRD 5.1 bereit
+(Wolf, Rabe, Eule, Reitpferd, Braunbär …); alle Werte lassen sich anpassen.
+
+Druiden sehen dort zusätzlich die **Tiergestalt**: Die Auswahl zeigt nur Tiere, die zur Stufe passen (Stufe 2 bis
+HG 1/4 ohne Fliegen/Schwimmen, Stufe 4 bis HG 1/2 ohne Fliegen, ab Stufe 8 HG 1; Zirkel des Mondes höher). „Verwandeln“
+verbraucht eine Anwendung der Ressource „Tiergestalt“ und übernimmt RK, LP, STÄ/GES/KON und Angriffe der Gestalt.
+Schaden geht – auch in der Kampfhilfe – zuerst auf die LP der Gestalt; fällt sie auf 0, verwandelt sich der Charakter
+zurück und der übrige Schaden trifft seine normalen LP. In der Kampfhilfe zeigt ein Abzeichen die aktive Gestalt.
+
 ### Zauber wirken und Konzentration
 
 Im Reiter **Zauber** hat jeder Zauber einen Knopf **„Wirken“** (✨). Der Dialog schlägt den niedrigsten freien

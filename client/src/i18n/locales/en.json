@@ -588,7 +588,8 @@
       "spells": "Spells",
       "settings": "Settings",
       "items": "Magic items",
-      "notes": "Notes"
+      "notes": "Notes",
+      "companions": "Companions"
     },
     "characterName": "Character name",
     "classLevel": "Class & level",
@@ -1045,6 +1046,7 @@
       "expired": "{{name}}: {{condition}} has ended.",
       "concentrationCheck": "{{name}} must maintain concentration{{spell}}: Constitution saving throw, DC {{dc}}.",
       "concentrationLost": "{{name}} loses concentration{{spell}} (0 HP).",
+      "wildShapeEnded": "{{name}} reverts to normal form ({{form}} dropped to 0 HP).",
       "concentrationRequested": "{{name}} must maintain concentration{{spell}} – prompt sent to the player (DC {{dc}}).",
       "concentrationKept": "{{name}} keeps concentration{{spell}}: {{total}} vs DC {{dc}}.",
       "concentrationFailed": "{{name}} loses concentration{{spell}}: {{total}} vs DC {{dc}}."
@@ -2568,6 +2570,7 @@
     "concentrationCheck": "{{name}} must maintain concentration{{spell}} – DC {{dc}}",
     "concentrationCheckHidden": "{{name}} must maintain concentration",
     "concentrationLost": "{{name}} loses concentration{{spell}}",
+    "wildShapeEnded": "{{name}}: Wild Shape ({{form}}) ends – reverted",
     "initiative": "Initiative: {{list}}",
     "join": "Joined the fight: {{names}}",
     "leave": "{{name}} leaves the fight",
@@ -4080,5 +4083,63 @@
     "banner": "Setup is not finished yet – password, players and first story in a few steps.",
     "open": "Open setup",
     "dismiss": "Dismiss"
+  },
+  "companions": {
+    "title": "Companions",
+    "empty": "No companions yet. Animal companions, familiars, mounts and summons can be tracked here with their own stats.",
+    "name": "Name",
+    "kind": "Kind",
+    "kinds": {
+      "companion": "Animal companion",
+      "familiar": "Familiar",
+      "mount": "Mount",
+      "summon": "Summoned"
+    },
+    "ac": "AC",
+    "hp": "HP",
+    "hpCurrent": "Current HP",
+    "hpMax": "Max HP",
+    "speed": "Speed",
+    "attacks": "Attacks",
+    "addAttack": "Add attack",
+    "notes": "Notes (abilities, senses …)",
+    "template": "Template",
+    "blank": "Blank (own stats)",
+    "add": "Add companion",
+    "cr": "CR",
+    "damage": "Damage",
+    "heal": "Heal",
+    "hpAdjust": "Damage or healing for {{name}}",
+    "srdNote": "Templates: beasts from the SRD 5.1. All values can be edited.",
+    "wildShape": {
+      "title": "Wild Shape",
+      "inForm": "Wild Shape: {{form}}",
+      "banner": "Wild Shape: {{form}} – {{hp}}/{{max}} HP, AC {{ac}}",
+      "limits": "Up to CR {{cr}}, at most {{hours}} h; {{restrictions}}.",
+      "noSwim": "no swimming speed",
+      "noFly": "no flying speed",
+      "noRestrictions": "no restrictions",
+      "moon": "(Circle of the Moon)",
+      "uses": "Uses left: {{left}} of {{max}}",
+      "choose": "Choose a form …",
+      "start": "Transform",
+      "noUsesLeft": "No uses left – transformed anyway.",
+      "end": "Revert",
+      "hpAdjust": "Damage or healing in Wild Shape",
+      "reverted": "The {{form}} form drops to 0 HP – reverted, {{hp}} HP left.",
+      "rules": "STR, DEX and CON as well as AC, HP and attacks come from the beast; INT, WIS and CHA, skills and saving throws stay yours. If the form drops to 0 HP, excess damage carries over to your normal HP.",
+      "tooLow": "Wild Shape is available from druid level 2."
+    }
+  },
+  "ammo": {
+    "label": "Ammunition",
+    "none": "none",
+    "left": "{{name}}: {{count}} left",
+    "empty": "No {{name}} left in your inventory.",
+    "spent": "Spent: {{list}}",
+    "recover": "Recover half",
+    "discard": "Discard",
+    "recovered": "Recovered: {{list}}",
+    "nothingRecovered": "Nothing left to recover."
   }
 }

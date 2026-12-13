@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Dices } from 'lucide-react';
-import { abilityModifier, attackBonus, attackDamageRoll, formatModifier, type SheetAttack } from '@zauberbuch/shared';
+import { abilityModifier, attackBonus, attackDamageRoll, formatModifier, spendAmmo, type BeastAttack, type SheetAttack } from '@zauberbuch/shared';
 import { errorMessage } from '../../lib/errors';
 import { useToast } from '../../context/ToastContext';
 import { Modal } from '../Modal';
@@ -15,32 +15,66 @@ import { useSheet } from './SheetContext';
  */
 export function AttackRollButton({ attack }: { attack: SheetAttack }) {
   const { t } = useTranslation();
+  const { sheet } = useSheet();
   const [open, setOpen] = useState(false);
+  const name = attack.name || t('sheet.attack.name');
   return (
     <>
-      <button type="button" className="btn-icon h-7 w-7 print:hidden" onClick={() => setOpen(true)} title={t('attackRoll.button', { name: attack.name || t('sheet.attack.name') })} aria-label={t('attackRoll.button', { name: attack.name || t('sheet.attack.name') })}>
+      <button type="button" className="btn-icon h-7 w-7 print:hidden" onClick={() => setOpen(true)} title={t('attackRoll.button', { name })} aria-label={t('attackRoll.button', { name })}>
         <Dices className="h-4 w-4" />
       </button>
-      {open && <AttackRollDialog attack={attack} onClose={() => setOpen(false)} />}
+      {open && (
+        <AttackRollDialog
+          name={name}
+          bonus={attackBonus(sheet, attack)}
+          damage={attack.damage}
+          mod={attack.ability === 'none' ? 0 : abilityModifier(sheet.abilities[attack.ability])}
+          damageType={attack.damageType}
+          ammo={attack.ammo}
+          onClose={() => setOpen(false)}
+        />
+      )}
     </>
   );
 }
 
-function AttackRollDialog({ attack, onClose }: { attack: SheetAttack; onClose: () => void }) {
+/** Angriff eines Begleiters oder der Tiergestalt (fester Bonus, Schaden inkl. Modifikator) */
+export function BeastAttackButton({ attack, owner }: { attack: BeastAttack; owner: string }) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  const name = `${owner}: ${attack.name || t('sheet.attack.name')}`;
+  return (
+    <>
+      <button type="button" className="btn-icon h-7 w-7 print:hidden" onClick={() => setOpen(true)} title={t('attackRoll.button', { name })} aria-label={t('attackRoll.button', { name })}>
+        <Dices className="h-4 w-4" />
+      </button>
+      {open && <AttackRollDialog name={name} bonus={attack.bonus} damage={attack.damage} mod={0} damageType={attack.damageType} onClose={() => setOpen(false)} />}
+    </>
+  );
+}
+
+function AttackRollDialog({ name, bonus, damage, mod, damageType, ammo = '', onClose }: { name: string; bonus: number; damage: string; mod: number; damageType: string; ammo?: string; onClose: () => void }) {
   const { t } = useTranslation();
   const toast = useToast();
-  const { sheet, storyId } = useSheet();
+  const { sheet, set, storyId, readOnly } = useSheet();
   const [mode, setMode] = useState<RollMode>('normal');
   const [results, setResults] = useState<RollOut[] | null>(null);
   const [busy, setBusy] = useState(false);
-  const bonus = attackBonus(sheet, attack);
-  const mod = attack.ability === 'none' ? 0 : abilityModifier(sheet.abilities[attack.ability]);
-  const name = attack.name || t('sheet.attack.name');
   const charName = sheet.identity.name;
-  const preview = attackDamageRoll(attack.damage, mod);
-  const typeLabel = attack.damageType ? ` (${attack.damageType})` : '';
+  const preview = attackDamageRoll(damage, mod);
+  const typeLabel = damageType ? ` (${damageType})` : '';
+  const ammoLeft = ammo.trim() ? [...sheet.inventory, ...sheet.extraEquipment].filter((i) => i.name.trim().toLocaleLowerCase('de') === ammo.trim().toLocaleLowerCase('de')).reduce((n, i) => n + i.qty, 0) : null;
 
   const go = async (withAttack: boolean, forceCrit = false) => {
+    // Munition: ein Schuss wird abgezogen; ohne Vorrat kein Angriff
+    if (withAttack && ammo.trim() && !readOnly) {
+      const next = spendAmmo(sheet, ammo);
+      if (!next) {
+        toast.error(t('ammo.empty', { name: ammo }));
+        return;
+      }
+      set([], next);
+    }
     setBusy(true);
     try {
       const out: RollOut[] = [];
@@ -53,7 +87,7 @@ function AttackRollDialog({ attack, onClose }: { attack: SheetAttack; onClose: (
         hit = nat !== 1;
         out.push(a);
       }
-      const dmg = attackDamageRoll(attack.damage, mod, crit);
+      const dmg = attackDamageRoll(damage, mod, crit);
       if (dmg && hit) out.push(await roll(storyId, dmg.pool, dmg.modifier, 'normal', `${name} – ${t('attackRoll.damage')}${typeLabel}${crit ? ` – ${t('cast.crit')}` : ''}`, charName));
       setResults(out);
     } catch (err) {
@@ -87,7 +121,15 @@ function AttackRollDialog({ attack, onClose }: { attack: SheetAttack; onClose: (
             <dt className="text-parchment-700 dark:text-parchment-400">{t('attackRoll.attack')}</dt>
             <dd className="font-semibold">1W20 {formatModifier(bonus)}</dd>
             <dt className="text-parchment-700 dark:text-parchment-400">{t('attackRoll.damage')}</dt>
-            <dd className="font-semibold">{preview ? `${preview.expression}${typeLabel}` : <span className="font-normal italic">{attack.damage ? t('attackRoll.damageUnreadable', { text: attack.damage }) : t('attackRoll.noDamage')}</span>}</dd>
+            <dd className="font-semibold">{preview ? `${preview.expression}${typeLabel}` : <span className="font-normal italic">{damage ? t('attackRoll.damageUnreadable', { text: damage }) : t('attackRoll.noDamage')}</span>}</dd>
+            {ammoLeft !== null && (
+              <>
+                <dt className="text-parchment-700 dark:text-parchment-400">{t('ammo.label')}</dt>
+                <dd className={`font-semibold ${ammoLeft === 0 ? 'text-red-800 dark:text-red-300' : ''}`} data-testid="ammo-left">
+                  {t('ammo.left', { name: ammo, count: ammoLeft })}
+                </dd>
+              </>
+            )}
           </dl>
           <fieldset>
             <legend className="label">{t('cast.mode')}</legend>

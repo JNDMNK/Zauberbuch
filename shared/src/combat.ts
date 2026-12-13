@@ -85,6 +85,8 @@ export type CombatNotice =
   | { type: 'expired'; name: string; condition: Condition; note: string }
   | { type: 'concentrationCheck'; name: string; dc: number; note: string }
   | { type: 'concentrationLost'; name: string; note: string }
+  /** Tiergestalt auf 0 TP: Rückverwandlung (note = Name der Gestalt) */
+  | { type: 'wildShapeEnded'; name: string; note: string }
   /** Monster: Konzentrationswurf sofort gewürfelt; Charakter: Aufforderung an den Spieler geschickt (roll = null) */
   | { type: 'concentrationRoll'; name: string; dc: number; note: string; roll: number | null; total: number | null; success: boolean | null }
   | { type: 'initiative'; rolls: InitiativeRoll[] }
@@ -255,6 +257,8 @@ export interface CombatantDto {
   cr: string | null;
   /** Spielercharakter: Stufe (für die Schwierigkeit der Begegnung) */
   level: number | null;
+  /** Spielercharakter in Tiergestalt: Name der Gestalt (RK/TP sind dann die der Gestalt) */
+  wildShape?: string | null;
   /** Spielercharakter: hat Inspiration */
   inspiration: boolean;
   /** Spielercharaktere: Todesrettungswürfe aus dem Bogen (null bei Monstern) */
@@ -330,7 +334,7 @@ export function compareByName(a: Pick<CombatantDto, 'name'>, b: Pick<CombatantDt
 
 // ---------------------------------------------------------------- Kampf-Protokoll
 
-export type CombatLogKind = 'loot' | 'death_save' | 'xp' | 'turn' | 'damage' | 'heal' | 'down' | 'condition_on' | 'condition_off' | 'expired' | 'concentration_check' | 'concentration_lost' | 'concentration_save' | 'initiative' | 'join' | 'leave' | 'end' | 'resume' | 'note';
+export type CombatLogKind = 'loot' | 'death_save' | 'xp' | 'turn' | 'damage' | 'heal' | 'down' | 'condition_on' | 'condition_off' | 'expired' | 'concentration_check' | 'concentration_lost' | 'concentration_save' | 'wild_shape_ended' | 'initiative' | 'join' | 'leave' | 'end' | 'resume' | 'note';
 
 export interface CombatLogDto {
   id: string;
