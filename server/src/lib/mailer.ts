@@ -1,4 +1,6 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
+import { appendFile, mkdir } from 'node:fs/promises';
+import { join } from 'node:path';
 import nodemailer, { type Transporter } from 'nodemailer';
 import type { Request } from 'express';
 import { config } from '../config';
@@ -9,7 +11,7 @@ import { logger } from './logger';
  * E-Mail-Versand über SMTP. Die Einstellungen kommen aus der Verwaltung (Admin → E-Mail) oder, wenn dort nichts
  * eingetragen ist, aus den Umgebungsvariablen (SMTP_HOST, SMTP_PORT, SMTP_SECURE, SMTP_USER, SMTP_PASS, SMTP_FROM, APP_URL).
  * Ohne Server ist der Versand aus – „Passwort vergessen“ wird dann nicht angeboten.
- * SMTP_HOST=json (nur für Tests) sammelt die Mails im Speicher.
+ * SMTP_HOST=json (nur für Tests) sammelt die Mails im Speicher (mit MAIL_OUTBOX_DIR zusätzlich als mails.jsonl).
  */
 export interface SmtpSettings {
   host: string;
@@ -97,8 +99,12 @@ export async function sendMail(to: string, subject: string, text: string) {
   await transport().sendMail({ from: `Zauberbuch <${from}>`, to, subject, text });
   if (s.host === 'json') {
     sentMails.push({ to, subject, text });
-    // nur im Testmodus: Inhalt ins Log (für Browser-Tests)
+    // nur im Testmodus: Inhalt ins Log bzw. als Datei (MAIL_OUTBOX_DIR, für Browser-Tests)
     logger.info(`[Testmail] ${text.replace(/\n+/g, ' ')}`);
+    if (process.env.MAIL_OUTBOX_DIR) {
+      await mkdir(process.env.MAIL_OUTBOX_DIR, { recursive: true });
+      await appendFile(join(process.env.MAIL_OUTBOX_DIR, 'mails.jsonl'), `${JSON.stringify({ to, subject, text })}\n`);
+    }
   }
   logger.info(`E-Mail „${subject}“ an ${to.replace(/(^.).*(@.*$)/, '$1…$2')} verschickt.`);
 }
