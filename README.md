@@ -1014,6 +1014,18 @@ insgesamt gefallen sind: Würfe, W20, **Ø W20**, natürliche 20 und 1 je Spiele
 Gesamtzählung läuft weiter, auch wenn der Verlauf gekürzt wird. Der DM kann die Statistik des Abends über die
 **Tisch-Anzeige** („Würfelstatistik zeigen“) groß auf den Fernseher bringen – sie aktualisiert sich mit jedem Wurf.
 
+### DM-Bildschirm
+
+Auf der Infotafel öffnet der DM über **„DM-Bildschirm“** (`/dm-screen`) eine Übersicht für den Spieltisch:
+
+- **Gruppe**: alle Charaktere der Geschichte mit RK, LP-Balken, **passiver Wahrnehmung, Einsicht und Nachforschungen**,
+  Zauber-SG, Dunkelsicht, Bewegung und Sprachen; dazu Hinweise wie Inspiration, Konzentration, Tiergestalt oder
+  Todesrettungswürfe. Die Werte kommen aus den Charakterbögen und aktualisieren sich laufend.
+- **Laufender Kampf** mit Runde und wer am Zug ist (Klick öffnet die Kampfhilfe).
+- **Verdeckte Schnellwürfe** (W20 normal/Vorteil/Nachteil, W100, 2W6, W4) – nur für DMs sichtbar.
+- **Schwierigkeitsgrade** (5–30) und Deckungsregeln auf einen Blick.
+- **Regel-Spickzettel**: Zustände, Kampf, Abenteuer und Rasten aus dem Wiki zum Aufklappen, mit Suche.
+
 ### Feste Spielabende (Serien)
 
 Unter Infotafel → **Termine** legt der DM mit **„Feste Spielabende anlegen“** eine Serie an – erster Termin, Uhrzeit,
@@ -1933,6 +1945,7 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `GET /api/push/key` · `POST /api/push/subscribe` · `POST /api/push/unsubscribe` · `POST /api/push/test` | Angemeldet | Push: öffentlicher VAPID-Schlüssel und Zahl der eigenen Geräte, Abo `{ endpoint, keys: { p256dh, auth } }` an-/abmelden, Testnachricht an eigene Geräte |
 | `GET`/`POST /api/dice/stories/:storyId` | Mitglied der Geschichte | Würfe der Gruppe (letzte 50, verdeckte nur für DMs/Würfelnde) bzw. auf dem Server würfeln (`{ pool, modifier?, mode?, label?, characterName?, visibility }`) |
 | `GET /api/dice/stories/:storyId/stats?range=session\|all` | Mitglied der Geschichte | Würfelstatistik öffentlicher Würfe je Spieler/Charakter (`rows` mit Anzahl, W20, Ø W20, natürlichen 20/1) plus `lucky`/`unlucky`; `session` = letzte 12 Stunden |
+| `GET /api/dm-screen/stories/:storyId` | DM der Geschichte | DM-Bildschirm: Charaktere mit RK, LP, passiven Werten, Zauber-SG, Sinnen, Sprachen und Hinweisen sowie laufender Kampf |
 | `GET /api/events` | angemeldet | Live-Aktualisierung (Server-Sent Events): Ereignis `change` mit `{ type: board \| chat \| combat, storyId }` bzw. `{ type: notifications }` |
 | `GET /api/chat/unread` | angemeldet | Ungelesene Chat-Nachrichten (`{ total, byStory }`) |
 | `GET /api/chat/stories/:storyId` · `GET …/portraits` | Mitglied der Geschichte | Gesprächspartner mit letzter Nachricht/Ungelesenen, eigene Charaktere, gespeicherte Wahl `speakAs`; Charakterporträts |

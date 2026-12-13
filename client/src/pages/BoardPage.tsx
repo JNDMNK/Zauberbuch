@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { DisplayPanelButton } from '../components/display/DisplayControls';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Archive, BookOpenText, CalendarDays, Flag, ListOrdered, Coins, Contact, ListChecks, Hourglass, Map as MapIcon, Presentation, MessagesSquare, ScrollText, NotebookPen, Plus, Search, Settings2, Trash, Users, X } from 'lucide-react';
+import { Archive, BookOpenText, CalendarDays, Flag, ListOrdered, Coins, Contact, ListChecks, Hourglass, Map as MapIcon, Presentation, MessagesSquare, ScrollText, NotebookPen, Plus, Search, Settings2, Trash, Users, X, MonitorCog } from 'lucide-react';
 import { BOARD_CATEGORIES, type BoardCategory, type BoardPostDto, type StoryDto } from '@zauberbuch/shared';
 import { useLiveEvent } from '../hooks/useLiveEvents';
 import { api } from '../lib/api';
@@ -283,6 +283,12 @@ function StoryBoard({ story, onRead }: { story: StoryDto; onRead: (id: string) =
           {isDm && !story.archived && <GroupRollButton storyId={story.id} />}
           {isDm && <StoryTransferButton storyId={story.id} readOnly={story.archived} />}
           {isDm && !story.archived && <DisplayPanelButton storyId={story.id} />}
+          {isDm && !story.archived && (
+            <Link to={`/dm-screen/${story.id}`} className="btn-secondary !py-1">
+              <MonitorCog className="h-4 w-4" />
+              {t('dmScreen.title')}
+            </Link>
+          )}
         </div>
         <p className="mt-2 flex flex-wrap items-center gap-1.5 text-sm text-parchment-700 dark:text-parchment-400">
           <Users className="h-4 w-4" />

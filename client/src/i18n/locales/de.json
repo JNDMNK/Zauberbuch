@@ -4166,5 +4166,57 @@
     "sessionHint": "Öffentliche Würfe der letzten 12 Stunden. Glückspilz und Pechvogel ab 3 W20.",
     "allHint": "Alle öffentlichen Würfe seit Beginn der Zählung (verworfene Würfel bei Vorteil/Nachteil zählen nicht).",
     "avgHead": "Ø W20"
+  },
+  "dmScreen": {
+    "title": "DM-Bildschirm",
+    "story": "Geschichte",
+    "toBoard": "Zur Infotafel",
+    "noStory": "Du leitest noch keine Geschichte – der DM-Bildschirm steht Dungeon Mastern ihrer Geschichten zur Verfügung.",
+    "party": "Gruppe",
+    "noCharacters": "Dieser Geschichte sind noch keine Charakterbögen zugeordnet.",
+    "round": "Runde {{n}}",
+    "turn": "am Zug: {{name}}",
+    "level": "Stufe {{n}}",
+    "col": {
+      "name": "Charakter",
+      "ac": "RK",
+      "hp": "LP",
+      "perceptionLong": "Passive Wahrnehmung",
+      "insight": "Einsicht",
+      "insightLong": "Passive Einsicht (Motiv erkennen)",
+      "investigation": "Nachf.",
+      "investigationLong": "Passive Nachforschungen",
+      "dc": "SG Zauber",
+      "senses": "Sinne & Bewegung",
+      "notes": "Hinweise"
+    },
+    "darkvision": "Dunkelsicht {{m}} m",
+    "deathSaves": "{{s}} ✓ / {{f}} ✗",
+    "passiveHint": "Passive Werte = 10 + Fertigkeitsbonus. Werte kommen aus den Charakterbögen (aktualisiert alle 20 Sekunden und bei Kampf-Änderungen).",
+    "quickRolls": "Verdeckte Schnellwürfe",
+    "hiddenRoll": "Verdeckter Wurf (DM-Bildschirm)",
+    "rolls": {
+      "d20": "W20",
+      "d20adv": "W20 Vorteil",
+      "d20dis": "W20 Nachteil",
+      "d100": "W100",
+      "2d6": "2W6",
+      "d4": "W4"
+    },
+    "quickHint": "Nur für dich (und andere DMs) sichtbar – z. B. für Zufallsbegegnungen oder geheime Proben.",
+    "dcTitle": "Schwierigkeitsgrade",
+    "dc": {
+      "5": "Sehr leicht",
+      "10": "Leicht",
+      "15": "Mittel",
+      "20": "Schwer",
+      "25": "Sehr schwer",
+      "30": "Nahezu unmöglich"
+    },
+    "coverHint": "Deckung: halb +2, Dreiviertel +5 auf RK und GES-Rettungswürfe; vollständig = kein direktes Ziel.",
+    "rules": "Regeln",
+    "rulesFilter": "Regel suchen …",
+    "noRules": "Keine Regeln gefunden.",
+    "rulesHint": "Aus dem Wiki (Regeln nach SRD 5.1) – dort lassen sie sich ergänzen."
   }
 }

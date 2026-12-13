@@ -37,3 +37,4 @@ export * from './relations';
 export * from './search';
 export * from './setup';
 export * from './companions';
+export * from './dmScreen';

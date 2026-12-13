@@ -4166,5 +4166,57 @@
     "sessionHint": "Public rolls of the last 12 hours. Lucky/unlucky from 3 d20 rolls.",
     "allHint": "All public rolls since counting started (dropped dice from advantage/disadvantage don't count).",
     "avgHead": "avg d20"
+  },
+  "dmScreen": {
+    "title": "DM screen",
+    "story": "Story",
+    "toBoard": "To the board",
+    "noStory": "You don't run a story yet – the DM screen is available to the dungeon masters of a story.",
+    "party": "Party",
+    "noCharacters": "No character sheets are assigned to this story yet.",
+    "round": "Round {{n}}",
+    "turn": "turn: {{name}}",
+    "level": "Level {{n}}",
+    "col": {
+      "name": "Character",
+      "ac": "AC",
+      "hp": "HP",
+      "perceptionLong": "Passive Perception",
+      "insight": "Insight",
+      "insightLong": "Passive Insight",
+      "investigation": "Invest.",
+      "investigationLong": "Passive Investigation",
+      "dc": "Spell DC",
+      "senses": "Senses & speed",
+      "notes": "Notes"
+    },
+    "darkvision": "Darkvision {{m}} m",
+    "deathSaves": "{{s}} ✓ / {{f}} ✗",
+    "passiveHint": "Passive scores = 10 + skill bonus. Values come from the character sheets (refreshed every 20 seconds and on combat changes).",
+    "quickRolls": "Hidden quick rolls",
+    "hiddenRoll": "Hidden roll (DM screen)",
+    "rolls": {
+      "d20": "d20",
+      "d20adv": "d20 adv.",
+      "d20dis": "d20 disadv.",
+      "d100": "d100",
+      "2d6": "2d6",
+      "d4": "d4"
+    },
+    "quickHint": "Visible only to you (and other DMs) – e.g. for random encounters or secret checks.",
+    "dcTitle": "Difficulty classes",
+    "dc": {
+      "5": "Very easy",
+      "10": "Easy",
+      "15": "Medium",
+      "20": "Hard",
+      "25": "Very hard",
+      "30": "Nearly impossible"
+    },
+    "coverHint": "Cover: half +2, three-quarters +5 to AC and DEX saves; total = can't be targeted directly.",
+    "rules": "Rules",
+    "rulesFilter": "Search rules …",
+    "noRules": "No rules found.",
+    "rulesHint": "From the wiki (rules per SRD 5.1) – you can add more there."
   }
 }
