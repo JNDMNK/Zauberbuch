@@ -35,6 +35,8 @@ export function SessionPlanPanel({ storyId, embedded = false, startOpen = false 
   const [refs, setRefs] = useState<Record<Exclude<PlanStepKind, 'note' | 'scene'>, Ref[]>>({ map: [], combat: [], handout: [], board: [] });
   const [sounds, setSounds] = useState<Ref[]>([]);
   const [toTv, setToTv] = useState(true);
+  // Szenen beim Weiterschalten automatisch starten (Musik, Wetter, Anzeige)
+  const [autoScene, setAutoScene] = useStoredFlag('plan-auto-scene', true);
   const load = useCallback(() => {
     api.plans(storyId).then((r) => (setPlans(r.plans), setOpenId((id) => id ?? r.plans[0]?.id ?? null)), setError);
   }, [storyId]);
@@ -86,6 +88,13 @@ export function SessionPlanPanel({ storyId, embedded = false, startOpen = false 
       toast.error(errorMessage(t, err));
     }
   };
+  /** Schritt wechseln; Szenen starten dabei automatisch (falls eingeschaltet) */
+  const move = async (input: { current: number; steps?: PlanStep[] }) => {
+    if (!plan || input.current === plan.current) return;
+    const step = plan.steps[input.current];
+    await save(input);
+    if (autoScene && step?.kind === 'scene' && canShow(step)) await show(step);
+  };
   const refName = (s: PlanStep) => (s.kind === 'scene' ? (s.scene?.title || refs.map.find((r) => r.id === s.scene?.mapId)?.name || '') : s.kind === 'note' || !s.refId ? '' : (refs[s.kind].find((r) => r.id === s.refId)?.name ?? '?'));
   const canShow = (s: PlanStep) => (s.kind === 'scene' ? !!s.scene && (!!s.scene.mapId || !!s.scene.imageUrl || !!s.scene.title || !!s.scene.soundId || s.scene.weather !== 'keep') : s.kind !== 'note' && !!s.refId);
 
@@ -100,7 +109,7 @@ export function SessionPlanPanel({ storyId, embedded = false, startOpen = false 
           </p>
           {cur.text && <p className="whitespace-pre-wrap font-display text-xl">{cur.text}</p>}
           <div className="flex flex-wrap items-center gap-2">
-            <button type="button" className="btn-secondary !py-1" disabled={plan.current <= 0} onClick={() => void save({ current: plan.current - 1 })}>
+            <button type="button" className="btn-secondary !py-1" disabled={plan.current <= 0} onClick={() => void move({ current: plan.current - 1 })}>
               <ChevronLeft className="h-4 w-4" />
               {t('plan.prev')}
             </button>
@@ -114,7 +123,7 @@ export function SessionPlanPanel({ storyId, embedded = false, startOpen = false 
               type="button"
               className="btn-secondary !py-1"
               disabled={plan.current >= plan.steps.length - 1}
-              onClick={() => void save({ current: plan.current + 1, steps: plan.steps.map((s, i) => (i === plan.current ? { ...s, done: true } : s)) })}
+              onClick={() => void move({ current: plan.current + 1, steps: plan.steps.map((s, i) => (i === plan.current ? { ...s, done: true } : s)) })}
             >
               {t('plan.next')}
               <ChevronRight className="h-4 w-4" />
@@ -122,6 +131,10 @@ export function SessionPlanPanel({ storyId, embedded = false, startOpen = false 
             <label className="ml-auto flex items-center gap-1.5 text-sm">
               <input type="checkbox" checked={toTv} onChange={(e) => setToTv(e.target.checked)} />
               {t('plan.toTv')}
+            </label>
+            <label className="flex items-center gap-1.5 text-sm" title={t('plan.autoSceneHint')}>
+              <input type="checkbox" checked={autoScene} onChange={(e) => setAutoScene(e.target.checked)} data-testid="plan-auto-scene" />
+              {t('plan.autoScene')}
             </label>
           </div>
         </section>
@@ -195,7 +208,7 @@ export function SessionPlanPanel({ storyId, embedded = false, startOpen = false 
         <ol className="space-y-2">
           {plan.steps.map((s, i) => (
             <li key={s.id} className={`parchment flex flex-wrap items-start gap-2 p-3 ${i === plan.current ? 'ring-2 ring-amber-500' : ''} ${s.done ? 'opacity-60' : ''}`}>
-              <button type="button" className="btn-icon h-8 w-8" onClick={() => void save({ current: i })} aria-label={t('plan.goto', { n: i + 1 })} title={t('plan.goto', { n: i + 1 })}>
+              <button type="button" className="btn-icon h-8 w-8" onClick={() => void move({ current: i })} aria-label={t('plan.goto', { n: i + 1 })} title={t('plan.goto', { n: i + 1 })}>
                 {s.done ? <Check className="h-4 w-4 text-emerald-700" /> : <span className="text-sm font-bold">{i + 1}</span>}
               </button>
               <select className="input !w-auto !py-1" value={s.kind} onChange={(e) => void save({ steps: plan.steps.map((x) => (x.id === s.id ? { ...x, kind: e.target.value as PlanStepKind, refId: null } : x)) })} aria-label={t('plan.kind')}>

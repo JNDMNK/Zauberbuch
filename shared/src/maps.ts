@@ -200,6 +200,9 @@ export const mapUpdateSchema = z
     building: z.string().trim().max(60).optional(),
     floor: z.number().int().min(-20).max(50).optional(),
     floorLabel: z.string().trim().max(40).optional(),
+    /** Geräuschkulisse (Audiodatei der Geschichte) und Wetter, sobald die Karte auf der Tisch-Anzeige erscheint */
+    soundId: z.string().min(1).max(64).nullable().optional(),
+    weather: z.enum(['keep', 'none', 'rain', 'storm', 'snow', 'fog', 'flicker', 'embers']).optional(),
   })
   .refine((v) => Object.values(v).some((x) => x !== undefined), { message: 'Nothing to update' });
 
@@ -246,6 +249,9 @@ export interface StoryMapDto {
   building: string;
   floor: number;
   floorLabel: string;
+  /** Geräuschkulisse und Wetter auf der Tisch-Anzeige (nur für den DM; Spieler: null/'keep') */
+  soundId: string | null;
+  weather: 'keep' | 'none' | 'rain' | 'storm' | 'snow' | 'fog' | 'flicker' | 'embers';
   updatedAt: string;
 }
 

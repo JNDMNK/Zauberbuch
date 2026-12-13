@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import sharp from 'sharp';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma';
+import { applyMapAmbience } from '../lib/ambience';
 import { requestTrapSave } from './rollRequests';
 import { requestedWidth, sizedImage } from '../lib/imageSizes';
 import { validate } from '../lib/validate';
@@ -289,6 +290,8 @@ const baseDto = (m: StoryMap, dm: boolean, own: Set<string> = new Set(), vis: bo
   building: m.building,
   floor: m.floor,
   floorLabel: m.floorLabel,
+  soundId: dm ? m.soundId : null,
+  weather: dm ? ((m.weather || 'keep') as StoryMapDto['weather']) : 'keep',
   updatedAt: m.updatedAt.toISOString(),
 });
 
@@ -353,6 +356,8 @@ mapsRouter.put('/:id', async (req, res) => {
       ...(input.building !== undefined ? { building: input.building } : {}),
       ...(input.floor !== undefined ? { floor: input.floor } : {}),
       ...(input.floorLabel !== undefined ? { floorLabel: input.floorLabel } : {}),
+      ...(input.soundId !== undefined ? { soundId: input.soundId } : {}),
+      ...(input.weather !== undefined ? { weather: input.weather } : {}),
     },
   });
   const explored = await updateExplored(updated);
@@ -717,6 +722,7 @@ mapsRouter.post('/:id/links/:linkId/travel', async (req, res) => {
   // Tisch-Anzeige folgt, wenn sie die bisherige Karte zeigt
   const story = await prisma.story.findUnique({ where: { id: m.storyId }, select: { displayState: true } });
   if (story?.displayState.includes(`"kind":"map"`) && story.displayState.includes(`"id":"${m.id}"`)) {
+    await applyMapAmbience(m.storyId, target.id, false);
     await prisma.story.update({ where: { id: m.storyId }, data: { displayState: JSON.stringify({ kind: 'map', id: target.id }) } });
     publishToDisplays(m.storyId, { type: 'display', storyId: m.storyId });
   } else if (enc && story?.displayState.includes(`"kind":"combat"`) && story.displayState.includes(`"id":"${enc.id}"`)) {

@@ -3025,7 +3025,11 @@
       "switch": "Ebenen von {{building}}",
       "count_one": "{{count}} Ebene",
       "count_other": "{{count}} Ebenen"
-    }
+    },
+    "sound": "Musik",
+    "soundNone": "– keine –",
+    "weather": "Wetter",
+    "ambienceHint": "Startet automatisch, sobald die Karte auf der Tisch-Anzeige erscheint"
   },
   "recap": {
     "button": "Sitzungsbericht",
@@ -3701,7 +3705,9 @@
       "soundStop": "Musik: aus",
       "weather": "Wetter",
       "weatherKeep": "Wetter: unverändert"
-    }
+    },
+    "autoScene": "Szenen automatisch starten",
+    "autoSceneHint": "Beim Weiterschalten auf einen Szenen-Schritt startet dessen Musik, Wetter und Anzeige von selbst"
   },
   "transfer": {
     "button": "Export/Import",

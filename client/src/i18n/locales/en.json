@@ -3025,7 +3025,11 @@
       "switch": "Floors of {{building}}",
       "count_one": "{{count}} floor",
       "count_other": "{{count}} floors"
-    }
+    },
+    "sound": "Music",
+    "soundNone": "– none –",
+    "weather": "Weather",
+    "ambienceHint": "Starts automatically when the map appears on the table display"
   },
   "recap": {
     "button": "Session recap",
@@ -3701,7 +3705,9 @@
       "soundStop": "Music: off",
       "weather": "Weather",
       "weatherKeep": "Weather: unchanged"
-    }
+    },
+    "autoScene": "Start scenes automatically",
+    "autoSceneHint": "Switching to a scene step starts its music, weather and display automatically"
   },
   "transfer": {
     "button": "Export/Import",

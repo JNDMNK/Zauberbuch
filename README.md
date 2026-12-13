@@ -1106,6 +1106,13 @@ Infotafel → **Beiträge**, Filter **„Chronik“**: eine Zeitleiste aus Sitzu
 
 Infotafel → **DM**, einklappbarer Kasten **„Ablauf“** über dem Kampagnenbuch (zugeklappt bleibt der aktuelle Schritt mit Zurück/Weiter sichtbar): Pläne mit Schritten – Notiz/Vorlesetext, Karte, Kampf, Handout oder schwarzes Brett. Am Spielabend schaltet der DM mit „Weiter“ durch; „Zeigen“ öffnet die Karte bzw. das Handout bei den Spielern, öffnet das Brett oder den Kampf und schaltet auf Wunsch die Tisch-Anzeige mit um. Schrittart **„Szene“**: Karte oder Stimmungsbild (mit Titel und Bild), Musik (unverändert, aus oder eine
 Audiodatei) und Wetter – „Szene starten“ schaltet alles auf einen Klick um.
+Mit **„Szenen automatisch starten“** (Standard: an) startet ein Szenen-Schritt schon beim Weiterschalten – Musik,
+Wetter und Anzeige wechseln, ohne dass der DM extra klicken muss.
+
+**Geräusche je Karte:** Im Karten-Menü (Karten-Einstellungen) hinterlegt der DM für jede Karte eine **Musik** und ein
+**Wetter**. Sobald die Karte auf der Tisch-Anzeige erscheint – per „Zeigen“, über einen Kartenübergang oder einen
+Ablauf-Schritt –, startet ihre Geräuschkulisse automatisch. Zeigt die Anzeige die Karte bereits, bleibt eine vom DM
+angehaltene Musik aus.
 
 ### Geschichte exportieren/importieren
 
@@ -1969,6 +1976,7 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `GET`/`POST /api/series/stories/:storyId` · `PUT`/`DELETE /api/series/:id` · `POST /api/series/:id/rsvp` · `POST /api/series/:id/skip` | Mitglied (Anlegen/Ändern/Absagen: DM) | Serien `{ title, startDate, time, intervalWeeks, location, active }` mit den nächsten Terminen; Zusage `{ date, status: yes\|maybe\|no, note }`; Termin absagen `{ date, skipped }`; Erinnerung `series_reminder` am Vortag |
 | `GET /api/story-tools/stories/:storyId/export` · `POST /api/story-tools/stories/:storyId/import` | DM | Vorbereitete Inhalte der Geschichte als JSON (`format: "zauberbuch-story"`); Import fügt sie mit neuen Kennungen hinzu und antwortet mit `{ imported: { notes, maps, quests, … } }` (bis 300 MB) |
 | `PUT /api/maps/:id` `{ building, floor, floorLabel }` | DM | Stockwerke: gleicher Gebäudename fasst Karten zu Ebenen zusammen (`floor` −20…50 = Reihenfolge) |
+| `PUT /api/maps/:id` `{ soundId, weather }` | DM | Geräuschkulisse (Audiodatei der Geschichte oder `null`) und Wetter (`keep` = unverändert) der Karte – starten automatisch, wenn die Karte auf der Tisch-Anzeige erscheint |
 | `POST /api/maps/:id/pins` · `PUT`/`DELETE /api/maps/:id/pins/:pinId` | Mitglied (Karte freigegeben) | Notiz-Nadeln `{ x, y, label, color, shared }`; ändern nur der Besitzer, löschen Besitzer oder DM (geteilte); `pins` im Karten-DTO enthält eigene und geteilte Nadeln |
 | `POST /api/maps/:id/templates` · `DELETE /api/maps/:id/templates[/:templateId]` · `POST /api/maps/:id/links/:linkId/travel` | Mitglied (Reise: DM) | Geteilte Schablonen `{ shape, size, ox, oy, tx, ty, label? }` (Spieler entfernen eigene, DM alle); Reise über einen Übergang `{ party, encounterId? }`. Übergänge `links`, Lichter `lights` und Gelände `terrain` (Bitfolge) ändert der DM über `PUT /api/maps/:id` |
 | `POST /api/combat/encounters/:id/save-request` · `…/save-request/roll` · `…/save-request/apply` · `DELETE …/save-request` · `POST /api/combat/combatants/:id/turn-state` | DM (Würfeln: Spieler für eigenen Charakter; Zug-Tracker: auch Besitzer) | Rettungswurf `{ ability, dc, label?, combatantIds }` → `saveRequest` im Kampf; würfeln `{ combatantId }`; anwenden `{ damage, halfOnSuccess }`. Zug-Tracker `{ action?, bonus?, reaction? }`, Bewegung zählt beim Figurenzug. `POST /api/combat/combatants/:id/hp` gilt jetzt auch für Spielercharaktere (DM). Legendäre Aktionen/Resistenzen über `PATCH /api/combat/combatants/:id` |

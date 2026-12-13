@@ -736,6 +736,7 @@ export function MapViewer({
                   ))}
                 </select>
               </label>
+              {storyId && <MapAmbienceControls storyId={storyId} map={map} onSave={(patch) => void save(patch)} />}
               {fogOn && <p className="text-xs text-parchment-700 dark:text-parchment-400">{t('maps.dmFogHint')}</p>}
               <hr className="border-parchment-400/50 dark:border-night-700" />
             </>
@@ -1613,3 +1614,38 @@ function useEdgeMap(url: string | null) {
   return fn;
 }
 
+
+/** DM: Geräuschkulisse und Wetter der Karte – starten automatisch, sobald die Karte auf der Tisch-Anzeige erscheint */
+function MapAmbienceControls({ storyId, map, onSave }: { storyId: string; map: StoryMapDto; onSave: (patch: { soundId?: string | null; weather?: StoryMapDto['weather'] }) => void }) {
+  const { t } = useTranslation();
+  const [sounds, setSounds] = useState<{ id: string; name: string }[]>([]);
+  useEffect(() => {
+    api.sounds(storyId).then((r) => setSounds(r.sounds.map((x) => ({ id: x.id, name: x.name }))), () => undefined);
+  }, [storyId]);
+  return (
+    <>
+      <label className="flex items-center justify-between gap-2" title={t('maps.ambienceHint')}>
+        {t('maps.sound')}
+        <select className="input !w-auto max-w-[10rem] !py-0.5" value={map.soundId ?? ''} onChange={(e) => onSave({ soundId: e.target.value || null })} data-testid="map-sound">
+          <option value="">{t('maps.soundNone')}</option>
+          {sounds.map((x) => (
+            <option key={x.id} value={x.id}>
+              ♪ {x.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="flex items-center justify-between gap-2" title={t('maps.ambienceHint')}>
+        {t('maps.weather')}
+        <select className="input !w-auto !py-0.5" value={map.weather} onChange={(e) => onSave({ weather: e.target.value as StoryMapDto['weather'] })} data-testid="map-weather">
+          <option value="keep">{t('plan.scene.weatherKeep')}</option>
+          {(['none', 'rain', 'storm', 'snow', 'fog', 'flicker', 'embers'] as const).map((w) => (
+            <option key={w} value={w}>
+              {t(`ambience.weathers.${w}`)}
+            </option>
+          ))}
+        </select>
+      </label>
+    </>
+  );
+}

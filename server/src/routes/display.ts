@@ -4,6 +4,7 @@ import { randomBytes } from 'node:crypto';
 import { z } from 'zod';
 import { ambienceSchema, displayStateSchema, type Ambience, type DisplayDto, type DisplaySettingsDto, type DisplayState } from '@zauberbuch/shared';
 import { prisma } from '../lib/prisma';
+import { applyMapAmbience } from '../lib/ambience';
 import { diceStats } from './dice';
 import { validate } from '../lib/validate';
 import { conflict, forbidden, notFound } from '../lib/errors';
@@ -89,23 +90,14 @@ displayRouter.put('/stories/:storyId/state', requireAuth, async (req, res) => {
       state.kind === 'map' ? await prisma.storyMap.count({ where }) : state.kind === 'combat' ? await prisma.encounter.count({ where }) : state.kind === 'board' ? await prisma.questBoard.count({ where }) : await prisma.handout.count({ where });
     if (!found) throw notFound();
   }
+  // Karte mit eigener Geräuschkulisse/eigenem Wetter: startet automatisch, wenn sie neu auf die Anzeige kommt
+  const before = stateOf(story);
+  if (state.kind === 'map' && !(before.kind === 'map' && before.id === state.id)) await applyMapAmbience(story.id, state.id, false);
   const updated = await prisma.story.update({ where: { id: story.id }, data: { displayState: JSON.stringify(state) } });
   publishToDisplays(story.id, { type: 'display', storyId: story.id });
   publishToStory(story.id, { type: 'display', storyId: story.id }, 'dm');
   res.json(settings(updated));
 });
-
-/** Geräuschkulisse/Wetter aus anderen Bereichen ändern (Reise-Modus, Szenen-Schritt); ungültige Geräusche werden ignoriert */
-export async function updateAmbience(storyId: string, patch: Partial<Ambience>) {
-  const story = await prisma.story.findUnique({ where: { id: storyId }, select: { displayAmbience: true } });
-  if (!story) return;
-  const next = ambienceSchema.parse({ ...ambienceOf(story), ...patch });
-  if (next.soundId && !(await prisma.storySound.count({ where: { id: next.soundId, storyId } }))) return;
-  if (!next.soundId) next.playing = false;
-  await prisma.story.update({ where: { id: storyId }, data: { displayAmbience: JSON.stringify(next) } });
-  publishToDisplays(storyId, { type: 'display', storyId });
-  publishToStory(storyId, { type: 'display', storyId }, 'dm');
-}
 
 /** Geräuschkulisse und Wetter setzen (DM); die Audiodatei muss zur Geschichte gehören */
 displayRouter.put('/stories/:storyId/ambience', requireAuth, async (req, res) => {

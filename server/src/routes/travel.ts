@@ -26,7 +26,7 @@ import { storyRole } from '../lib/stories';
 import { publishToStory } from '../lib/events';
 import { parseSheet, saveSheet } from './party';
 import { loadCalendar, saveCalendar } from './calendar';
-import { updateAmbience } from './display';
+import { updateAmbience } from '../lib/ambience';
 
 /**
  * Reise-Modus je Geschichte (Infotafel → Welt → Reisen): DMs legen Reisen an und lassen Tage vergehen; Spieler sehen
