@@ -548,7 +548,12 @@
     "trash_restore_failed": "Der Eintrag ließ sich nicht wiederherstellen.",
     "trash_not_found": "Dieser Eintrag ist nicht mehr im Papierkorb.",
     "map_plan_too_big": "Die Karte hat zu viele Mauern oder Lichter. Entferne einige und speichere noch einmal.",
-    "map_built_grid": "Selbst gebaute Karten haben ein festes Raster."
+    "map_built_grid": "Selbst gebaute Karten haben ein festes Raster.",
+    "container_changed": "Der Inhalt hat sich inzwischen geändert und wurde neu geladen. Bitte prüfe ihn und speichere noch einmal.",
+    "container_item_gone": "Das hat gerade schon jemand genommen.",
+    "container_limit": "Auf dieser Karte sind schon zu viele Behälter.",
+    "container_thing_gone": "Dieses Objekt steht nicht mehr auf der Karte.",
+    "container_fixed": "Dieser Behälter gehört zu einem Objekt der Karte. Verschiebe ihn im Karten-Editor."
   },
   "damageType": {
     "acid": "Säure",
@@ -1176,7 +1181,8 @@
       "series_reminder": "Morgen: {{title}} („{{story}}“), {{when}} – {{yes}} Zusagen, {{no}} Absagen",
       "series_cancelled": "Abgesagt: {{title}} („{{story}}“) am {{when}}",
       "series_restored": "Findet doch statt: {{title}} („{{story}}“) am {{when}}",
-      "effect_ended": "{{character}}: {{effects}} ist abgelaufen"
+      "effect_ended": "{{character}}: {{effects}} ist abgelaufen",
+      "container_opened": "„{{name}}“ ist offen. Schau hinein und nimm dir, was du brauchst."
     },
     "open": "Öffnen"
   },
@@ -2823,7 +2829,8 @@
       "trap": "Falle",
       "note": "Raumnotiz",
       "pin": "Notiz-Nadel",
-      "sight": "Sichtlinie"
+      "sight": "Sichtlinie",
+      "container": "Behälter"
     },
     "brush": "Pinsel",
     "revealAll": "Alles aufdecken",
@@ -2961,7 +2968,7 @@
     "editTools": "Bearbeiten",
     "settings": "Karten-Einstellungen",
     "show": "Zeigen",
-    "shortcutsHint": "Tastenkürzel: V Ansehen · P Ping · M Messen · T Schablone; DM: A Aufdecken · H Verdecken · N Markierung (in der Vorbereitung zusätzlich F Figur · W Mauern · U Übergang · G Gelände · L Licht · R Raster).",
+    "shortcutsHint": "Tastenkürzel: V Ansehen · P Ping · M Messen · T Schablone; DM: A Aufdecken · H Verdecken · N Markierung (in der Vorbereitung zusätzlich F Figur · W Mauern · U Übergang · G Gelände · L Licht · B Behälter · R Raster).",
     "link": {
       "link": "Übergang",
       "add": "Übergang anlegen",
@@ -3208,6 +3215,48 @@
         "rock": "Felsblock",
         "bones": "Knochen"
       }
+    },
+    "container": {
+      "container": "Behälter",
+      "hint": "Klick auf die Karte stellt einen Behälter auf, vorhandene anklicken zum Befüllen. Frei gesetzte lassen sich ziehen. Truhen, Fässer und Schränke aus dem Karten-Editor sind schon Behälter.",
+      "state_empty": "leer",
+      "state_filled": "befüllt",
+      "state_open": "offen für {{names}}",
+      "near": "{{names}} steht davor",
+      "name": "Name",
+      "namePlaceholder": "z. B. Eisentruhe",
+      "note": "Notiz (nur für dich)",
+      "notePlaceholder": "z. B. verschlossen, SG 15",
+      "content": "Inhalt",
+      "coins": "Münzen",
+      "items": "Gegenstände",
+      "addItem": "Gegenstand",
+      "itemsHint": "Beim Tippen schlägt die Suche magische Gegenstände und die Ausrüstung der Geschichte vor.",
+      "openFor": "Wer sieht den Inhalt?",
+      "openForHint": "Bei den ausgewählten Spielern geht der Behälter sofort auf. Wer davor steht, ist schon angehakt.",
+      "standsHere": "steht davor",
+      "noCharacters": "In dieser Geschichte gibt es noch keine Charaktere.",
+      "open": "Öffnen",
+      "apply": "Übernehmen",
+      "shut": "Wieder schließen",
+      "opened": "„{{name}}“ ist offen.",
+      "closed": "„{{name}}“ ist wieder zu.",
+      "saved": "Inhalt gespeichert.",
+      "taken": "Schon genommen",
+      "takenLine": "{{what}} → {{to}}",
+      "party": "Gruppenkasse",
+      "empty": "Hier ist nichts (mehr) drin.",
+      "for": "Nehmen für",
+      "take": "Nehmen",
+      "takeAll": "Alles nehmen",
+      "splitCoins_one": "Aufteilen ({{count}})",
+      "splitCoins_other": "Auf {{count}} aufteilen",
+      "took": "Genommen: {{what}}",
+      "everything": "alles",
+      "shutByDm": "Der Behälter wurde geschlossen.",
+      "deleteTitle": "Behälter leeren und entfernen?",
+      "deleteText": "Der Inhalt von „{{name}}“ geht dabei verloren.",
+      "takeQty": "Anzahl von {{name}}"
     }
   },
   "recap": {

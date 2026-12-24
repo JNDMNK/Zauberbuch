@@ -823,10 +823,52 @@ model StoryMap {
   weather    String      @default("keep")
   /// Bauplan einer selbst gebauten Karte (JSON, shared/mapPlan.ts); leer = hochgeladenes Bild
   plan       String      @default("")
+  containers MapContainer[]
   createdAt  DateTime    @default(now())
   updatedAt  DateTime    @updatedAt
 
   @@index([storyId])
+}
+
+/// Behälter auf einer Karte (Truhe, Fass …) mit Münzen und Gegenständen; der DM öffnet ihn für einzelne Charaktere
+model MapContainer {
+  id        String             @id @default(cuid())
+  mapId     String
+  map       StoryMap           @relation(fields: [mapId], references: [id], onDelete: Cascade)
+  /// Objekt des Bauplans (Thing.id); leer = frei auf der Karte gesetzt
+  thingId   String?
+  name      String
+  x         Float
+  y         Float
+  /// nur für den DM
+  note      String             @default("")
+  pp        Int                @default(0)
+  gp        Int                @default(0)
+  ep        Int                @default(0)
+  sp        Int                @default(0)
+  cp        Int                @default(0)
+  /// geöffnet für diese Charaktere: JSON [characterId]; [] = geschlossen
+  openFor   String             @default("[]")
+  /// was schon genommen wurde: JSON [{ name, qty, to }] bzw. [{ coins, to }]
+  taken     String             @default("[]")
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
+  items     MapContainerItem[]
+
+  @@unique([mapId, thingId])
+}
+
+model MapContainerItem {
+  id          String       @id @default(cuid())
+  containerId String
+  container   MapContainer @relation(fields: [containerId], references: [id], onDelete: Cascade)
+  position    Int          @default(0)
+  name        String
+  qty         Int          @default(1)
+  magicItemId String?
+  catalogId   String?
+
+  @@index([containerId])
 }
 
 /// Kampagnenkalender einer Geschichte: eigene Monate/Wochentage (JSON) und aktuelles Spielwelt-Datum

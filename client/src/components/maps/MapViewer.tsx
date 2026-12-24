@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Bomb, StickyNote, BrickWall, Brush, CircleUser, DoorClosed, DoorOpen, Eraser, Grid3x3, Lock, Ruler, Eye, EyeOff, Hand, MapPin, Minus, ScanEye, Plus, Presentation, Pencil, Radio, Signpost, Mountain, Flame, Pin, Users, Scan, Settings2, Shapes, Trash2, X } from 'lucide-react';
+import { Bomb, Package, StickyNote, BrickWall, Brush, CircleUser, DoorClosed, DoorOpen, Eraser, Grid3x3, Lock, Ruler, Eye, EyeOff, Hand, MapPin, Minus, ScanEye, Plus, Presentation, Pencil, Radio, Signpost, Mountain, Flame, Pin, Users, Scan, Settings2, Shapes, Trash2, X } from 'lucide-react';
 import { useLiveEventRaw } from '../../hooks/useLiveEvents';
 import { MAP_COLORS, METERS_PER_CELL, gridDistance, cellAt, cellIndexAt, decodeFog, encodeFog, gridOf, snapToGrid, reachableCells, templateCells, templateOrigin, tokenCells, tokenDistanceM, TEMPLATE_SHAPES, TEMPLATE_DEFAULT_SIZE, spellArea, spellRangeMeters, type TemplateShape, type MapGrid, type MapMarker, type MapToken, type MapWall, type MapLink, type MapTrap, type MapNote, type DisplayState, type Condition, type StoryMapDto } from '@zauberbuch/shared';
 import { api } from '../../lib/api';
@@ -13,6 +13,7 @@ import { screenWidth, withWidth } from '../../lib/imageSize';
 import { gridBoxStyle } from './gridStyle';
 import { CONDITION_ICONS } from './conditionIcons';
 import { LightsLayer, LinkDialog, LinksLayer, NoteDialog, NotesLayer, PinDialog, PinsLayer, type PinDraft, SharedTemplates, TerrainOverlay, TrapDialog, TrapsLayer } from './MapLayers';
+import { ContainerDialog, ContainersLayer, newContainer, showContainer, useContainers, type EditContainer } from './Containers';
 import { SightLineLayer, SightPanel, useSight, type SightPick } from './SightLine';
 import { useAuth } from '../../context/AuthContext';
 export { gridBoxStyle };
@@ -28,7 +29,7 @@ const PIN_CLS: Record<MapMarker['color'], string> = {
 
 const TALL_PAD = '3.5rem';
 const ZOOM_STEPS = [0.25, 0.5, 0.75, 1, 1.5, 2, 2.5, 3, 3.5, 4];
-type Tool = 'view' | 'reveal' | 'hide' | 'marker' | 'token' | 'ping' | 'grid' | 'measure' | 'walls' | 'template' | 'link' | 'terrain' | 'light' | 'trap' | 'note' | 'pin' | 'sight';
+type Tool = 'container' | 'view' | 'reveal' | 'hide' | 'marker' | 'token' | 'ping' | 'grid' | 'measure' | 'walls' | 'template' | 'link' | 'terrain' | 'light' | 'trap' | 'note' | 'pin' | 'sight';
 const LIGHT_SIZES = [1.5, 6, 9, 12];
 const TEMPLATE_SIZES = [1.5, 3, 4.5, 6, 9, 12, 18, 30];
 type WallMode = 'wall' | 'door' | 'secret' | 'window' | 'room' | 'erase';
@@ -361,6 +362,8 @@ export function MapViewer({
   /** Übergänge und Lichtquellen bearbeiten */
   const [linkEdit, setLinkEdit] = useState<MapLink | null>(null);
   const [trapEdit, setTrapEdit] = useState<MapTrap | null>(null);
+  const chests = useContainers(map, manage, !display);
+  const [chestEdit, setChestEdit] = useState<EditContainer | null>(null);
   const [noteEdit, setNoteEdit] = useState<MapNote | null>(null);
   const [pinEdit, setPinEdit] = useState<PinDraft | null>(null);
   const savePin = async (p: PinDraft) => {
@@ -498,6 +501,11 @@ export function MapViewer({
     if (manage && tool === 'note') {
       const p = relPos(e.clientX, e.clientY);
       setNoteEdit({ id: `no${Date.now().toString(36)}`, ...p, title: '', text: '' });
+      return;
+    }
+    if (manage && tool === 'container') {
+      const p = relPos(e.clientX, e.clientY);
+      setChestEdit(newContainer(map, map.calibrated ? snapToGrid(g, p.x, p.y, 1) : p, t('maps.container.container')));
       return;
     }
     if (manage && tool === 'light') {
@@ -646,6 +654,7 @@ export function MapViewer({
               ['light', Flame, t('maps.tools.light'), 'L'],
               ['trap', Bomb, t('maps.tools.trap'), 'X'],
               ['note', StickyNote, t('maps.tools.note'), 'O'],
+              ['container', Package, t('maps.tools.container'), 'B'],
               // selbst gebaute Karten bringen ihr Raster genau mit
               ...(map.plan ? [] : [['grid', Grid3x3, t('maps.tools.grid'), 'R'] as const]),
             ] as ToolDef[])),
@@ -928,6 +937,8 @@ export function MapViewer({
       hint(t('maps.trap.hint'))
     ) : tool === 'note' && manage ? (
       hint(t('maps.mapNote.hint'))
+    ) : tool === 'container' && manage ? (
+      hint(t('maps.container.hint'))
     ) : tool === 'link' && manage ? (
       hint(t('maps.link.hint'))
     ) : tool === 'pin' ? (
@@ -1133,6 +1144,7 @@ export function MapViewer({
               </button>
             );
           })}
+          {!display && <ContainersLayer map={map} list={chests.list} manage={manage} active={tool === 'view' || tool === 'container'} editing={manage && tool === 'container'} onOpen={(c) => (manage ? setChestEdit(c) : showContainer(c.id))} onMoved={chests.reload} />}
           {manage && !display && <TrapsLayer map={map} editing={tool === 'trap'} onEdit={setTrapEdit} />}
           {manage && !display && <NotesLayer map={map} editing={tool === 'note'} onEdit={setNoteEdit} />}
           {manage && !display && <LightsLayer map={map} editing={tool === 'light'} onToggle={(l) => void save({ lights: map.lights.map((x) => (x.id === l.id ? { ...x, on: !x.on } : x)) })} onRemove={(l) => void save({ lights: map.lights.filter((x) => x.id !== l.id) })} />}
@@ -1188,6 +1200,7 @@ export function MapViewer({
         </div>
       </div>
       </div>
+      {chestEdit && <ContainerDialog map={map} storyId={chests.storyId} container={chests.list.find((c) => (chestEdit.id ? c.id === chestEdit.id : chestEdit.thingId && c.thingId === chestEdit.thingId)) ?? chestEdit} characters={chests.characters} onSaved={(c) => (chests.reload(), setChestEdit(c))} onClose={() => (setChestEdit(null), chests.reload())} />}
       {trapEdit && <TrapDialog trap={trapEdit} onClose={() => setTrapEdit(null)} onSave={(tr) => (void save({ traps: upsert(map.traps, tr) }), setTrapEdit(null))} onDelete={() => (void save({ traps: map.traps.filter((x) => x.id !== trapEdit.id) }), setTrapEdit(null))} />}
       {pinEdit && <PinDialog pin={pinEdit} canDelete={manage} onClose={() => setPinEdit(null)} onSave={(p) => void savePin(p)} onDelete={() => void deletePin(pinEdit)} />}
       {noteEdit && <NoteDialog note={noteEdit} editing={tool === 'note'} onClose={() => setNoteEdit(null)} onSave={(n) => (void save({ notes: upsert(map.notes, n) }), setNoteEdit(null))} onDelete={() => (void save({ notes: map.notes.filter((x) => x.id !== noteEdit.id) }), setNoteEdit(null))} />}
