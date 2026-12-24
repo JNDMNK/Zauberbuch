@@ -41,6 +41,101 @@ export const THINGS = {
   bush: { w: 1, h: 1, group: 'nature' },
   rock: { w: 1, h: 1, group: 'nature', blocks: true },
   bones: { w: 1, h: 1, group: 'dungeon', flat: true },
+  // Möbel
+  armchair: { w: 1, h: 1, group: 'furniture' },
+  stool: { w: 1, h: 1, group: 'furniture' },
+  bench: { w: 2, h: 1, group: 'furniture' },
+  throne: { w: 1, h: 1, group: 'furniture' },
+  desk: { w: 2, h: 1, group: 'furniture' },
+  banquet: { w: 4, h: 2, group: 'furniture' },
+  doublebed: { w: 2, h: 2, group: 'furniture' },
+  bedroll: { w: 1, h: 2, group: 'furniture', flat: true },
+  roundrug: { w: 2, h: 2, group: 'furniture', flat: true },
+  fur: { w: 2, h: 2, group: 'furniture', flat: true },
+  bathtub: { w: 1, h: 2, group: 'furniture' },
+  mirror: { w: 1, h: 1, group: 'furniture' },
+  lectern: { w: 1, h: 1, group: 'furniture' },
+  plant: { w: 1, h: 1, group: 'furniture' },
+  // Behälter
+  bigchest: { w: 2, h: 1, group: 'storage', container: true },
+  wardrobe: { w: 2, h: 1, group: 'storage', container: true },
+  drawers: { w: 1, h: 1, group: 'storage', container: true },
+  sack: { w: 1, h: 1, group: 'storage', container: true },
+  basket: { w: 1, h: 1, group: 'storage', container: true },
+  urn: { w: 1, h: 1, group: 'storage', container: true },
+  barrels: { w: 2, h: 2, group: 'storage', container: true },
+  crates: { w: 2, h: 2, group: 'storage', container: true },
+  potions: { w: 2, h: 1, group: 'storage', container: true },
+  weapons: { w: 2, h: 1, group: 'storage', container: true },
+  gold: { w: 1, h: 1, group: 'storage', container: true },
+  coffin: { w: 1, h: 2, group: 'storage', container: true },
+  backpack: { w: 1, h: 1, group: 'storage', container: true },
+  // Licht
+  lantern: { w: 1, h: 1, group: 'light', light: 9 },
+  brazier: { w: 1, h: 1, group: 'light', light: 6 },
+  fireplace: { w: 2, h: 1, group: 'light', light: 6 },
+  chandelier: { w: 2, h: 2, group: 'light', light: 6, tall: true },
+  crystals: { w: 1, h: 1, group: 'light', light: 3 },
+  // Handwerk und Magie
+  anvil: { w: 1, h: 1, group: 'craft' },
+  forge: { w: 2, h: 2, group: 'craft', light: 6 },
+  workbench: { w: 2, h: 1, group: 'craft' },
+  grindstone: { w: 1, h: 1, group: 'craft' },
+  stove: { w: 1, h: 1, group: 'craft', light: 1.5 },
+  loom: { w: 2, h: 1, group: 'craft' },
+  cauldron: { w: 1, h: 1, group: 'craft', light: 1.5 },
+  alchemy: { w: 2, h: 1, group: 'craft' },
+  maptable: { w: 2, h: 2, group: 'craft' },
+  globe: { w: 1, h: 1, group: 'craft' },
+  orb: { w: 1, h: 1, group: 'craft' },
+  ritual: { w: 3, h: 3, group: 'craft', flat: true },
+  portal: { w: 2, h: 2, group: 'craft', light: 3 },
+  // Verlies
+  spiral: { w: 2, h: 2, group: 'dungeon', flat: true },
+  ladder: { w: 1, h: 1, group: 'dungeon', flat: true },
+  trapdoor: { w: 1, h: 1, group: 'dungeon', flat: true },
+  grate: { w: 1, h: 1, group: 'dungeon', flat: true },
+  pit: { w: 2, h: 2, group: 'dungeon', flat: true },
+  spikes: { w: 1, h: 1, group: 'dungeon', flat: true },
+  lever: { w: 1, h: 1, group: 'dungeon' },
+  chains: { w: 1, h: 1, group: 'dungeon', flat: true },
+  cage: { w: 2, h: 2, group: 'dungeon' },
+  rack: { w: 1, h: 2, group: 'dungeon' },
+  brokenpillar: { w: 2, h: 1, group: 'dungeon' },
+  bigstatue: { w: 2, h: 2, group: 'dungeon', blocks: true },
+  obelisk: { w: 1, h: 1, group: 'dungeon', blocks: true },
+  skulls: { w: 1, h: 1, group: 'dungeon' },
+  web: { w: 2, h: 2, group: 'dungeon', flat: true },
+  blood: { w: 1, h: 1, group: 'dungeon', flat: true },
+  // Natur
+  pine: { w: 2, h: 2, group: 'nature', tall: true },
+  deadtree: { w: 2, h: 2, group: 'nature', tall: true },
+  stump: { w: 1, h: 1, group: 'nature' },
+  log: { w: 3, h: 1, group: 'nature' },
+  boulder: { w: 2, h: 2, group: 'nature', blocks: true },
+  stalagmite: { w: 1, h: 1, group: 'nature', blocks: true },
+  mushrooms: { w: 1, h: 1, group: 'nature' },
+  flowers: { w: 1, h: 1, group: 'nature', flat: true },
+  reeds: { w: 1, h: 1, group: 'nature' },
+  cactus: { w: 1, h: 1, group: 'nature' },
+  hedge: { w: 2, h: 1, group: 'nature', blocks: true },
+  // Draußen
+  fountain: { w: 3, h: 3, group: 'outside' },
+  stall: { w: 3, h: 2, group: 'outside' },
+  cart: { w: 2, h: 3, group: 'outside' },
+  tent: { w: 3, h: 3, group: 'outside' },
+  boat: { w: 2, h: 4, group: 'outside' },
+  bridge: { w: 2, h: 3, group: 'outside', flat: true },
+  fence: { w: 2, h: 1, group: 'outside' },
+  signpost: { w: 1, h: 1, group: 'outside' },
+  gravestone: { w: 1, h: 1, group: 'outside' },
+  hay: { w: 1, h: 1, group: 'outside' },
+  field: { w: 2, h: 2, group: 'outside', flat: true },
+  trough: { w: 2, h: 1, group: 'outside' },
+  dummy: { w: 1, h: 1, group: 'outside' },
+  target: { w: 1, h: 1, group: 'outside' },
+  ballista: { w: 2, h: 2, group: 'outside' },
+  banner: { w: 1, h: 1, group: 'outside' },
 } as const satisfies Record<string, ThingInfo & { group: ThingGroup }>;
 /** eingebaute Objekte */
 export type ThingType = keyof typeof THINGS;
@@ -51,6 +146,8 @@ export const isThingType = (t: string): t is ThingType => Object.hasOwn(THINGS, 
 
 export const OWN_MAX_SIZE = 6;
 export const OWN_MAX_PARTS = 60;
+/** Größe der gemeinsamen Sammlung */
+export const OWN_MAX_COUNT = 300;
 export const PART_SHAPES = ['rect', 'rounded', 'oval', 'triangle', 'hexagon', 'star', 'ring', 'cross'] as const;
 export type PartShape = (typeof PART_SHAPES)[number];
 export const MATERIALS = ['wood', 'darkwood', 'stone', 'darkstone', 'iron', 'gold', 'bone', 'leather', 'red', 'blue', 'green', 'purple', 'white', 'black', 'water', 'leaf', 'ember', 'crystal'] as const;
@@ -70,7 +167,8 @@ const partSchema = z.object({
 export type ThingPart = z.output<typeof partSchema>;
 
 const side = z.number().int().min(1).max(OWN_MAX_SIZE);
-export const ownThingInputSchema = z.object({
+/** So steht ein eigenes Objekt in der Sammlung und als Kopie im Bauplan (damit eine Karte für sich vollständig ist) */
+export const ownThingSchema = z.object({
   name: z.string().trim().min(1).max(60),
   w: side,
   h: side,
@@ -81,12 +179,8 @@ export const ownThingInputSchema = z.object({
   container: z.boolean().default(false),
   parts: z.array(partSchema).min(1).max(OWN_MAX_PARTS),
 });
-export type OwnThingInput = z.output<typeof ownThingInputSchema>;
-/** So steht ein eigenes Objekt im Bauplan: als Kopie, damit eine Karte auch ohne die Sammlung vollständig ist */
-export const ownThingSchema = ownThingInputSchema;
-export type OwnThing = OwnThingInput;
-/** Eintrag in der Sammlung eines DM */
-export type OwnThingDto = OwnThingInput & { id: string };
+export type OwnThing = z.output<typeof ownThingSchema>;
+export type OwnThingDto = OwnThing & { id: string };
 
 /** Objekte im Bauplan verweisen mit „own-<id>“ auf ein eigenes Objekt */
 export const ownType = (id: string) => `own-${id}`;

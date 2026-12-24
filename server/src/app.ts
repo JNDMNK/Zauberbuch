@@ -21,6 +21,7 @@ import { boardRouter } from './routes/board';
 import { combatRouter } from './routes/combat';
 import { notificationsRouter } from './routes/notifications';
 import { bestiaryRouter } from './routes/bestiary';
+import { mapObjectsRouter } from './routes/mapObjects';
 import { trashRouter } from './routes/trash';
 import { storiesRouter } from './routes/stories';
 import { itemsRouter } from './routes/items';
@@ -157,6 +158,7 @@ export function createApp(options: { accessLog?: boolean } = {}) {
   api.use('/party', partyRouter);
   api.use('/calendar', calendarRouter);
   api.use('/maps', mapsRouter);
+  api.use('/map-objects', mapObjectsRouter);
   api.use('/npcs', npcsRouter);
   api.use('/relations', relationsRouter);
   api.use('/search', searchRouter);

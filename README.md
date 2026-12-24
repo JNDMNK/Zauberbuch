@@ -830,12 +830,18 @@ ein fertiges Bild (Dungeon-, Stadt- oder Weltkarte), **„Selbst bauen“** öff
 - **Boden:** zehn Böden mit Pinsel. Teilt eine schräge Mauer ein Feld, füllt der Pinsel 1 × 1 nur die Seite unter dem Zeiger.
 - **Mauer:** von Punkt zu Punkt ziehen, **gerade oder in jedem Winkel schräg**. Türen, Geheimtüren und Fenster kommen per Tipp
   auf eine Mauer, auch auf eine schräge. Noch ein Tipp macht wieder Mauer daraus.
-- **Objekte:** 23 Möbel, Lichter und Naturobjekte aufstellen, drehen (R), verschieben, löschen (Entf).
+- **Objekte:** 111 Möbel, Behälter, Lichter, Verlies-, Handwerks-, Natur- und Außenobjekte aufstellen, drehen (R),
+  verschieben, löschen (Entf). Die **Suche** findet auch verwandte Wörter (z. B. „Schatz“), Gruppen grenzen die Auswahl ein.
+- **Eigene Objekte:** „Neu bauen“ öffnet den **Objekt-Baukasten**. Dort setzt du Formen aus 18 Materialien und vorhandene
+  Objekte zusammen (ziehen, vergrößern, drehen, Reihenfolge) und legst Größe (bis 6 × 6 Felder), Licht, Hindernis, flach am
+  Boden und Behälter fest. Der Stift nimmt ein eingebautes Objekt als Vorlage oder ändert ein eigenes. Die Sammlung teilen
+  sich alle Dungeon Master. Jede Karte enthält eine Kopie: Ändern wirkt auf die gerade offene Karte, andere Karten und
+  gelöschte Objekte bleiben dort, wie sie sind.
 - **Radierer** und **Bewegen**; zwei Finger oder das Mausrad zoomen immer. **Strg/⌘ + Z** macht rückgängig.
 
 **„Ausprobieren“** zeigt vor dem Speichern, was eine Figur sieht, hell oder dunkel. Beim Speichern entstehen das
 Kartenbild und daraus **Mauern, Türen, Fenster, Lichtquellen und schwieriges Gelände** (Wasser, Lava, Geröll); Säulen,
-Statuen und Felsblöcke versperren Sicht und Weg. Danach verhält sich die Karte wie jede andere, Geheimtüren sind auch im
+Statuen, Felsen und ähnliche Objekte versperren Sicht und Weg. Danach verhält sich die Karte wie jede andere, Geheimtüren sind auch im
 Bild als Mauer gezeichnet. **„Weiterbauen“** ändert die Karte später: Nebel, Figuren, Fallen, Notizen, offene Türen und
 von Hand ergänzte Mauern bleiben. Größe und Raster sind fest. Alle Böden und Objekte zeichnet die App selbst, es sind
 keine fremden Grafiken enthalten.
@@ -2149,6 +2155,7 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `GET/POST /api/characters/:id/notes` · `PUT/DELETE …/notes/:noteId` | Besitzer/Mitbearbeiter (DM: freigegebene lesen) | Persönliche Notizen |
 | `PUT /api/auth/me/avatar` · `GET /api/avatars/:userId?v=` | angemeldet | Eigenes Profilbild setzen (`{ avatar: Data-URL \| null }`, PNG/JPEG/WebP, im Browser auf 256 px zugeschnitten) bzw. abrufen |
 | `GET`/`POST /api/polls/stories/:storyId` · `PUT /api/polls/:id/votes` · `POST …/decide` · `POST …/status` · `DELETE /api/polls/:id` | Mitglied (anlegen/festlegen/löschen: DM) | Terminabstimmung: `{ title, note?, options: [ISO] }`, Stimmen `{ votes: { optionId: yes\|maybe\|no\|null } }`, festlegen `{ optionId }`, Status `{ status: open\|cancelled }` |
+| `GET`/`POST /api/map-objects?storyId=` · `PUT`/`DELETE /api/map-objects/:id?storyId=` | DM der angegebenen Geschichte | eigene Objekte für den Karten-Editor, gemeinsam für alle DMs (`{ name, w, h, light?, blocks?, flat?, container?, parts }`) |
 | `GET`/`POST /api/npcs/stories/:storyId` · `PUT`/`DELETE /api/npcs/:id` · `PUT /api/npcs/:id/note` | Mitglied | NPC-Verzeichnis: `{ name, role?, location?, attitude?, description?, imageUrl?, revealed? }`. DM: Einträge für alle (sichtbar wenn `revealed`); Spieler: private eigene Einträge (ohne Bild/Freigabe). Notiz `{ body }` privat je Mitglied. DM-Notizen: `POST /api/dm-notes/:id/share` mit `{ to: "npc" }`; `GET /api/npcs/:id/mentions` listet Beiträge/DM-Notizen mit `@[Name]` |
 | `PATCH /api/combat/encounters/:id` `{ mapId }` | DM | Karte verknüpfen (`null` = lösen); Figuren der Teilnehmer werden auf der Karte aufgestellt bzw. abgeglichen |
 | `POST /api/combat/encounters/:id/loot` | DM | Beute verteilen `{ coins: { pp, gp, ep, sp, cp }, coinsTarget: party\|split\|<Charakter-ID>, splitAmong?, items: [{ name, qty, target, magicItemId?, catalogId? }] }` |

@@ -82,7 +82,7 @@ export function MapsPanel({ storyId, readOnly }: { storyId: string; readOnly: bo
   if (builder)
     return (
       <Suspense fallback={<PageSpinner />}>
-        <MapBuilder initial={builder.plan} name={builder.name} onClose={() => setBuilder(null)} onSave={saveBuilt} />
+        <MapBuilder storyId={storyId} initial={builder.plan} name={builder.name} onClose={() => setBuilder(null)} onSave={saveBuilt} />
       </Suspense>
     );
   const open = maps.find((m) => m.id === openId);

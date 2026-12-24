@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { addRoom, addThing, addWall, changeThing, planContainers, setOwn, tidyPlan, computeVisibility, decodeFog, derivePlan, edgeNear, emptyPlan, encodeFog, floorAtPoint, lineNear, mapPlanSchema, paintAt, paintFloor, planGrid, reachableCells, removeLine, samplePlans, setEdges, toggleHole, type MapPlan, type MapWall } from '@zauberbuch/shared';
+import { addRoom, addThing, addWall, changeThing, planContainers, setOwn, swapOwn, ownThingSchema, tidyPlan, computeVisibility, decodeFog, derivePlan, edgeNear, emptyPlan, encodeFog, floorAtPoint, lineNear, mapPlanSchema, paintAt, paintFloor, planGrid, reachableCells, removeLine, samplePlans, setEdges, toggleHole, type MapPlan, type MapWall } from '@zauberbuch/shared';
 import { CSRF, createUser, prisma, resetDb } from './helpers';
 
 const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
@@ -166,5 +166,45 @@ describe('Behälter im Bauplan', () => {
     expect(mapPlanSchema.parse(old).own).toEqual({});
     expect(tidyPlan(p).own).toHaveProperty('abc');
     expect(tidyPlan({ ...p, things: [] }).own).toEqual({});
+  });
+});
+
+describe('Eigene Objekte (Sammlung)', () => {
+  beforeEach(resetDb);
+  const def = { name: 'Runentruhe', w: 2, h: 1, light: 3, blocks: true, flat: false, container: true, parts: [{ shape: 'rect', mat: 'gold', x: 1, y: 0.5, w: 1.6, h: 0.7, a: 15 }, { shape: 'thing', thing: 'candles', mat: 'wood', x: 1, y: 0.5, w: 0.5, h: 0.5, a: 0 }] };
+
+  it('anlegen, ändern, löschen: nur DM, für alle DMs gemeinsam, Karte behält ihre Kopie', async () => {
+    const dm = await createUser('gandalf'), other = await createUser('elrond'), frodo = await createUser('frodo');
+    const story = await prisma.story.create({ data: { name: 'Ring', members: { create: [{ userId: dm.user.id, role: 'dm' }, { userId: frodo.user.id, role: 'player' }] } } });
+    const second = await prisma.story.create({ data: { name: 'Bruchtal', members: { create: [{ userId: other.user.id, role: 'dm' }] } } });
+    const url = `/api/map-objects?storyId=${story.id}`;
+    expect((await frodo.agent.get(url)).status).toBe(403);
+    expect((await frodo.agent.post(url).set(CSRF).send(def)).status).toBe(403);
+    const made = await dm.agent.post(url).set(CSRF).send(def);
+    expect(made.status).toBe(201);
+    expect(made.body.object).toMatchObject(def);
+    const { id, ...copy } = made.body.object;
+    expect((await other.agent.get(`/api/map-objects?storyId=${second.id}`)).body.objects).toHaveLength(1);
+    for (const bad of [{ ...def, parts: [] }, { ...def, w: 9 }, { ...def, name: ' ' }, { ...def, parts: [{ ...def.parts[1], thing: 'drache' }] }]) expect((await dm.agent.post(url).set(CSRF).send(bad)).status).toBe(400);
+
+    const imageUrl = (await dm.agent.post(`/api/dm-notes/stories/${story.id}/images`).set(CSRF).send({ image: PNG })).body.url;
+    const plan = addThing(setOwn(emptyPlan(10, 10, 's'), id, copy), `own-${id}`, 4, 4);
+    const map = (await dm.agent.post(`/api/maps/stories/${story.id}/built`).set(CSRF).send({ name: 'A', plan, imageUrl })).body.map;
+    expect(map.lights).toMatchObject([{ bright: 3, x: 0.5, y: 0.45 }]);
+    expect(map.walls).toHaveLength(4);
+
+    expect((await dm.agent.put(`/api/map-objects/${id}?storyId=${story.id}`).set(CSRF).send({ ...def, name: 'Alte Truhe' })).body.object.name).toBe('Alte Truhe');
+    expect((await dm.agent.delete(`/api/map-objects/${id}?storyId=${story.id}`).set(CSRF)).status).toBe(204);
+    expect((await dm.agent.delete(`/api/map-objects/${id}?storyId=${story.id}`).set(CSRF)).status).toBe(404);
+    expect((await dm.agent.get(`/api/maps/stories/${story.id}`)).body.maps[0].plan.own[id].name).toBe('Runentruhe');
+  });
+
+  it('swapOwn tauscht aufgestellte Exemplare aus', () => {
+    const d = ownThingSchema.parse(def);
+    let p = addThing(setOwn(emptyPlan(6, 6, 's'), 'alt', d), 'own-alt', 4, 5);
+    p = swapOwn(p, 'alt', 'neu', { ...d, w: 3 });
+    expect(Object.keys(p.own)).toEqual(['neu']);
+    // größer geworden: das Objekt bleibt auf der Karte
+    expect(p.things[0]).toMatchObject({ type: 'own-neu', i: 3, j: 5 });
   });
 });

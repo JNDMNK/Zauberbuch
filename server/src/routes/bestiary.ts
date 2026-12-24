@@ -112,7 +112,7 @@ async function storyAccess(req: Request, storyId: string) {
  * DM-Datenbank: gemeinsam für alle Dungeon Master, aber nur im Kontext einer Geschichte sichtbar, in der man DM ist
  * (?storyId=…). Wer in dieser Geschichte Spieler ist – auch der Admin mit Spielerrolle –, sieht sie nicht.
  */
-async function requireStoryDm(req: Request, _res: unknown, next: (err?: unknown) => void) {
+export async function requireStoryDm(req: Request, _res: unknown, next: (err?: unknown) => void) {
   try {
     const storyId = typeof req.query.storyId === 'string' ? req.query.storyId : '';
     if (!storyId || (await storyRole(req.user!, storyId)) !== 'dm') return next(forbidden());
