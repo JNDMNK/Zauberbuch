@@ -165,7 +165,7 @@ export function DmHubPage() {
       </div>
 
       <div className="flex items-start gap-5">
-        <aside className={`sticky top-20 hidden max-h-[calc(100vh-6rem)] shrink-0 space-y-3 overflow-y-auto lg:block ${slim ? 'w-12' : 'w-52'}`}>
+        <aside className={`sticky top-[calc(5rem+var(--sat))] hidden max-h-[calc(100vh-6rem-var(--sat)-var(--sab))] shrink-0 space-y-3 overflow-y-auto lg:block ${slim ? 'w-12' : 'w-52'}`}>
           <nav aria-label={t('dmHub.title')} className="space-y-3">{nav(slim)}</nav>
           <button type="button" className="btn-ghost !px-2 !py-1 text-xs" onClick={() => setSlim(!slim)} title={t(slim ? 'dmHub.expand' : 'dmHub.collapse')} aria-label={t(slim ? 'dmHub.expand' : 'dmHub.collapse')}>
             {slim ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}

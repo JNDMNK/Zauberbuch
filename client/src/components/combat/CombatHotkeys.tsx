@@ -105,7 +105,7 @@ export function HotkeyBuffer({ buffer, target }: { buffer: string; target: strin
   const { t } = useTranslation();
   if (!buffer) return null;
   return (
-    <div role="status" aria-live="polite" className="fixed bottom-24 left-1/2 z-[55] flex -translate-x-1/2 items-center gap-3 rounded-full border border-parchment-500 bg-parchment-50 px-5 py-2.5 shadow-2xl dark:border-night-600 dark:bg-night-800">
+    <div role="status" aria-live="polite" className="fixed bottom-[calc(6rem+var(--sab))] left-1/2 z-[55] flex -translate-x-1/2 items-center gap-3 rounded-full border border-parchment-500 bg-parchment-50 px-5 py-2.5 shadow-2xl dark:border-night-600 dark:bg-night-800">
       <Keyboard className="h-5 w-5 text-parchment-700 dark:text-parchment-400" />
       <span className="font-display text-2xl font-bold tabular-nums">{buffer}</span>
       <span className="text-sm">

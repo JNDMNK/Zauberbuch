@@ -63,7 +63,7 @@ export function TurnAlert() {
   return createPortal(
     <>
     {dialog}
-    <div className="pointer-events-none fixed inset-x-0 top-20 z-[70] flex justify-center px-4" role="status" aria-live="assertive">
+    <div className="pointer-events-none fixed inset-x-0 top-[calc(5rem+var(--sat))] z-[70] flex justify-center px-4" role="status" aria-live="assertive">
       <div
         className={`pointer-events-auto flex max-w-lg items-center gap-3 rounded-2xl border-2 px-4 py-3 shadow-2xl ${now ? 'border-red-700 bg-red-800 text-white ring-4 ring-red-400/50' : 'border-amber-500 bg-amber-50 text-amber-950 dark:bg-amber-950 dark:text-amber-50'}`}
         data-testid={now ? 'turn-alert-now' : 'turn-alert-next'}

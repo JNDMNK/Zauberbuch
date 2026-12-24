@@ -29,7 +29,7 @@ export function ConfirmDialog({ open, title, message, confirmLabel, danger = tru
 
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4" onMouseDown={(e) => e.target === e.currentTarget && onCancel()}>
+    <div className="safe-frame fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4" onMouseDown={(e) => e.target === e.currentTarget && onCancel()}>
       <div role="alertdialog" aria-modal="true" aria-labelledby={titleId} className="parchment w-full max-w-md p-6">
         <h2 id={titleId} className="font-display text-xl font-bold">
           {title}

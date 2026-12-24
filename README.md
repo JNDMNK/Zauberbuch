@@ -1605,7 +1605,8 @@ Ansicht **„Allgemein“** bleibt die Menüführung wie gewohnt.
 **Einstieg:** Nach dem Anmelden und über das Logo landen DMs im DM-Bereich und Spieler auf ihrem Charakterbogen (bei
 mehreren in der Übersicht), alle anderen bei den Zaubern. **Am Handy** führt eine feste Leiste unten zu Bogen, Kampf (bzw.
 DM), Infotafel und Zaubern, der Rest steckt unter „Menü“. Öffnet man einen Bogen aus dem Kampf oder dem DM-Bereich,
-führt „Zurück“ wieder dorthin.
+führt „Zurück“ wieder dorthin. Auf dem iPhone halten Kopfzeile, untere Leiste, Fenster und Chat Abstand zu
+Statusleiste, Kerbe und Home-Strich, im Hoch- und im Querformat.
 
 ### Benachrichtigungen
 
@@ -2275,7 +2276,8 @@ Testserver schreibt Mails mit `SMTP_HOST=json` und `MAIL_OUTBOX_DIR` als `mails.
 setzt das Passwort) sowie Laden und Reise. `e2e/gamenight.spec.ts` spielt einen ganzen Spielabend vom Start bis
 zum Sitzungsbericht. `e2e/tools.spec.ts` prüft Sichtlinie, Rückgängig, Meilensteine, Monster-Baukasten,
 Vorbereitungs-Check und Papierkorb. `e2e/mobile.spec.ts` prüft auf Handybreite, dass nichts seitlich übersteht,
-kein Titel neben Knöpfe gequetscht wird und Aufklappmenüs im Bild bleiben. In GitHub Actions läuft der Job „Browser-Tests“ bei jedem Push; das Image
+kein Titel neben Knöpfe gequetscht wird und Aufklappmenüs im Bild bleiben. Außerdem
+müssen Leiste, Kopfzeile, Fenster und Chat die sicheren Ränder des iPhones einhalten. In GitHub Actions läuft der Job „Browser-Tests“ bei jedem Push; das Image
 wird nur gebaut, wenn er grün ist (bei Fehlern liegen Bericht, Screenshots und Traces als Artefakt bereit).
 
 ```bash

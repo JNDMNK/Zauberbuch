@@ -9,6 +9,14 @@
 @tailwind utilities;
 
 @layer base {
+  /* Sichere Ränder am iPhone (Statusleiste/Dynamic Island, Home-Strich, Kerbe im Querformat). Nur mit
+     viewport-fit=cover in der index.html ungleich 0; als Variablen, damit die Browser-Tests sie setzen können. */
+  :root {
+    --sat: env(safe-area-inset-top, 0px);
+    --sar: env(safe-area-inset-right, 0px);
+    --sab: env(safe-area-inset-bottom, 0px);
+    --sal: env(safe-area-inset-left, 0px);
+  }
   html {
     -webkit-tap-highlight-color: transparent;
     /* Handy: nichts darf die Seite seitlich verschiebbar machen (z. B. ein Menü im Moment des Öffnens) */
@@ -37,6 +45,11 @@
 }
 
 @layer components {
+  /* Vollflächige Fenster: Hintergrund bis zum Rand, Inhalt und klebende Köpfe nur im sicheren Bereich */
+  .safe-frame {
+    border: 0 solid transparent;
+    border-width: var(--sat) var(--sar) var(--sab) var(--sal);
+  }
   /* ---- Haken-Optionen im Chip-Design (wie die Grad-Auswahl im Filter) ---- */
   .chip-check {
     @apply inline-flex cursor-pointer select-none items-center gap-2 rounded-full border border-parchment-500/60 px-3 py-1 text-sm transition hover:bg-parchment-200/70 dark:border-parchment-700/70 dark:bg-night-800/60 dark:hover:bg-night-700;
@@ -191,6 +204,11 @@
 
 /* Charakterbogen */
 @layer components {
+  /* Vollflächige Fenster: Hintergrund bis zum Rand, Inhalt und klebende Köpfe nur im sicheren Bereich */
+  .safe-frame {
+    border: 0 solid transparent;
+    border-width: var(--sat) var(--sar) var(--sab) var(--sal);
+  }
   .sheet-box {
     @apply rounded-xl border-2 border-parchment-500/70 bg-parchment-50/80 px-3 py-3 shadow-sm dark:border-night-700 dark:bg-night-800/80;
   }

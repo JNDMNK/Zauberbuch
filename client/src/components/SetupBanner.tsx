@@ -13,7 +13,7 @@ export function SetupBanner() {
   }, []);
   if (!show) return null;
   return (
-    <div className="mx-auto mt-3 flex w-full max-w-[2200px] flex-wrap items-center gap-2 px-4" data-testid="setup-banner">
+    <div className="mx-auto mt-3 flex w-full max-w-[2200px] flex-wrap items-center gap-2 pl-[calc(1rem+var(--sal))] pr-[calc(1rem+var(--sar))]" data-testid="setup-banner">
       <div className="flex w-full flex-wrap items-center gap-2 rounded-lg border border-amber-400 bg-amber-50 px-3 py-2 text-sm text-amber-950 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-100">
         <Wand2 className="h-4 w-4" />
         <span className="min-w-0 flex-[1_1_14rem]">{t('setup.banner')}</span>

@@ -140,7 +140,7 @@ export function MapViewer({
   /** „Ganze Karte“: Karte vollständig in die verfügbare Höhe einpassen */
   const [fit, setFit] = useState(tall);
   useEffect(() => setFit(tall), [tall]);
-  const maxH = tall ? 'calc(100vh - 7rem)' : compact ? '70vh' : '75vh';
+  const maxH = tall ? 'calc(100vh - 7rem - var(--sat) - var(--sab))' : compact ? '70vh' : '75vh';
   const zoomBy = (dir: 1 | -1) => {
     setFit(false);
     setZoom((z) => {
