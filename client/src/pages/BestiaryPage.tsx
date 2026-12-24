@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BookMarked, Eye, Heart, Pencil, Plus, Search, Shield, Skull, Swords, Trash2 } from 'lucide-react';
+import { BookMarked, Copy, Eye, Heart, Pencil, Plus, Search, Shield, Skull, Swords, Trash2 } from 'lucide-react';
 import { hpRangeSchema, monsterStatsSchema, type BestiaryUserRef, type DamageType, type MonsterStats, type StoryDto } from '@zauberbuch/shared';
 import { DamageInput, checkDamage, type DamageState } from '../components/DamageInput';
 import { DamageValue } from '../components/DamageValue';
@@ -14,6 +14,7 @@ import { Modal } from '../components/Modal';
 import { CombatTabs } from '../components/combat/CombatTabs';
 import { MarkdownEditor } from '../components/MarkdownEditor';
 import { StatBlock, useMonsterSubtitle } from '../components/bestiary/StatBlock';
+import { MonsterBuilder } from '../components/bestiary/MonsterBuilder';
 import { StatBlockForm } from '../components/bestiary/StatBlockForm';
 
 /** Gemeinsame Form beider Datenbanken */
@@ -195,6 +196,12 @@ function EntryList({ source, storyName }: { source: Source; storyName: string })
     toast.success(t('bestiary.saved'));
   };
 
+  /** Vorhandenen Eintrag als Grundlage für einen neuen nehmen (ohne ID = wird neu angelegt) */
+  const copy = (e: Entry) => {
+    setViewing(null);
+    setEditing({ ...e, id: '', name: t('builder.copyName', { name: e.name }).slice(0, 80) });
+  };
+
   const remove = async () => {
     if (!toDelete) return;
     setBusy(true);
@@ -244,6 +251,9 @@ function EntryList({ source, storyName }: { source: Source; storyName: string })
             const sub = subtitle(e.stats);
             const actions = canWrite && (
               <>
+                <button type="button" className="btn-icon" onClick={() => copy(e)} title={t('builder.copy')} aria-label={`${t('builder.copy')}: ${e.name}`}>
+                  <Copy className="h-4 w-4" />
+                </button>
                 <button type="button" className="btn-icon" onClick={() => (setViewing(null), setEditing(e))} title={t('common.edit')} aria-label={`${t('common.edit')}: ${e.name}`}>
                   <Pencil className="h-4 w-4" />
                 </button>
@@ -328,6 +338,10 @@ function EntryList({ source, storyName }: { source: Source; storyName: string })
           <div className="space-y-3">
             {canWrite && (
               <div className="flex justify-end gap-1">
+                <button type="button" className="btn-secondary" onClick={() => copy(viewing)}>
+                  <Copy className="h-4 w-4" />
+                  {t('builder.copy')}
+                </button>
                 <button type="button" className="btn-secondary" onClick={() => (setEditing(viewing), setViewing(null))}>
                   <Pencil className="h-4 w-4" />
                   {t('common.edit')}
@@ -407,7 +421,7 @@ function EntryDialog({ open, entry, hpRequired, onClose, onSave }: { open: boole
   };
 
   return (
-    <Modal open={open} title={entry ? t('bestiary.editEntry') : t('bestiary.newEntry')} onClose={onClose} size="max-w-4xl">
+    <Modal open={open} title={entry?.id ? t('bestiary.editEntry') : t('bestiary.newEntry')} onClose={onClose} size="max-w-4xl">
       <form onSubmit={submit} className="space-y-4">
         <div>
           <label htmlFor="b-name" className="label">
@@ -415,6 +429,20 @@ function EntryDialog({ open, entry, hpRequired, onClose, onSave }: { open: boole
           </label>
           <input id="b-name" className="input" value={name} maxLength={80} required autoFocus onChange={(e) => setName(e.target.value)} placeholder={t('combat.monsterPlaceholder')} />
         </div>
+        {hpRequired && (
+          <MonsterBuilder
+            stats={stats}
+            ac={ac === '' ? null : Number(ac)}
+            hp={hp === '' ? null : Number(hp)}
+            attack={attack}
+            damageDice={dmg.value?.dice ?? null}
+            onChange={(v) => {
+              if (v.stats) setStats(v.stats);
+              if (v.ac !== undefined) setAc(String(v.ac));
+              if (v.hp !== undefined) setHp(String(v.hp));
+            }}
+          />
+        )}
         <StatBlockForm
           value={stats}
           onChange={setStats}

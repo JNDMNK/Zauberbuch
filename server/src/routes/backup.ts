@@ -5,6 +5,7 @@ import { config } from '../config';
 import { badRequest } from '../lib/errors';
 import { logger } from '../lib/logger';
 import { prisma } from '../lib/prisma';
+import { columnFromJson, ident, rowToJson, type Column } from '../lib/dbRows';
 import { loadMailSettings } from '../lib/mailer';
 import { requireAdmin } from '../middleware/auth';
 import { ensureAdmin } from '../bootstrap';
@@ -27,22 +28,11 @@ export const backupRouter = Router();
 export const BACKUP_FORMAT = 'zauberbuch-backup';
 const largeJson = express.json({ limit: '500mb' });
 const SKIP_TABLES = new Set(['_prisma_migrations']);
-const ident = (name: string) => `"${name.replace(/"/g, '""')}"`;
-
-interface Column {
-  name: string;
-  type: string;
-  notnull: number;
-  dflt_value: string | null;
-  pk: number;
-}
 
 async function tables(): Promise<string[]> {
   const rows = await prisma.$queryRawUnsafe<{ name: string }[]>("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name");
   return rows.map((r) => r.name).filter((n) => !SKIP_TABLES.has(n));
 }
-
-const isBlob = (c: Column) => /blob/i.test(c.type ?? '');
 
 async function columns(table: string): Promise<Column[]> {
   return prisma.$queryRawUnsafe<Column[]>(`PRAGMA table_info(${ident(table)})`);
@@ -75,9 +65,7 @@ export async function exportAll(): Promise<BackupFile> {
   for (const table of await tables()) {
     const cols = await columns(table);
     if (cols.length === 0) continue;
-    // Binärspalten (z. B. Passkey-Schlüssel) kann JSON nicht enthalten → als Hex-Text („hex:…“)
-    const obj = cols.map((c) => `'${c.name.replace(/'/g, "''")}', ${isBlob(c) ? `CASE WHEN ${ident(c.name)} IS NULL THEN NULL ELSE 'hex:' || hex(${ident(c.name)}) END` : ident(c.name)}`).join(', ');
-    const rows = await prisma.$queryRawUnsafe<{ j: string | null }[]>(`SELECT json_group_array(json_object(${obj})) AS j FROM ${ident(table)}`);
+    const rows = await prisma.$queryRawUnsafe<{ j: string | null }[]>(`SELECT json_group_array(${rowToJson(cols)}) AS j FROM ${ident(table)}`);
     out[table] = JSON.parse(rows[0]?.j ?? '[]');
   }
   return { format: BACKUP_FORMAT, version: 1, appVersion: config.version, migration: await currentMigration(), exportedAt: new Date().toISOString(), tables: out };
@@ -144,12 +132,7 @@ export async function importAll(raw: unknown, by: string) {
           const colInfo = (await columns(table)).filter((c) => present.has(c.name));
           const cols = colInfo.map((c) => c.name);
           if (cols.length === 0) continue;
-          const select = colInfo
-            .map((c) => {
-              const v = `json_extract(value, '$."${c.name.replace(/'/g, "''").replace(/"/g, '\\"')}"')`;
-              return isBlob(c) ? `CASE WHEN ${v} LIKE 'hex:%' THEN unhex(substr(${v}, 5)) ELSE ${v} END` : v;
-            })
-            .join(', ');
+          const select = colInfo.map((c) => columnFromJson(c, 'value')).join(', ');
           for (let i = 0; i < rows.length; i += 500) {
             await tx.$executeRawUnsafe(`INSERT INTO ${ident(table)} (${cols.map(ident).join(', ')}) SELECT ${select} FROM json_each(?)`, JSON.stringify(rows.slice(i, i + 500)));
           }

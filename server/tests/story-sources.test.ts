@@ -76,7 +76,7 @@ describe('Meilenstein-Aufstieg', () => {
     const dm = await createUser('gandalf');
     const frodo = await createUser('frodo');
     const sam = await createUser('sam');
-    const s = (await admin.post('/api/stories').set(CSRF).send({ name: 'Ringkrieg', members: [{ userId: dm.user.id, role: 'dm' }, { userId: frodo.user.id, role: 'player' }, { userId: sam.user.id, role: 'player' }] })).body.story;
+    const s = (await admin.post('/api/stories').set(CSRF).send({ name: 'Ringkrieg', advancement: 'milestone', members: [{ userId: dm.user.id, role: 'dm' }, { userId: frodo.user.id, role: 'player' }, { userId: sam.user.id, role: 'player' }] })).body.story;
     const c = (await frodo.agent.post('/api/characters').set(CSRF).send({ name: 'Frodo', storyId: s.id })).body.character;
     expect(c).toMatchObject({ isStoryDm: false, milestoneLevel: null });
     expect((await frodo.agent.put(`/api/characters/${c.id}/milestone`).set(CSRF).send({ level: 2 })).status).toBe(403);
@@ -95,6 +95,47 @@ describe('Meilenstein-Aufstieg', () => {
     // zurücknehmen
     await dm.agent.put(`/api/characters/${c.id}/milestone`).set(CSRF).send({ level: 3 });
     expect((await dm.agent.put(`/api/characters/${c.id}/milestone`).set(CSRF).send({ level: null })).body.character.milestoneLevel).toBeNull();
+  });
+
+  it('EP oder Meilensteine gelten für die ganze Geschichte; der DM gibt allen eine Stufe', async () => {
+    const admin = await loginAs('admin', 'admin-password');
+    const dm = await createUser('gandalf');
+    const frodo = await createUser('frodo');
+    const sam = await createUser('sam');
+    const s = (await admin.post('/api/stories').set(CSRF).send({ name: 'Ringkrieg', members: [{ userId: dm.user.id, role: 'dm' }, { userId: frodo.user.id, role: 'player' }, { userId: sam.user.id, role: 'player' }] })).body.story;
+    expect(s.advancement).toBe('xp');
+    const a = (await frodo.agent.post('/api/characters').set(CSRF).send({ name: 'Frodo', storyId: s.id })).body.character;
+    const b = (await sam.agent.post('/api/characters').set(CSRF).send({ name: 'Sam', storyId: s.id })).body.character;
+    expect(a.advancement).toBe('xp');
+    const levelUp = (action: string, who = dm) => who.agent.post(`/api/stories/${s.id}/level-up`).set(CSRF).send({ action });
+    // Standard EP: keine Meilensteine, EP im Kampf erlaubt
+    expect((await levelUp('grant')).body.error.code).toBe('advancement_xp');
+    expect((await dm.agent.put(`/api/characters/${a.id}/milestone`).set(CSRF).send({ level: 2 })).status).toBe(400);
+    const enc = (await dm.agent.post('/api/combat/encounters').set(CSRF).send({ storyId: s.id, name: 'Orks' })).body.encounter;
+    await dm.agent.post(`/api/combat/encounters/${enc.id}/characters`).set(CSRF).send({ characterIds: [a.id] });
+    const xp = () => dm.agent.post(`/api/combat/encounters/${enc.id}/xp`).set(CSRF).send({ awards: [{ characterId: a.id, xp: 50 }], end: false });
+    expect((await xp()).status).toBe(200);
+    // DM stellt um (ohne Verwaltungsrolle)
+    expect((await frodo.agent.patch(`/api/stories/${s.id}`).set(CSRF).send({ advancement: 'milestone' })).status).toBe(403);
+    expect((await dm.agent.patch(`/api/stories/${s.id}`).set(CSRF).send({ advancement: 'milestone' })).body.story.advancement).toBe('milestone');
+    const own = (await frodo.agent.get(`/api/characters/${a.id}`)).body.character;
+    expect(own).toMatchObject({ advancement: 'milestone', milestoneLevel: null });
+    expect(own.data.identity.xp).toBe(50);
+    expect((await xp()).body.error.code).toBe('advancement_milestone');
+    // alle bekommen eine Stufe; eine zweite kommt oben drauf
+    expect((await levelUp('grant', frodo)).status).toBe(403);
+    const r = await levelUp('grant');
+    expect(r.body.changed).toBe(2);
+    expect(r.body.characters.map((c: { granted: number }) => c.granted)).toEqual([2, 2]);
+    expect((await levelUp('grant')).body.characters.map((c: { granted: number }) => c.granted)).toEqual([3, 3]);
+    expect((await sam.agent.get('/api/notifications')).body.notifications[0]).toMatchObject({ type: 'milestone_granted', data: { level: '3', character: 'Sam' } });
+    // erst nach beiden Stufen ist die Freigabe verbraucht
+    const save = (level: number) => frodo.agent.put(`/api/characters/${a.id}`).set(CSRF).send({ data: { ...own.data, identity: { ...own.data.identity, level } } });
+    expect((await save(2)).body.character.milestoneLevel).toBe(3);
+    expect((await save(3)).body.character.milestoneLevel).toBeNull();
+    // zurücknehmen
+    expect((await levelUp('revoke')).body.changed).toBe(1);
+    expect((await sam.agent.get(`/api/characters/${b.id}`)).body.character.milestoneLevel).toBeNull();
   });
 });
 

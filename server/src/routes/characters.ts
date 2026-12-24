@@ -27,6 +27,7 @@ import {
   type CharacterVersionDto,
 } from '@zauberbuch/shared';
 import { prisma } from '../lib/prisma';
+import { moveToTrash } from '../lib/trash';
 import { publishToStory, publishToUsers } from '../lib/events';
 import { logCombat, logHpChange } from '../lib/combatLog';
 import { wikiGodNames, wikiLanguageNames } from './wiki';
@@ -224,8 +225,7 @@ charactersRouter.post('/import', requireAdmin, largeJson, async (req, res) => {
 
 charactersRouter.post('/', async (req, res) => {
   const { name, storyId } = validate(createCharacterSchema, req.body ?? {});
-  const count = await prisma.character.count({ where: { userId: req.user!.id } });
-  if (count >= MAX_PER_USER) throw forbidden('too_many_characters', 'Character limit reached');
+  await assertCharacterLimit(req.user!.id);
   // Nur Geschichten, die der Benutzer sieht (Mitglied bzw. Admin) und die nicht archiviert sind
   const story = storyId ? await prisma.story.findFirst({ where: { id: storyId, archived: false, ...visibleStoryWhere(req.user!) } }) : null;
   if (storyId && !story) throw badRequest('story_not_found', 'Story not found');
@@ -246,10 +246,15 @@ charactersRouter.post('/', async (req, res) => {
   res.status(201).json({ character: body });
 });
 
+/** Obergrenze je Benutzer (Anlegen, Duplizieren, Wiederherstellen) */
+export async function assertCharacterLimit(userId: string) {
+  if ((await prisma.character.count({ where: { userId } })) >= MAX_PER_USER) throw forbidden('too_many_characters', 'Character limit reached');
+}
+
 async function loadReadable(id: string, user: User) {
   const c = await prisma.character.findUnique({
     where: { id },
-    include: { user: { select: { id: true, username: true } }, story: { select: { id: true, name: true, lifestyles: true, languages: true, tools: true, gods: true, sources: true } }, editors: { select: { userId: true } } },
+    include: { user: { select: { id: true, username: true } }, story: { select: { id: true, name: true, lifestyles: true, languages: true, tools: true, gods: true, sources: true, advancement: true } }, editors: { select: { userId: true } } },
   });
   const isOwner = !!c && c.userId === user.id;
   const isCoEditor = !!c && c.editors.some((e) => e.userId === user.id);
@@ -274,10 +279,6 @@ function toDto(c: Awaited<ReturnType<typeof loadReadable>>, data: CharacterSheet
   };
 }
 
-/**
- * Meilenstein-Aufstieg freigeben (Dungeon Master der Geschichte des Bogens): { level } = Zielstufe (aktuelle Stufe + 1
- * bis 20) bzw. null zum Zurücknehmen. Der Besitzer wird benachrichtigt und führt den Aufstieg im Bogen selbst durch.
- */
 /** Inspiration geben oder entziehen (DM der Geschichte); Besitzer wird benachrichtigt, offene Bögen laden nach */
 charactersRouter.put('/:id/inspiration', async (req, res) => {
   const c = await loadReadable(String(req.params.id), req.user!);
@@ -300,13 +301,21 @@ charactersRouter.put('/:id/inspiration', async (req, res) => {
   res.json({ character: toDto(c, sheet, updated) });
 });
 
+/**
+ * Meilenstein-Aufstieg freigeben (Dungeon Master der Geschichte des Bogens): { level } = Zielstufe (aktuelle Stufe + 1
+ * bis 20) bzw. null zum Zurücknehmen. Der Besitzer wird benachrichtigt und führt den Aufstieg im Bogen selbst durch.
+ * Nur in Geschichten mit Meilensteinen; für alle auf einmal: POST /api/stories/:id/level-up.
+ */
 charactersRouter.put('/:id/milestone', async (req, res) => {
   const c = await loadReadable(String(req.params.id), req.user!);
   if (!c.isStoryDm) throw forbidden('not_story_dm', 'Only the Dungeon Master of the story can grant a milestone level');
   const { level } = validate(milestoneSchema, req.body);
+  if (level !== null && c.story?.advancement !== 'milestone') throw badRequest('advancement_xp', 'This story uses experience points');
   const current = parseSheet(c.data).identity.level;
   if (level !== null && (level <= current || level > 20)) throw badRequest('milestone_invalid', 'Level must be above the current level');
   const updated = await prisma.character.update({ where: { id: c.id }, data: { milestoneLevel: level } });
+  publishToUsers([c.userId, ...c.editors.map((e) => e.userId)], { type: 'character', characterId: c.id });
+  if (level !== null && c.storyId) publishToUsers([c.userId], { type: 'level_up', storyId: c.storyId, characterId: c.id });
   if (level !== null && c.userId !== req.user!.id) {
     await notifyUsers([c.userId], 'milestone_granted', { dm: req.user!.username, character: c.name || '—', level: String(level), link: `/characters/${c.id}` });
   }
@@ -467,13 +476,12 @@ charactersRouter.put('/:id', async (req, res) => {
 charactersRouter.post('/:id/duplicate', async (req, res) => {
   const c = await loadReadable(String(req.params.id), req.user!);
   if (c.userId !== req.user!.id) throw forbidden('read_only', 'Only the owner can duplicate this character');
-  const count = await prisma.character.count({ where: { userId: req.user!.id } });
-  if (count >= MAX_PER_USER) throw forbidden('too_many_characters', 'Character limit reached');
+  await assertCharacterLimit(req.user!.id);
   const sheet = parseSheet(c.data);
   sheet.identity.name = sheet.identity.name ? `${sheet.identity.name} (${req.user!.language === 'en' ? 'Copy' : 'Kopie'})` : '';
   const copy = await prisma.character.create({
     data: { userId: req.user!.id, ...summaryFields(sheet), data: JSON.stringify(sheet), storyId: c.storyId },
-    include: { story: { select: { id: true, name: true, lifestyles: true, languages: true, tools: true, gods: true } } },
+    include: { story: { select: { id: true, name: true, lifestyles: true, languages: true, tools: true, gods: true, sources: true, advancement: true } } },
   });
   res.status(201).json({
     character: {
@@ -550,7 +558,7 @@ charactersRouter.delete('/:id/notes/:noteId', async (req, res) => {
 charactersRouter.delete('/:id', async (req, res) => {
   const c = await loadReadable(String(req.params.id), req.user!);
   if (c.userId !== req.user!.id) throw forbidden('read_only', 'Only the owner can delete this character');
-  await prisma.character.delete({ where: { id: c.id } });
+  await moveToTrash('character', c.id, req.user!);
   res.status(204).end();
 });
 

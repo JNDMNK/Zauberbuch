@@ -31,6 +31,7 @@ import { RelationsPanel } from '../components/story/RelationsPanel';
 import { ChroniclePanel } from '../components/story/ChroniclePanel';
 import { SessionPlanPanel } from '../components/story/SessionPlanPanel';
 import { StoryTransferButton } from '../components/story/StoryTransfer';
+import { PartyLevelUpButton } from '../components/sheet/PartyLevelUp';
 import { GroupRollButton } from '../components/rolls/RollRequest';
 import { GeneratorsButton } from '../components/story/Generators';
 import { recapDraft } from '../lib/recapDraft';
@@ -303,6 +304,7 @@ function StoryBoard({ story, onRead }: { story: StoryDto; onRead: (id: string) =
           </div>
           {story.archived && <span className="badge bg-parchment-200 text-parchment-900 dark:bg-night-700 dark:text-parchment-200">{t('board.archived')}</span>}
           {isDm && !story.archived && <GroupRollButton storyId={story.id} />}
+          {isDm && !story.archived && story.advancement === 'milestone' && <PartyLevelUpButton storyId={story.id} />}
           {isDm && <StoryTransferButton storyId={story.id} readOnly={story.archived} />}
           {isDm && !story.archived && <DisplayPanelButton storyId={story.id} />}
           {isDm && !story.archived && (
@@ -382,7 +384,7 @@ function StoryBoard({ story, onRead }: { story: StoryDto; onRead: (id: string) =
           <RelationsPanel storyId={story.id} readOnly={readOnly} />
         </div>
       ) : tab === 'quests' ? (
-        <QuestsPanel storyId={story.id} readOnly={readOnly} />
+        <QuestsPanel storyId={story.id} milestone={story.advancement === 'milestone'} readOnly={readOnly} />
       ) : (
         <>
           <div className="flex flex-wrap items-center gap-2">

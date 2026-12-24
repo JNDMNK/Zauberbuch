@@ -289,7 +289,7 @@
     "usersTitle": "Benutzerverwaltung",
     "favorites": "Zauberbuch",
     "created": "Angelegt",
-    "deleteUserConfirm": "Soll der Benutzer „{{name}}“ wirklich gelöscht werden? Sein Zauberbuch geht verloren.",
+    "deleteUserConfirm": "Soll der Benutzer „{{name}}“ wirklich gelöscht werden? Sein Zauberbuch geht verloren, seine Charaktere kommen für 90 Tage in den Papierkorb.",
     "userDeleted": "Benutzer gelöscht",
     "roleChanged": "Rolle geändert",
     "you": "du",
@@ -532,7 +532,16 @@
     "plan_step_starting": "Der Kampf wird gerade gestartet.",
     "effect_needs_story": "Zeitlich begrenzte Effekte brauchen eine Geschichte mit Kalender.",
     "effect_dm_only": "Diesen Effekt kann nur der DM beenden.",
-    "too_many_effects": "Zu viele laufende Effekte."
+    "too_many_effects": "Zu viele laufende Effekte.",
+    "undo_stale": "Inzwischen gab es eine neuere Aktion. Bitte noch einmal prüfen.",
+    "undo_empty": "Es gibt nichts zurückzunehmen.",
+    "token_not_found": "Diese Figur ist gerade nicht sichtbar.",
+    "advancement_xp": "In dieser Geschichte wird mit Erfahrungspunkten aufgestiegen.",
+    "advancement_milestone": "In dieser Geschichte wird mit Meilensteinen aufgestiegen, EP werden nicht vergeben.",
+    "trash_story_gone": "Die Geschichte dieser Karte gibt es nicht mehr. Stelle zuerst die Geschichte wieder her.",
+    "trash_owner_gone": "Den Besitzer gibt es nicht mehr. Ein Admin muss einen neuen wählen.",
+    "trash_restore_failed": "Der Eintrag ließ sich nicht wiederherstellen.",
+    "trash_not_found": "Dieser Eintrag ist nicht mehr im Papierkorb."
   },
   "damageType": {
     "acid": "Säure",
@@ -565,7 +574,7 @@
     "open": "Öffnen",
     "duplicate": "Duplizieren",
     "delete": "Löschen",
-    "deleteConfirm": "Soll der Charakter „{{name}}“ wirklich gelöscht werden? Dies kann nicht rückgängig gemacht werden.",
+    "deleteConfirm": "Soll der Charakter „{{name}}“ gelöscht werden? Er bleibt 90 Tage im Papierkorb und lässt sich dort wiederherstellen.",
     "deleted": "Charakter gelöscht",
     "duplicated": "Charakter dupliziert",
     "saving": "Speichert …",
@@ -1284,7 +1293,7 @@
     "membersHint": "Spieler sehen Infotafel und Kämpfe der Geschichte und schreiben Beiträge. Dungeon Master führen Kämpfe, sehen verdeckte Werte, verwalten Beiträge und lesen die Charakterbögen der Geschichte. Ohne Eintrag ist die Geschichte unsichtbar (der Admin hat ohne Spielerrolle überall DM-Rechte).",
     "roleFor": "Rolle für",
     "notMember": "–",
-    "deleteText": "„{{name}}“ wird mit allen {{count}} Beiträgen, Kämpfen und der Spieler-Monster-Datenbank endgültig gelöscht. Zum Ausblenden besser archivieren.",
+    "deleteText": "„{{name}}“ kommt mit allen {{count}} Beiträgen, Karten, Kämpfen und der Spieler-Monster-Datenbank in den Papierkorb. Der Admin kann die Geschichte 90 Tage lang wiederherstellen. Zum Ausblenden besser archivieren.",
     "lifestyles": "Lebensstil & tägliche Kosten",
     "lifestylesReset": "Standardwerte",
     "lifestylesHint": "Diese Werte gelten für alle Charakterbögen, die dieser Geschichte zugeordnet sind: Der Lebensstil wird im Bogen ausgewählt, die täglichen Kosten kommen von hier. Neue Geschichten starten mit den Standardwerten aus dem Spielerhandbuch.",
@@ -1319,7 +1328,13 @@
     "sourcesSome": "Nur ausgewählte Quellen",
     "sourcesNone": "Keine Quelle gewählt – in dieser Geschichte wären dann keine Inhalte verfügbar.",
     "dmHint": "Als Dungeon Master bearbeitest du hier die Einstellungen deiner Geschichten (Quellen, Lebensstile, Sprachen, Götter, Werkzeuge). Name und Mitglieder verwalten Admin und Moderatoren.",
-    "sourcesAdjusted": "An die Quellen angepasst: {{added}} Sprachen, Götter und Werkzeuge angewählt, {{removed}} abgewählt – unten einzeln änderbar."
+    "sourcesAdjusted": "An die Quellen angepasst: {{added}} Sprachen, Götter und Werkzeuge angewählt, {{removed}} abgewählt – unten einzeln änderbar.",
+    "advancement": "Stufenaufstieg",
+    "advancementHint": "Gilt für alle Charaktere dieser Geschichte. Bereits eingetragene EP bleiben beim Umstellen erhalten.",
+    "advancementXp": "Erfahrungspunkte (EP)",
+    "advancementXpHint": "EP aus Kämpfen und Quests, Aufstieg beim Erreichen der Schwelle",
+    "advancementMilestone": "Meilensteine",
+    "advancementMilestoneHint": "Der DM gibt allen Charakteren gemeinsam eine Stufe, EP werden nicht verwendet"
   },
   "items": {
     "title": "Magische Gegenstände",
@@ -1990,7 +2005,8 @@
       "thievesTools": "Diebeswerkzeug",
       "tinkersTools": "Kesselflickerwerkzeug"
     },
-    "newClassShort": "{{name}} (neu)"
+    "newClassShort": "{{name}} (neu)",
+    "milestoneMissing": "Noch kein Meilenstein vom DM freigegeben"
   },
   "storySources": {
     "banner": "{{what}} der Geschichte „{{story}}“: nur aus {{list}}.",
@@ -2595,7 +2611,8 @@
     "concentrationFailed": "{{name}} scheitert an der Konzentration ({{total}} gegen SG {{dc}})",
     "concentrationKeptHidden": "{{name}} hält die Konzentration",
     "concentrationFailedHidden": "{{name}} scheitert an der Konzentration",
-    "loadOlder": "Ältere Einträge laden"
+    "loadOlder": "Ältere Einträge laden",
+    "undo": "↩ Zurückgenommen: {{what}}"
   },
   "xp": {
     "button": "EP verteilen",
@@ -2770,7 +2787,7 @@
     "shown": "Für Spieler freigegeben",
     "hiddenMap": "Nur für den DM",
     "deleteTitle": "Karte löschen?",
-    "deleteText": "„{{name}}“ samt Markierungen und Nebel wird gelöscht.",
+    "deleteText": "„{{name}}“ kommt samt Markierungen und Nebel in den Papierkorb und lässt sich 90 Tage lang wiederherstellen.",
     "tool": "Werkzeug",
     "tools": {
       "view": "Ansehen",
@@ -2788,7 +2805,8 @@
       "light": "Licht",
       "trap": "Falle",
       "note": "Raumnotiz",
-      "pin": "Notiz-Nadel"
+      "pin": "Notiz-Nadel",
+      "sight": "Sichtlinie"
     },
     "brush": "Pinsel",
     "revealAll": "Alles aufdecken",
@@ -3040,7 +3058,30 @@
     "sound": "Musik",
     "soundNone": "– keine –",
     "weather": "Wetter",
-    "ambienceHint": "Startet automatisch, sobald die Karte auf der Tisch-Anzeige erscheint"
+    "ambienceHint": "Startet automatisch, sobald die Karte auf der Tisch-Anzeige erscheint",
+    "sight": {
+      "hint": "Zwei Figuren anklicken: erst wer schaut oder angreift, dann das Ziel.",
+      "pickTarget": "{{name}} schaut – jetzt das Ziel anklicken.",
+      "cover": {
+        "none": "keine Deckung",
+        "half": "halbe Deckung",
+        "threeQuarters": "Dreivierteldeckung",
+        "total": "volle Deckung"
+      },
+      "bonus": "+{{bonus}} auf RK und GES-Rettungswürfe",
+      "sees": "sieht das Ziel",
+      "noLine": "keine Sichtlinie, volle Deckung",
+      "tooDark": "sieht das Ziel nicht (zu dunkel)",
+      "unknown": "Sicht im Dunkeln unbekannt",
+      "dark": "zu dunkel",
+      "dim": "dämmriges Licht: Nachteil auf Wahrnehmung (Sicht)",
+      "window": "durch ein Fenster",
+      "creature": "im Weg: {{names}}",
+      "noTarget": "nicht direkt anvisierbar",
+      "distance": "Entfernung {{m}} m",
+      "swap": "Tauschen",
+      "clear": "Neu wählen"
+    }
   },
   "recap": {
     "button": "Sitzungsbericht",
@@ -3203,7 +3244,9 @@
     "conditions": "Zustände des Ziels öffnen",
     "cancelTarget": "Eingabe verwerfen bzw. Ziel zurück auf die Karte am Zug",
     "concentrationOn": "{{name}} konzentriert sich",
-    "concentrationOff": "{{name}}: Konzentration beendet"
+    "concentrationOff": "{{name}}: Konzentration beendet",
+    "ctrl": "Strg",
+    "undo": "Letzte Aktion zurücknehmen"
   },
   "offline": {
     "bar": "Keine Verbindung – zuletzt geladene Inhalte werden angezeigt. Änderungen am Charakterbogen werden auf dem Gerät gespeichert und später hochgeladen.",
@@ -4543,5 +4586,157 @@
     "trackHint": "Läuft mit dem Kampagnenkalender ab. Haken weg, wenn der Zauber jemand anderem gilt.",
     "endedList": "Abgelaufen: {{list}}",
     "restFailed": "Effekte konnten nicht beendet werden (keine Verbindung). Bitte von Hand beenden."
+  },
+  "undo": {
+    "button": "Rückgängig",
+    "title": "Letzte Aktion zurücknehmen (Strg+Z): {{what}}",
+    "done": "Zurückgenommen: {{what}}",
+    "more": "{{what}} (+{{count}} weitere)",
+    "kinds": {
+      "hp": "LP von {{name}}",
+      "save": "Rettungswurf {{name}}",
+      "turn": "Zugwechsel",
+      "edit": "Werte von {{name}} geändert",
+      "add": "{{name}} hinzugefügt",
+      "remove": "{{name}} entfernt",
+      "initiative": "Initiative gewürfelt",
+      "deathSave": "Todesrettungswürfe von {{name}}",
+      "encounter": "Runde und Zug geändert",
+      "award": "EP verteilt"
+    }
+  },
+  "milestone": {
+    "button": "Stufe geben",
+    "hint": "Meilenstein: allen Charakteren der Geschichte eine Stufe geben",
+    "title": "Meilenstein: Stufe für alle",
+    "text": "Alle Charaktere der Geschichte bekommen eine Stufe. Bei den Spielern öffnet sich der Stufenaufstieg, sie wählen dort selbst aus.",
+    "empty": "Dieser Geschichte ist noch kein Charakter zugeordnet.",
+    "open": "Aufstieg auf Stufe {{level}} noch offen",
+    "fromTo": "Stufe {{from}} → {{to}}",
+    "max": "Höchststufe",
+    "revoke": "Offene Freigaben zurücknehmen",
+    "revoked": "Offene Freigaben zurückgenommen.",
+    "submit": "Allen eine Stufe geben",
+    "done_one": "{{count}} Charakter darf aufsteigen.",
+    "done_other": "{{count}} Charaktere dürfen aufsteigen.",
+    "playerTitle": "Stufenaufstieg!",
+    "playerText": "{{name}} hat einen Meilenstein erreicht und steigt auf Stufe {{level}} auf.",
+    "later": "Später",
+    "now": "Jetzt aufsteigen",
+    "sheetNone": "Der DM gibt Stufen über Meilensteine frei.",
+    "sheetLabel": "Aufstieg",
+    "sheetValue": "Meilensteine"
+  },
+  "builder": {
+    "title": "Baukasten: Herausforderungsgrad berechnen",
+    "open": "öffnen",
+    "close": "schließen",
+    "hint": "Wähle einen Ziel-HG und übernimm die Richtwerte oder trage eigene Werte ein. Der errechnete HG ist ein Richtwert nach einer vereinfachten Formel, keine Regel.",
+    "goal": "Ziel-HG",
+    "apply": "Richtwerte übernehmen",
+    "applyHint": "Setzt HG, RK, LP und Trefferwürfel (nach Größe und Konstitution)",
+    "target": "Richtwert",
+    "current": "Jetzt",
+    "dpr": "Schaden/Runde",
+    "attack": "Angriffsbonus",
+    "dc": "Rettungswurf-SG",
+    "calculated": "Errechnet aus den eingetragenen Werten",
+    "result": "ca. HG {{cr}}",
+    "parts": "Verteidigung HG {{def}} · Angriff HG {{off}}",
+    "considered": "Berücksichtigt: {{list}}",
+    "note": {
+      "resistances": "Resistenzen",
+      "immunities": "Immunitäten",
+      "vulnerable": "Anfälligkeit",
+      "magicResistance": "Magieresistenz",
+      "regeneration": "Regeneration",
+      "packTactics": "Rudeltaktik"
+    },
+    "noDamage": "Noch kein Schaden erkannt: Trage Aktionen ein oder gib den Schaden pro Runde an.",
+    "useCr": "HG {{cr}} übernehmen",
+    "needHp": "Trage Lebenspunkte ein, dann wird der HG berechnet.",
+    "readHint": "Leere Felder werden aus den Aktionen gelesen (auch Mehrfachangriff, Aufladung, legendäre Aktionen).",
+    "hpFromDice": "LP {{hp}} aus {{dice}} übernehmen",
+    "diceFromHp": "Trefferwürfel {{dice}} eintragen",
+    "addAttack": "Angriff hinzufügen",
+    "attackName": "Name",
+    "attackNamePlaceholder": "z. B. Biss",
+    "kind": "Art",
+    "melee": "Nahkampf",
+    "ranged": "Fernkampf",
+    "reach": "Reichweite",
+    "bonus": "Bonus",
+    "damage": "Schaden",
+    "damageType": "Schadensart",
+    "addToActions": "Zu den Aktionen",
+    "traits": "Merkmale hinzufügen",
+    "copy": "Als Vorlage kopieren",
+    "copyName": "{{name}} (Kopie)"
+  },
+  "prep": {
+    "title": "Vorbereitungs-Check",
+    "ready": "alles bereit",
+    "missing_one": "{{count}} Punkt fehlt",
+    "missing_other": "{{count}} Punkte fehlen",
+    "warn_one": "{{count}} Hinweis",
+    "warn_other": "{{count}} Hinweise",
+    "level": {
+      "missing": "Fehlt",
+      "warn": "Hinweis",
+      "ok": "Erledigt"
+    },
+    "go": "öffnen",
+    "step": "Schritt {{n}} ({{kind}}):",
+    "items": {
+      "noPlan": "Es gibt noch keinen Ablauf.",
+      "noSteps": "Der Ablauf hat noch keine Schritte.",
+      "allDone": "Alle Schritte sind schon abgehakt. Für den nächsten Abend fehlt ein neuer Ablauf.",
+      "planReady_one": "{{count}} offener Schritt im Ablauf ist startklar.",
+      "planReady_other": "Alle {{count}} offenen Schritte im Ablauf sind startklar.",
+      "noteEmpty": "Notiz ohne Text.",
+      "noRef": "noch nichts ausgewählt.",
+      "refGone": "der ausgewählte Eintrag wurde gelöscht.",
+      "combatNothing": "weder Begegnungsvorlage noch Kampf ausgewählt.",
+      "templateGone": "die Begegnungsvorlage wurde gelöscht.",
+      "templateEmpty": "die Vorlage „{{names}}“ enthält keine Monster.",
+      "fightEmpty": "im Kampf „{{names}}“ sind noch keine Monster.",
+      "fightEnded": "der Kampf „{{names}}“ ist schon beendet.",
+      "combatNoMap": "keine Karte ausgewählt.",
+      "mapGone": "die ausgewählte Karte wurde gelöscht.",
+      "sceneEmpty": "Szene ohne Inhalt.",
+      "soundGone": "die ausgewählte Musik wurde gelöscht.",
+      "noDate": "Es steht kein nächster Termin fest.",
+      "pollOpen": "Die Terminabstimmung läuft noch, es steht kein Termin fest.",
+      "date": "Nächster Termin: {{date}}",
+      "rsvpOpen": "Noch keine Antwort von: {{names}}",
+      "rsvpNo": "Abgesagt: {{names}}",
+      "rsvpAll": "Alle Spieler haben geantwortet, niemand fehlt.",
+      "noCharacter": "Ohne Charakter in dieser Geschichte: {{names}}",
+      "levelUps": "Stufenaufstieg noch offen: {{names}}",
+      "recapMissing": "Zum Spielabend am {{date}} fehlt der Sitzungsbericht.",
+      "openFights": "Noch nicht beendet: {{names}}"
+    }
+  },
+  "trash": {
+    "title": "Papierkorb",
+    "hint": "Gelöschte Einträge bleiben {{days}} Tage hier: deine Charaktere und, wenn du Dungeon Master bist, die Karten deiner Geschichten.",
+    "hintAdmin": "Gelöschte Charaktere, Karten und Geschichten bleiben {{days}} Tage hier und lassen sich vollständig wiederherstellen.",
+    "posts": "Gelöschte Beiträge",
+    "empty": "Der Papierkorb ist leer.",
+    "kinds": {
+      "character": "Charakter",
+      "map": "Karte",
+      "story": "Geschichte"
+    },
+    "fromStory": "Geschichte: {{name}}",
+    "owner": "Besitzer: {{name}}",
+    "info": "Gelöscht von {{name}} am {{date}} · wird am {{purge}} endgültig entfernt",
+    "storyGone": "Die Geschichte dieser Karte ist gelöscht. Stelle zuerst die Geschichte wieder her.",
+    "needsOwner": "Der Besitzer wurde gelöscht. Beim Wiederherstellen wählst du einen neuen.",
+    "assignTitle": "„{{name}}“ wiederherstellen",
+    "newOwner": "Neuer Besitzer",
+    "restored": "„{{name}}“ wiederhergestellt",
+    "purged": "Endgültig gelöscht",
+    "purgeText": "„{{name}}“ wird endgültig gelöscht und lässt sich danach nicht mehr wiederherstellen."
   }
 }

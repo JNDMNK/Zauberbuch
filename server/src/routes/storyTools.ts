@@ -9,6 +9,7 @@ import { requireAuth } from '../middleware/auth';
 import { storyRole } from '../lib/stories';
 import { startPlannedCombat } from './combat';
 import { publishToStory } from '../lib/events';
+import { prepCheck } from '../lib/prepCheck';
 
 /**
  * Werkzeuge für die Geschichte: Fraktionen mit Ruf, Sitzungspläne des DMs und eine Chronik der Kampagne
@@ -83,6 +84,15 @@ storyToolsRouter.get('/stories/:storyId/plans', async (req, res) => {
   if (!(await access(req, storyId))) throw forbidden();
   const list = await prisma.sessionPlan.findMany({ where: { storyId }, orderBy: { updatedAt: 'desc' } });
   res.json({ plans: list.map(planDto) });
+});
+
+/** Vorbereitungs-Check (DM): ?planId= oder der zuletzt bearbeitete Ablauf mit offenen Schritten */
+storyToolsRouter.get('/stories/:storyId/prep-check', async (req, res) => {
+  const storyId = String(req.params.storyId);
+  if (!(await access(req, storyId))) throw forbidden();
+  const plans = (await prisma.sessionPlan.findMany({ where: { storyId }, orderBy: { updatedAt: 'desc' } })).map(planDto);
+  const wanted = typeof req.query.planId === 'string' && req.query.planId ? plans.find((p) => p.id === req.query.planId) : undefined;
+  res.json(await prepCheck(storyId, req.user!.id, wanted ?? plans.find((p) => p.steps.some((s) => !s.done)) ?? plans[0] ?? null));
 });
 
 storyToolsRouter.post('/stories/:storyId/plans', async (req, res) => {

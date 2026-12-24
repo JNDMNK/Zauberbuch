@@ -1,6 +1,7 @@
 import { EffectsBox } from './Effects';
 import { ConcentrationBanner } from './Casting';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowBigUpDash, Crosshair, ExternalLink, Plus, Star, Trash2 } from 'lucide-react';
 import { OptionListField, type OptionGroup } from './OptionListField';
@@ -48,7 +49,8 @@ function ExperienceField({ onLevelUp }: { onLevelUp: () => void }) {
   const next = xpForNextLevel(level);
   const target = Math.min(20, level + 1);
   const reachable = Math.min(20, levelForXp(xp));
-  const byXp = reachable > level;
+  // Meilensteine statt EP: nur eine Freigabe des DM zählt
+  const byXp = !milestone.active && reachable > level;
   const byMilestone = (milestone.level ?? 0) > level;
   const grant = (lvl: number | null) =>
     milestone.grant(lvl).then(
@@ -57,6 +59,14 @@ function ExperienceField({ onLevelUp }: { onLevelUp: () => void }) {
     );
   return (
     <div className="col-span-2">
+      {milestone.active ? (
+        <div>
+          <output className="sheet-input block !border-dashed text-parchment-800 dark:text-parchment-300" title={t('milestone.sheetNone')}>
+            {t('milestone.sheetValue')}
+          </output>
+          <span className="sheet-label">{t('milestone.sheetLabel')}</span>
+        </div>
+      ) : (
       <div className="flex items-start gap-1">
         <NF path={['identity', 'xp']} label={t('sheet.xp')} min={0} className="flex-1" />
         <span className="pt-2 text-parchment-600">/</span>
@@ -67,6 +77,7 @@ function ExperienceField({ onLevelUp }: { onLevelUp: () => void }) {
           <span className="sheet-label">{t('sheet.xpNext')}</span>
         </div>
       </div>
+      )}
       {/* Ein Hinweis für den Stufenaufstieg: genug EP oder vom DM freigegebener Meilenstein */}
       {level < 20 && (byXp || byMilestone) && (
         <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md bg-amber-100 px-2 py-1 text-sm text-amber-900 print:hidden dark:bg-amber-950 dark:text-amber-200" role="status">
@@ -91,7 +102,7 @@ function ExperienceField({ onLevelUp }: { onLevelUp: () => void }) {
         </div>
       )}
       {/* Dungeon Master der Geschichte mit eigenem Bogen: Aufstieg ohne genug EP (Meilenstein); fremde Bögen: Leiste oben */}
-      {level < 20 && milestone.isStoryDm && !readOnly && !byXp && !byMilestone && (
+      {level < 20 && milestone.active && milestone.isStoryDm && !readOnly && !byXp && !byMilestone && (
         <button
           type="button"
           className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-parchment-700 underline decoration-dotted underline-offset-2 hover:decoration-solid print:hidden dark:text-parchment-400"
@@ -108,7 +119,17 @@ function ExperienceField({ onLevelUp }: { onLevelUp: () => void }) {
 
 export function IdentityHeader() {
   const { t } = useTranslation();
+  const [params, setParams] = useSearchParams();
+  const { sheet, readOnly, milestone } = useSheet();
   const [levelUp, setLevelUp] = useState(false);
+  // ?levelup=1 (Hinweis des DM oder Benachrichtigung): Aufstieg gleich öffnen, wenn er noch offen ist
+  const asked = params.get('levelup') === '1';
+  useEffect(() => {
+    if (!asked) return;
+    setParams((p) => (p.delete('levelup'), p), { replace: true });
+    if (!readOnly && (milestone.level ?? 0) > sheet.identity.level) setLevelUp(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [asked]);
   return (
     <div className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-3 lg:grid-cols-6">
       <TF path={['identity', 'classLevel']} label={t('sheet.classLevel')} className="col-span-2" />
@@ -595,10 +616,11 @@ export function MilestoneControl() {
   const { t } = useTranslation();
   const toast = useToast();
   const { sheet, milestone } = useSheet();
-  const { level, xp } = sheet.identity;
-  if (!milestone.isStoryDm || level >= 20 || levelForXp(xp) > level) return null;
+  const { level } = sheet.identity;
   const target = level + 1;
   const granted = (milestone.level ?? 0) > level;
+  // nur in Geschichten mit Meilensteinen; eine ältere Freigabe lässt sich immer zurücknehmen
+  if (!milestone.isStoryDm || level >= 20 || (!milestone.active && !granted)) return null;
   const grant = (lvl: number | null) =>
     milestone.grant(lvl).then(
       () => toast.success(lvl ? t('sheet.milestoneGranted', { level: lvl }) : t('sheet.milestoneRevoked')),

@@ -9,6 +9,7 @@ import { useToast } from '../../context/ToastContext';
 import { useLiveEvent } from '../../hooks/useLiveEvents';
 import { Alert, PageSpinner } from '../ui';
 import { resizeImage } from '../sheet/ImageField';
+import { PrepCheck } from './PrepCheck';
 import { useStoredFlag } from '../../hooks/useStoredFlag';
 
 type Ref = { id: string; name: string };
@@ -170,6 +171,7 @@ export function SessionPlanPanel({ storyId, embedded = false, startOpen = false,
           {t('plan.tab')}
           <span className="font-sans text-sm font-normal text-parchment-700 dark:text-parchment-400">{plan ? `· ${plan.title}` : `· ${t('plan.none')}`}</span>
         </button>
+        <PrepCheck storyId={storyId} planId={plan?.id ?? null} />
         {nowBox}
       </div>
     );
@@ -224,6 +226,7 @@ export function SessionPlanPanel({ storyId, embedded = false, startOpen = false,
         <p className="ml-auto text-sm text-parchment-700 dark:text-parchment-400">{t('plan.hint')}</p>
       </div>
 
+      <PrepCheck storyId={storyId} planId={plan?.id ?? null} />
       {nowBox}
 
       {plan && (

@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { ChevronRight, Dices, Megaphone, ScrollText, Send, Trash2 } from 'lucide-react';
-import type { CombatLogDto } from '@zauberbuch/shared';
+import type { CombatLogDto, CombatLogKind, CombatUndoDto } from '@zauberbuch/shared';
 import { api, type CombatLogRollDto } from '../../lib/api';
 import { errorMessage } from '../../lib/errors';
 import { useToast } from '../../context/ToastContext';
@@ -58,9 +58,20 @@ export function logText(t: TFunction, e: CombatLogDto, forPlayers = false): stri
     }
     case 'death_save':
       return t(`deathSaves.log.${d.result ?? 'success'}`, { name: d.name, roll: d.roll, successes: d.successes ?? 0, failures: d.failures ?? 0 });
+    case 'undo': {
+      const { undone, ...data } = d;
+      const known = undone && undone !== 'turn' && t(`undo.kinds.${undone}`, { name: d.name, defaultValue: '' });
+      return t('combatLog.undo', { what: known || logText(t, { ...e, kind: (undone ?? 'note') as CombatLogKind, data }, forPlayers) });
+    }
     case 'xp':
       return t('combatLog.xp', { list: (d.awards ?? []).map((a) => `${a.name} ${a.xp.toLocaleString()} ${t('xp.unit')}`).join(', ') });
   }
+}
+
+/** Beschreibung der Aktion, die „Rückgängig“ zurücknimmt */
+export function undoText(t: TFunction, u: CombatUndoDto): string {
+  const what = u.entry ? logText(t, { id: u.id, round: 0, createdAt: '', ...u.entry }) : t(`undo.kinds.${u.kind}`, { name: u.name });
+  return u.more > 0 ? t('undo.more', { what, count: u.more }) : what;
 }
 
 const rollText = (t: TFunction, r: CombatLogRollDto) => t('combatLog.roll', { who: r.characterName || r.user, label: r.label ? ` – ${r.label}` : '', expression: r.expression, total: r.total });

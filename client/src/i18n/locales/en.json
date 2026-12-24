@@ -289,7 +289,7 @@
     "usersTitle": "User management",
     "favorites": "Spellbook",
     "created": "Created",
-    "deleteUserConfirm": "Really delete the user “{{name}}”? Their spellbook will be lost.",
+    "deleteUserConfirm": "Really delete the user “{{name}}”? Their spellbook will be lost; their characters go to the trash for 90 days.",
     "userDeleted": "User deleted",
     "roleChanged": "Role changed",
     "you": "you",
@@ -532,7 +532,16 @@
     "plan_step_starting": "The fight is already starting.",
     "effect_needs_story": "Time-limited effects need a story with a calendar.",
     "effect_dm_only": "Only the DM can end this effect.",
-    "too_many_effects": "Too many active effects."
+    "too_many_effects": "Too many active effects.",
+    "undo_stale": "There is a newer action by now. Please check again.",
+    "undo_empty": "There is nothing to undo.",
+    "token_not_found": "This token is not visible right now.",
+    "advancement_xp": "This story uses experience points.",
+    "advancement_milestone": "This story uses milestones, XP are not awarded.",
+    "trash_story_gone": "This map’s story no longer exists. Restore the story first.",
+    "trash_owner_gone": "The owner no longer exists. An admin has to choose a new one.",
+    "trash_restore_failed": "The entry could not be restored.",
+    "trash_not_found": "This entry is no longer in the trash."
   },
   "damageType": {
     "acid": "Acid",
@@ -565,7 +574,7 @@
     "open": "Open",
     "duplicate": "Duplicate",
     "delete": "Delete",
-    "deleteConfirm": "Really delete the character “{{name}}”? This cannot be undone.",
+    "deleteConfirm": "Delete the character “{{name}}”? It stays in the trash for 90 days and can be restored there.",
     "deleted": "Character deleted",
     "duplicated": "Character duplicated",
     "saving": "Saving …",
@@ -1284,7 +1293,7 @@
     "membersHint": "Players see the story's info board and encounters and write posts. Dungeon Masters run encounters, see hidden values, manage posts and read the story's character sheets. Without an entry the story is invisible (the admin has DM rights everywhere unless listed as a player).",
     "roleFor": "Role for",
     "notMember": "–",
-    "deleteText": "“{{name}}” will be permanently deleted with all {{count}} posts, encounters and the players' monster database. Archive it instead to hide it.",
+    "deleteText": "“{{name}}” goes to the trash with all {{count}} posts, maps, fights and the player monster database. The admin can restore the story for 90 days. To hide it, archive it instead.",
     "lifestyles": "Lifestyle & daily expenses",
     "lifestylesReset": "Defaults",
     "lifestylesHint": "These values apply to all character sheets assigned to this story: the lifestyle is chosen on the sheet, the daily expenses come from here. New stories start with the Player's Handbook defaults.",
@@ -1319,7 +1328,13 @@
     "sourcesSome": "Only selected sources",
     "sourcesNone": "No source selected – no content would be available in this story.",
     "dmHint": "As Dungeon Master you edit the settings of your stories here (sources, lifestyles, languages, gods, tools). Name and members are managed by admins and moderators.",
-    "sourcesAdjusted": "Adjusted to the sources: {{added}} languages, gods and tools selected, {{removed}} deselected – adjustable individually below."
+    "sourcesAdjusted": "Adjusted to the sources: {{added}} languages, gods and tools selected, {{removed}} deselected – adjustable individually below.",
+    "advancement": "Level advancement",
+    "advancementHint": "Applies to every character in this story. XP already entered are kept when you switch.",
+    "advancementXp": "Experience points (XP)",
+    "advancementXpHint": "XP from fights and quests, level up on reaching the threshold",
+    "advancementMilestone": "Milestones",
+    "advancementMilestoneHint": "The DM gives all characters a level together, XP are not used"
   },
   "items": {
     "title": "Magic items",
@@ -1990,7 +2005,8 @@
       "thievesTools": "thieves' tools",
       "tinkersTools": "tinker's tools"
     },
-    "newClassShort": "{{name}} (new)"
+    "newClassShort": "{{name}} (new)",
+    "milestoneMissing": "No milestone granted by the DM yet"
   },
   "storySources": {
     "banner": "{{what}} of the story “{{story}}”: only from {{list}}.",
@@ -2595,7 +2611,8 @@
     "concentrationFailed": "{{name}} fails the concentration check ({{total}} vs DC {{dc}})",
     "concentrationKeptHidden": "{{name}} keeps concentration",
     "concentrationFailedHidden": "{{name}} fails the concentration check",
-    "loadOlder": "Load older entries"
+    "loadOlder": "Load older entries",
+    "undo": "↩ Undone: {{what}}"
   },
   "xp": {
     "button": "Award XP",
@@ -2770,7 +2787,7 @@
     "shown": "Shared with players",
     "hiddenMap": "DM only",
     "deleteTitle": "Delete map?",
-    "deleteText": "“{{name}}” including markers and fog will be deleted.",
+    "deleteText": "“{{name}}” goes to the trash with its markers and fog and can be restored for 90 days.",
     "tool": "Tool",
     "tools": {
       "view": "View",
@@ -2788,7 +2805,8 @@
       "light": "Light",
       "trap": "Trap",
       "note": "Room note",
-      "pin": "Note pin"
+      "pin": "Note pin",
+      "sight": "Line of sight"
     },
     "brush": "Brush",
     "revealAll": "Reveal all",
@@ -3040,7 +3058,30 @@
     "sound": "Music",
     "soundNone": "– none –",
     "weather": "Weather",
-    "ambienceHint": "Starts automatically when the map appears on the table display"
+    "ambienceHint": "Starts automatically when the map appears on the table display",
+    "sight": {
+      "hint": "Click two tokens: first the one looking or attacking, then the target.",
+      "pickTarget": "{{name}} is looking – now click the target.",
+      "cover": {
+        "none": "no cover",
+        "half": "half cover",
+        "threeQuarters": "three-quarters cover",
+        "total": "total cover"
+      },
+      "bonus": "+{{bonus}} to AC and DEX saves",
+      "sees": "sees the target",
+      "noLine": "no line of sight, total cover",
+      "tooDark": "cannot see the target (too dark)",
+      "unknown": "sight in the dark unknown",
+      "dark": "too dark",
+      "dim": "dim light: disadvantage on Perception (sight)",
+      "window": "through a window",
+      "creature": "in the way: {{names}}",
+      "noTarget": "cannot be targeted directly",
+      "distance": "distance {{m}} m",
+      "swap": "Swap",
+      "clear": "Pick again"
+    }
   },
   "recap": {
     "button": "Session recap",
@@ -3203,7 +3244,9 @@
     "conditions": "Open the target's conditions",
     "cancelTarget": "Discard input or reset target to the active card",
     "concentrationOn": "{{name}} is concentrating",
-    "concentrationOff": "{{name}}: concentration ended"
+    "concentrationOff": "{{name}}: concentration ended",
+    "ctrl": "Ctrl",
+    "undo": "Undo last action"
   },
   "offline": {
     "bar": "No connection – showing the last loaded content. Changes to character sheets are stored on this device and uploaded later.",
@@ -4543,5 +4586,157 @@
     "trackHint": "Runs out with the campaign calendar. Untick if the spell targets someone else.",
     "endedList": "Ended: {{list}}",
     "restFailed": "Effects could not be ended (no connection). Please end them by hand."
+  },
+  "undo": {
+    "button": "Undo",
+    "title": "Undo last action (Ctrl+Z): {{what}}",
+    "done": "Undone: {{what}}",
+    "more": "{{what}} (+{{count}} more)",
+    "kinds": {
+      "hp": "{{name}}’s HP",
+      "save": "Saving throw {{name}}",
+      "turn": "Turn change",
+      "edit": "{{name}} edited",
+      "add": "{{name}} added",
+      "remove": "{{name}} removed",
+      "initiative": "Initiative rolled",
+      "deathSave": "{{name}}’s death saves",
+      "encounter": "Round and turn changed",
+      "award": "XP awarded"
+    }
+  },
+  "milestone": {
+    "button": "Grant level",
+    "hint": "Milestone: give every character in the story a level",
+    "title": "Milestone: level up everyone",
+    "text": "Every character in the story gains a level. The level-up opens for the players, who make their own choices there.",
+    "empty": "No character is assigned to this story yet.",
+    "open": "Level up to {{level}} still pending",
+    "fromTo": "Level {{from}} → {{to}}",
+    "max": "Maximum level",
+    "revoke": "Withdraw pending levels",
+    "revoked": "Pending levels withdrawn.",
+    "submit": "Give everyone a level",
+    "done_one": "{{count}} character can level up.",
+    "done_other": "{{count}} characters can level up.",
+    "playerTitle": "Level up!",
+    "playerText": "{{name}} has reached a milestone and advances to level {{level}}.",
+    "later": "Later",
+    "now": "Level up now",
+    "sheetNone": "The DM grants levels at milestones.",
+    "sheetLabel": "Advancement",
+    "sheetValue": "Milestones"
+  },
+  "builder": {
+    "title": "Builder: work out the challenge rating",
+    "open": "open",
+    "close": "close",
+    "hint": "Pick a target CR and use its guideline values, or enter your own. The calculated CR is an estimate from a simplified formula, not a rule.",
+    "goal": "Target CR",
+    "apply": "Use guideline values",
+    "applyHint": "Sets CR, AC, HP and hit dice (from size and Constitution)",
+    "target": "Guideline",
+    "current": "Now",
+    "dpr": "Damage/round",
+    "attack": "Attack bonus",
+    "dc": "Save DC",
+    "calculated": "Calculated from the values entered",
+    "result": "about CR {{cr}}",
+    "parts": "Defense CR {{def}} · Offense CR {{off}}",
+    "considered": "Taken into account: {{list}}",
+    "note": {
+      "resistances": "resistances",
+      "immunities": "immunities",
+      "vulnerable": "vulnerability",
+      "magicResistance": "magic resistance",
+      "regeneration": "regeneration",
+      "packTactics": "pack tactics"
+    },
+    "noDamage": "No damage found yet: enter actions or type in the damage per round.",
+    "useCr": "Use CR {{cr}}",
+    "needHp": "Enter hit points to calculate the CR.",
+    "readHint": "Empty fields are read from the actions (including multiattack, recharge and legendary actions).",
+    "hpFromDice": "Use {{hp}} HP from {{dice}}",
+    "diceFromHp": "Set hit dice to {{dice}}",
+    "addAttack": "Add an attack",
+    "attackName": "Name",
+    "attackNamePlaceholder": "e.g. Bite",
+    "kind": "Kind",
+    "melee": "Melee",
+    "ranged": "Ranged",
+    "reach": "Reach/range",
+    "bonus": "Bonus",
+    "damage": "Damage",
+    "damageType": "Damage type",
+    "addToActions": "Add to actions",
+    "traits": "Add traits",
+    "copy": "Copy as a new entry",
+    "copyName": "{{name}} (copy)"
+  },
+  "prep": {
+    "title": "Preparation check",
+    "ready": "all set",
+    "missing_one": "{{count}} item missing",
+    "missing_other": "{{count}} items missing",
+    "warn_one": "{{count}} note",
+    "warn_other": "{{count}} notes",
+    "level": {
+      "missing": "Missing",
+      "warn": "Note",
+      "ok": "Done"
+    },
+    "go": "open",
+    "step": "Step {{n}} ({{kind}}):",
+    "items": {
+      "noPlan": "There is no run-through yet.",
+      "noSteps": "The run-through has no steps yet.",
+      "allDone": "All steps are ticked off. The next session needs a new run-through.",
+      "planReady_one": "{{count}} open step is ready to go.",
+      "planReady_other": "All {{count}} open steps are ready to go.",
+      "noteEmpty": "note without text.",
+      "noRef": "nothing selected yet.",
+      "refGone": "the selected entry was deleted.",
+      "combatNothing": "no encounter template or fight selected.",
+      "templateGone": "the encounter template was deleted.",
+      "templateEmpty": "the template “{{names}}” has no monsters.",
+      "fightEmpty": "the fight “{{names}}” has no monsters yet.",
+      "fightEnded": "the fight “{{names}}” has already ended.",
+      "combatNoMap": "no map selected.",
+      "mapGone": "the selected map was deleted.",
+      "sceneEmpty": "empty scene.",
+      "soundGone": "the selected music was deleted.",
+      "noDate": "No next session date is set.",
+      "pollOpen": "The date poll is still open, no date is set.",
+      "date": "Next session: {{date}}",
+      "rsvpOpen": "No reply yet from: {{names}}",
+      "rsvpNo": "Declined: {{names}}",
+      "rsvpAll": "All players replied, nobody declined.",
+      "noCharacter": "No character in this story: {{names}}",
+      "levelUps": "Level up still pending: {{names}}",
+      "recapMissing": "The session report for {{date}} is missing.",
+      "openFights": "Not finished yet: {{names}}"
+    }
+  },
+  "trash": {
+    "title": "Trash",
+    "hint": "Deleted entries stay here for {{days}} days: your characters and, if you are a Dungeon Master, the maps of your stories.",
+    "hintAdmin": "Deleted characters, maps and stories stay here for {{days}} days and can be fully restored.",
+    "posts": "Deleted posts",
+    "empty": "The trash is empty.",
+    "kinds": {
+      "character": "Character",
+      "map": "Map",
+      "story": "Story"
+    },
+    "fromStory": "Story: {{name}}",
+    "owner": "Owner: {{name}}",
+    "info": "Deleted by {{name}} on {{date}} · permanently removed on {{purge}}",
+    "storyGone": "This map’s story is deleted. Restore the story first.",
+    "needsOwner": "The owner was deleted. You choose a new one when restoring.",
+    "assignTitle": "Restore “{{name}}”",
+    "newOwner": "New owner",
+    "restored": "“{{name}}” restored",
+    "purged": "Permanently deleted",
+    "purgeText": "“{{name}}” will be permanently deleted and cannot be restored afterwards."
   }
 }

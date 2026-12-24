@@ -210,9 +210,11 @@ export function LevelUpDialog({ open, onClose }: { open: boolean; onClose: () =>
             <span className="font-display text-xl font-bold text-emerald-800 dark:text-emerald-300">{cls ? `${cls.name} ${k}` : t('levelUp.level', { n })}</span>
             {(partsAfter.length > 1 || target === 'new') && <span className="text-sm text-parchment-700 dark:text-parchment-400">{t('levelUp.totalLevel', { from: level, to: n })}</span>}
             <span className="ml-auto text-sm text-parchment-700 dark:text-parchment-400">
-              {sheet.identity.xp < xpNeeded && (milestone.level ?? 0) >= n
+              {(milestone.active || sheet.identity.xp < xpNeeded) && (milestone.level ?? 0) >= n
                 ? t('levelUp.milestoneOk', { level: n })
-                : sheet.identity.xp >= xpNeeded
+                : milestone.active
+                  ? t('levelUp.milestoneMissing')
+                  : sheet.identity.xp >= xpNeeded
                   ? t('levelUp.xpOk', { xp: sheet.identity.xp.toLocaleString('de'), need: xpNeeded.toLocaleString('de') })
                   : t('levelUp.xpMissing', { xp: sheet.identity.xp.toLocaleString('de'), need: xpNeeded.toLocaleString('de') })}
             </span>
@@ -409,7 +411,7 @@ export function LevelUpDialog({ open, onClose }: { open: boolean; onClose: () =>
                   ...tableChanges,
                   [t('sheet.proficiencyBonus'), `+${proficiencyBonusForLevel(level)}`, `+${proficiencyBonusForLevel(n)}`],
                   ...Object.entries(increase).map(([a, v]) => [t(`sheet.ability.${a}`), String(sheet.abilities[a as Ability]), String(Math.min(20, sheet.abilities[a as Ability] + (v ?? 0)))]),
-                  [t('levelUp.nextLevel'), n < 20 ? `${xpForLevel(n).toLocaleString('de')} EP` : '–', n < 20 ? `${xpForLevel(n + 1).toLocaleString('de')} EP` : t('sheet.xpMaxLevel')],
+                  ...(milestone.active ? [] : [[t('levelUp.nextLevel'), n < 20 ? `${xpForLevel(n).toLocaleString('de')} EP` : '–', n < 20 ? `${xpForLevel(n + 1).toLocaleString('de')} EP` : t('sheet.xpMaxLevel')]]),
                 ].map(([label, from, to]) => (
                   <tr key={label} className="border-t border-parchment-300/70 dark:border-night-700">
                     <td className="py-1.5 font-semibold">{label}</td>

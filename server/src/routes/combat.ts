@@ -26,6 +26,7 @@ import {
   type EncounterTemplateGroup,
   characterSheetSchema,
   combatantUpdateSchema,
+  type CombatantUpdate,
   compareByInitiative,
   encounterInputSchema,
   encounterUpdateSchema,
@@ -76,6 +77,7 @@ import { storyRole, visibleStoryWhere } from '../lib/stories';
 import { publishToStory, publishToUsers, showRollOnDisplay } from '../lib/events';
 import { logCombat, logHpChange } from '../lib/combatLog';
 import { notifyUsers } from '../lib/notifications';
+import { undoDto, undoLast, withUndo } from '../lib/combatUndo';
 
 /**
  * Kampfhilfe je Geschichte.
@@ -104,10 +106,10 @@ combatRouter.use((req, res, next) => {
 const isDm = (req: Request) => encDm.get(req) === true;
 
 type CombatantWithCharacter = Combatant & { character: (Character & { user: Pick<User, 'id' | 'username'> }) | null; template?: { stats: string } | null };
-type EncounterFull = Encounter & { story: Pick<Story, 'name'>; combatants: CombatantWithCharacter[] };
+type EncounterFull = Encounter & { story: Pick<Story, 'name' | 'advancement'>; combatants: CombatantWithCharacter[] };
 
 const fullInclude = {
-  story: { select: { name: true } },
+  story: { select: { name: true, advancement: true } },
   combatants: { include: { character: { include: { user: { select: { id: true, username: true } } } }, template: { select: { stats: true } } }, orderBy: { createdAt: 'asc' } },
 } satisfies Prisma.EncounterInclude;
 
@@ -396,6 +398,8 @@ function toEncounterDto(req: Request, e: EncounterFull): EncounterDto {
     mapId: e.mapId,
     combatants: e.combatants.map((c) => toCombatantDto(req, c)),
     saveRequest: saveRequestDto(req, e),
+    undo: null,
+    advancement: e.story.advancement === 'milestone' ? 'milestone' : 'xp',
     canManage: isDm(req),
   };
 }
@@ -426,7 +430,11 @@ async function loadEncounter(req: Request, id: string, opts: { manage?: boolean 
 }
 
 async function sendEncounter(req: Request, res: import('express').Response, id: string, notices: CombatNotice[] = []) {
-  res.json({ encounter: toEncounterDto(req, await loadEncounter(req, id)), notices });
+  res.json({ encounter: await withUndoInfo(req, await loadEncounter(req, id)), notices });
+}
+/** für den DM mit der letzten Aktion zum Rückgängigmachen */
+async function withUndoInfo(req: Request, e: EncounterFull): Promise<EncounterDto> {
+  return { ...toEncounterDto(req, e), undo: isDm(req) ? await undoDto(e.id) : null };
 }
 
 const safeJson = (raw: string): unknown => {
@@ -519,9 +527,11 @@ combatRouter.patch('/encounters/:id', async (req, res) => {
   if (input.mapId && !(await prisma.storyMap.findFirst({ where: { id: input.mapId, storyId: e.storyId } }))) throw badRequest('map_not_found', 'Map not found');
   // Karte gewechselt oder gelöst: Figuren dieses Kampfs von der bisherigen Karte nehmen
   if (input.mapId !== undefined && e.mapId && e.mapId !== input.mapId) await removeEncounterTokens(e.mapId, e.id);
-  await prisma.encounter.update({ where: { id: e.id }, data: input });
+  await withUndo(e.id, 'encounter', '', async () => {
+    await prisma.encounter.update({ where: { id: e.id }, data: input });
+    if (input.ended !== undefined && input.ended !== e.ended) await logCombat(e.id, input.ended ? 'end' : 'resume', {}, { round: e.round });
+  });
   if (input.mapId) await syncEncounterTokens(e.id);
-  if (input.ended !== undefined && input.ended !== e.ended) await logCombat(e.id, input.ended ? 'end' : 'resume', {}, { round: e.round });
   await sendEncounter(req, res, e.id);
 });
 
@@ -534,8 +544,13 @@ combatRouter.delete('/encounters/:id', async (req, res) => {
 
 /** Nächster/vorheriger Zug in Initiative-Reihenfolge; besiegte Monster werden übersprungen */
 combatRouter.post('/encounters/:id/turn', async (req, res) => {
-  const e = await loadEncounter(req, String(req.params.id), { manage: true });
+  const { id } = await loadEncounter(req, String(req.params.id), { manage: true });
   const { direction } = validate(turnSchema, req.body);
+  await sendEncounter(req, res, id, await withUndo(id, 'turn', '', () => changeTurn(req, id, direction)));
+});
+
+async function changeTurn(req: Request, id: string, direction: 1 | -1): Promise<CombatNotice[]> {
+  const e = await loadEncounter(req, id, { manage: true });
   const order = e.combatants
     .map((c) => ({ c, dto: toCombatantDto(req, c) }))
     .sort((a, b) => compareByInitiative(a.dto, b.dto));
@@ -604,8 +619,8 @@ combatRouter.post('/encounters/:id/turn', async (req, res) => {
       nextUserId: following && following.c.kind === 'character' ? (following.c.character?.userId ?? null) : null,
     });
   }
-  await sendEncounter(req, res, e.id, notices);
-});
+  return notices;
+}
 
 /** Zug-Tracker: Aktion, Bonusaktion, Reaktion abhaken (DM oder Besitzer des Charakters) */
 combatRouter.post('/combatants/:id/turn-state', async (req, res) => {
@@ -680,7 +695,7 @@ combatRouter.post('/encounters/:id/save-request/roll', async (req, res) => {
   Object.assign(entry, { roll, bonus: manual === null ? bonus : null, total, success: total >= sr.dc });
   await prisma.encounter.update({ where: { id: e.id }, data: { saveRequest: JSON.stringify(sr) } });
   // alle gewürfelt und automatisch: Schaden anwenden
-  if (sr.autoApply && sr.damage && sr.entries.every((x) => x.success !== null)) await applySave(e, sr, sr.damage.total, sr.halfOnSuccess ?? true);
+  if (sr.autoApply && sr.damage && sr.entries.every((x) => x.success !== null)) await withUndo(e.id, 'save', sr.label, () => applySave(e, sr, sr.damage!.total, sr.halfOnSuccess ?? true));
   publishToStory(e.storyId, { type: 'combat', storyId: e.storyId });
   if (c.kind === 'character' && roll !== null) void showRollOnDisplay(e.storyId, { id: `sv${Date.now()}`, name: c.name, label: `Rettungswurf SG ${sr.dc}`, expression: `1W20 ${bonus >= 0 ? '+' : '−'} ${Math.abs(bonus)}`, mode: 'normal', dice: [{ sides: 20, value: roll }], total: roll + bonus, success: roll + bonus >= sr.dc });
   await sendEncounter(req, res, e.id);
@@ -692,7 +707,7 @@ combatRouter.post('/encounters/:id/save-request/apply', async (req, res) => {
   const sr = savedRequest(e.saveRequest);
   if (!sr) throw notFound();
   const { damage, halfOnSuccess } = validate(saveApplySchema, req.body);
-  const notices = await applySave(e, sr, damage, halfOnSuccess);
+  const notices = await withUndo(e.id, 'save', sr.label, () => applySave(e, sr, damage, halfOnSuccess));
   await sendEncounter(req, res, e.id, notices);
 });
 
@@ -713,7 +728,7 @@ async function applySave(e: EncounterFull, sr: StoredSave, damage: number, halfO
 
 combatRouter.delete('/encounters/:id/save-request', async (req, res) => {
   const e = await loadEncounter(req, String(req.params.id), { manage: true });
-  await prisma.encounter.update({ where: { id: e.id }, data: { saveRequest: '' } });
+  await withUndo(e.id, 'save', savedRequest(e.saveRequest)?.label ?? '', () => prisma.encounter.update({ where: { id: e.id }, data: { saveRequest: '' } }));
   await sendEncounter(req, res, e.id);
 });
 
@@ -723,16 +738,18 @@ combatRouter.post('/encounters/:id/initiative', async (req, res) => {
   const { which } = validate(rollInitiativeSchema, req.body);
   const targets = e.combatants.filter((c) => c.kind !== 'character' && (which === 'all' || c.initiative === null));
   const rolls: InitiativeRoll[] = [];
-  for (const c of targets) {
-    const roll = rollD20();
-    const total = clampInitiative(roll + c.initiativeBonus);
-    await prisma.combatant.update({ where: { id: c.id }, data: { initiative: total } });
-    rolls.push({ name: c.name, roll, bonus: c.initiativeBonus, total });
-  }
-  if (targets.length) {
-    await touch(e.id);
-    await logCombat(e.id, 'initiative', { rolls }, { round: e.round });
-  }
+  await withUndo(e.id, 'initiative', '', async () => {
+    for (const c of targets) {
+      const roll = rollD20();
+      const total = clampInitiative(roll + c.initiativeBonus);
+      await prisma.combatant.update({ where: { id: c.id }, data: { initiative: total } });
+      rolls.push({ name: c.name, roll, bonus: c.initiativeBonus, total });
+    }
+    if (targets.length) {
+      await touch(e.id);
+      await logCombat(e.id, 'initiative', { rolls }, { round: e.round });
+    }
+  });
   await sendEncounter(req, res, e.id, [{ type: 'initiative', rolls }]);
 });
 
@@ -740,7 +757,7 @@ combatRouter.post('/encounters/:id/initiative', async (req, res) => {
 combatRouter.post('/encounters/:id/initiative-request', async (req, res) => {
   const e = await loadEncounter(req, String(req.params.id), { manage: true });
   const requested = await requestInitiative(e.id, e.storyId);
-  res.json({ encounter: toEncounterDto(req, await loadEncounter(req, e.id)), notices: [], requested });
+  res.json({ encounter: await withUndoInfo(req, await loadEncounter(req, e.id)), notices: [], requested });
 });
 
 /** Aufforderung an alle Spieler, deren Charaktere noch keine Initiative haben; liefert deren Anzahl */
@@ -829,8 +846,10 @@ combatRouter.post('/encounters/:id/characters', async (req, res) => {
   const chars = await prisma.character.findMany({ where: { id: { in: [...new Set(characterIds)] } }, select: { id: true, name: true } });
   const toAdd = chars.filter((c) => !present.has(c.id));
   if (e.combatants.length + toAdd.length > MAX_COMBATANTS) throw badRequest('too_many_combatants', `At most ${MAX_COMBATANTS} combatants`);
-  await prisma.combatant.createMany({ data: toAdd.map((c) => ({ encounterId: e.id, kind: 'character', characterId: c.id, hideStats: false })) });
-  if (toAdd.length) await logCombat(e.id, 'join', { names: toAdd.map((c) => c.name), character: true }, { round: e.round });
+  await withUndo(e.id, 'add', toAdd.map((c) => c.name).join(', '), async () => {
+    await prisma.combatant.createMany({ data: toAdd.map((c) => ({ encounterId: e.id, kind: 'character', characterId: c.id, hideStats: false })) });
+    if (toAdd.length) await logCombat(e.id, 'join', { names: toAdd.map((c) => c.name), character: true }, { round: e.round });
+  });
   await touch(e.id);
   await syncEncounterTokens(e.id);
   await sendEncounter(req, res, e.id);
@@ -861,27 +880,29 @@ combatRouter.post('/encounters/:id/monsters', async (req, res) => {
     if (input.rollInitiative === 'each' || i === 0) rolls.push({ name: input.rollInitiative === 'group' && input.count > 1 ? input.name : name, roll, bonus: input.initiativeBonus, total });
     return total;
   });
-  await prisma.combatant.createMany({
-    data: names.map((name, i) => ({
-      encounterId: e.id,
-      kind: input.allied ? 'ally' : 'monster',
-      name,
-      ac: input.ac,
-      hpMax: input.hpMax,
-      hpCurrent: input.hpMax,
-      initiative: inits[i],
-      initiativeBonus: input.initiativeBonus,
-      cr: cr.slice(0, 10),
-      hideStats: input.hideStats,
-      attack: input.attack,
-      description: input.description,
-      damageDice: input.damageDice,
-      damageType: input.damageType,
-      templateId,
-    })),
+  await withUndo(e.id, 'add', input.name, async () => {
+    await prisma.combatant.createMany({
+      data: names.map((name, i) => ({
+        encounterId: e.id,
+        kind: input.allied ? 'ally' : 'monster',
+        name,
+        ac: input.ac,
+        hpMax: input.hpMax,
+        hpCurrent: input.hpMax,
+        initiative: inits[i],
+        initiativeBonus: input.initiativeBonus,
+        cr: cr.slice(0, 10),
+        hideStats: input.hideStats,
+        attack: input.attack,
+        description: input.description,
+        damageDice: input.damageDice,
+        damageType: input.damageType,
+        templateId,
+      })),
+    });
+    await logCombat(e.id, 'join', { names }, { round: e.round });
+    if (rolls.length) await logCombat(e.id, 'initiative', { rolls }, { round: e.round });
   });
-  await logCombat(e.id, 'join', { names }, { round: e.round });
-  if (rolls.length) await logCombat(e.id, 'initiative', { rolls }, { round: e.round });
   await touch(e.id);
   await syncEncounterTokens(e.id);
   await sendEncounter(req, res, e.id, rolls.length ? [{ type: 'initiative', rolls }] : []);
@@ -993,7 +1014,7 @@ combatRouter.post('/encounters/:id/template/:templateId', async (req, res) => {
   const e = await loadEncounter(req, String(req.params.id), { manage: true });
   const t = await prisma.encounterTemplate.findFirst({ where: { id: String(req.params.templateId), userId: req.user!.id } });
   if (!t) throw notFound();
-  const rolls = await addTemplate(e, t);
+  const rolls = await withUndo(e.id, 'add', t.name, () => addTemplate(e, t));
   await touch(e.id);
   await syncEncounterTokens(e.id);
   await sendEncounter(req, res, e.id, [{ type: 'initiative', rolls }]);
@@ -1008,6 +1029,15 @@ combatRouter.delete('/templates/:templateId', async (req, res) => {
 combatRouter.patch('/combatants/:id', async (req, res) => {
   const c = await loadCombatant(req, String(req.params.id));
   const input = validate(combatantUpdateSchema, req.body);
+  await withUndo(c.encounterId, 'edit', await combatantName(c), () => patchCombatant(c.id, input));
+  await touch(c.encounterId);
+  await sendEncounter(req, res, c.encounterId);
+});
+
+const combatantName = async (c: Combatant) => (c.kind === 'character' && c.characterId ? ((await prisma.character.findUnique({ where: { id: c.characterId }, select: { name: true } }))?.name ?? '') : c.name);
+
+async function patchCombatant(id: string, input: CombatantUpdate) {
+  const c = await prisma.combatant.findUniqueOrThrow({ where: { id } });
   const data: Prisma.CombatantUpdateInput = {};
   if (input.initiative !== undefined) data.initiative = input.initiative;
   if (input.conditions !== undefined) data.conditions = JSON.stringify(normalizeConditions(input.conditions));
@@ -1052,21 +1082,19 @@ combatRouter.patch('/combatants/:id', async (req, res) => {
   if (input.conditions !== undefined) {
     const before = parseConditions(c.conditions);
     const after = normalizeConditions(input.conditions);
-    const name = c.kind === 'character' && c.characterId ? (await prisma.character.findUnique({ where: { id: c.characterId }, select: { name: true } }))?.name ?? '' : c.name;
+    const name = await combatantName(c);
     for (const a of after) if (!before.some((b) => b.condition === a.condition)) await logCombat(c.encounterId, 'condition_on', { name, condition: a.condition, rounds: a.rounds, note: a.note });
     for (const b of before) if (!after.some((a) => a.condition === b.condition)) await logCombat(c.encounterId, 'condition_off', { name, condition: b.condition });
   }
   if (c.kind !== 'character' && data.hpCurrent !== undefined) await logHpChange(c.encounterId, input.name ?? c.name, c.hpCurrent, data.hpCurrent as number, { hidden: input.hideStats ?? c.hideStats });
-  await touch(c.encounterId);
-  await sendEncounter(req, res, c.encounterId);
-});
+}
 
 /** Schaden/Heilung für Monster, begrenzt auf 0 … LP-Maximum */
 combatRouter.post('/combatants/:id/hp', async (req, res) => {
   const c = await loadCombatant(req, String(req.params.id));
   const { delta } = validate(hpDeltaSchema, req.body);
   // Spielercharaktere: der DM wendet Schaden/Heilung im Bogen an (z. B. nach einem Angriff oder Rettungswurf)
-  const notices = await applyHp(c, delta);
+  const notices = await withUndo(c.encounterId, 'hp', await combatantName(c), async () => applyHp(await prisma.combatant.findUniqueOrThrow({ where: { id: c.id } }), delta));
   await touch(c.encounterId);
   await sendEncounter(req, res, c.encounterId, notices);
 });
@@ -1095,43 +1123,57 @@ combatRouter.post('/combatants/:id/death-save', async (req, res) => {
   const own = c.character.userId === req.user!.id || c.character.editors.some((x) => x.userId === req.user!.id);
   const input = validate(deathSaveSchema, req.body);
   if (!(dm || (own && input.action === 'roll'))) throw forbidden();
-  const sheet = parseSheet(c.character.data);
-  const name = sheet.identity.name || c.character.name || '—';
+  const character = c.character;
+  const sheet = parseSheet(character.data);
+  const name = sheet.identity.name || character.name || '—';
   const notices: CombatNotice[] = [];
-  if (input.action === 'set') {
-    sheet.combat.deathSuccesses = input.successes;
-    sheet.combat.deathFailures = input.failures;
-  } else {
-    if (sheet.combat.deathFailures >= 3) throw badRequest('death_save_dead', 'The character is dead');
-    if (sheet.combat.hpCurrent > 0) throw badRequest('death_save_not_down', 'Only at 0 hit points');
-    const roll = randomInt(1, 21);
-    const r = applyDeathSave(roll, sheet.combat.deathSuccesses, sheet.combat.deathFailures);
-    sheet.combat.deathSuccesses = r.successes;
-    sheet.combat.deathFailures = r.failures;
-    if (r.revived) sheet.combat.hpCurrent = 1;
-    notices.push({ type: 'deathSave', name, roll, result: r.result, successes: r.successes, failures: r.failures });
-    // im Würfelverlauf der Geschichte (öffentlich) und im Protokoll
-    await prisma.diceRoll.create({ data: { storyId: e.storyId, userId: req.user!.id, characterName: name, label: 'Todesrettungswurf', expression: '1W20', dice: JSON.stringify([{ sides: 20, value: roll }]), total: roll, visibility: 'public' } });
-    await recordDiceStat(e.storyId, req.user!.id, name, [{ sides: 20, value: roll }]);
-    publishToStory(e.storyId, { type: 'dice', storyId: e.storyId });
-    void showRollOnDisplay(e.storyId, { id: `ds${Date.now()}`, name, label: 'Todesrettungswurf', expression: '1W20', mode: 'normal', dice: [{ sides: 20, value: roll }], total: roll, success: roll >= 10 });
-    await logCombat(e.id, 'death_save', { name, roll, result: r.result, successes: r.successes, failures: r.failures }, { round: e.round });
-  }
-  await prisma.character.update({ where: { id: c.character.id }, data: { data: JSON.stringify(sheet) } });
-  publishToUsers([c.character.userId, ...c.character.editors.map((x) => x.userId)], { type: 'character', characterId: c.character.id });
+  const save = async () => {
+    if (input.action === 'set') {
+      sheet.combat.deathSuccesses = input.successes;
+      sheet.combat.deathFailures = input.failures;
+    } else {
+      if (sheet.combat.deathFailures >= 3) throw badRequest('death_save_dead', 'The character is dead');
+      if (sheet.combat.hpCurrent > 0) throw badRequest('death_save_not_down', 'Only at 0 hit points');
+      const roll = randomInt(1, 21);
+      const r = applyDeathSave(roll, sheet.combat.deathSuccesses, sheet.combat.deathFailures);
+      sheet.combat.deathSuccesses = r.successes;
+      sheet.combat.deathFailures = r.failures;
+      if (r.revived) sheet.combat.hpCurrent = 1;
+      notices.push({ type: 'deathSave', name, roll, result: r.result, successes: r.successes, failures: r.failures });
+      // im Würfelverlauf der Geschichte (öffentlich) und im Protokoll
+      await prisma.diceRoll.create({ data: { storyId: e.storyId, userId: req.user!.id, characterName: name, label: 'Todesrettungswurf', expression: '1W20', dice: JSON.stringify([{ sides: 20, value: roll }]), total: roll, visibility: 'public' } });
+      await recordDiceStat(e.storyId, req.user!.id, name, [{ sides: 20, value: roll }]);
+      publishToStory(e.storyId, { type: 'dice', storyId: e.storyId });
+      void showRollOnDisplay(e.storyId, { id: `ds${Date.now()}`, name, label: 'Todesrettungswurf', expression: '1W20', mode: 'normal', dice: [{ sides: 20, value: roll }], total: roll, success: roll >= 10 });
+      await logCombat(e.id, 'death_save', { name, roll, result: r.result, successes: r.successes, failures: r.failures }, { round: e.round });
+    }
+    await prisma.character.update({ where: { id: character.id }, data: { data: JSON.stringify(sheet) } });
+    publishToUsers([character.userId, ...character.editors.map((x) => x.userId)], { type: 'character', characterId: character.id });
+  };
+  // eigene Würfe der Spieler nimmt der DM nicht versehentlich zurück
+  await (dm ? withUndo(e.id, 'deathSave', name, save) : save());
   await touch(e.id);
   await sendEncounter(req, res, e.id, notices);
 });
 
 combatRouter.delete('/combatants/:id', async (req, res) => {
   const c = await loadCombatant(req, String(req.params.id));
-  await prisma.combatant.delete({ where: { id: c.id } });
-  const leftName = c.kind === 'character' && c.characterId ? (await prisma.character.findUnique({ where: { id: c.characterId }, select: { name: true } }))?.name ?? '' : c.name;
-  await logCombat(c.encounterId, 'leave', { name: leftName });
-  await prisma.encounter.updateMany({ where: { id: c.encounterId, turnCombatantId: c.id }, data: { turnCombatantId: null } });
+  const leftName = await combatantName(c);
+  await withUndo(c.encounterId, 'remove', leftName, async () => {
+    await prisma.combatant.delete({ where: { id: c.id } });
+    await logCombat(c.encounterId, 'leave', { name: leftName });
+    await prisma.encounter.updateMany({ where: { id: c.encounterId, turnCombatantId: c.id }, data: { turnCombatantId: null } });
+  });
   await touch(c.encounterId);
   await syncEncounterTokens(c.encounterId);
   await sendEncounter(req, res, c.encounterId);
+});
+
+/** Letzte Aktion des DM zurücknehmen (undoId aus der Anzeige, damit ein Doppelklick nicht zwei Aktionen trifft) */
+combatRouter.post('/encounters/:id/undo/:undoId', async (req, res) => {
+  const e = await loadEncounter(req, String(req.params.id), { manage: true });
+  await undoLast(e.id, String(req.params.undoId));
+  await sendEncounter(req, res, e.id);
 });
 
 // ---------------------------------------------------------------- Protokoll
@@ -1213,26 +1255,29 @@ combatRouter.post('/encounters/:id/log/publish', async (req, res) => {
 combatRouter.post('/encounters/:id/xp', async (req, res) => {
   const e = await loadEncounter(req, String(req.params.id), { manage: true });
   const { awards, end } = validate(xpAwardSchema, req.body);
-  const story = await prisma.story.findUniqueOrThrow({ where: { id: e.storyId }, select: { name: true } });
+  const story = await prisma.story.findUniqueOrThrow({ where: { id: e.storyId }, select: { name: true, advancement: true } });
+  if (story.advancement === 'milestone' && awards.some((a) => a.xp > 0)) throw badRequest('advancement_milestone', 'This story uses milestones');
   const given: { name: string; xp: number }[] = [];
-  for (const a of awards) {
-    if (a.xp <= 0) continue;
-    const c = e.combatants.find((x) => x.kind === 'character' && x.characterId === a.characterId)?.character;
-    if (!c) throw badRequest('invalid_combatant', 'Character is not part of this encounter');
-    const sheet = parseSheet(c.data);
-    sheet.identity.xp = Math.min(10_000_000, sheet.identity.xp + a.xp);
-    await prisma.character.update({ where: { id: c.id }, data: { data: JSON.stringify(sheet) } });
-    const name = sheet.identity.name || c.name;
-    given.push({ name, xp: a.xp });
-    const editors = await prisma.characterEditor.findMany({ where: { characterId: c.id }, select: { userId: true } });
-    publishToUsers([c.userId, ...editors.map((x) => x.userId)], { type: 'character', characterId: c.id });
-    await notifyUsers([c.userId], 'xp_awarded', { dm: req.user!.username, character: name, xp: a.xp.toLocaleString('de-DE'), story: story.name, encounter: e.name, link: `/characters/${c.id}` });
-  }
-  if (given.length) await logCombat(e.id, 'xp', { awards: given }, { round: e.round });
-  if (end && !e.ended) {
-    await prisma.encounter.update({ where: { id: e.id }, data: { ended: true } });
-    await logCombat(e.id, 'end', {}, { round: e.round });
-  }
+  await withUndo(e.id, 'award', '', async () => {
+    for (const a of awards) {
+      if (a.xp <= 0) continue;
+      const c = e.combatants.find((x) => x.kind === 'character' && x.characterId === a.characterId)?.character;
+      if (!c) throw badRequest('invalid_combatant', 'Character is not part of this encounter');
+      const sheet = parseSheet(c.data);
+      sheet.identity.xp = Math.min(10_000_000, sheet.identity.xp + a.xp);
+      await prisma.character.update({ where: { id: c.id }, data: { data: JSON.stringify(sheet) } });
+      const name = sheet.identity.name || c.name;
+      given.push({ name, xp: a.xp });
+      const editors = await prisma.characterEditor.findMany({ where: { characterId: c.id }, select: { userId: true } });
+      publishToUsers([c.userId, ...editors.map((x) => x.userId)], { type: 'character', characterId: c.id });
+      await notifyUsers([c.userId], 'xp_awarded', { dm: req.user!.username, character: name, xp: a.xp.toLocaleString('de-DE'), story: story.name, encounter: e.name, link: `/characters/${c.id}` });
+    }
+    if (given.length) await logCombat(e.id, 'xp', { awards: given }, { round: e.round });
+    if (end && !e.ended) {
+      await prisma.encounter.update({ where: { id: e.id }, data: { ended: true } });
+      await logCombat(e.id, 'end', {}, { round: e.round });
+    }
+  });
   await sendEncounter(req, res, e.id);
 });
 

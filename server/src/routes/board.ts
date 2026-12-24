@@ -608,7 +608,7 @@ boardRouter.post('/import', requireAdmin, async (req, res) => {
         let story = await tx.story.findFirst({ where: { name: s.name } });
         if (story) result.storiesMerged++;
         else {
-          story = await tx.story.create({ data: { name: s.name, description: s.description, archived: s.archived, lifestyles: JSON.stringify(s.lifestyles ?? DEFAULT_LIFESTYLES), languages: JSON.stringify(s.languages ?? importLangs), tools: JSON.stringify(s.tools ?? DEFAULT_TOOLS), gods: s.gods ? JSON.stringify(s.gods) : '' } });
+          story = await tx.story.create({ data: { name: s.name, description: s.description, archived: s.archived, lifestyles: JSON.stringify(s.lifestyles ?? DEFAULT_LIFESTYLES), languages: JSON.stringify(s.languages ?? importLangs), tools: JSON.stringify(s.tools ?? DEFAULT_TOOLS), gods: s.gods ? JSON.stringify(s.gods) : '', advancement: s.advancement ?? 'xp' } });
           result.storiesCreated++;
         }
         for (const [names, role] of [[s.members, 'player'], [s.dms, 'dm']] as const) {

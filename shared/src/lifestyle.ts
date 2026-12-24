@@ -161,6 +161,11 @@ export function sourceAllowed(sources: string[] | null | undefined, sourceId: st
   return sourceId ? sources.includes(sourceId) : sources.includes(HOMEBREW_SOURCE);
 }
 
+/** Stufenaufstieg einer Geschichte: Erfahrungspunkte oder Meilensteine (gilt für alle ihre Charaktere) */
+export const ADVANCEMENTS = ['xp', 'milestone'] as const;
+export type Advancement = (typeof ADVANCEMENTS)[number];
+export const advancementSchema = z.enum(ADVANCEMENTS);
+
 /** Listen einer Geschichte (bzw. Standardwerte), wie sie Bogen und Verwaltung erhalten */
 export interface StoryOptionLists {
   lifestyles: Lifestyle[];
@@ -170,11 +175,13 @@ export interface StoryOptionLists {
   gods: string[];
   /** Erlaubte Quellen der Geschichte (null = alle) */
   sources: string[] | null;
+  /** Stufenaufstieg über Erfahrungspunkte oder Meilensteine */
+  advancement: Advancement;
 }
 
 /** defaults.languages: Standard-Sprachen aus dem Wiki (ohne eigene Liste der Geschichte bzw. ohne Geschichte) */
 export function storyOptionLists(
-  story: { lifestyles?: string | null; languages?: string | null; tools?: string | null; gods?: string | null; sources?: string | null } | null | undefined,
+  story: { lifestyles?: string | null; languages?: string | null; tools?: string | null; gods?: string | null; sources?: string | null; advancement?: string | null } | null | undefined,
   defaults: { languages?: string[]; gods?: string[] } = {},
 ): StoryOptionLists {
   const languages = defaults.languages?.length ? defaults.languages : DEFAULT_LANGUAGES;
@@ -184,5 +191,6 @@ export function storyOptionLists(
     tools: parseOptionList(story?.tools, DEFAULT_TOOLS),
     gods: parseGodList(story?.gods, defaults.gods ?? []),
     sources: parseStorySources(story?.sources),
+    advancement: story?.advancement === 'milestone' ? 'milestone' : 'xp',
   };
 }

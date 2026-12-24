@@ -32,6 +32,8 @@ export type LiveEvent =
   | { type: 'map_show'; storyId: string; mapId: string; by: string }
   /** Bogen wurde vom Server geändert (z. B. Gruppenkasse) – offene Bögen laden neu */
   | { type: 'character'; characterId: string }
+  /** Meilenstein freigegeben: der Stufenaufstieg öffnet sich beim Besitzer */
+  | { type: 'level_up'; storyId: string; characterId: string }
   /** Tisch-Anzeige: anderer Inhalt oder neuer Link */
   | { type: 'display'; storyId: string }
   /** neues Quest-Angebot für diesen Spieler (öffnet sich groß) */

@@ -34,6 +34,7 @@ const CharacterSheetPage = lazyPage(() => import('./pages/CharacterSheetPage'), 
 const BoardPage = lazyPage(() => import('./pages/BoardPage'), 'BoardPage');
 const WikiPage = lazyPage(() => import('./pages/WikiPage'), 'WikiPage');
 const BoardTrashPage = lazyPage(() => import('./pages/BoardTrashPage'), 'BoardTrashPage');
+const TrashPage = lazyPage(() => import('./pages/TrashPage'), 'TrashPage');
 const CombatPage = lazyPage(() => import('./pages/CombatPage'), 'CombatPage');
 const DmScreenPage = lazyPage(() => import('./pages/DmScreenPage'), 'DmScreenPage');
 const EncounterPage = lazyPage(() => import('./pages/EncounterPage'), 'EncounterPage');
@@ -81,6 +82,7 @@ export default function App() {
                 </RequireAuth>
               }
             />
+            <Route path="trash" element={<TrashPage />} />
             <Route path="board/:storyId" element={<BoardPage />} />
             <Route path="wiki" element={<WikiPage />} />
             <Route path="combat" element={<CombatPage />} />

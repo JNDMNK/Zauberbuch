@@ -1,6 +1,6 @@
 import { Router, type Request } from 'express';
 import type { StoryMap } from '@prisma/client';
-import { characterSheetSchema, computeVisibility, gridDistance, cellAt, tokenDistanceM, tokenCells, mapTrapSchema, mapNoteSchema, type MapTrap, type MapNote, METERS_PER_CELL, darkvisionFromText, encodeFog, type Lighting, cellIndexAt, cellRect, computeGrid, decodeFog, gridOf, mapGridSchema, mapWallSchema, doorToggleSchema, snapToGrid, type MapWall, type MapGrid, mapCreateSchema, mapMarkerSchema, mapPingSchema, mapTokenMoveSchema, mapTokenSchema, mapUpdateSchema, mapLinkSchema, mapLightSchema, mapTemplateShareSchema, mapPinInputSchema, type MapPinDto, mapTravelSchema, type MapLink, type MapLight, type MapTemplateDto, type MapMarker, type MapToken, type StoryMapDto } from '@zauberbuch/shared';
+import { characterSheetSchema, computeVisibility, lightAt, sightBetween, type SightDto, gridDistance, cellAt, tokenDistanceM, tokenCells, mapTrapSchema, mapNoteSchema, type MapTrap, type MapNote, METERS_PER_CELL, darkvisionFromText, encodeFog, type Lighting, cellIndexAt, cellRect, computeGrid, decodeFog, gridOf, mapGridSchema, mapWallSchema, doorToggleSchema, snapToGrid, type MapWall, type MapGrid, mapCreateSchema, mapMarkerSchema, mapPingSchema, mapTokenMoveSchema, mapTokenSchema, mapUpdateSchema, mapLinkSchema, mapLightSchema, mapTemplateShareSchema, mapPinInputSchema, type MapPinDto, mapTravelSchema, type MapLink, type MapLight, type MapTemplateDto, type MapMarker, type MapToken, type StoryMapDto } from '@zauberbuch/shared';
 import { createHash } from 'node:crypto';
 import sharp from 'sharp';
 import { z } from 'zod';
@@ -12,6 +12,7 @@ import { validate } from '../lib/validate';
 import { conflict, forbidden, notFound } from '../lib/errors';
 import { requireAuth } from '../middleware/auth';
 import { storyRole } from '../lib/stories';
+import { moveToTrash } from '../lib/trash';
 import { publishToDisplays, publishToStory } from '../lib/events';
 import { freeSpot, occupy } from '../lib/mapCombat';
 import { randomBytes } from 'node:crypto';
@@ -593,6 +594,36 @@ mapsRouter.put('/:id/doors/:wallId', async (req, res) => {
   res.json({ map: await dtoFor(req, explored, dm) });
 });
 
+/**
+ * Sichtlinie und Deckung zwischen zwei Figuren. Spieler: nur Figuren, die sie selbst sehen, gerechnet mit den Mauern,
+ * die sie kennen (Geheimtüren als Wand); die Dunkelsicht fremder Figuren bleibt verborgen.
+ */
+mapsRouter.get('/:id/sight', async (req, res) => {
+  const m = await prisma.storyMap.findUnique({ where: { id: String(req.params.id) } });
+  if (!m) throw notFound();
+  const dm = await access(req, m.storyId);
+  if (!dm && !m.shown) throw notFound();
+  const own = await ownCharacterIds(req.user!.id);
+  const vis = !dm && m.autoFog && m.fogEnabled ? await visibilityOf(m, own) : null;
+  const tokens = tokensFor(m, dm, own, vis);
+  const from = tokens.find((t) => t.id === String(req.query.from ?? ''));
+  const to = tokens.find((t) => t.id === String(req.query.to ?? ''));
+  if (!from || !to || from.id === to.id) throw notFound('token_not_found', 'Token not found');
+  // besiegte Gegner liegen am Boden und geben keine Deckung
+  const downed = await prisma.combatant.findMany({ where: { id: { in: tokens.flatMap((t) => (t.combatantId ? [t.combatantId] : [])) }, kind: { not: 'character' }, hpMax: { gt: 0 }, hpCurrent: { lte: 0 } }, select: { id: true } });
+  const lying = new Set(downed.map((c) => c.id));
+  const others = tokens.filter((t) => !t.combatantId || !lying.has(t.combatantId));
+  const g = gridOf(m);
+  const walls = dm ? wallsOf(m) : playerWalls(m);
+  const lighting = (m.lighting as Lighting) || 'bright';
+  const lights = [...tokensOf(m).filter((t) => (t.light ?? 0) > 0).map((t) => ({ x: t.x, y: t.y, bright: t.light })), ...lightsOf(m).filter((l) => l.on).map((l) => ({ x: l.x, y: l.y, bright: l.bright }))];
+  const dv = await darkvisionOf([from, to].flatMap((t) => (t.characterId ? [t.characterId] : [])));
+  const darkvision = (t: typeof from) => (dm || t.characterId ? Math.max(t.characterId ? (dv.get(t.characterId) ?? 0) : 0, t.darkvision ?? 0) : null);
+  const look = (a: typeof from, b: typeof from) => sightBetween(g, walls, a, b, others, lightAt(g, walls, lighting, lights, b), darkvision(a));
+  const sight: SightDto = { fromId: from.id, toId: to.id, distanceM: tokenDistanceM(g, from, to), forth: look(from, to), back: look(to, from) };
+  res.json({ sight });
+});
+
 /** Ping: kurz eine Stelle für alle hervorheben (nichts wird gespeichert) */
 mapsRouter.post('/:id/ping', async (req, res) => {
   const m = await prisma.storyMap.findUnique({ where: { id: String(req.params.id) } });
@@ -736,7 +767,7 @@ mapsRouter.post('/:id/links/:linkId/travel', async (req, res) => {
 
 mapsRouter.delete('/:id', async (req, res) => {
   const m = await loadMap(req);
-  await prisma.storyMap.delete({ where: { id: m.id } });
+  await moveToTrash('map', m.id, req.user!);
   publishToStory(m.storyId, { type: 'maps', storyId: m.storyId });
   res.status(204).end();
 });

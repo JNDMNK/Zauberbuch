@@ -60,6 +60,7 @@ Verwaltungsoberfläche gepflegt. Die App ist nur nach Anmeldung nutzbar; Benutze
    - [Einrichtungs-Assistent](#einrichtungs-assistent)
    - [Infotafel](#infotafel)
    - [Kampfhilfe](#kampfhilfe)
+   - [Papierkorb](#papierkorb)
    - [Schnellsuche](#schnellsuche)
 4. [Umgebungsvariablen](#umgebungsvariablen)
 5. [Daten, Backup & Wiederherstellung](#daten-backup--wiederherstellung)
@@ -215,11 +216,13 @@ den Tabellen des Hintergrunds.
 
 **Stufenaufstieg** (ein Hinweis unter den Erfahrungspunkten, sobald sie für die nächste Stufe reichen: „Genug
 Erfahrung für Stufe 2! – Stufenaufstieg auf Stufe 2“; reichen sie für mehrere Stufen, wird Stufe für Stufe
-aufgestiegen und angezeigt, wie viele noch folgen). **Meilensteine:** Der Dungeon Master der Geschichte gibt beim
-Bogen eines Spielers über „Meilenstein-Aufstieg auf Stufe … freigeben“ (Leiste oben am Bogen) einen Aufstieg ohne
-genug EP frei; der Spieler wird benachrichtigt, sieht den Hinweis „Der DM hat den Meilenstein-Aufstieg … freigegeben“
-und steigt selbst auf (die Freigabe verfällt danach bzw. lässt sich zurücknehmen). Beim eigenen Bogen öffnet der DM
-den Aufstieg direkt über „Stufenaufstieg ohne EP (Meilenstein)“. Der Dialog erkennt
+aufgestiegen und angezeigt, wie viele noch folgen). **EP oder Meilensteine**
+stellt der Dungeon Master pro Geschichte ein (Verwaltung → Geschichten → „Stufenaufstieg“, Standard: EP); die Wahl gilt
+für alle Charaktere der Geschichte. Bei **Meilensteinen** zeigt der Bogen keine EP, Kämpfe und Quests vergeben keine, und
+der DM gibt mit „Stufe geben“ (Infotafel der Geschichte oder nach einem Kampf) allen Charakteren gemeinsam eine Stufe:
+Bei den Spielern öffnet sich der Stufenaufstieg, dazu kommt eine Benachrichtigung. Noch nicht genutzte Freigaben bleiben
+erhalten und lassen sich zurücknehmen. Für Nachzügler gibt es am einzelnen Bogen „Meilenstein-Aufstieg auf Stufe …
+freigeben“. Bereits eingetragene EP bleiben beim Umstellen gespeichert. Der Dialog erkennt
 Klasse und Unterklasse aus „Klasse & Stufe“ (Wiki) und zeigt Schritt für Schritt, was sich ändert –
 **Trefferpunkte** (Durchschnitt, Würfeln oder eigener Wert, jeweils + KON), Trefferwürfel, die **neuen Klassen- und
 Unterklassenmerkmale** der Stufe aus dem Wiki, die **Wahl der Unterklasse** auf der passenden Stufe (z. B. Magier 2,
@@ -801,7 +804,7 @@ großem Bild.
 
 ### Karten mit Nebel des Krieges
 
-**Werkzeugleiste (eine Zeile):** links **Ansehen, Ping, Messen, Schablone** (für alle); die DM-Werkzeuge liegen im
+**Werkzeugleiste (eine Zeile):** links **Ansehen, Ping, Messen, Schablone, Sichtlinie, Notiz-Nadel** (für alle); die DM-Werkzeuge liegen im
 Dropdown – unter Infotafel → Karten **„Bearbeiten“** (Aufdecken, Verdecken, Markierung, Figur, Mauern & Türen, Raster
 anpassen), in der Kampfhilfe nur **„Nebel & Markierung“** (Aufdecken, Verdecken, Markierung; Raster, Mauern und freie
 Figuren richtet man in der Vorbereitung ein). Rechts Zoom und **„Ganze Karte“**, **„Zeigen“** (Den Spielern zeigen,
@@ -811,7 +814,7 @@ Zusatzoptionen (Pinsel, Mauer-Art, Schablonen-Form) erscheinen nur beim gewählt
 in der Kampfhilfe schwebt die Leiste über der Karte (auf dem Handy steht sie darüber). Auf schmalen Bildschirmen zeigen
 Werkzeuge und Menüs nur Symbole (Beschriftung als Tooltip), damit nichts über den Rand ragt. Die **Namen der Figuren**
 stehen auf dem Handy nur bei der eigenen Figur, der Figur am Zug und dem gewählten Ziel; jede andere zeigt ihren Namen
-(samt Abstand) für 3 Sekunden, wenn man sie antippt – so überlappen die Schilder auf kleinen Karten nicht. **Tastenkürzel:** V Ansehen · P Ping · M Messen · T Schablone;
+(samt Abstand) für 3 Sekunden, wenn man sie antippt – so überlappen die Schilder auf kleinen Karten nicht. **Tastenkürzel:** V Ansehen · P Ping · M Messen · T Schablone · S Sichtlinie;
 DM: A Aufdecken · H Verdecken · N Markierung, in der Vorbereitung zusätzlich F Figur · W Mauern · R Raster.
 
 Unter **Infotafel → Karten** lädt der DM Bilder hoch (Dungeon-, Stadt- oder Weltkarte). Über jede Karte liegt ein
@@ -925,6 +928,17 @@ beim gewählten Ziel immer. Das Werkzeug **„Schablone“** (für alle) legt Za
 **Linie** (1,5 m breit) und **Würfel**, Größe wählbar (Vorgaben wie Feuerball 6 m, Brennende Hände 4,5 m, Blitz 30 m,
 Donnerwoge 4,5 m). Getroffene Felder werden orange, betroffene Figuren hervorgehoben und mit Namen aufgelistet.
 Schablonen sind nur lokal sichtbar.
+
+**Sichtlinie und Deckung:** Das Werkzeug **„Sichtlinie“** (Taste S, für alle) prüft zwei Figuren: erst anklicken, wer
+schaut oder angreift, dann das Ziel. Eine farbige Linie und die Zeile darunter zeigen für **beide Richtungen**, ob die
+eine die andere sieht und welche Deckung gilt: **keine**, **halbe** (+2 auf RK und Geschicklichkeitsrettungswürfe),
+**Dreiviertel** (+5) oder **volle** (nicht direkt anvisierbar). Gerechnet wird mit Linien von der günstigsten Ecke des
+Angreifers zu den vier Ecken des Zielfelds: ein bis zwei verdeckt = halbe, drei = Dreiviertel, alle vier = volle Deckung.
+Mauern und geschlossene Türen verdecken; durch ein Fenster gilt Dreivierteldeckung (wie bei einer Schießscharte), eine
+Kreatur im Weg gibt halbe Deckung (besiegte Monster zählen nicht). Bei Dunkelheit zählen Lichtquellen und Dunkelsicht. Das
+Ergebnis aktualisiert sich, sobald eine Figur zieht oder eine Tür aufgeht. Spieler können nur Figuren wählen, die sie
+sehen; verborgene Figuren, Geheimtüren und die Dunkelsicht der Gegner verrät das Werkzeug nicht. Das Ergebnis ist eine
+Hilfe, das letzte Wort hat der DM.
 
 Der Nebel ist **serverseitig eingebrannt**: Spieler bekommen nie das Originalbild, sondern ein vom Server erzeugtes
 Bild, in dem verdeckte Bereiche schwarz sind (auch über die direkte Bildadresse lässt sich nichts aufdecken).
@@ -1183,6 +1197,19 @@ startet keinen Kampf.
 Ablauf-Schritt –, startet ihre Geräuschkulisse automatisch. Zeigt die Anzeige die Karte bereits, bleibt eine vom DM
 angehaltene Musik aus.
 
+### Vorbereitungs-Check
+
+Über dem Ablauf und im Dialog „Spielabend starten“ zeigt eine Zeile, ob für den nächsten Abend noch etwas fehlt;
+aufgeklappt steht jeder Punkt mit einem Verweis zur passenden Stelle. Geprüft werden:
+
+- **Ablauf:** offene Schritte ohne Auswahl, gelöschte Karten, Handouts, Vorlagen oder Musik, Kämpfe ohne Karte oder
+  ohne Monster, leere Szenen und Notizen
+- **Termin:** nächster Termin aus Serie oder Abstimmung, fehlende Antworten und Absagen
+- **Gruppe:** Spieler ohne Charakter in der Geschichte, noch offene Stufenaufstiege
+- **Vom letzten Mal:** fehlender Sitzungsbericht, nicht beendete Kämpfe
+
+Nur der DM sieht den Check. Rot heißt, der Schritt lässt sich so nicht starten, Gelb ist ein Hinweis.
+
 ### Geschichte exportieren/importieren
 
 Auf der Infotafel bei der Geschichte (nur DM) **„Export/Import“**: Die vorbereiteten Inhalte – Kampagnenbuch mit
@@ -1432,12 +1459,25 @@ Der DM steuert den Kampf auch per Tastatur (Übersicht über das Tastatur-Symbol
 | Zahl, dann `Enter` oder `−` | Schaden für das Ziel |
 | Zahl, dann `+` | Heilung für das Ziel |
 | `←` `→` (bzw. `↑` `↓`) | andere Karte als Ziel wählen (gestrichelt markiert) |
+| `Strg` + `Z` | letzte Aktion rückgängig |
 | `K` | Konzentration des Ziels an/aus |
 | `Z` | Zustände des Ziels öffnen |
 | `⌫` / `Esc` | letzte Ziffer löschen / Eingabe verwerfen, ohne Eingabe: Ziel zurück auf die Karte am Zug |
 
 Ziel ist die Karte am Zug, bis mit den Pfeiltasten eine andere gewählt wird; beim nächsten Zug springt es zurück. Die getippte Zahl erscheint unten mit dem Namen des Ziels und verfällt nach 5 Sekunden. Solange ein Eingabefeld
 oder ein Dialog aktiv ist, sind die Kürzel aus.
+
+### Letzte Aktion rückgängig
+
+Falsch eingetragener Schaden oder ein versehentlicher Zugwechsel? Der Knopf **„Rückgängig“** (nur DM, auch in der
+mitlaufenden Zug-Leiste und mit **Strg+Z**) nimmt die letzte Aktion mit einem Klick zurück; daneben steht, was das ist,
+z. B. „Ork 2: 14 Schaden (30 → 16)“. Es gehen die **letzten 20 Aktionen** nacheinander: Schaden und Heilung (auch im
+Charakterbogen: LP, temporäre LP, Tiergestalt, Konzentration), Flächenschaden nach einem Rettungswurf, Zugwechsel samt
+abgelaufener Zustände, geänderte Werte und Zustände, gewürfelte Initiative, hinzugefügte oder entfernte Teilnehmer (die
+Figur steht wieder an ihrem Platz), Todesrettungswürfe des DM, Kampf beenden und verteilte EP. Zurückgesetzt wird nur,
+was die Aktion geändert hat: Hat ein Spieler seine LP inzwischen selbst angepasst, wird nur der falsche Schaden
+herausgerechnet. Das Protokoll verliert die Einträge der Aktion und vermerkt die Rücknahme. Beute, gelöschte Kämpfe
+und Figurenzüge auf der Karte lassen sich so nicht zurücknehmen.
 
 ### Kampf-Protokoll
 
@@ -1510,6 +1550,19 @@ Der bisherige Angriff mit Schaden bleibt als „Kurzangriff für den Kampf“ er
   Mitspieler dürfen Einträge anlegen, ergänzen und löschen (RK/LP dürfen leer bleiben, LP auch als Bereich wie
   „10-15“, wenn die Gruppe nur schätzen kann); angezeigt wird, wer einen
   Eintrag angelegt und zuletzt geändert hat. Die Dungeon Master der Geschichte können sie **nur lesen**.
+
+### Monster-Baukasten
+
+Beim Anlegen oder Bearbeiten eines Eintrags der DM-Monster-Datenbank hilft oben im Formular der **Baukasten**:
+
+- **Ziel-HG wählen:** zeigt Richtwerte für RK, LP, Schaden pro Runde, Angriffsbonus und Rettungswurf-SG neben den
+  eingetragenen Werten. „Richtwerte übernehmen“ setzt HG, RK, LP und Trefferwürfel (nach Größe und Konstitution).
+- **Errechneter HG:** Mittel aus Verteidigung (LP, RK, Resistenzen, Regeneration …) und Angriff. Schaden, Angriffsbonus
+  und SG liest der Baukasten aus den Aktionen, auch Mehrfachangriff, Aufladung und legendäre Aktionen, auf Deutsch und
+  Englisch; sie lassen sich von Hand überschreiben. Es ist ein **Richtwert** nach einer vereinfachten Formel.
+- **Angriff hinzufügen:** erzeugt den fertigen Aktionstext, dessen Angriff und Schaden im Kampf anklickbar sind.
+- **Merkmale:** häufige Eigenschaften wie Rudeltaktik oder Magieresistenz mit einem Klick.
+- **Als Vorlage kopieren** nimmt ein vorhandenes Monster als Grundlage für ein neues.
 
 ### Geschichten-Ansicht
 
@@ -1782,6 +1835,22 @@ Nach der Installation zeigt die App Admins oben einen Hinweis, dass die Einricht
 
 „Fertig“ öffnet die Infotafel der neuen Geschichte. „Später erledigen“ oder „Ausblenden“ blendet den Hinweis dauerhaft
 aus; der Assistent bleibt über `/setup` erreichbar.
+
+## Papierkorb
+
+Gelöschte **Charaktere, Karten und Geschichten** landen für **90 Tage** im Papierkorb. Der Eintrag zeigt, wer ihn wann
+gelöscht hat und wann er endgültig verschwindet; „Wiederherstellen“ bringt ihn vollständig zurück, mit allem, was dazu
+gehört (bei einem Charakter z. B. Notizen, Versionen und Plätze in Kämpfen, bei einer Geschichte Infotafel, Karten,
+Kämpfe, Quests, Chat und die Zuordnung der Charaktere).
+
+- **Wo:** Knopf „Papierkorb“ bei den Charakteren, den Karten (DM) und unter Verwaltung → Geschichten (Admin).
+- **Wer:** Jeder sieht seine eigenen Charaktere, der DM zusätzlich die Karten seiner Geschichten, der Admin alles.
+- Wird ein **Benutzer** gelöscht, kommen seine Charaktere in den Papierkorb. Der Admin gibt sie beim Wiederherstellen
+  einem anderen Benutzer.
+- Ist die Geschichte einer Karte selbst gelöscht, muss zuerst die Geschichte wiederhergestellt werden.
+- Der Papierkorb ist Teil der Sicherungen und belegt bis zum Ablauf Speicherplatz; „Endgültig löschen“ gibt ihn frei.
+
+Gelöschte Beiträge der Infotafel haben weiterhin ihren eigenen [Papierkorb](#infotafel).
 
 ## Schnellsuche
 
@@ -2085,7 +2154,10 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `GET`/`POST /api/chat/groups/:id/messages` | Gruppenmitglied | Verlauf (neueste 60, `?before=ISO` ältere; `?since=ISO`; markiert als gelesen) bzw. senden (`{ body, characterId?, dice? }`) |
 | `PUT`/`DELETE /api/chat/messages/:id` | Absender | Eigene Nachricht bearbeiten (`{ body }`) bzw. löschen |
 | `POST /api/chat/messages/:id/reactions` · `GET /api/chat/images/:id` | Gesprächspartner / Gruppenmitglied | Reaktion an/aus `{ emoji }` (👍 ❤️ 😂 😮 😢 🎲 ⚔️ 🔥); Bild einer Nachricht. Neue Nachrichten akzeptieren zusätzlich `replyToId` und `image` (Data-URL) |
-| `PUT /api/characters/:id/milestone` | DM der Geschichte | Meilenstein-Aufstieg freigeben (`{ level }` bzw. `{ level: null }`) |
+| `PUT /api/characters/:id/milestone` | DM der Geschichte | Meilenstein-Aufstieg freigeben (`{ level }` bzw. `{ level: null }`, nur bei Meilensteinen) |
+| `GET /api/trash` · `POST /api/trash/:id/restore` · `DELETE /api/trash/:id` | Besitzer / DM / Admin | Papierkorb: auflisten, wiederherstellen (`{ ownerId }` nur Admin bei gelöschtem Besitzer), endgültig löschen |
+| `GET /api/story-tools/stories/:storyId/prep-check?planId=` | DM | Vorbereitungs-Check |
+| `GET /api/stories/:id/levels`, `POST /api/stories/:id/level-up` | DM der Geschichte | Stufen der Gruppe; allen eine Stufe geben oder zurücknehmen (`{ action: "grant" \| "revoke" }`) |
 | `GET`/`PUT /api/backup/remote` · `POST …/remote/test` · `POST …/remote/run` | Admin | Externe Sicherung: `{ enabled, type: webdav\|s3\|folder, keep, url, user, pass?, endpoint, region, bucket, prefix, accessKeyId, secretAccessKey?, pathStyle, folder }`, Verbindungstest, neueste Sicherung hochladen |
 | `GET /api/backup/auto` · `PUT …/auto/settings` · `POST …/auto/run` | Admin | Automatische Sicherungen: Einstellungen (`{ enabled, intervalHours, keep }`) und Liste, jetzt sichern |
 | `GET`/`DELETE /api/backup/files/:name` · `POST …/restore` | Admin | Sicherung herunterladen, löschen bzw. wiederherstellen (`{ confirm: true }`) |
@@ -2176,7 +2248,8 @@ Browsern durch: Kampf (Schaden, Zugwechsel mit Ansage beim Spieler), Karte mit N
 nach dem Aufdecken an), Charakterbogen (automatisch speichern, nach Neuladen erhalten), Einladung per E-Mail (der
 Testserver schreibt Mails mit `SMTP_HOST=json` und `MAIL_OUTBOX_DIR` als `mails.jsonl`, der Test öffnet den Link und
 setzt das Passwort) sowie Laden und Reise. `e2e/gamenight.spec.ts` spielt einen ganzen Spielabend vom Start bis
-zum Sitzungsbericht. `e2e/mobile.spec.ts` prüft auf Handybreite, dass nichts seitlich übersteht,
+zum Sitzungsbericht. `e2e/tools.spec.ts` prüft Sichtlinie, Rückgängig, Meilensteine, Monster-Baukasten,
+Vorbereitungs-Check und Papierkorb. `e2e/mobile.spec.ts` prüft auf Handybreite, dass nichts seitlich übersteht,
 kein Titel neben Knöpfe gequetscht wird und Aufklappmenüs im Bild bleiben. In GitHub Actions läuft der Job „Browser-Tests“ bei jedem Push; das Image
 wird nur gebaut, wenn er grün ist (bei Fehlern liegen Bericht, Screenshots und Traces als Artefakt bereit).
 

@@ -3,6 +3,12 @@ type PublicKeyCredentialCreationOptionsJSON = Parameters<typeof startRegistratio
 type PublicKeyCredentialRequestOptionsJSON = Parameters<typeof startAuthentication>[0]['optionsJSON'];
 import type { RsvpStatus, SeriesDto, EncounterSuggestion, RandomDifficulty, Terrain, Ambience, SoundDto, RollCandidateDto, RollRequestDto, RollRequestInput, FactionDto, SessionPlanDto,
   PlanCombatStartDto,
+  SightDto,
+  TrashItemDto,
+  TrashKind,
+  PrepCheckDto,
+  Advancement,
+  StoryLevelDto,
   CharacterEffectsDto,
   EffectInput,
   TurnPlan,
@@ -175,6 +181,7 @@ export interface MyStoryDto {
   gods: string[];
   /** null = alle Quellen */
   sources: string[] | null;
+  advancement: Advancement;
 }
 
 /** ?a=1&b=2 aus gesetzten Werten (leer → '') */
@@ -290,9 +297,14 @@ export const api = {
   stories: (archived = false) => request<{ stories: StoryDto[] }>('GET', `/api/board/stories${archived ? '?archived=true' : ''}`),
   // Geschichten-Verwaltung (Admin/Moderator) und Geschichten-Ansicht
   manageStories: () => request<{ stories: StoryDto[] }>('GET', '/api/stories'),
+  trash: () => request<{ items: TrashItemDto[] }>('GET', '/api/trash'),
+  restoreTrash: (id: string, ownerId?: string) => request<{ kind: TrashKind; entityId: string; storyId: string | null }>('POST', `/api/trash/${id}/restore`, ownerId ? { ownerId } : {}),
+  purgeTrash: (id: string) => request<void>('DELETE', `/api/trash/${id}`),
   storyUsers: () => request<{ users: { id: string; username: string; role: Role }[] }>('GET', '/api/stories/users'),
   createStory: (input: StoryInput) => request<{ story: StoryDto }>('POST', '/api/stories', input),
   updateStory: (id: string, input: StoryUpdate) => request<{ story: StoryDto }>('PATCH', `/api/stories/${id}`, input),
+  storyLevels: (id: string) => request<{ characters: StoryLevelDto[] }>('GET', `/api/stories/${id}/levels`),
+  storyLevelUp: (id: string, action: 'grant' | 'revoke') => request<{ characters: StoryLevelDto[]; changed: number }>('POST', `/api/stories/${id}/level-up`, { action }),
   deleteStory: (id: string) => request<void>('DELETE', `/api/stories/${id}`),
   myStories: () => request<{ stories: MyStoryDto[] }>('GET', '/api/stories/mine'),
   setActiveStory: (storyId: string | null) => request<{ user: UserDto }>('PUT', '/api/stories/active', { storyId }),
@@ -336,6 +348,7 @@ export const api = {
   useEncounterTemplate: (encounterId: string, templateId: string) => request<{ encounter: EncounterDto; notices?: CombatNotice[] }>('POST', `/api/combat/encounters/${encounterId}/template/${templateId}`, {}),
   deleteEncounterTemplate: (templateId: string) => request<void>('DELETE', `/api/combat/templates/${templateId}`),
   addMonster: (id: string, input: AddMonsterInput) => request<{ encounter: EncounterDto; notices?: CombatNotice[] }>('POST', `/api/combat/encounters/${id}/monsters`, input),
+  undoCombat: (id: string, undoId: string) => request<{ encounter: EncounterDto }>('POST', `/api/combat/encounters/${id}/undo/${undoId}`),
   updateCombatant: (id: string, data: CombatantUpdate) => request<{ encounter: EncounterDto; notices?: CombatNotice[] }>('PATCH', `/api/combat/combatants/${id}`, data),
   rollInitiative: (id: string, which: 'missing' | 'all') => request<{ encounter: EncounterDto; notices?: CombatNotice[] }>('POST', `/api/combat/encounters/${id}/initiative`, { which }),
   awardXp: (id: string, awards: { characterId: string; xp: number }[], end: boolean) => request<{ encounter: EncounterDto }>('POST', `/api/combat/encounters/${id}/xp`, { awards, end }),
@@ -435,6 +448,7 @@ export const api = {
   createFaction: (storyId: string, input: { name: string; description?: string; reputation?: number; public?: boolean }) => request<{ faction: FactionDto }>('POST', `/api/story-tools/stories/${storyId}/factions`, input),
   updateFaction: (id: string, input: Partial<{ name: string; description: string; reputation: number; public: boolean }>) => request<{ faction: FactionDto }>('PUT', `/api/story-tools/factions/${id}`, input),
   deleteFaction: (id: string) => request<void>('DELETE', `/api/story-tools/factions/${id}`),
+  prepCheck: (storyId: string, planId?: string | null) => request<PrepCheckDto>('GET', `/api/story-tools/stories/${storyId}/prep-check${planId ? `?planId=${encodeURIComponent(planId)}` : ''}`),
   plans: (storyId: string) => request<{ plans: SessionPlanDto[] }>('GET', `/api/story-tools/stories/${storyId}/plans`),
   createPlan: (storyId: string, input: { title: string; steps?: SessionPlanDto['steps'] }) => request<{ plan: SessionPlanDto }>('POST', `/api/story-tools/stories/${storyId}/plans`, input),
   updatePlan: (id: string, input: Partial<{ title: string; steps: SessionPlanDto['steps']; current: number }>) => request<{ plan: SessionPlanDto }>('PUT', `/api/story-tools/plans/${id}`, input),
@@ -473,6 +487,7 @@ export const api = {
   setMapGrid: (id: string, input: { cell: number; offsetX: number; offsetY: number; aspect: number }) => request<{ map: StoryMapDto }>('PUT', `/api/maps/${id}/grid`, input),
   toggleDoor: (id: string, wallId: string, input: { open: boolean; locked?: boolean }) => request<{ map: StoryMapDto }>('PUT', `/api/maps/${id}/doors/${wallId}`, input),
   moveMapToken: (id: string, tokenId: string, x: number, y: number) => request<{ map: StoryMapDto }>('PUT', `/api/maps/${id}/tokens/${tokenId}`, { x, y }),
+  mapSight: (id: string, from: string, to: string, signal?: AbortSignal) => request<{ sight: SightDto }>('GET', `/api/maps/${id}/sight?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`, undefined, signal),
   pingMap: (id: string, x: number, y: number) => request<void>('POST', `/api/maps/${id}/ping`, { x, y }),
   updateMap: (id: string, input: { name?: string; shown?: boolean; fogEnabled?: boolean; fog?: string; markers?: StoryMapDto['markers']; tokens?: MapToken[]; walls?: StoryMapDto['walls']; autoFog?: boolean; lighting?: StoryMapDto['lighting']; links?: MapLink[]; lights?: MapLight[]; traps?: StoryMapDto['traps']; notes?: StoryMapDto['notes']; terrain?: string; building?: string; floor?: number; floorLabel?: string; soundId?: string | null; weather?: StoryMapDto['weather'] }) => request<{ map: StoryMapDto }>('PUT', `/api/maps/${id}`, input),
   travelMap: (id: string, linkId: string, input: { party: boolean; encounterId?: string | null }) => request<{ map: StoryMapDto; moved: number }>('POST', `/api/maps/${id}/links/${linkId}/travel`, input),

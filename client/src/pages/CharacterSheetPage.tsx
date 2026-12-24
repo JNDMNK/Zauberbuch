@@ -82,8 +82,15 @@ export function CharacterSheetPage() {
 
   // Vom Server geändert (Gruppenkasse, EP vom DM): Münzen, Inventar und EP neu laden, eigene ungespeicherte Änderungen bleiben
   useLiveEventRaw((e) => {
-    if (e.type !== 'character' || e.characterId !== id) return;
+    if ((e.type !== 'character' && e.type !== 'level_up') || e.characterId !== id) return;
+    const levelUp = e.type === 'level_up';
     api.character(e.characterId).then(({ character: c }) => {
+      setCharacter((prev) => (prev ? { ...prev, milestoneLevel: c.milestoneLevel, advancement: c.advancement } : prev));
+      if (levelUp) {
+        // Stufe vom DM: der Aufstieg öffnet sich direkt
+        setSearchParams((p) => (p.set('levelup', '1'), p), { replace: true });
+        return;
+      }
       const server = characterSheetSchema.parse(c.data);
       const merge = (s: CharacterSheet): CharacterSheet => ({
         ...s,
@@ -205,6 +212,7 @@ export function CharacterSheetPage() {
   const characterId = character?.id;
   const milestone = useMemo(
     () => ({
+      active: character?.advancement === 'milestone',
       level: character?.milestoneLevel ?? null,
       isStoryDm: character?.isStoryDm ?? false,
       grant: async (level: number | null) => {
@@ -218,7 +226,7 @@ export function CharacterSheetPage() {
         setSheet((s) => (s ? { ...s, inspiration: r.character.data.inspiration } : s));
       },
     }),
-    [character?.milestoneLevel, character?.isStoryDm, characterId],
+    [character?.advancement, character?.milestoneLevel, character?.isStoryDm, characterId],
   );
   useEffect(() => {
     if (!character) return;
@@ -432,6 +440,9 @@ export function CharacterSheetPage() {
                           tools: r.character.tools,
                           gods: r.character.gods,
                           sources: r.character.sources,
+                          advancement: r.character.advancement,
+                          isStoryDm: r.character.isStoryDm,
+                          milestoneLevel: r.character.milestoneLevel,
                           story: r.character.story,
                         }
                       : c,

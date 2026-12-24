@@ -230,6 +230,10 @@ model Story {
    */
   sources         String          @default("")
   /**
+   * Stufenaufstieg für alle Charaktere der Geschichte: „xp“ (Erfahrungspunkte) oder „milestone“ (der DM gibt Stufen frei)
+   */
+  advancement     String          @default("xp")
+  /**
    * Tisch-Anzeige (TV): geheimer Link-Schlüssel (null = aus) und was gerade gezeigt wird (JSON { kind, id })
    */
   displayToken    String?         @unique
@@ -393,6 +397,7 @@ model Encounter {
   updatedAt       DateTime    @updatedAt
   combatants      Combatant[]
   logs            CombatLog[]
+  undos           EncounterUndo[]
   /// laufende Rettungswurf-Anforderung (JSON), leer = keine
   saveRequest     String      @default("")
 
@@ -864,6 +869,22 @@ model CombatLog {
   data        String    @default("{}")
   /// Zahlen nur für den DM (verdeckte Monster)
   hidden      Boolean   @default(false)
+  createdAt   DateTime  @default(now())
+
+  @@index([encounterId, createdAt])
+}
+
+/// Letzte Aktionen im Kampf zum Rückgängigmachen (nur DM); gespeichert wird je Aktion nur, was sich geändert hat
+model EncounterUndo {
+  id          String    @id @default(cuid())
+  encounterId String
+  encounter   Encounter @relation(fields: [encounterId], references: [id], onDelete: Cascade)
+  /// siehe UndoKind in shared/src/combat.ts
+  kind        String
+  /// betroffener Teilnehmer (für die Beschriftung, falls die Aktion keinen Protokolleintrag hat)
+  name        String    @default("")
+  /// JSON: Werte vorher/nachher je geändertem Feld, entfernte und hinzugefügte Teilnehmer, Protokolleinträge
+  data        String
   createdAt   DateTime  @default(now())
 
   @@index([encounterId, createdAt])
@@ -1591,4 +1612,38 @@ model CalendarFeed {
   createdAt DateTime @default(now())
 
   @@unique([userId, storyId])
+}
+
+/// Papierkorb: gelöschter Charakter, Karte oder Geschichte samt allen abhängigen Zeilen (90 Tage). Absichtlich ohne
+/// Verweise auf Benutzer und Geschichten: der Eintrag überlebt deren Löschung.
+model TrashItem {
+  id            String     @id @default(cuid())
+  /// character | map | story
+  kind          String
+  entityId      String
+  name          String
+  /// Geschichte, zu der der Eintrag gehörte
+  storyId       String?
+  storyName     String     @default("")
+  ownerId       String?
+  ownerName     String     @default("")
+  deletedById   String?
+  deletedByName String     @default("")
+  /// Verweise anderer Zeilen, die beim Löschen geleert wurden (JSON [{ table, column, key, value }])
+  links         String     @default("[]")
+  deletedAt     DateTime   @default(now())
+  rows          TrashRow[]
+
+  @@index([deletedAt])
+}
+
+/// gelöschte Zeile einer Tabelle als JSON (Binärdaten als „hex:…“)
+model TrashRow {
+  id        Int       @id @default(autoincrement())
+  itemId    String
+  item      TrashItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  tableName String
+  data      String
+
+  @@index([itemId, tableName])
 }

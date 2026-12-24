@@ -24,7 +24,8 @@ export interface SheetCtx {
   characterId?: string | null;
   sources: string[] | null;
   /** Meilenstein-Aufstieg: vom DM freigegebene Zielstufe, ob man DM der Geschichte ist, Freigabe setzen */
-  milestone: { level: number | null; isStoryDm: boolean; grant: (level: number | null) => Promise<void>; inspire: (value: boolean, reason: string) => Promise<void> };
+  /** active = Geschichte mit Meilensteinen statt EP */
+  milestone: { active: boolean; level: number | null; isStoryDm: boolean; grant: (level: number | null) => Promise<void>; inspire: (value: boolean, reason: string) => Promise<void> };
 }
 
 export const SheetContext = createContext<SheetCtx | null>(null);
