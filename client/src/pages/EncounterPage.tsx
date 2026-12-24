@@ -41,6 +41,7 @@ import { refreshCombatActive } from '../hooks/useCombatActive';
 import { Alert, PageSpinner, Spinner } from '../components/ui';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { Modal } from '../components/Modal';
+import { TurnPlanBox } from '../components/combat/TurnPlan';
 import { CombatantCard } from '../components/combat/CombatantCard';
 import { MapViewer, type TokenCombatInfo } from '../components/maps/MapViewer';
 import { StatBlock } from '../components/bestiary/StatBlock';
@@ -718,6 +719,7 @@ export function EncounterPage() {
               onUpdate={(data: CombatantUpdate) => act(() => api.updateCombatant(c.id, data))}
               onHp={(delta) => act(() => api.combatantHp(c.id, delta))}
               onTrack={c.canTrack ? (input) => void act(() => api.turnState(c.id, input)) : undefined}
+              planBox={!enc.ended && (c.canPlan || c.plan) ? <TurnPlanBox enc={enc} c={c} onChange={setEnc} /> : undefined}
               onRemove={() => setConfirm({ kind: 'combatant', c })}
               onRoll={manage && c.kind !== 'character' ? monsterRoll(c.name) : undefined}
               onInspire={

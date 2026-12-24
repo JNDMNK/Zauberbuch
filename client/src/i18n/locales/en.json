@@ -4440,5 +4440,43 @@
     "end": "End",
     "endConfirm": "End the game night?",
     "ended": "Game night ended."
+  },
+  "turnPlan": {
+    "open": "Plan turn",
+    "edit": "Change plan",
+    "title": "Plan turn: {{name}}",
+    "label": "Plan:",
+    "action": "Action",
+    "weapon": "Attack",
+    "spell": "Spell",
+    "cantrip": "cantrip",
+    "prepared": "Prepared",
+    "notPrepared": "Not prepared",
+    "noAttacks": "There are no attacks on the sheet yet.",
+    "targets": "Targets",
+    "bonus": "Bonus action (optional)",
+    "note": "Note (optional)",
+    "notePlaceholder": "e.g. move behind the pillar first",
+    "hint": "Only you and the DM can see the plan. It ends with your turn.",
+    "save": "Save plan",
+    "saved": "Turn planned.",
+    "clear": "Discard",
+    "cleared": "Plan discarded.",
+    "attack": "Attack now",
+    "cast": "Cast now",
+    "done": "Action done",
+    "missing": "“{{name}}” is no longer on the sheet.",
+    "kinds": {
+      "attack": "Attack",
+      "spell": "Spell",
+      "dash": "Dash",
+      "dodge": "Dodge",
+      "disengage": "Disengage",
+      "help": "Help",
+      "hide": "Hide",
+      "ready": "Ready",
+      "item": "Use item",
+      "other": "Other"
+    }
   }
 }

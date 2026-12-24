@@ -53,7 +53,7 @@ export function BeastAttackButton({ attack, owner }: { attack: BeastAttack; owne
   );
 }
 
-function AttackRollDialog({ name, bonus, damage, mod, damageType, ammo = '', onClose }: { name: string; bonus: number; damage: string; mod: number; damageType: string; ammo?: string; onClose: () => void }) {
+export function AttackRollDialog({ name, bonus, damage, mod, damageType, ammo = '', onClose, onDone }: { name: string; bonus: number; damage: string; mod: number; damageType: string; ammo?: string; onClose: () => void; /** Angriff gewürfelt */ onDone?: () => void }) {
   const { t } = useTranslation();
   const toast = useToast();
   const { sheet, set, storyId, readOnly } = useSheet();
@@ -90,6 +90,7 @@ function AttackRollDialog({ name, bonus, damage, mod, damageType, ammo = '', onC
       const dmg = attackDamageRoll(damage, mod, crit);
       if (dmg && hit) out.push(await roll(storyId, dmg.pool, dmg.modifier, 'normal', `${name} – ${t('attackRoll.damage')}${typeLabel}${crit ? ` – ${t('cast.crit')}` : ''}`, charName));
       setResults(out);
+      if (withAttack) onDone?.();
     } catch (err) {
       toast.error(errorMessage(t, err));
     } finally {

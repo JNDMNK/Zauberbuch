@@ -59,6 +59,9 @@ import {
   type TurnState,
   type SaveRequestDto,
   type PlanStep,
+  turnPlanInputSchema,
+  turnPlanSchema,
+  type TurnPlan,
 } from '@zauberbuch/shared';
 import { distributeLoot } from './party';
 import { requestConcentration } from './rollRequests';
@@ -130,6 +133,13 @@ const turnStateOf = (raw: string): TurnState => {
     return { action: !!v.action, bonus: !!v.bonus, reaction: !!v.reaction, moved: Number(v.moved) || 0 };
   } catch {
     return { action: false, bonus: false, reaction: false, moved: 0 };
+  }
+};
+const turnPlanOf = (raw: string): TurnPlan | null => {
+  try {
+    return raw ? turnPlanSchema.parse(JSON.parse(raw)) : null;
+  } catch {
+    return null;
   }
 };
 const FRESH_TURN: TurnState = { action: false, bonus: false, reaction: false, moved: 0 };
@@ -324,6 +334,8 @@ function toCombatantDto(req: Request, c: CombatantWithCharacter): CombatantDto {
       speed: speedMeters(sheet.combat.speed),
       turnState: turnStateOf(c.turnState),
       canTrack: own || isDm(req),
+      plan: own || isDm(req) ? turnPlanOf(c.turnPlan) : null,
+      canPlan: own,
       legendary: null,
     };
   }
@@ -358,6 +370,8 @@ function toCombatantDto(req: Request, c: CombatantWithCharacter): CombatantDto {
     speed: isDm(req) ? monsterSpeed(c.template?.stats) : null,
     turnState: turnStateOf(c.turnState),
     canTrack: isDm(req),
+    plan: null,
+    canPlan: false,
     legendary: isDm(req) && (c.legendaryMax || c.resistMax) ? { max: c.legendaryMax, used: c.legendaryUsed, resistMax: c.resistMax, resistUsed: c.resistUsed } : null,
   };
 }
@@ -557,6 +571,8 @@ combatRouter.post('/encounters/:id/turn', async (req, res) => {
       const ended = order[pos];
       const { kept, expired } = tickConditions(parseConditions(ended.c.conditions));
       if (kept.length + expired.length > 0) await prisma.combatant.update({ where: { id: ended.c.id }, data: { conditions: JSON.stringify(kept) } });
+      // sein vorgeplanter Zug ist damit erledigt
+      if (ended.c.turnPlan) await prisma.combatant.update({ where: { id: ended.c.id }, data: { turnPlan: '' } });
       for (const x of expired) notices.push({ type: 'expired', name: ended.dto.name, condition: x.condition, note: x.note });
     }
   }
@@ -601,6 +617,18 @@ combatRouter.post('/combatants/:id/turn-state', async (req, res) => {
   await prisma.combatant.update({ where: { id: c.id }, data: { turnState: JSON.stringify({ ...turnStateOf(c.turnState), ...input }) } });
   const e = await prisma.encounter.findUniqueOrThrow({ where: { id: c.encounterId }, select: { storyId: true } });
   publishToStory(e.storyId, { type: 'combat', storyId: e.storyId });
+  await sendEncounter(req, res, c.encounterId);
+});
+
+/** Zug vorplanen (nur Besitzer des Charakters); null verwirft den Plan */
+combatRouter.put('/combatants/:id/plan', async (req, res) => {
+  const c = await prisma.combatant.findUnique({ where: { id: String(req.params.id) }, include: { character: { select: { userId: true } } } });
+  if (!c) throw notFound();
+  const e = await loadEncounter(req, c.encounterId);
+  if (!c.character || c.character.userId !== req.user!.id) throw forbidden();
+  const { plan } = validate(turnPlanInputSchema, req.body);
+  const known = new Set(e.combatants.map((x) => x.id));
+  await prisma.combatant.update({ where: { id: c.id }, data: { turnPlan: plan ? JSON.stringify({ ...plan, targets: [...new Set(plan.targets)].filter((id) => known.has(id)) }) : '' } });
   await sendEncounter(req, res, c.encounterId);
 });
 

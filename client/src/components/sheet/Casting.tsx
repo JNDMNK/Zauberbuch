@@ -54,7 +54,7 @@ export async function roll(storyId: string | null, pool: Record<string, number>,
  * Zauber wirken: Platz wählen (oder Ritual), verbraucht den Platz, setzt bei Konzentrationszaubern die Konzentration
  * und würfelt bei Zauberangriffen gleich Angriff und Schaden (in einer Geschichte im gemeinsamen Würfelverlauf).
  */
-export function CastDialog({ spell, info, onClose }: { spell: SheetSpell; info: SpellNameDto | null; onClose: () => void }) {
+export function CastDialog({ spell, info, onClose, onDone }: { spell: SheetSpell; info: SpellNameDto | null; onClose: () => void; /** Zauber gewirkt (Zeitaufwand, falls bekannt) */ onDone?: (castingTime: SpellDto['castingTime'] | null) => void }) {
   const { t, i18n } = useTranslation();
   const toast = useToast();
   const { sheet, set, storyId } = useSheet();
@@ -100,6 +100,7 @@ export function CastDialog({ spell, info, onClose }: { spell: SheetSpell; info: 
     if (conc) set(['spellcasting', 'concentration'], r.sheet.spellcasting.concentration);
     const parts = [useSlot && slot ? t('cast.usedSlot', { level: slot }) : ritual ? t('cast.asRitual') : '', conc ? t('cast.concentrating') : '', r.endedConcentration ? t('cast.endedOther', { name: r.endedConcentration }) : ''].filter(Boolean);
     toast.success(`${t('cast.done', { name: spell.name })}${parts.length ? ` – ${parts.join(' · ')}` : ''}`);
+    onDone?.(full?.castingTime ?? null);
     const wantAttack = attackKind !== null && rollAttack;
     if (!wantAttack && !(damage && doDamage)) return onClose();
     // Würfeln – der Dialog bleibt mit den Ergebnissen offen

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Star, BookOpen, Eye, EyeOff, Handshake, Heart, Minus, Pencil, Plus, ScrollText, Shield, Skull, Swords, Tags, Trash2, UserRound, X , Brain, PawPrint } from 'lucide-react';
@@ -34,6 +34,8 @@ interface Props {
   onRoll?: (href: string, label: string, e: React.MouseEvent) => void;
   /** Zug-Tracker: Aktion/Bonus/Reaktion abhaken */
   onTrack?: (input: { action?: boolean; bonus?: boolean; reaction?: boolean }) => void;
+  /** Zug vorplanen bzw. vorgeplanten Zug zeigen */
+  planBox?: ReactNode;
   /** DM: Inspiration geben/entziehen (Spielercharaktere) */
   onInspire?: (value: boolean) => void;
   /** Todesrettungswurf würfeln bzw. Stand setzen (DM) */
@@ -44,7 +46,7 @@ interface Props {
   openConditions?: number;
 }
 
-export function CombatantCard({ c, active, manage, onUpdate, onHp, onRemove, onOpenCard, onRoll, onInspire, targeted, openConditions, onDeathSave, onTrack }: Props) {
+export function CombatantCard({ c, active, manage, onUpdate, onHp, onRemove, onOpenCard, onRoll, onInspire, targeted, openConditions, onDeathSave, onTrack, planBox }: Props) {
   const { t } = useTranslation();
   const [editing, setEditing] = useState(false);
   const [condOpen, setCondOpen] = useState(false);
@@ -172,6 +174,7 @@ export function CombatantCard({ c, active, manage, onUpdate, onHp, onRemove, onO
         </p>
       )}
       {active && <TurnTracker c={c} onTrack={onTrack} />}
+      {planBox}
       {manage && isMonster && !editing && c.legendary && <LegendaryPips c={c} onUpdate={onUpdate} />}
       {c.deathSaves && (c.hpCurrent ?? 1) <= 0 && <DeathSaves saves={c.deathSaves} canRoll={c.canDeathSave} manage={manage} onDeathSave={onDeathSave} />}
       {manage && isMonster && !editing && (c.attack || c.description || c.damage) && <DmNotes attack={c.attack} description={c.description} damage={c.damage} onRoll={onRoll} />}
