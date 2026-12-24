@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BedDouble, Coffee, Dices, Minus, Plus, Sparkles, Trash2 } from 'lucide-react';
 import { abilityModifier, formatModifier, hitDicePools, longRest, shortRest, suggestResources, type RestResult, type SheetResource } from '@zauberbuch/shared';
+import { api } from '../../lib/api';
 import { useToast } from '../../context/ToastContext';
 import { Modal } from '../Modal';
 import { useSheet } from './SheetContext';
@@ -18,7 +19,7 @@ function rollDie(sides: number) {
 
 /** Ergebnis einer Rast in den Bogen übernehmen und kurz zusammenfassen */
 function useApplyRest() {
-  const { set } = useSheet();
+  const { set, characterId } = useSheet();
   const { t } = useTranslation();
   const toast = useToast();
   return (r: RestResult, kind: 'short' | 'long') => {
@@ -33,6 +34,12 @@ function useApplyRest() {
       r.resourcesReset.length ? t('rest.summary.resources', { list: r.resourcesReset.join(', ') }) : '',
     ].filter(Boolean);
     toast.success(`${t(kind === 'short' ? 'rest.shortDone' : 'rest.longDone')}${parts.length ? ` – ${parts.join(' · ')}` : ''}`);
+    // Effekte, die nur bis zur Rast halten
+    if (characterId)
+      api.effectsRest(characterId, kind).then(
+        ({ ended }) => ended.length && toast.show(t('effects.endedList', { list: ended.join(', ') })),
+        () => toast.error(t('effects.restFailed')),
+      );
   };
 }
 

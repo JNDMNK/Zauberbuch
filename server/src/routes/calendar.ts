@@ -8,6 +8,7 @@ import { conflict, forbidden, notFound } from '../lib/errors';
 import { requireAuth } from '../middleware/auth';
 import { storyRole } from '../lib/stories';
 import { publishToStory } from '../lib/events';
+import { calendarChanged, restEnds, type EndedEffect } from '../lib/effects';
 
 /** Kampagnenkalender je Geschichte: Mitglieder lesen, DMs stellen Datum, Monate und Ereignisse ein */
 export const calendarRouter = Router();
@@ -37,10 +38,15 @@ export async function loadCalendar(storyId: string) {
   return { config, now };
 }
 
-export async function saveCalendar(storyId: string, config: CalendarConfig, now: GameDate) {
+/** Zentrale Stelle für jede Zeitänderung; liefert die dadurch abgelaufenen Effekte (by = Auslöser, bekommt keine Glocke) */
+export async function saveCalendar(storyId: string, config: CalendarConfig, now: GameDate, by: string | null = null, passing = false): Promise<EndedEffect[]> {
+  // „passing“: Zeit vergeht, auch wenn der Kalender noch nie eingestellt wurde
+  const exists = passing || (await prisma.storyCalendar.count({ where: { storyId } })) > 0;
+  const before = { ...(await loadCalendar(storyId)), exists };
   const data = { config: JSON.stringify(config), ...clampDate(config, now) };
   await prisma.storyCalendar.upsert({ where: { storyId }, create: { storyId, ...data }, update: data });
   publishToStory(storyId, { type: 'calendar', storyId });
+  return calendarChanged(storyId, before, { config, now: clampDate(config, now) }, by);
 }
 
 const eventDto = (e: CalendarEvent): CalendarEventDto => ({ id: e.id, title: e.title, description: e.description, year: e.year, month: e.month, day: e.day, yearly: e.yearly, public: e.public, kind: e.kind as CalendarEventDto['kind'] });
@@ -75,18 +81,20 @@ calendarRouter.put('/stories/:storyId/date', async (req, res) => {
   await access(req, storyId, true);
   const date = validate(gameDateSchema, req.body);
   const { config } = await loadCalendar(storyId);
-  await saveCalendar(storyId, config, date);
-  res.json(await dto(storyId, true));
+  const endedEffects = await saveCalendar(storyId, config, date, req.user!.id);
+  res.json({ ...(await dto(storyId, true)), endedEffects });
 });
 
-/** Zeit vergehen lassen (Stunden, auch negativ zum Korrigieren) */
+/** Zeit vergehen lassen (Stunden, auch negativ zum Korrigieren), auf Wunsch als Rast der Gruppe */
 calendarRouter.post('/stories/:storyId/advance', async (req, res) => {
   const storyId = String(req.params.storyId);
   await access(req, storyId, true);
-  const { hours } = validate(z.object({ hours: z.number().int().min(-24 * 3650).max(24 * 3650) }), req.body);
+  const { hours, rest } = validate(z.object({ hours: z.number().int().min(-24 * 3650).max(24 * 3650), rest: z.enum(['short', 'long']).optional() }), req.body);
   const { config, now } = await loadCalendar(storyId);
-  await saveCalendar(storyId, config, addHours(config, now, hours));
-  res.json(await dto(storyId, true));
+  const endedEffects = await saveCalendar(storyId, config, addHours(config, now, hours), req.user!.id, true);
+  // Rast der ganzen Gruppe: beendet auch Effekte, die nur bis zur Rast halten
+  if (rest) endedEffects.push(...(await restEnds({ storyId, character: { storyId } }, rest, req.user!.id)));
+  res.json({ ...(await dto(storyId, true)), endedEffects });
 });
 
 calendarRouter.post('/stories/:storyId/events', async (req, res) => {

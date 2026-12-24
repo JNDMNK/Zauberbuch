@@ -1,3 +1,4 @@
+import { EffectsBox } from './Effects';
 import { ConcentrationBanner } from './Casting';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -268,6 +269,7 @@ function CombatBlock() {
       </div>
       <WildShapeBanner />
       <ConcentrationBanner />
+      <EffectsBox />
       <RestButtons />
       <ResourcesBox />
     </div>

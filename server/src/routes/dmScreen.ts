@@ -1,5 +1,7 @@
 import { Router } from 'express';
 import { characterSheetSchema, passivePerception, skillBonus, spellSaveDc, type CharacterSheet, type DmScreenDto } from '@zauberbuch/shared';
+import { remainingHours } from '../lib/effects';
+import { loadCalendar } from './calendar';
 import { prisma } from '../lib/prisma';
 import { forbidden, notFound } from '../lib/errors';
 import { requireAuth } from '../middleware/auth';
@@ -23,7 +25,8 @@ dmScreenRouter.get('/stories/:storyId', async (req, res) => {
   const role = story ? await storyRole(req.user!, storyId) : null;
   if (!story || !role) throw notFound('story_not_found', 'Story not found');
   if (role !== 'dm') throw forbidden();
-  const chars = await prisma.character.findMany({ where: { storyId }, include: { user: { select: { username: true } } }, orderBy: { name: 'asc' } });
+  const chars = await prisma.character.findMany({ where: { storyId }, include: { user: { select: { username: true } }, effects: { where: { endedAt: null }, orderBy: { createdAt: 'asc' } } }, orderBy: { name: 'asc' } });
+  const cal = await loadCalendar(storyId);
   const characters = chars.map((c) => {
     const s = parse(c.data);
     const ws = s.wildShape.active;
@@ -48,6 +51,7 @@ dmScreenRouter.get('/stories/:storyId', async (req, res) => {
       inspiration: s.inspiration,
       concentration: s.spellcasting.concentration?.name || null,
       wildShape: ws ? s.wildShape.form || '—' : null,
+      effects: c.effects.map((e) => ({ id: e.id, name: e.name, note: e.note, remaining: e.storyId === storyId ? remainingHours(e, cal) : null, hidden: e.hidden })),
       deathSaves: !ws && s.combat.hpMax > 0 && s.combat.hpCurrent <= 0 ? { successes: s.combat.deathSuccesses, failures: s.combat.deathFailures } : null,
     };
   });

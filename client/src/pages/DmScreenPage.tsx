@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Dices, Eye, EyeOff, Flame, Heart, MonitorCog, PawPrint, Search, Skull, Star, Swords } from 'lucide-react';
+import { Dices, Eye, EyeOff, Flame, Heart, MonitorCog, PawPrint, Plus, Search, Skull, Star, Swords } from 'lucide-react';
 import { localized, type DiceRollDto, type DmScreenDto, type WikiEntryDto } from '@zauberbuch/shared';
 import { api } from '../lib/api';
 import { errorMessage } from '../lib/errors';
@@ -9,6 +9,7 @@ import { useToast } from '../context/ToastContext';
 import { useLiveEvent } from '../hooks/useLiveEvents';
 import { useActiveStory } from '../hooks/useActiveStory';
 import { Markdown } from '../components/Markdown';
+import { EffectBadge, EffectsDialog } from '../components/sheet/Effects';
 import { PageSpinner } from '../components/ui';
 
 type RuleEntry = Extract<WikiEntryDto, { kind: 'rule' }>;
@@ -57,7 +58,8 @@ export function DmScreenPage() {
     const id = window.setInterval(load, 20_000);
     return () => window.clearInterval(id);
   }, [load]);
-  useLiveEvent((e) => e.type === 'combat' && e.storyId === storyId, load);
+  useLiveEvent((e) => (e.type === 'combat' || e.type === 'effects' || e.type === 'calendar') && e.storyId === storyId, load);
+  const [effectFor, setEffectFor] = useState<string | null>(null);
   useEffect(() => {
     api.wiki().then((r) => setRules(r.entries.filter((e): e is RuleEntry => e.kind === 'rule')), () => setRules([]));
   }, []);
@@ -86,6 +88,7 @@ export function DmScreenPage() {
 
   return (
     <div className="space-y-4" data-testid="dm-screen">
+      {effectFor && <EffectsDialog characters={data.characters} characterId={effectFor} onClose={() => (setEffectFor(null), load())} />}
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="flex items-center gap-2 font-display text-3xl font-bold">
           <MonitorCog className="h-7 w-7" />
@@ -192,12 +195,19 @@ export function DmScreenPage() {
                               {c.wildShape}
                             </span>
                           )}
+                          {c.effects.map((e) => (
+                            <EffectBadge key={e.id} effect={e} />
+                          ))}
                           {c.deathSaves && (
                             <span className="badge bg-red-100 text-red-900 dark:bg-red-950 dark:text-red-200">
                               <Skull className="mr-0.5 inline h-3 w-3" />
                               {t('dmScreen.deathSaves', { s: c.deathSaves.successes, f: c.deathSaves.failures })}
                             </span>
                           )}
+                          <button type="button" className="badge border border-dashed border-parchment-500 hover:bg-parchment-200 dark:hover:bg-night-700" onClick={() => setEffectFor(c.id)} aria-label={`${t('effects.manage')}: ${c.name}`}>
+                            <Plus className="mr-0.5 inline h-3 w-3" />
+                            {t('effects.one')}
+                          </button>
                         </span>
                       </td>
                     </tr>

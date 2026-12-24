@@ -196,6 +196,7 @@ model Character {
   chatMessages   ChatMessage[]
   magicItems     MagicItemHolder[]
   versions       CharacterVersion[]
+  effects        ActiveEffect[]
 
   @@index([userId])
 }
@@ -271,6 +272,7 @@ model Story {
   storySounds     StorySound[]
   gameSeries      GameSeries[]
   gameNights      GameNight[]
+  activeEffects   ActiveEffect[]
 }
 
 /**
@@ -1425,6 +1427,35 @@ model StorySound {
 }
 
 /// Spielabend-Serie (feste Termine mit Zu-/Absage)
+/// laufender Effekt eines Charakters außerhalb des Kampfes (endet nach Spielwelt-Zeit, Rast oder von Hand)
+model ActiveEffect {
+  id          String    @id @default(cuid())
+  characterId String
+  character   Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  /// Geschichte, nach deren Kalender die Zeit läuft
+  storyId     String?
+  story       Story?    @relation(fields: [storyId], references: [id], onDelete: SetNull)
+  name        String
+  note        String    @default("")
+  /// Ende in der Spielwelt (null = ohne Zeitbegrenzung)
+  untilYear   Int?
+  untilMonth  Int?
+  untilDay    Int?
+  untilHour   Int?
+  /// endet bei Rast: none | short | long
+  rest        String    @default("none")
+  /// nur für den DM sichtbar
+  hidden      Boolean   @default(false)
+  byDm        Boolean   @default(false)
+  endedAt     DateTime?
+  /// time | rest
+  endReason   String    @default("")
+  createdAt   DateTime  @default(now())
+
+  @@index([characterId])
+  @@index([storyId])
+}
+
 /// gestarteter Spielabend: wer da ist, Beginn und Ende (Grundlage für den Sitzungsbericht)
 model GameNight {
   id        String    @id @default(cuid())
