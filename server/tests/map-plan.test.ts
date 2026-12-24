@@ -1,0 +1,150 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { addRoom, addThing, addWall, computeVisibility, decodeFog, derivePlan, edgeNear, emptyPlan, encodeFog, floorAtPoint, lineNear, mapPlanSchema, paintAt, paintFloor, planGrid, reachableCells, removeLine, samplePlans, setEdges, toggleHole, type MapPlan, type MapWall } from '@zauberbuch/shared';
+import { CSRF, createUser, prisma, resetDb } from './helpers';
+
+const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+const see = (p: MapPlan, x: number, y: number, open: (w: MapWall) => boolean = () => false) => {
+  const v = computeVisibility(planGrid(p), derivePlan(p).walls.map((w) => (open(w) ? { ...w, open: true } : w)), 'bright', [{ x: x / p.cols, y: y / p.rows, darkvision: 0 }], []);
+  return (i: number, j: number) => v[j * p.cols + i];
+};
+
+describe('Bauplan', () => {
+  it('Räume teilen sich Mauern, vorhandene Türen bleiben', () => {
+    let p = addRoom(emptyPlan(12, 8), 1, 1, 4, 4, 's');
+    p = setEdges(p, ['v5,2'], 'door');
+    p = addRoom(p, 5, 1, 3, 4, 'w');
+    expect(p.edges['v5,2']).toBe('door');
+    expect(p.edges['v5,1']).toBe('wall');
+    expect(edgeNear(p, 5.1, 2.5)).toBe('v5,2');
+    expect(derivePlan(p).walls.filter((w) => w.kind === 'door')).toHaveLength(1);
+    expect(see(p, 2.5, 2.5)(6, 2)).toBe(false);
+    expect(see(p, 2.5, 2.5, (w) => w.kind === 'door')(6, 2)).toBe(true);
+  });
+
+  it('schräge Mauer versperrt Sicht und Weg, auch wenn sie genau durch Feldmitten läuft', () => {
+    const p = addWall(emptyPlan(10, 10, 's'), { x: 0, y: 10 }, { x: 10, y: 0 });
+    const from = see(p, 2.5, 2.5);
+    expect(from(1, 1)).toBe(true);
+    expect(from(8, 8)).toBe(false);
+    // geteilte Felder sind von beiden Seiten zu sehen
+    expect(from(4, 5)).toBe(true);
+    expect(see(p, 7.5, 7.5)(4, 5)).toBe(true);
+    // eine Figur auf der Schräge sieht nur nach einer Seite
+    const on = see(p, 4.5, 5.5);
+    expect([on(1, 1), on(8, 8)].filter(Boolean)).toHaveLength(1);
+    const reach = reachableCells(planGrid(p), derivePlan(p).walls, { x: 0.25, y: 0.25 }, 60);
+    expect(reach.has(11)).toBe(true);
+    expect(reach.has(88)).toBe(false);
+  });
+
+  it('beliebige Winkel: keine Lücke an den Enden und neben Türen', () => {
+    for (const [x, y] of [[10, 3], [10, 7], [4, 10], [9, 10]] as const) {
+      let p = addWall(emptyPlan(10, 10, 's'), { x: 0, y: 0 }, { x, y });
+      p = toggleHole(p, p.lines[0], 3, 'door');
+      const m = { x: x * 0.5, y: y * 0.5 }, l = Math.hypot(x, y);
+      const a = { x: m.x + (y / l) * 1.6, y: m.y - (x / l) * 1.6 }, b = { x: Math.floor(m.x - (y / l) * 1.8), y: Math.floor(m.y + (x / l) * 1.8) };
+      expect(see(p, a.x, a.y)(b.x, b.y), `${x},${y}`).toBe(false);
+    }
+  });
+
+  it('Tür in der Schräge: öffnen gibt die Sicht frei, nochmal setzen entfernt sie', () => {
+    let p = addWall(emptyPlan(10, 10, 's'), { x: 0, y: 10 }, { x: 10, y: 0 });
+    const near = lineNear(p, 5.1, 5.1)!;
+    p = toggleHole(p, near.line, near.at, 'secret');
+    const doors = derivePlan(p).walls.filter((w) => w.kind === 'door');
+    expect(doors).toHaveLength(1);
+    expect(doors[0].secret).toBe(true);
+    expect(see(p, 3.5, 3.5)(7, 7)).toBe(false);
+    expect(see(p, 3.5, 3.5, (w) => w.kind === 'door')(7, 7)).toBe(true);
+    p = toggleHole(p, p.lines[0], near.at, 'secret');
+    expect(p.lines[0].holes).toEqual([]);
+  });
+
+  it('Boden an der Schräge: jede Seite für sich, Raum mit schrägen Ecken lässt außen den alten Boden', () => {
+    let p = addWall(emptyPlan(6, 6, 'g'), { x: 0, y: 6 }, { x: 6, y: 0 });
+    p = paintAt(p, 2.2, 3.2, 's');
+    expect([floorAtPoint(p, 2.2, 3.2), floorAtPoint(p, 2.8, 3.8)]).toEqual(['s', 'g']);
+    p = removeLine(p, p.lines[0]);
+    expect(p.lines).toHaveLength(0);
+    expect(Object.keys(p.cuts)).toEqual(['2,3']);
+    const r = addRoom(emptyPlan(12, 12, 'g'), 2, 2, 8, 8, 's', true);
+    expect(r.lines).toHaveLength(4);
+    for (const [x, y] of [[2.5, 2.5], [9.5, 2.5], [2.5, 9.5], [9.5, 9.5], [2.2, 3.2], [3.2, 2.2], [9.8, 8.8]]) expect(floorAtPoint(r, x, y), `${x},${y}`).toBe('g');
+    for (const [x, y] of [[4.5, 2.5], [2.8, 3.8], [6, 6], [9.2, 8.2]]) expect(floorAtPoint(r, x, y), `${x},${y}`).toBe('s');
+    const from = see(r, 6.5, 6.5);
+    expect(from(0, 0) || from(11, 11) || from(0, 11) || from(11, 0) || from(6, 0)).toBe(false);
+    // noch ein Raum darüber räumt die Schrägen weg
+    expect(addRoom(r, 1, 1, 10, 10, 'w').lines).toHaveLength(0);
+  });
+
+  it('Lichter, Säulen, Gelände; Beispiele und Pläne ohne Schrägen sind gültig', () => {
+    let p = paintFloor(emptyPlan(8, 8, 's'), 0, 0, 2, 1, 'o');
+    p = addThing(addThing(p, 'torch', 4, 4), 'pillar', 6, 6);
+    const d = derivePlan(p);
+    expect(d.lights).toMatchObject([{ bright: 6, x: 4.5 / 8, y: 4.5 / 8 }]);
+    expect(d.walls).toHaveLength(4);
+    expect(decodeFog(d.terrain, 64).filter(Boolean)).toHaveLength(2);
+    for (const s of Object.values(samplePlans)) expect(mapPlanSchema.safeParse(s()).success).toBe(true);
+    const { lines, cuts, ...bare } = p;
+    expect(mapPlanSchema.parse(bare)).toMatchObject({ lines, cuts });
+    expect(mapPlanSchema.safeParse({ ...p, floor: 's' }).success).toBe(false);
+  });
+});
+
+describe('Selbst gebaute Karten speichern', () => {
+  beforeEach(resetDb);
+  async function setup() {
+    const dm = await createUser('meister', 'dungeonmaster');
+    const frodo = await createUser('frodo');
+    const story = (await dm.agent.post('/api/stories').set(CSRF).send({ name: 'Moria', memberIds: [frodo.user.id] })).body.story;
+    const image = async () => (await dm.agent.post(`/api/dm-notes/stories/${story.id}/images`).set(CSRF).send({ image: PNG })).body.url as string;
+    return { dm, frodo, story, image };
+  }
+
+  it('anlegen: nur DM, Mauern und Raster aus dem Plan, Spieler sehen den Plan nicht', async () => {
+    const { dm, frodo, story, image } = await setup();
+    const plan = samplePlans.crypt();
+    const body = { name: 'Gruft', plan, imageUrl: await image() };
+    expect((await frodo.agent.post(`/api/maps/stories/${story.id}/built`).set(CSRF).send(body)).status).toBe(403);
+    const r = await dm.agent.post(`/api/maps/stories/${story.id}/built`).set(CSRF).send(body);
+    expect(r.status).toBe(201);
+    expect(r.body.map).toMatchObject({ cols: 24, rows: 17, calibrated: true, plan });
+    expect(r.body.map.walls).toHaveLength(derivePlan(plan).walls.length);
+    await dm.agent.put(`/api/maps/${r.body.map.id}`).set(CSRF).send({ shown: true, fogEnabled: false });
+    const pm = (await frodo.agent.get(`/api/maps/stories/${story.id}`)).body.maps[0];
+    expect(pm.plan).toBeNull();
+    expect(pm.walls.some((w: MapWall) => w.secret)).toBe(false);
+    expect((await dm.agent.post(`/api/maps/stories/${story.id}/built`).set(CSRF).send({ ...body, imageUrl: '/api/dm-notes/images/abcdefghijklmnop' })).status).toBe(400);
+  });
+
+  it('ändern: Handarbeit, Türzustand und Nebel bleiben, altes Bild wird entfernt', async () => {
+    const { dm, story, image } = await setup();
+    let plan = setEdges(addRoom(emptyPlan(10, 10), 1, 1, 4, 4, 'o'), ['v5,2'], 'door');
+    const first = await image();
+    const map = (await dm.agent.post(`/api/maps/stories/${story.id}/built`).set(CSRF).send({ name: 'A', plan, imageUrl: first })).body.map;
+    const hand = { id: 'hand', x1: 0.7, y1: 0.7, x2: 0.9, y2: 0.7, kind: 'wall', open: false, locked: false, secret: false };
+    const terrain = decodeFog(map.terrain, 100);
+    terrain[99] = true;
+    const fog = encodeFog(Array.from({ length: 100 }, (_, i) => i < 30));
+    await dm.agent.put(`/api/maps/${map.id}`).set(CSRF).send({ walls: [...map.walls, hand], terrain: encodeFog(terrain), fog });
+    await dm.agent.put(`/api/maps/${map.id}/doors/plan-v5,2`).set(CSRF).send({ open: true }).expect(200);
+    plan = addRoom(plan, 5, 1, 3, 4, 's');
+    plan = paintFloor(plan, 1, 1, 4, 4, 's');
+    const r = await dm.agent.put(`/api/maps/${map.id}/plan`).set(CSRF).send({ plan, imageUrl: await image() });
+    expect(r.status).toBe(200);
+    expect(r.body.map.walls.find((w: MapWall) => w.id === 'hand')).toBeTruthy();
+    expect(r.body.map.walls.find((w: MapWall) => w.id === 'plan-v5,2').open).toBe(true);
+    expect(decodeFog(r.body.map.terrain, 100).map((v, i) => (v ? i : -1)).filter((i) => i >= 0)).toEqual([99]);
+    expect(r.body.map.fog).toBe(fog);
+    expect(await prisma.dmNoteImage.count()).toBe(1);
+    expect((await dm.agent.put(`/api/maps/${map.id}/plan`).set(CSRF).send({ plan: emptyPlan(12, 10), imageUrl: r.body.map.imageUrl })).status).toBe(400);
+    expect((await dm.agent.put(`/api/maps/${map.id}/grid`).set(CSRF).send({ cell: 0.1, offsetX: 0, offsetY: 0, aspect: 1 })).status).toBe(409);
+  });
+
+  it('hochgeladene Karten bleiben, wie sie sind', async () => {
+    const { dm, story, image } = await setup();
+    const map = (await dm.agent.post(`/api/maps/stories/${story.id}`).set(CSRF).send({ name: 'Bild', imageUrl: await image(), cols: 10, rows: 10 })).body.map;
+    expect(map.plan).toBeNull();
+    expect((await dm.agent.put(`/api/maps/${map.id}/plan`).set(CSRF).send({ plan: emptyPlan(10, 10), imageUrl: map.imageUrl })).status).toBe(409);
+  });
+});

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { MapPlan } from './mapPlan';
 
 /**
  * Karten je Geschichte: Bild (aus den DM-Notizen hochgeladen), Markierungen und Nebel des Krieges als Raster
@@ -252,6 +253,8 @@ export interface StoryMapDto {
   /** Geräuschkulisse und Wetter auf der Tisch-Anzeige (nur für den DM; Spieler: null/'keep') */
   soundId: string | null;
   weather: 'keep' | 'none' | 'rain' | 'storm' | 'snow' | 'fog' | 'flicker' | 'embers';
+  /** Bauplan einer selbst gebauten Karte – nur für den DM, sonst null */
+  plan: MapPlan | null;
   updatedAt: string;
 }
 

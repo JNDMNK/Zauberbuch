@@ -1,6 +1,6 @@
 import { Router, type Request } from 'express';
 import type { StoryMap } from '@prisma/client';
-import { characterSheetSchema, computeVisibility, lightAt, sightBetween, type SightDto, gridDistance, cellAt, tokenDistanceM, tokenCells, mapTrapSchema, mapNoteSchema, type MapTrap, type MapNote, METERS_PER_CELL, darkvisionFromText, encodeFog, type Lighting, cellIndexAt, cellRect, computeGrid, decodeFog, gridOf, mapGridSchema, mapWallSchema, doorToggleSchema, snapToGrid, type MapWall, type MapGrid, mapCreateSchema, mapMarkerSchema, mapPingSchema, mapTokenMoveSchema, mapTokenSchema, mapUpdateSchema, mapLinkSchema, mapLightSchema, mapTemplateShareSchema, mapPinInputSchema, type MapPinDto, mapTravelSchema, type MapLink, type MapLight, type MapTemplateDto, type MapMarker, type MapToken, type StoryMapDto } from '@zauberbuch/shared';
+import { characterSheetSchema, computeVisibility, lightAt, sightBetween, type SightDto, gridDistance, cellAt, tokenDistanceM, tokenCells, mapTrapSchema, mapNoteSchema, type MapTrap, type MapNote, METERS_PER_CELL, darkvisionFromText, encodeFog, type Lighting, cellIndexAt, cellRect, computeGrid, decodeFog, gridOf, mapGridSchema, mapWallSchema, doorToggleSchema, snapToGrid, type MapWall, type MapGrid, mapCreateSchema, mapMarkerSchema, mapPingSchema, mapTokenMoveSchema, mapTokenSchema, mapUpdateSchema, mapLinkSchema, mapLightSchema, mapTemplateShareSchema, mapPinInputSchema, type MapPinDto, mapTravelSchema, type MapLink, type MapLight, type MapTemplateDto, type MapMarker, type MapToken, type StoryMapDto, type MapPlan, PLAN_MAX_LIGHTS, PLAN_MAX_WALLS, derivePlan, isPlanPart, mapPlanSaveSchema, mapPlanSchema } from '@zauberbuch/shared';
 import { createHash } from 'node:crypto';
 import sharp from 'sharp';
 import { z } from 'zod';
@@ -9,7 +9,7 @@ import { applyMapAmbience } from '../lib/ambience';
 import { requestTrapSave } from './rollRequests';
 import { requestedWidth, sizedImage } from '../lib/imageSizes';
 import { validate } from '../lib/validate';
-import { conflict, forbidden, notFound } from '../lib/errors';
+import { badRequest, conflict, forbidden, notFound } from '../lib/errors';
 import { requireAuth } from '../middleware/auth';
 import { storyRole } from '../lib/stories';
 import { moveToTrash } from '../lib/trash';
@@ -70,6 +70,14 @@ const linksOf = (m: StoryMap): MapLink[] => jsonList(m.links, mapLinkSchema);
 const lightsOf = (m: StoryMap): MapLight[] => jsonList(m.lights, mapLightSchema);
 const trapsOf = (m: StoryMap): MapTrap[] => jsonList(m.traps, mapTrapSchema);
 const notesOf = (m: StoryMap): MapNote[] => jsonList(m.notes, mapNoteSchema);
+const planOf = (m: StoryMap): MapPlan | null => {
+  if (!m.plan) return null;
+  try {
+    return mapPlanSchema.parse(JSON.parse(m.plan));
+  } catch {
+    return null;
+  }
+};
 const templatesOf = (m: StoryMap): MapTemplateDto[] => {
   try {
     const v = JSON.parse(m.templates);
@@ -293,6 +301,7 @@ const baseDto = (m: StoryMap, dm: boolean, own: Set<string> = new Set(), vis: bo
   floorLabel: m.floorLabel,
   soundId: dm ? m.soundId : null,
   weather: dm ? ((m.weather || 'keep') as StoryMapDto['weather']) : 'keep',
+  plan: dm ? planOf(m) : null,
   updatedAt: m.updatedAt.toISOString(),
 });
 
@@ -325,6 +334,58 @@ mapsRouter.post('/stories/:storyId', async (req, res) => {
   const m = await prisma.storyMap.create({ data: { storyId, ...input, aspect: input.aspect ?? 0 } });
   publishToStory(storyId, { type: 'maps', storyId });
   res.status(201).json({ map: await toDto(m, true, undefined, null, req.user!.id) });
+});
+
+// ---------------------------------------------------------------- Selbst gebaute Karten
+
+/** Mauern, Türen, Lichter und Gelände aus dem Bauplan; das Raster steht damit genau fest */
+function fromPlan(plan: MapPlan) {
+  const d = derivePlan(plan);
+  if (d.walls.length > PLAN_MAX_WALLS || d.lights.length > PLAN_MAX_LIGHTS) throw badRequest('map_plan_too_big', 'Map plan has too many walls or lights');
+  return { ...d, base: { plan: JSON.stringify(plan), cols: plan.cols, rows: plan.rows, gridX0: 0, gridY0: 0, cell: 1 / plan.cols, aspect: plan.rows / plan.cols } };
+}
+const imageIdOf = (url: string) => /\/api\/dm-notes\/images\/([a-z0-9]+)/.exec(url)?.[1] ?? '';
+async function requireImage(storyId: string, url: string) {
+  if (!(await prisma.dmNoteImage.count({ where: { id: imageIdOf(url), storyId } }))) throw badRequest('image_not_found', 'Image not found');
+}
+
+/** neue Karte aus einem Bauplan; das Bild dazu hat der Editor gezeichnet und hochgeladen */
+mapsRouter.post('/stories/:storyId/built', async (req, res) => {
+  const storyId = String(req.params.storyId);
+  await access(req, storyId, true);
+  const { name } = validate(mapCreateSchema.pick({ name: true }), req.body);
+  const { plan, imageUrl } = validate(mapPlanSaveSchema, req.body);
+  await requireImage(storyId, imageUrl);
+  const d = fromPlan(plan);
+  const m = await prisma.storyMap.create({ data: { storyId, name, imageUrl, ...d.base, walls: JSON.stringify(d.walls), lights: JSON.stringify(d.lights), terrain: d.terrain } });
+  publishToStory(storyId, { type: 'maps', storyId });
+  res.status(201).json({ map: await toDto(m, true, undefined, null, req.user!.id) });
+});
+
+/** Bauplan ändern: von Hand ergänzte Mauern, Lichter und Gelände bleiben, ebenso der Zustand der Türen */
+mapsRouter.put('/:id/plan', async (req, res) => {
+  const m = await loadMap(req);
+  const old = planOf(m);
+  if (!old) throw conflict('map_not_built', 'Map was not built in the editor');
+  const { plan, imageUrl } = validate(mapPlanSaveSchema, req.body);
+  // Nebel, Figuren und Notizen hängen an der Größe
+  if (plan.cols !== old.cols || plan.rows !== old.rows) throw badRequest('map_plan_size', 'Map size cannot change');
+  await requireImage(m.storyId, imageUrl);
+  const d = fromPlan(plan);
+  const doors = new Map(wallsOf(m).map((w) => [w.id, w]));
+  const walls = [...d.walls.map((w) => (w.kind === 'door' ? { ...w, open: doors.get(w.id)?.open ?? false, locked: doors.get(w.id)?.locked ?? false } : w)), ...wallsOf(m).filter((w) => !isPlanPart(w))];
+  const lamps = new Map(lightsOf(m).map((l) => [l.id, l]));
+  const lights = [...d.lights.map((l) => ({ ...l, on: lamps.get(l.id)?.on ?? true })), ...lightsOf(m).filter((l) => !isPlanPart(l))];
+  const n = plan.cols * plan.rows;
+  const before = decodeFog(derivePlan(old).terrain, n);
+  const hard = decodeFog(d.terrain, n);
+  const terrain = encodeFog(decodeFog(m.terrain, n).map((v, i) => hard[i] || (v && !before[i])));
+  const updated = await prisma.storyMap.update({ where: { id: m.id }, data: { ...d.base, imageUrl, walls: JSON.stringify(walls), lights: JSON.stringify(lights), terrain } });
+  // das vorige Bild hat der Editor selbst erzeugt; ohne Aufräumen wüchse die Datenbank mit jedem Speichern
+  if (imageUrl !== m.imageUrl && !(await prisma.storyMap.count({ where: { imageUrl: m.imageUrl } }))) await prisma.dmNoteImage.deleteMany({ where: { id: imageIdOf(m.imageUrl), storyId: m.storyId, public: false } });
+  const explored = await updateExplored(updated);
+  publishToStory(m.storyId, { type: 'maps', storyId: m.storyId });
+  res.json({ map: await toDto(explored, true, undefined, null, req.user!.id) });
 });
 
 async function loadMap(req: Request) {
@@ -479,6 +540,7 @@ mapsRouter.get('/:id/image', async (req, res) => {
 /** Raster an die aufgedruckte Karte anpassen (DM); der Nebel wird dabei zurückgesetzt, Figuren rasten neu ein */
 mapsRouter.put('/:id/grid', async (req, res) => {
   const m = await loadMap(req);
+  if (m.plan) throw conflict('map_built_grid', 'The grid of a built map is fixed');
   const input = validate(mapGridSchema, req.body);
   const g = computeGrid(input.cell, input.offsetX, input.offsetY, input.aspect);
   const tokens = tokensOf(m).map((t) => ({ ...t, ...snapToGrid(g, t.x, t.y, t.size) }));

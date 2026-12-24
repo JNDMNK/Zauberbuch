@@ -52,7 +52,8 @@ export function blockerIndex(g: MapGrid, walls: MapWall[]) {
     for (let k = 0; k <= steps; k++) {
       const x = s.a.x + ((s.b.x - s.a.x) * k) / steps;
       const y = s.a.y + ((s.b.y - s.a.y) * k) / steps;
-      for (const [dx, dy] of [[0, 0], [-0.01, 0], [0.01, 0], [0, -0.01], [0, 0.01]]) {
+      // großzügig einsortieren: der Sichtstrahl wird nur alle halbe Felder abgetastet und kann eine Feldecke überspringen
+      for (const [dx, dy] of [[-0.38, -0.38], [0.38, -0.38], [-0.38, 0.38], [0.38, 0.38]]) {
         const key = Math.floor(y + dy) * 100000 + Math.floor(x + dx);
         if (seen.has(key)) continue;
         seen.add(key);
@@ -90,6 +91,28 @@ export function lineOfSight(idx: Index, a: P, b: P): boolean {
   return true;
 }
 
+/**
+ * Punkte jenseits schräger Mauern: Teilt eine Schräge das Feld, liegt seine Mitte nur auf einer Seite. Von der anderen
+ * Seite aus soll das angeschnittene Stück trotzdem zu sehen sein. Gerade Mauern liegen auf den Feldkanten und zählen nicht.
+ */
+function beyondSlants(idx: Index, i: number, j: number): P[] {
+  const out: P[] = [];
+  const c = { x: i + 0.5, y: j + 0.5 };
+  for (const n of idx.buckets.get(j * 100000 + i) ?? []) {
+    const { a, b } = idx.segs[n];
+    const dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy;
+    if (Math.abs(dx) < 0.05 || Math.abs(dy) < 0.05) continue;
+    const u = ((c.x - a.x) * dx + (c.y - a.y) * dy) / l2;
+    if (u < 0 || u > 1) continue;
+    const len = Math.sqrt(l2);
+    const d = ((c.x - a.x) * dy - (c.y - a.y) * dx) / len;
+    const k = (d + (d >= 0 ? 0.15 : -0.15)) / len;
+    const p = { x: c.x - dy * k, y: c.y + dx * k };
+    if (Math.floor(p.x) === i && Math.floor(p.y) === j) out.push(p);
+  }
+  return out;
+}
+
 /** Sichtbare Felder für eine Gruppe von Betrachtern */
 export function computeVisibility(g: MapGrid, walls: MapWall[], lighting: Lighting, viewers: Viewer[], lights: LightSource[]): boolean[] {
   const out = new Array<boolean>(g.cols * g.rows).fill(false);
@@ -99,12 +122,12 @@ export function computeVisibility(g: MapGrid, walls: MapWall[], lighting: Lighti
   const ls = lights.filter((l) => l.bright > 0).map((l) => ({ p: toCell(g, l.x, l.y), r: (l.bright * 2) / METERS_PER_CELL }));
   // Beleuchtung je Feld (nur bei Dunkelheit nötig)
   const litCache = new Map<number, boolean>();
-  const lit = (i: number, c: P) => {
-    if (litCache.has(i)) return litCache.get(i)!;
-    const v = ls.some((l) => Math.hypot(c.x - l.p.x, c.y - l.p.y) <= l.r + 0.5 && lineOfSight(idx, l.p, c));
-    litCache.set(i, v);
-    return v;
+  const lit = (c: P) => ls.some((l) => Math.hypot(c.x - l.p.x, c.y - l.p.y) <= l.r + 0.5 && lineOfSight(idx, l.p, c));
+  const litCentre = (i: number, c: P) => {
+    if (!litCache.has(i)) litCache.set(i, lit(c));
+    return litCache.get(i)!;
   };
+  const slantCache = new Map<number, P[]>();
   for (const v of vs) {
     const range = lighting === 'dark' ? Math.max(v.dv, ...ls.map((l) => Math.hypot(l.p.x - v.p.x, l.p.y - v.p.y) + l.r)) : MAX_RANGE_CELLS;
     const r = Math.min(MAX_RANGE_CELLS, Math.ceil(range) + 1);
@@ -124,8 +147,13 @@ export function computeVisibility(g: MapGrid, walls: MapWall[], lighting: Lighti
           out[idxCell] = true;
           continue;
         }
-        if (lighting === 'dark' && dist > v.dv + 0.5 && !lit(idxCell, c)) continue;
-        if (lineOfSight(idx, v.p, c)) out[idxCell] = true;
+        const needsLight = lighting === 'dark' && dist > v.dv + 0.5;
+        if ((!needsLight || litCentre(idxCell, c)) && lineOfSight(idx, v.p, c)) {
+          out[idxCell] = true;
+          continue;
+        }
+        if (!slantCache.has(idxCell)) slantCache.set(idxCell, beyondSlants(idx, i, j));
+        if (slantCache.get(idxCell)!.some((q) => (!needsLight || lit(q)) && lineOfSight(idx, v.p, q))) out[idxCell] = true;
       }
   }
   return out;

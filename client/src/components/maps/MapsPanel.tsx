@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useRef, useState, type ChangeEvent } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, Building2, Eye, EyeOff, ImagePlus, Layers, Map as MapIcon, Pencil, Trash2 } from 'lucide-react';
-import type { StoryMapDto } from '@zauberbuch/shared';
+import { ArrowLeft, Building2, Eye, EyeOff, Hammer, Layers, Map as MapIcon, Pencil, Plus, Trash2 } from 'lucide-react';
+import type { MapPlan, StoryMapDto } from '@zauberbuch/shared';
 import { useLinkedEntry } from '../../hooks/useLinkedEntry';
 import { api } from '../../lib/api';
 import { errorMessage } from '../../lib/errors';
@@ -15,7 +15,11 @@ import { FogOverlay, MapViewer } from './MapViewer';
 import { withWidth } from '../../lib/imageSize';
 import { Modal } from '../Modal';
 
-/** Infotafel → Karten: Liste und Ansicht; DMs laden Karten hoch */
+// der Editor kommt erst beim Öffnen dazu, damit die Kartenliste schnell bleibt
+const MapBuilder = lazy(() => import('./builder/MapBuilder').then((m) => ({ default: m.MapBuilder })));
+const NewMapDialog = lazy(() => import('./builder/NewMapDialog').then((m) => ({ default: m.NewMapDialog })));
+
+/** Karten: Liste und Ansicht; DMs laden Karten hoch oder bauen sie selbst */
 export function MapsPanel({ storyId, readOnly }: { storyId: string; readOnly: boolean }) {
   const { t } = useTranslation();
   const toast = useToast();
@@ -27,6 +31,9 @@ export function MapsPanel({ storyId, readOnly }: { storyId: string; readOnly: bo
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState<StoryMapDto | null>(null);
   const [floorEdit, setFloorEdit] = useState<StoryMapDto | null>(null);
+  const [creating, setCreating] = useState(false);
+  /** offener Editor: neue Karte (id null) oder der Bauplan einer vorhandenen */
+  const [builder, setBuilder] = useState<{ id: string | null; name: string; plan: MapPlan } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const load = useCallback(() => {
     api.maps(storyId).then((r) => (setMaps(r.maps), setCanManage(r.canManage), setCharacters(r.characters ?? [])), setError);
@@ -60,8 +67,24 @@ export function MapsPanel({ storyId, readOnly }: { storyId: string; readOnly: bo
   };
   const replace = (m: StoryMapDto) => setMaps((l) => l?.map((x) => (x.id === m.id ? m : x)) ?? null);
 
+  const saveBuilt = async (plan: MapPlan, image: string) => {
+    if (!builder) return;
+    const { url } = await api.uploadDmNoteImage(storyId, image);
+    const { map } = builder.id ? await api.updateMapPlan(builder.id, { plan, imageUrl: url }) : await api.createBuiltMap(storyId, { name: builder.name, plan, imageUrl: url });
+    // die Live-Aktualisierung kann die neue Karte schon geholt haben
+    setMaps((l) => (l?.some((x) => x.id === map.id) ? l.map((x) => (x.id === map.id ? map : x)) : [...(l ?? []), map]));
+    setBuilder(null);
+    setOpenId(map.id);
+  };
+
   if (error) return <Alert>{errorMessage(t, error)}</Alert>;
   if (!maps) return <PageSpinner />;
+  if (builder)
+    return (
+      <Suspense fallback={<PageSpinner />}>
+        <MapBuilder initial={builder.plan} name={builder.name} onClose={() => setBuilder(null)} onSave={saveBuilt} />
+      </Suspense>
+    );
   const open = maps.find((m) => m.id === openId);
   const floors = open?.building ? maps.filter((m) => m.building === open.building).sort(byFloor) : [];
   const buildings = [...new Set(maps.map((m) => m.building).filter(Boolean))].sort((a, b) => a.localeCompare(b));
@@ -103,6 +126,12 @@ export function MapsPanel({ storyId, readOnly }: { storyId: string; readOnly: bo
               <Pencil className="h-4 w-4" />
             </button>
           )}
+          {manage && open.plan && (
+            <button type="button" className="btn-ghost !px-2 text-sm" onClick={() => setBuilder({ id: open.id, name: open.name, plan: open.plan! })}>
+              <Hammer className="h-4 w-4" />
+              {t('maps.builder.edit')}
+            </button>
+          )}
           {manage && (
             <button type="button" className="btn-ghost !px-2 text-sm" onClick={() => setFloorEdit(open)} title={t('maps.floors.edit')}>
               <Layers className="h-4 w-4" />
@@ -132,9 +161,9 @@ export function MapsPanel({ storyId, readOnly }: { storyId: string; readOnly: bo
         <p className="min-w-0 flex-[1_1_14rem] text-sm text-parchment-700 dark:text-parchment-400">{t(manage ? 'maps.hintDm' : 'maps.hint')}</p>
         {manage && (
           <>
-            <button type="button" className="btn-primary" disabled={busy} onClick={() => fileRef.current?.click()}>
-              {busy ? <Spinner className="h-4 w-4" /> : <ImagePlus className="h-4 w-4" />}
-              {t('maps.upload')}
+            <button type="button" className="btn-primary" disabled={busy} onClick={() => setCreating(true)}>
+              {busy ? <Spinner className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
+              {t('maps.new')}
             </button>
             <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={upload} aria-label={t('maps.upload')} />
             <Link to="/trash" className="btn-ghost">
@@ -188,6 +217,18 @@ export function MapsPanel({ storyId, readOnly }: { storyId: string; readOnly: bo
         </div>
       )}
       {floorDialog}
+      {/* eigenes div: sonst bekäme das Fenster den Listenabstand und oben bliebe ein Streifen frei */}
+      <div>
+        {creating && (
+          <Suspense fallback={null}>
+            <NewMapDialog
+              onClose={() => setCreating(false)}
+              onUpload={() => (setCreating(false), fileRef.current?.click())}
+              onBuild={(name, plan) => (setCreating(false), setBuilder({ id: null, name, plan }))}
+            />
+          </Suspense>
+        )}
+      </div>
       <ConfirmDialog
         open={confirm !== null}
         title={t('maps.deleteTitle')}

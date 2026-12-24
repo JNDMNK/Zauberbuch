@@ -1,0 +1,2 @@
+-- AlterTable
+ALTER TABLE "StoryMap" ADD COLUMN "plan" TEXT NOT NULL DEFAULT '';

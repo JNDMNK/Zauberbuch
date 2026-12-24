@@ -821,6 +821,8 @@ model StoryMap {
   /// Geräuschkulisse und Wetter, wenn die Karte auf der Tisch-Anzeige erscheint (Y12)
   soundId    String?
   weather    String      @default("keep")
+  /// Bauplan einer selbst gebauten Karte (JSON, shared/mapPlan.ts); leer = hochgeladenes Bild
+  plan       String      @default("")
   createdAt  DateTime    @default(now())
   updatedAt  DateTime    @updatedAt
 

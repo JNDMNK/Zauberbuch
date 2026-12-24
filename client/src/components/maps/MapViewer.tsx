@@ -646,7 +646,8 @@ export function MapViewer({
               ['light', Flame, t('maps.tools.light'), 'L'],
               ['trap', Bomb, t('maps.tools.trap'), 'X'],
               ['note', StickyNote, t('maps.tools.note'), 'O'],
-              ['grid', Grid3x3, t('maps.tools.grid'), 'R'],
+              // selbst gebaute Karten bringen ihr Raster genau mit
+              ...(map.plan ? [] : [['grid', Grid3x3, t('maps.tools.grid'), 'R'] as const]),
             ] as ToolDef[])),
       ];
   const toolDisabled = (k: Tool) => !fogOn && (k === 'reveal' || k === 'hide');

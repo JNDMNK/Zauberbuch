@@ -819,7 +819,28 @@ stehen auf dem Handy nur bei der eigenen Figur, der Figur am Zug und dem gewähl
 (samt Abstand) für 3 Sekunden, wenn man sie antippt – so überlappen die Schilder auf kleinen Karten nicht. **Tastenkürzel:** V Ansehen · P Ping · M Messen · T Schablone · S Sichtlinie;
 DM: A Aufdecken · H Verdecken · N Markierung, in der Vorbereitung zusätzlich F Figur · W Mauern · R Raster.
 
-Unter **Infotafel → Karten** lädt der DM Bilder hoch (Dungeon-, Stadt- oder Weltkarte). Über jede Karte liegt ein
+**Neue Karte:** Im **DM-Bereich → Karten** legt **„Neue Karte“** fest, woher die Karte kommt: **„Karte hochladen“** nimmt
+ein fertiges Bild (Dungeon-, Stadt- oder Weltkarte), **„Selbst bauen“** öffnet den Karten-Editor.
+
+**Karten-Editor:** Start mit leerer Karte (16 × 12 bis 50 × 36 Felder, Untergrund wählbar) oder einem Beispiel
+(Taverne, Gruft). Werkzeuge (Tasten 1 bis 6):
+
+- **Raum:** Rechteck aufziehen, Boden und Mauern entstehen zusammen, wahlweise mit **schrägen Ecken**. Räume nebeneinander
+  teilen sich die Mauer.
+- **Boden:** zehn Böden mit Pinsel. Teilt eine schräge Mauer ein Feld, füllt der Pinsel 1 × 1 nur die Seite unter dem Zeiger.
+- **Mauer:** von Punkt zu Punkt ziehen, **gerade oder in jedem Winkel schräg**. Türen, Geheimtüren und Fenster kommen per Tipp
+  auf eine Mauer, auch auf eine schräge. Noch ein Tipp macht wieder Mauer daraus.
+- **Objekte:** 23 Möbel, Lichter und Naturobjekte aufstellen, drehen (R), verschieben, löschen (Entf).
+- **Radierer** und **Bewegen**; zwei Finger oder das Mausrad zoomen immer. **Strg/⌘ + Z** macht rückgängig.
+
+**„Ausprobieren“** zeigt vor dem Speichern, was eine Figur sieht, hell oder dunkel. Beim Speichern entstehen das
+Kartenbild und daraus **Mauern, Türen, Fenster, Lichtquellen und schwieriges Gelände** (Wasser, Lava, Geröll); Säulen,
+Statuen und Felsblöcke versperren Sicht und Weg. Danach verhält sich die Karte wie jede andere, Geheimtüren sind auch im
+Bild als Mauer gezeichnet. **„Weiterbauen“** ändert die Karte später: Nebel, Figuren, Fallen, Notizen, offene Türen und
+von Hand ergänzte Mauern bleiben. Größe und Raster sind fest. Alle Böden und Objekte zeichnet die App selbst, es sind
+keine fremden Grafiken enthalten.
+
+Über jede Karte liegt ein
 Raster als **Nebel des Krieges**: Mit dem Pinsel **„Aufdecken“** (1, 3 × 3 oder 5 × 5 Felder) zieht der DM über die
 Bereiche, die die Gruppe entdeckt hat, mit **„Verdecken“** nimmt er sie zurück; **„Alles aufdecken/verdecken“** geht in
 einem Schritt, der Nebel lässt sich auch ganz abschalten. Der DM sieht den Nebel halbdurchsichtig, Spieler deckend.
