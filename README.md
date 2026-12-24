@@ -801,7 +801,7 @@ großem Bild.
 
 ### Karten mit Nebel des Krieges
 
-**Werkzeugleiste (eine Zeile):** links **Ansehen, Ping, Messen, Schablone** (für alle); die DM-Werkzeuge liegen im
+**Werkzeugleiste (eine Zeile):** links **Ansehen, Ping, Messen, Schablone, Sichtlinie, Notiz-Nadel** (für alle); die DM-Werkzeuge liegen im
 Dropdown – unter Infotafel → Karten **„Bearbeiten“** (Aufdecken, Verdecken, Markierung, Figur, Mauern & Türen, Raster
 anpassen), in der Kampfhilfe nur **„Nebel & Markierung“** (Aufdecken, Verdecken, Markierung; Raster, Mauern und freie
 Figuren richtet man in der Vorbereitung ein). Rechts Zoom und **„Ganze Karte“**, **„Zeigen“** (Den Spielern zeigen,
@@ -811,7 +811,7 @@ Zusatzoptionen (Pinsel, Mauer-Art, Schablonen-Form) erscheinen nur beim gewählt
 in der Kampfhilfe schwebt die Leiste über der Karte (auf dem Handy steht sie darüber). Auf schmalen Bildschirmen zeigen
 Werkzeuge und Menüs nur Symbole (Beschriftung als Tooltip), damit nichts über den Rand ragt. Die **Namen der Figuren**
 stehen auf dem Handy nur bei der eigenen Figur, der Figur am Zug und dem gewählten Ziel; jede andere zeigt ihren Namen
-(samt Abstand) für 3 Sekunden, wenn man sie antippt – so überlappen die Schilder auf kleinen Karten nicht. **Tastenkürzel:** V Ansehen · P Ping · M Messen · T Schablone;
+(samt Abstand) für 3 Sekunden, wenn man sie antippt – so überlappen die Schilder auf kleinen Karten nicht. **Tastenkürzel:** V Ansehen · P Ping · M Messen · T Schablone · S Sichtlinie;
 DM: A Aufdecken · H Verdecken · N Markierung, in der Vorbereitung zusätzlich F Figur · W Mauern · R Raster.
 
 Unter **Infotafel → Karten** lädt der DM Bilder hoch (Dungeon-, Stadt- oder Weltkarte). Über jede Karte liegt ein
@@ -925,6 +925,17 @@ beim gewählten Ziel immer. Das Werkzeug **„Schablone“** (für alle) legt Za
 **Linie** (1,5 m breit) und **Würfel**, Größe wählbar (Vorgaben wie Feuerball 6 m, Brennende Hände 4,5 m, Blitz 30 m,
 Donnerwoge 4,5 m). Getroffene Felder werden orange, betroffene Figuren hervorgehoben und mit Namen aufgelistet.
 Schablonen sind nur lokal sichtbar.
+
+**Sichtlinie und Deckung:** Das Werkzeug **„Sichtlinie“** (Taste S, für alle) prüft zwei Figuren: erst anklicken, wer
+schaut oder angreift, dann das Ziel. Eine farbige Linie und die Zeile darunter zeigen für **beide Richtungen**, ob die
+eine die andere sieht und welche Deckung gilt: **keine**, **halbe** (+2 auf RK und Geschicklichkeitsrettungswürfe),
+**Dreiviertel** (+5) oder **volle** (nicht direkt anvisierbar). Gerechnet wird mit Linien von der günstigsten Ecke des
+Angreifers zu den vier Ecken des Zielfelds: ein bis zwei verdeckt = halbe, drei = Dreiviertel, alle vier = volle Deckung.
+Mauern und geschlossene Türen verdecken; durch ein Fenster gilt Dreivierteldeckung (wie bei einer Schießscharte), eine
+Kreatur im Weg gibt halbe Deckung (besiegte Monster zählen nicht). Bei Dunkelheit zählen Lichtquellen und Dunkelsicht. Das
+Ergebnis aktualisiert sich, sobald eine Figur zieht oder eine Tür aufgeht. Spieler können nur Figuren wählen, die sie
+sehen; verborgene Figuren, Geheimtüren und die Dunkelsicht der Gegner verrät das Werkzeug nicht. Das Ergebnis ist eine
+Hilfe, das letzte Wort hat der DM.
 
 Der Nebel ist **serverseitig eingebrannt**: Spieler bekommen nie das Originalbild, sondern ein vom Server erzeugtes
 Bild, in dem verdeckte Bereiche schwarz sind (auch über die direkte Bildadresse lässt sich nichts aufdecken).

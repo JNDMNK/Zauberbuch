@@ -2788,7 +2788,8 @@
       "light": "Light",
       "trap": "Trap",
       "note": "Room note",
-      "pin": "Note pin"
+      "pin": "Note pin",
+      "sight": "Line of sight"
     },
     "brush": "Brush",
     "revealAll": "Reveal all",
@@ -3040,7 +3041,30 @@
     "sound": "Music",
     "soundNone": "– none –",
     "weather": "Weather",
-    "ambienceHint": "Starts automatically when the map appears on the table display"
+    "ambienceHint": "Starts automatically when the map appears on the table display",
+    "sight": {
+      "hint": "Click two tokens: first the one looking or attacking, then the target.",
+      "pickTarget": "{{name}} is looking – now click the target.",
+      "cover": {
+        "none": "no cover",
+        "half": "half cover",
+        "threeQuarters": "three-quarters cover",
+        "total": "total cover"
+      },
+      "bonus": "+{{bonus}} to AC and DEX saves",
+      "sees": "sees the target",
+      "noLine": "no line of sight, total cover",
+      "tooDark": "cannot see the target (too dark)",
+      "unknown": "sight in the dark unknown",
+      "dark": "too dark",
+      "dim": "dim light: disadvantage on Perception (sight)",
+      "window": "through a window",
+      "creature": "in the way: {{names}}",
+      "noTarget": "cannot be targeted directly",
+      "distance": "distance {{m}} m",
+      "swap": "Swap",
+      "clear": "Pick again"
+    }
   },
   "recap": {
     "button": "Session recap",

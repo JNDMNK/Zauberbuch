@@ -2788,7 +2788,8 @@
       "light": "Licht",
       "trap": "Falle",
       "note": "Raumnotiz",
-      "pin": "Notiz-Nadel"
+      "pin": "Notiz-Nadel",
+      "sight": "Sichtlinie"
     },
     "brush": "Pinsel",
     "revealAll": "Alles aufdecken",
@@ -3040,7 +3041,30 @@
     "sound": "Musik",
     "soundNone": "– keine –",
     "weather": "Wetter",
-    "ambienceHint": "Startet automatisch, sobald die Karte auf der Tisch-Anzeige erscheint"
+    "ambienceHint": "Startet automatisch, sobald die Karte auf der Tisch-Anzeige erscheint",
+    "sight": {
+      "hint": "Zwei Figuren anklicken: erst wer schaut oder angreift, dann das Ziel.",
+      "pickTarget": "{{name}} schaut – jetzt das Ziel anklicken.",
+      "cover": {
+        "none": "keine Deckung",
+        "half": "halbe Deckung",
+        "threeQuarters": "Dreivierteldeckung",
+        "total": "volle Deckung"
+      },
+      "bonus": "+{{bonus}} auf RK und GES-Rettungswürfe",
+      "sees": "sieht das Ziel",
+      "noLine": "keine Sichtlinie, volle Deckung",
+      "tooDark": "sieht das Ziel nicht (zu dunkel)",
+      "unknown": "Sicht im Dunkeln unbekannt",
+      "dark": "zu dunkel",
+      "dim": "dämmriges Licht: Nachteil auf Wahrnehmung (Sicht)",
+      "window": "durch ein Fenster",
+      "creature": "im Weg: {{names}}",
+      "noTarget": "nicht direkt anvisierbar",
+      "distance": "Entfernung {{m}} m",
+      "swap": "Tauschen",
+      "clear": "Neu wählen"
+    }
   },
   "recap": {
     "button": "Sitzungsbericht",

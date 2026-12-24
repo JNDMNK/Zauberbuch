@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Bomb, StickyNote, BrickWall, Brush, CircleUser, DoorClosed, DoorOpen, Eraser, Grid3x3, Lock, Ruler, Eye, EyeOff, Hand, MapPin, Minus, Plus, Presentation, Pencil, Radio, Signpost, Mountain, Flame, Pin, Users, Scan, Settings2, Shapes, Trash2, X } from 'lucide-react';
+import { Bomb, StickyNote, BrickWall, Brush, CircleUser, DoorClosed, DoorOpen, Eraser, Grid3x3, Lock, Ruler, Eye, EyeOff, Hand, MapPin, Minus, ScanEye, Plus, Presentation, Pencil, Radio, Signpost, Mountain, Flame, Pin, Users, Scan, Settings2, Shapes, Trash2, X } from 'lucide-react';
 import { useLiveEventRaw } from '../../hooks/useLiveEvents';
 import { MAP_COLORS, METERS_PER_CELL, gridDistance, cellAt, cellIndexAt, decodeFog, encodeFog, gridOf, snapToGrid, reachableCells, templateCells, templateOrigin, tokenCells, tokenDistanceM, TEMPLATE_SHAPES, TEMPLATE_DEFAULT_SIZE, spellArea, spellRangeMeters, type TemplateShape, type MapGrid, type MapMarker, type MapToken, type MapWall, type MapLink, type MapTrap, type MapNote, type DisplayState, type Condition, type StoryMapDto } from '@zauberbuch/shared';
 import { api } from '../../lib/api';
@@ -13,6 +13,7 @@ import { screenWidth, withWidth } from '../../lib/imageSize';
 import { gridBoxStyle } from './gridStyle';
 import { CONDITION_ICONS } from './conditionIcons';
 import { LightsLayer, LinkDialog, LinksLayer, NoteDialog, NotesLayer, PinDialog, PinsLayer, type PinDraft, SharedTemplates, TerrainOverlay, TrapDialog, TrapsLayer } from './MapLayers';
+import { SightLineLayer, SightPanel, useSight, type SightPick } from './SightLine';
 import { useAuth } from '../../context/AuthContext';
 export { gridBoxStyle };
 
@@ -27,7 +28,7 @@ const PIN_CLS: Record<MapMarker['color'], string> = {
 
 const TALL_PAD = '3.5rem';
 const ZOOM_STEPS = [0.25, 0.5, 0.75, 1, 1.5, 2, 2.5, 3, 3.5, 4];
-type Tool = 'view' | 'reveal' | 'hide' | 'marker' | 'token' | 'ping' | 'grid' | 'measure' | 'walls' | 'template' | 'link' | 'terrain' | 'light' | 'trap' | 'note' | 'pin';
+type Tool = 'view' | 'reveal' | 'hide' | 'marker' | 'token' | 'ping' | 'grid' | 'measure' | 'walls' | 'template' | 'link' | 'terrain' | 'light' | 'trap' | 'note' | 'pin' | 'sight';
 const LIGHT_SIZES = [1.5, 6, 9, 12];
 const TEMPLATE_SIZES = [1.5, 3, 4.5, 6, 9, 12, 18, 30];
 type WallMode = 'wall' | 'door' | 'secret' | 'window' | 'room' | 'erase';
@@ -303,6 +304,10 @@ export function MapViewer({
   };
   /** Messen: Start und Ende (Anteile), nur lokal */
   const [measure, setMeasure] = useState<{ a: { x: number; y: number }; b: { x: number; y: number } } | null>(null);
+  /** Sichtlinie: erst die blickende Figur, dann das Ziel anklicken */
+  const [sightPick, setSightPick] = useState<SightPick | null>(null);
+  const { sight, error: sightError } = useSight(map, tool === 'sight' && !display ? sightPick : null);
+  const pickSight = (id: string) => setSightPick((p) => (!p || p.to || !map.tokens.some((x) => x.id === p.from) ? { from: id, to: null } : p.from === id ? null : { ...p, to: id }));
   /** Falle ausgelöst (nur DM): Meldung und Ping an der Stelle */
   useLiveEventRaw((e) => {
     if (e.type !== 'trap_triggered' || e.mapId !== map.id || !manage || display) return;
@@ -562,6 +567,11 @@ export function MapViewer({
   };
   const tokenDown = (e: RPointerEvent<HTMLButtonElement>, tk: StoryMapDto['tokens'][number]) => {
     if (tool === 'ping' || tool === 'measure' || tool === 'template') return;
+    if (tool === 'sight') {
+      e.stopPropagation();
+      pickSight(tk.id);
+      return;
+    }
     if (!(manage || tk.mine)) {
       showName(tk.id);
       if (tk.combatantId && onSelectCombatant && combat?.[tk.combatantId]) onSelectCombatant(tk.combatantId);
@@ -616,6 +626,7 @@ export function MapViewer({
     ['ping', Radio, t('maps.tools.ping'), 'P'],
     ['measure', Ruler, t('maps.tools.measure'), 'M'],
     ['template', Shapes, t('maps.tools.template'), 'T'],
+    ['sight', ScanEye, t('maps.tools.sight'), 'S'],
     ['pin', Pin, t('maps.tools.pin'), 'J'],
   ];
   const battle = !!combat;
@@ -924,6 +935,8 @@ export function MapViewer({
       hint(t('maps.pingHint'))
     ) : tool === 'measure' ? (
       hint(t('maps.measureHint'))
+    ) : tool === 'sight' ? (
+      <SightPanel map={map} pick={sightPick} sight={sight} error={sightError} onChange={setSightPick} />
     ) : tool === 'token' ? (
       hint(t('maps.tokenHint'))
     ) : null;
@@ -1057,7 +1070,7 @@ export function MapViewer({
           />
           {map.tokens.map((tk) => {
             const pos = drag?.id === tk.id ? drag : tk;
-            const movable = (manage || tk.mine) && tool !== 'ping' && tool !== 'measure' && tool !== 'template';
+            const movable = (manage || tk.mine) && tool !== 'ping' && tool !== 'measure' && tool !== 'template' && tool !== 'sight';
             const info = tk.combatantId ? combat?.[tk.combatantId] : undefined;
             const selected = !!tk.combatantId && tk.combatantId === selectedCombatantId;
             const hit = tool === 'template' && tplHit.includes(tk);
@@ -1078,12 +1091,12 @@ export function MapViewer({
                 onPointerMove={tokenMove}
                 onPointerUp={() => void tokenUp(tk)}
                 onPointerCancel={() => setDrag(null)}
-                className={`group absolute z-[5] -translate-x-1/2 -translate-y-1/2 ${tool === 'template' || tool === 'measure' || display ? 'pointer-events-none' : movable || onSelectCombatant ? 'cursor-grab active:cursor-grabbing' : tool === 'view' ? 'cursor-pointer' : 'pointer-events-none'} ${drag?.id === tk.id ? 'z-20 scale-110' : peek === tk.id ? 'z-20' : ''} ${info?.status === 'down' ? 'grayscale' : ''}`}
+                className={`group absolute z-[5] -translate-x-1/2 -translate-y-1/2 ${tool === 'template' || tool === 'measure' || display ? 'pointer-events-none' : tool === 'sight' ? 'cursor-pointer' : movable || onSelectCombatant ? 'cursor-grab active:cursor-grabbing' : tool === 'view' ? 'cursor-pointer' : 'pointer-events-none'} ${drag?.id === tk.id ? 'z-20 scale-110' : peek === tk.id ? 'z-20' : ''} ${info?.status === 'down' ? 'grayscale' : ''}`}
                 style={{ left: `${pos.x * 100}%`, top: `${pos.y * 100}%`, width: `${tokenPct(tk.size ?? 1)}%`, touchAction: 'none' }}
                 aria-label={`${t('maps.token')}: ${tk.label}`}
                 title={foreign.includes(tk) ? `${tk.label} – ${t('maps.foreignToken')}` : tk.label}
               >
-                <span style={{ fontSize: `clamp(9px, ${tokenPct(tk.size ?? 1) * 0.35}vw, 28px)` }} className={`flex aspect-square w-full min-w-[1.25rem] items-center justify-center rounded-full border-2 font-bold text-white shadow-lg ${PIN_CLS[tk.color]} ${hit ? 'border-orange-500 ring-4 ring-orange-500/80' : info?.active ? 'border-red-600 ring-4 ring-red-600/70' : selected ? 'border-amber-400 ring-4 ring-amber-400/70' : tk.mine ? 'border-yellow-300 ring-2 ring-yellow-300/60' : 'border-white'} ${!tk.visible ? 'opacity-60 outline-dashed outline-2 outline-white' : ''} ${foreign.includes(tk) ? 'opacity-50 saturate-50' : ''} ${info?.status === 'down' ? 'opacity-60' : ''} ${tk.portraitUrl ? 'overflow-hidden' : ''}`}>
+                <span style={{ fontSize: `clamp(9px, ${tokenPct(tk.size ?? 1) * 0.35}vw, 28px)` }} className={`flex aspect-square w-full min-w-[1.25rem] items-center justify-center rounded-full border-2 font-bold text-white shadow-lg ${PIN_CLS[tk.color]} ${tool === 'sight' && (sightPick?.from === tk.id || sightPick?.to === tk.id) ? 'border-sky-400 ring-4 ring-sky-400/80' : hit ? 'border-orange-500 ring-4 ring-orange-500/80' : info?.active ? 'border-red-600 ring-4 ring-red-600/70' : selected ? 'border-amber-400 ring-4 ring-amber-400/70' : tk.mine ? 'border-yellow-300 ring-2 ring-yellow-300/60' : 'border-white'} ${!tk.visible ? 'opacity-60 outline-dashed outline-2 outline-white' : ''} ${foreign.includes(tk) ? 'opacity-50 saturate-50' : ''} ${info?.status === 'down' ? 'opacity-60' : ''} ${tk.portraitUrl ? 'overflow-hidden' : ''}`}>
                   {info?.status === 'down' ? '💀' : tk.portraitUrl ? <img src={tk.portraitUrl} alt="" className="h-full w-full object-cover" draggable={false} /> : initials}
                 </span>
                 {opportunity.has(tk.id) && (
@@ -1125,6 +1138,7 @@ export function MapViewer({
           {!display && <PinsLayer map={map} onOpen={setPinEdit} />}
           {!display && <LinksLayer map={map} manage={manage} editing={manage && tool === 'link'} inCombat={!!encounterId} onEdit={setLinkEdit} onTravel={(l, c) => void travel(l, c)} onOpenMap={onOpenMap} onMove={(l, x, y) => void moveLink(l, x, y)} />}
           <WallsLayer walls={map.walls} manage={manage} editing={tool === 'walls'} preview={tool === 'walls' && wallStart && wallHover ? { a: wallStart, b: wallHover, kind: wallMode } : null} room={roomRect} onDoor={tool === 'view' || !manage ? toggleDoor : undefined} />
+          {tool === 'sight' && sightPick?.to && <SightLineLayer map={map} pick={sightPick} sight={sight} />}
           {measure && (measure.a.x !== measure.b.x || measure.a.y !== measure.b.y) && <MeasureLine g={g} a={measure.a} b={measure.b} />}
           {tool === 'template' && rangeRing && (() => {
             const tok = map.tokens.find((x) => x.id === rangeRing.tokenId);
