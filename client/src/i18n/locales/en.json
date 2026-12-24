@@ -527,7 +527,9 @@
     "npc_not_found": "NPC not found.",
     "loot_no_characters": "No characters to split among.",
     "door_locked": "The door is locked.",
-    "game_night_running": "A game night is already running."
+    "game_night_running": "A game night is already running.",
+    "plan_combat_missing": "There is no fight or template (any more) for this step.",
+    "plan_step_starting": "The fight is already starting."
   },
   "damageType": {
     "acid": "Acid",
@@ -3713,8 +3715,23 @@
       "weather": "Weather",
       "weatherKeep": "Weather: unchanged"
     },
-    "autoScene": "Start scenes automatically",
-    "autoSceneHint": "Switching to a scene step starts its music, weather and display automatically"
+    "autoScene": "Start scenes and fights automatically",
+    "autoSceneHint": "When you step on, a scene starts its music, weather and display by itself; a fight loads foes and map and requests initiative",
+    "combat": {
+      "source": "Fight or template",
+      "templates": "From an encounter template",
+      "fights": "Prepared fight",
+      "foreign": "Another DM’s template",
+      "map": "Map",
+      "noMap": "without a map",
+      "keepMap": "Map: as in the fight",
+      "initiative": "request initiative",
+      "start": "Start fight",
+      "started": "Fight started",
+      "startedInitiative_one": "Fight started – {{count}} character rolls initiative",
+      "startedInitiative_other": "Fight started – {{count}} characters roll initiative",
+      "templateHint": "No encounter templates yet: save foes as a template in a fight under “Templates …”."
+    }
   },
   "transfer": {
     "button": "Export/Import",

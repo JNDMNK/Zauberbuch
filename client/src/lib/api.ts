@@ -2,6 +2,7 @@ import type { startAuthentication, startRegistration } from '@simplewebauthn/bro
 type PublicKeyCredentialCreationOptionsJSON = Parameters<typeof startRegistration>[0]['optionsJSON'];
 type PublicKeyCredentialRequestOptionsJSON = Parameters<typeof startAuthentication>[0]['optionsJSON'];
 import type { RsvpStatus, SeriesDto, EncounterSuggestion, RandomDifficulty, Terrain, Ambience, SoundDto, RollCandidateDto, RollRequestDto, RollRequestInput, FactionDto, SessionPlanDto,
+  PlanCombatStartDto,
   GameNightDto,
   GameNightPrepareDto,
   GameNightStartInput, ChronicleEntryDto, MapLink, MapLight, LootInput, DisplaySettingsDto, DisplayState, QuestBoardDto, QuestOfferInput, QuestDto, QuestInput, MapToken, RemoteBackupDto, RemoteBackupSettingsInput, AuthSessionDto, ServerStatusDto, NpcDto, NpcInput, SessionRecapDto, SessionRecapSessionDto, StoryMapDto, CalendarConfig, CalendarDto, CalendarEventInput, GameDate, CharacterVersionDto, CombatLogDto, PasskeyDto, TotpSetupDto, PartyStateDto, ShopsStateDto, TravelStateDto, CalendarFeedDto, JourneyInput, JourneyDay, ShopInput, ShopItemInput, ShopBuyInput, ShopSellInput, PartyCoinsInput, PartyItemInput, HandoutDto, HandoutInput, CombatNotice, AutoBackupSettings, BackupFileDto, PollAnswer, PollDto, PollInput, DiceRollDto, DiceStatsDto, DiceStatsRange, DmScreenDto, ServerRollInput, CharacterNoteDto, CharacterNoteInput, ChatMessageDto, ChatGroupInput, ChatMessageInput, ChatStoryDto } from '@zauberbuch/shared';
@@ -433,6 +434,7 @@ export const api = {
   plans: (storyId: string) => request<{ plans: SessionPlanDto[] }>('GET', `/api/story-tools/stories/${storyId}/plans`),
   createPlan: (storyId: string, input: { title: string; steps?: SessionPlanDto['steps'] }) => request<{ plan: SessionPlanDto }>('POST', `/api/story-tools/stories/${storyId}/plans`, input),
   updatePlan: (id: string, input: Partial<{ title: string; steps: SessionPlanDto['steps']; current: number }>) => request<{ plan: SessionPlanDto }>('PUT', `/api/story-tools/plans/${id}`, input),
+  startPlanCombat: (id: string, stepId: string) => request<PlanCombatStartDto>('POST', `/api/story-tools/plans/${id}/steps/${stepId}/start`),
   deletePlan: (id: string) => request<void>('DELETE', `/api/story-tools/plans/${id}`),
   importStory: (storyId: string, data: unknown) => request<{ imported: Record<string, number | boolean> }>('POST', `/api/story-tools/stories/${storyId}/import`, data),
   chronicle: (storyId: string) => request<{ entries: ChronicleEntryDto[] }>('GET', `/api/story-tools/stories/${storyId}/chronicle`),

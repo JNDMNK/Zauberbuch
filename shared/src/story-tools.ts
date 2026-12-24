@@ -36,6 +36,18 @@ export const planStepSchema = z.object({
     })
     .nullable()
     .default(null),
+  /**
+   * Kampf: Gegner aus einer Begegnungsvorlage (sonst der vorbereitete Kampf in refId), Karte und ob beim Start die
+   * Initiative angefordert wird. Der beim Start angelegte Kampf steht danach in refId.
+   */
+  combat: z
+    .object({
+      templateId: z.string().min(1).max(64).nullable().default(null),
+      mapId: z.string().min(1).max(64).nullable().default(null),
+      initiative: z.boolean().default(true),
+    })
+    .nullable()
+    .default(null),
 });
 export type PlanStep = z.infer<typeof planStepSchema>;
 export const sessionPlanInputSchema = z.object({
@@ -50,6 +62,16 @@ export interface SessionPlanDto {
   steps: PlanStep[];
   current: number;
   updatedAt: string;
+}
+
+/** Antwort auf den Start eines Kampf-Schritts */
+export interface PlanCombatStartDto {
+  plan: SessionPlanDto;
+  encounterId: string;
+  /** Kampf wurde gerade erst angelegt */
+  created: boolean;
+  /** Spieler, die noch Initiative würfeln müssen (0 = nicht angefordert) */
+  requested: number;
 }
 
 /** Chronik: Ereignisse der Kampagne aus Sitzungsberichten, Quests, Kämpfen und dem Kalender */

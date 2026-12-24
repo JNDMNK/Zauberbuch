@@ -1,12 +1,13 @@
 import { Router, type Request } from 'express';
 import type { Faction, SessionPlan } from '@prisma/client';
 import { z } from 'zod';
-import { factionInputSchema, factionUpdateSchema, planStepSchema, sessionPlanInputSchema, sessionPlanUpdateSchema, type ChronicleEntryDto, type FactionDto, type SessionPlanDto } from '@zauberbuch/shared';
+import { factionInputSchema, factionUpdateSchema, planStepSchema, sessionPlanInputSchema, sessionPlanUpdateSchema, type ChronicleEntryDto, type FactionDto, type PlanCombatStartDto, type SessionPlanDto } from '@zauberbuch/shared';
 import { prisma } from '../lib/prisma';
 import { validate } from '../lib/validate';
 import { conflict, forbidden, notFound } from '../lib/errors';
 import { requireAuth } from '../middleware/auth';
 import { storyRole } from '../lib/stories';
+import { startPlannedCombat } from './combat';
 import { publishToStory } from '../lib/events';
 
 /**
@@ -106,6 +107,34 @@ storyToolsRouter.put('/plans/:id', async (req, res) => {
   const updated = await prisma.sessionPlan.update({ where: { id: p.id }, data: { ...input, ...(steps !== undefined ? { steps: JSON.stringify(steps) } : {}) } });
   publishToStory(p.storyId, { type: 'plans', storyId: p.storyId }, 'dm');
   res.json({ plan: planDto(updated) });
+});
+
+/** laufende Starts, damit ein doppelter Klick keinen zweiten Kampf anlegt */
+const starting = new Set<string>();
+
+/** Kampf-Schritt starten: Vorlage und Karte laden, Charaktere dazu, Initiative anfordern */
+storyToolsRouter.post('/plans/:id/steps/:stepId/start', async (req, res) => {
+  const { id, storyId } = await loadPlan(req);
+  const key = `${id}:${String(req.params.stepId)}`;
+  if (starting.has(key)) throw conflict('plan_step_starting', 'Step is already starting');
+  starting.add(key);
+  try {
+    // erst jetzt lesen: ein gerade beendeter Start hat den Kampf schon eingetragen
+    const step = planDto(await prisma.sessionPlan.findUniqueOrThrow({ where: { id } })).steps.find((s) => s.id === req.params.stepId);
+    if (!step || step.kind !== 'combat') throw notFound();
+    const r = await startPlannedCombat(storyId, req.user!.id, step);
+    // Schritte frisch lesen, damit zwischenzeitliche Änderungen am Ablauf erhalten bleiben
+    let plan = await prisma.sessionPlan.findUniqueOrThrow({ where: { id } });
+    if (step.refId !== r.encounterId) {
+      const steps = planDto(plan).steps.map((s) => (s.id === step.id ? { ...s, refId: r.encounterId } : s));
+      plan = await prisma.sessionPlan.update({ where: { id }, data: { steps: JSON.stringify(steps) } });
+      publishToStory(storyId, { type: 'plans', storyId }, 'dm');
+    }
+    const out: PlanCombatStartDto = { plan: planDto(plan), ...r };
+    res.json(out);
+  } finally {
+    starting.delete(key);
+  }
 });
 
 storyToolsRouter.delete('/plans/:id', async (req, res) => {
