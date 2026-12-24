@@ -3,6 +3,7 @@ type PublicKeyCredentialCreationOptionsJSON = Parameters<typeof startRegistratio
 type PublicKeyCredentialRequestOptionsJSON = Parameters<typeof startAuthentication>[0]['optionsJSON'];
 import type { RsvpStatus, SeriesDto, EncounterSuggestion, RandomDifficulty, Terrain, Ambience, SoundDto, RollCandidateDto, RollRequestDto, RollRequestInput, FactionDto, SessionPlanDto,
   PlanCombatStartDto,
+  TurnPlan,
   GameNightDto,
   GameNightPrepareDto,
   GameNightStartInput, ChronicleEntryDto, MapLink, MapLight, LootInput, DisplaySettingsDto, DisplayState, QuestBoardDto, QuestOfferInput, QuestDto, QuestInput, MapToken, RemoteBackupDto, RemoteBackupSettingsInput, AuthSessionDto, ServerStatusDto, NpcDto, NpcInput, SessionRecapDto, SessionRecapSessionDto, StoryMapDto, CalendarConfig, CalendarDto, CalendarEventInput, GameDate, CharacterVersionDto, CombatLogDto, PasskeyDto, TotpSetupDto, PartyStateDto, ShopsStateDto, TravelStateDto, CalendarFeedDto, JourneyInput, JourneyDay, ShopInput, ShopItemInput, ShopBuyInput, ShopSellInput, PartyCoinsInput, PartyItemInput, HandoutDto, HandoutInput, CombatNotice, AutoBackupSettings, BackupFileDto, PollAnswer, PollDto, PollInput, DiceRollDto, DiceStatsDto, DiceStatsRange, DmScreenDto, ServerRollInput, CharacterNoteDto, CharacterNoteInput, ChatMessageDto, ChatGroupInput, ChatMessageInput, ChatStoryDto } from '@zauberbuch/shared';
@@ -344,6 +345,7 @@ export const api = {
   encounterLoot: (id: string, input: LootInput) => request<{ encounter: EncounterDto }>('POST', `/api/combat/encounters/${id}/loot`, input),
   questReward: (id: string, input: { loot: LootInput | null; xp: { characterId: string; xp: number }[] }) => request<{ quest: QuestDto }>('POST', `/api/quests/${id}/reward`, input),
   deathSave: (id: string, input: { action: 'roll' } | { action: 'set'; successes: number; failures: number }) => request<{ encounter: EncounterDto; notices?: CombatNotice[] }>('POST', `/api/combat/combatants/${id}/death-save`, input),
+  setTurnPlan: (id: string, plan: TurnPlan | null) => request<{ encounter: EncounterDto }>('PUT', `/api/combat/combatants/${id}/plan`, { plan }),
   turnState: (id: string, input: { action?: boolean; bonus?: boolean; reaction?: boolean }) => request<{ encounter: EncounterDto }>('POST', `/api/combat/combatants/${id}/turn-state`, input),
   saveRequest: (encId: string, input: { ability: string; dc: number; label?: string; combatantIds: string[]; damage?: string; halfOnSuccess?: boolean; autoApply?: boolean }) => request<{ encounter: EncounterDto }>('POST', `/api/combat/encounters/${encId}/save-request`, input),
   rollSave: (encId: string, combatantId: string, total?: number) => request<{ encounter: EncounterDto }>('POST', `/api/combat/encounters/${encId}/save-request/roll`, { combatantId, total }),

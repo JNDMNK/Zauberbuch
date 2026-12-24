@@ -4440,5 +4440,43 @@
     "end": "Beenden",
     "endConfirm": "Spielabend beenden?",
     "ended": "Spielabend beendet."
+  },
+  "turnPlan": {
+    "open": "Zug planen",
+    "edit": "Plan ändern",
+    "title": "Zug planen: {{name}}",
+    "label": "Plan:",
+    "action": "Aktion",
+    "weapon": "Angriff",
+    "spell": "Zauber",
+    "cantrip": "Zaubertrick",
+    "prepared": "Vorbereitet",
+    "notPrepared": "Nicht vorbereitet",
+    "noAttacks": "Im Bogen sind noch keine Angriffe eingetragen.",
+    "targets": "Ziele",
+    "bonus": "Bonusaktion (optional)",
+    "note": "Notiz (optional)",
+    "notePlaceholder": "z. B. erst hinter die Säule laufen",
+    "hint": "Nur du und der DM sehen den Plan. Er endet mit deinem Zug.",
+    "save": "Merken",
+    "saved": "Zug geplant.",
+    "clear": "Verwerfen",
+    "cleared": "Plan verworfen.",
+    "attack": "Jetzt angreifen",
+    "cast": "Jetzt wirken",
+    "done": "Aktion erledigt",
+    "missing": "„{{name}}“ steht nicht mehr im Bogen.",
+    "kinds": {
+      "attack": "Angriff",
+      "spell": "Zauber",
+      "dash": "Spurt",
+      "dodge": "Ausweichen",
+      "disengage": "Rückzug",
+      "help": "Helfen",
+      "hide": "Verstecken",
+      "ready": "Vorbereiten",
+      "item": "Gegenstand",
+      "other": "Anderes"
+    }
   }
 }

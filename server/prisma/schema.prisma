@@ -439,6 +439,8 @@ model Combatant {
   damageType      String?
   /// Zug-Tracker: JSON { action, bonus, reaction, moved } (zurückgesetzt zu Beginn des eigenen Zugs)
   turnState       String           @default("")
+  /// vorgeplanter nächster Zug (JSON, siehe turnPlanSchema); sehen nur Spieler und DM, endet mit dem Zug
+  turnPlan        String           @default("")
   /// Boss-Monster: legendäre Aktionen und Resistenzen (max/verbraucht)
   legendaryMax    Int              @default(0)
   legendaryUsed   Int              @default(0)

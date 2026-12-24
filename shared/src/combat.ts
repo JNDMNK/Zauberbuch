@@ -197,6 +197,21 @@ export interface TurnState {
   moved: number;
 }
 
+/** Vorgeplanter Zug: Aktion (Angriff, Zauber oder Standardaktion), Ziele, Bonusaktion und Notiz */
+export const TURN_PLAN_KINDS = ['attack', 'spell', 'dash', 'dodge', 'disengage', 'help', 'hide', 'ready', 'item', 'other'] as const;
+export type TurnPlanKind = (typeof TURN_PLAN_KINDS)[number];
+export const turnPlanSchema = z.object({
+  kind: z.enum(TURN_PLAN_KINDS),
+  /** Name des Angriffs bzw. Zaubers aus dem Bogen */
+  name: z.string().trim().max(150).default(''),
+  /** Teilnehmer dieses Kampfs */
+  targets: z.array(z.string().min(1).max(64)).max(20).default([]),
+  bonus: z.string().trim().max(120).default(''),
+  note: z.string().trim().max(300).default(''),
+});
+export type TurnPlan = z.infer<typeof turnPlanSchema>;
+export const turnPlanInputSchema = z.object({ plan: turnPlanSchema.nullable() });
+
 /** Rettungswurf anfordern: Attribut, SG, Teilnehmer, Anlass (z. B. „Feuerball“) */
 export const SAVE_ABILITIES = ['str', 'dex', 'con', 'int', 'wis', 'cha'] as const;
 export const saveRequestSchema = z.object({
@@ -291,6 +306,10 @@ export interface CombatantDto {
   turnState: TurnState;
   /** darf Aktion/Bonus/Reaktion abhaken (DM oder Besitzer) */
   canTrack: boolean;
+  /** vorgeplanter Zug – nur für den Besitzer des Charakters und den DM, sonst null */
+  plan: TurnPlan | null;
+  /** eigener Charakter: darf den Zug vorplanen */
+  canPlan: boolean;
   /** Boss-Monster (nur DM, sonst null) */
   legendary: { max: number; used: number; resistMax: number; resistUsed: number } | null;
   /** Taktik-Notiz (nur DM, sonst null) */
