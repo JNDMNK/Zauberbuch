@@ -1196,6 +1196,19 @@ startet keinen Kampf.
 Ablauf-Schritt –, startet ihre Geräuschkulisse automatisch. Zeigt die Anzeige die Karte bereits, bleibt eine vom DM
 angehaltene Musik aus.
 
+### Vorbereitungs-Check
+
+Über dem Ablauf und im Dialog „Spielabend starten“ zeigt eine Zeile, ob für den nächsten Abend noch etwas fehlt;
+aufgeklappt steht jeder Punkt mit einem Verweis zur passenden Stelle. Geprüft werden:
+
+- **Ablauf:** offene Schritte ohne Auswahl, gelöschte Karten, Handouts, Vorlagen oder Musik, Kämpfe ohne Karte oder
+  ohne Monster, leere Szenen und Notizen
+- **Termin:** nächster Termin aus Serie oder Abstimmung, fehlende Antworten und Absagen
+- **Gruppe:** Spieler ohne Charakter in der Geschichte, noch offene Stufenaufstiege
+- **Vom letzten Mal:** fehlender Sitzungsbericht, nicht beendete Kämpfe
+
+Nur der DM sieht den Check. Rot heißt, der Schritt lässt sich so nicht starten, Gelb ist ein Hinweis.
+
 ### Geschichte exportieren/importieren
 
 Auf der Infotafel bei der Geschichte (nur DM) **„Export/Import“**: Die vorbereiteten Inhalte – Kampagnenbuch mit

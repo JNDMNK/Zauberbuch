@@ -4668,5 +4668,49 @@
     "traits": "Add traits",
     "copy": "Copy as a new entry",
     "copyName": "{{name}} (copy)"
+  },
+  "prep": {
+    "title": "Preparation check",
+    "ready": "all set",
+    "missing_one": "{{count}} item missing",
+    "missing_other": "{{count}} items missing",
+    "warn_one": "{{count}} note",
+    "warn_other": "{{count}} notes",
+    "level": {
+      "missing": "Missing",
+      "warn": "Note",
+      "ok": "Done"
+    },
+    "go": "open",
+    "step": "Step {{n}} ({{kind}}):",
+    "items": {
+      "noPlan": "There is no run-through yet.",
+      "noSteps": "The run-through has no steps yet.",
+      "allDone": "All steps are ticked off. The next session needs a new run-through.",
+      "planReady_one": "{{count}} open step is ready to go.",
+      "planReady_other": "All {{count}} open steps are ready to go.",
+      "noteEmpty": "note without text.",
+      "noRef": "nothing selected yet.",
+      "refGone": "the selected entry was deleted.",
+      "combatNothing": "no encounter template or fight selected.",
+      "templateGone": "the encounter template was deleted.",
+      "templateEmpty": "the template “{{names}}” has no monsters.",
+      "fightEmpty": "the fight “{{names}}” has no monsters yet.",
+      "fightEnded": "the fight “{{names}}” has already ended.",
+      "combatNoMap": "no map selected.",
+      "mapGone": "the selected map was deleted.",
+      "sceneEmpty": "empty scene.",
+      "soundGone": "the selected music was deleted.",
+      "noDate": "No next session date is set.",
+      "pollOpen": "The date poll is still open, no date is set.",
+      "date": "Next session: {{date}}",
+      "rsvpOpen": "No reply yet from: {{names}}",
+      "rsvpNo": "Declined: {{names}}",
+      "rsvpAll": "All players replied, nobody declined.",
+      "noCharacter": "No character in this story: {{names}}",
+      "levelUps": "Level up still pending: {{names}}",
+      "recapMissing": "The session report for {{date}} is missing.",
+      "openFights": "Not finished yet: {{names}}"
+    }
   }
 }

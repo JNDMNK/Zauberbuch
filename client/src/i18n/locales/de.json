@@ -4668,5 +4668,49 @@
     "traits": "Merkmale hinzufügen",
     "copy": "Als Vorlage kopieren",
     "copyName": "{{name}} (Kopie)"
+  },
+  "prep": {
+    "title": "Vorbereitungs-Check",
+    "ready": "alles bereit",
+    "missing_one": "{{count}} Punkt fehlt",
+    "missing_other": "{{count}} Punkte fehlen",
+    "warn_one": "{{count}} Hinweis",
+    "warn_other": "{{count}} Hinweise",
+    "level": {
+      "missing": "Fehlt",
+      "warn": "Hinweis",
+      "ok": "Erledigt"
+    },
+    "go": "öffnen",
+    "step": "Schritt {{n}} ({{kind}}):",
+    "items": {
+      "noPlan": "Es gibt noch keinen Ablauf.",
+      "noSteps": "Der Ablauf hat noch keine Schritte.",
+      "allDone": "Alle Schritte sind schon abgehakt. Für den nächsten Abend fehlt ein neuer Ablauf.",
+      "planReady_one": "{{count}} offener Schritt im Ablauf ist startklar.",
+      "planReady_other": "Alle {{count}} offenen Schritte im Ablauf sind startklar.",
+      "noteEmpty": "Notiz ohne Text.",
+      "noRef": "noch nichts ausgewählt.",
+      "refGone": "der ausgewählte Eintrag wurde gelöscht.",
+      "combatNothing": "weder Begegnungsvorlage noch Kampf ausgewählt.",
+      "templateGone": "die Begegnungsvorlage wurde gelöscht.",
+      "templateEmpty": "die Vorlage „{{names}}“ enthält keine Monster.",
+      "fightEmpty": "im Kampf „{{names}}“ sind noch keine Monster.",
+      "fightEnded": "der Kampf „{{names}}“ ist schon beendet.",
+      "combatNoMap": "keine Karte ausgewählt.",
+      "mapGone": "die ausgewählte Karte wurde gelöscht.",
+      "sceneEmpty": "Szene ohne Inhalt.",
+      "soundGone": "die ausgewählte Musik wurde gelöscht.",
+      "noDate": "Es steht kein nächster Termin fest.",
+      "pollOpen": "Die Terminabstimmung läuft noch, es steht kein Termin fest.",
+      "date": "Nächster Termin: {{date}}",
+      "rsvpOpen": "Noch keine Antwort von: {{names}}",
+      "rsvpNo": "Abgesagt: {{names}}",
+      "rsvpAll": "Alle Spieler haben geantwortet, niemand fehlt.",
+      "noCharacter": "Ohne Charakter in dieser Geschichte: {{names}}",
+      "levelUps": "Stufenaufstieg noch offen: {{names}}",
+      "recapMissing": "Zum Spielabend am {{date}} fehlt der Sitzungsbericht.",
+      "openFights": "Noch nicht beendet: {{names}}"
+    }
   }
 }

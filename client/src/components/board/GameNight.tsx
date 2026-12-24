@@ -8,6 +8,7 @@ import { useToast } from '../../context/ToastContext';
 import { useLiveEvent } from '../../hooks/useLiveEvents';
 import { Markdown } from '../Markdown';
 import { Modal } from '../Modal';
+import { PrepCheck } from '../story/PrepCheck';
 import { Alert, Spinner } from '../ui';
 
 /** laufender Spielabend einer Geschichte; hält sich live aktuell */
@@ -124,6 +125,7 @@ function StartDialog({ storyId, onClose, onStarted }: { storyId: string; onClose
               ))}
             </select>
           </label>
+          <PrepCheck storyId={storyId} planId={planId || null} onNavigate={onClose} />
           <div className="flex justify-end gap-2">
             <button type="button" className="btn-secondary" onClick={onClose}>
               {t('common.cancel')}

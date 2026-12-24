@@ -87,3 +87,31 @@ export interface ChronicleEntryDto {
   gameDate: { year: number; month: number; day: number } | null;
   link: string | null;
 }
+
+/**
+ * Vorbereitungs-Check (nur DM): was für den nächsten Spielabend noch fehlt.
+ * missing = der Schritt lässt sich so nicht starten, warn = Hinweis, ok = erledigt
+ */
+export type PrepLevel = 'missing' | 'warn' | 'ok';
+export const PREP_CODES = [
+  'noPlan', 'noSteps', 'allDone', 'planReady', 'noteEmpty', 'noRef', 'refGone', 'combatNothing', 'templateGone', 'templateEmpty', 'fightEmpty', 'fightEnded', 'combatNoMap', 'mapGone',
+  'sceneEmpty', 'soundGone', 'noDate', 'pollOpen', 'date', 'rsvpOpen', 'rsvpNo', 'rsvpAll', 'noCharacter', 'levelUps', 'recapMissing', 'openFights',
+] as const;
+export type PrepCode = (typeof PREP_CODES)[number];
+export interface PrepItemDto {
+  level: PrepLevel;
+  code: PrepCode;
+  /** Schritt im Ablauf (ab 1) */
+  step: number | null;
+  stepKind: PlanStepKind | null;
+  /** Namen oder Titel zum Hinweis */
+  names: string[];
+  /** Termin (ISO) */
+  at: string | null;
+  count: number | null;
+  link: string | null;
+}
+export interface PrepCheckDto {
+  plan: { id: string; title: string } | null;
+  items: PrepItemDto[];
+}
