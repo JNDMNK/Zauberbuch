@@ -23,7 +23,7 @@ const STATUS_CLS: Record<QuestStatus, string> = {
 type Filter = 'current' | 'finished' | 'all';
 
 /** Infotafel → Quests: offene, aktive und abgeschlossene Aufträge mit Auftraggeber, Belohnung und Frist */
-export function QuestsPanel({ storyId, readOnly }: { storyId: string; readOnly: boolean }) {
+export function QuestsPanel({ storyId, readOnly, milestone = false }: { storyId: string; readOnly: boolean; milestone?: boolean }) {
   const { t } = useTranslation();
   const toast = useToast();
   const [quests, setQuests] = useState<QuestDto[] | null>(null);
@@ -356,7 +356,7 @@ export function QuestsPanel({ storyId, readOnly }: { storyId: string; readOnly: 
           })}
         </ul>
       )}
-      {rewarding && <RewardDialog storyId={storyId} quest={rewarding} characters={characters} onClose={() => setRewarding(null)} onDone={(q) => (replace(q), setRewarding(null), toast.success(t('quests.complete.done', { name: q.title })))} />}
+      {rewarding && <RewardDialog milestone={milestone} storyId={storyId} quest={rewarding} characters={characters} onClose={() => setRewarding(null)} onDone={(q) => (replace(q), setRewarding(null), toast.success(t('quests.complete.done', { name: q.title })))} />}
       {offering && <OfferDialog quest={offering} characters={characters} cal={cal} onClose={() => setOffering(null)} onDone={(q) => (replace(q), setOffering(null))} />}
       {boardEdit && (
         <BoardForm
@@ -719,7 +719,7 @@ function BoardForm({ storyId, board, onClose, onSaved, onDeleted }: { storyId: s
 }
 
 /** Abschließen mit Belohnung: Beute (wie nach Kämpfen, aufgeteilt unter den Teilnehmern) und EP je Teilnehmer */
-function RewardDialog({ storyId, quest, characters, onClose, onDone }: { storyId: string; quest: QuestDto; characters: { id: string; name: string }[]; onClose: () => void; onDone: (q: QuestDto) => void }) {
+function RewardDialog({ storyId, quest, characters, milestone, onClose, onDone }: { storyId: string; milestone: boolean; quest: QuestDto; characters: { id: string; name: string }[]; onClose: () => void; onDone: (q: QuestDto) => void }) {
   const { t } = useTranslation();
   const toast = useToast();
   const participants = characters.filter((c) => quest.participantCharacterIds.includes(c.id));
@@ -749,7 +749,7 @@ function RewardDialog({ storyId, quest, characters, onClose, onDone }: { storyId
         }
       }}
     >
-      {participants.length > 0 && (
+      {participants.length > 0 && !milestone && (
         <fieldset className="space-y-2">
           <legend className="label flex items-center gap-2">
             {t('quests.complete.xp')}

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { DAMAGE_TYPES, type DamageType } from './enums';
+import type { Advancement } from './lifestyle';
 import { damageDiceSchema } from './schemas';
 
 /**
@@ -335,6 +336,8 @@ export interface EncounterDto extends EncounterSummaryDto {
   saveRequest: SaveRequestDto | null;
   /** letzte Aktion, die der DM zurücknehmen kann */
   undo: CombatUndoDto | null;
+  /** Stufenaufstieg der Geschichte: bei Meilensteinen werden keine EP vergeben */
+  advancement: Advancement;
   canManage: boolean;
 }
 

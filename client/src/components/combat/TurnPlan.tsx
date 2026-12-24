@@ -232,7 +232,7 @@ function ExecutePlan({ characterId, plan, target, onClose, onDone }: { character
         storyId,
         characterId,
         sources: null,
-        milestone: { level: null, isStoryDm: false, grant: async () => undefined, inspire: async () => undefined },
+        milestone: { active: false, level: null, isStoryDm: false, grant: async () => undefined, inspire: async () => undefined },
       },
     [sheet, set, storyId, characterId],
   );

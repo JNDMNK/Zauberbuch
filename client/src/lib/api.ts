@@ -4,6 +4,8 @@ type PublicKeyCredentialRequestOptionsJSON = Parameters<typeof startAuthenticati
 import type { RsvpStatus, SeriesDto, EncounterSuggestion, RandomDifficulty, Terrain, Ambience, SoundDto, RollCandidateDto, RollRequestDto, RollRequestInput, FactionDto, SessionPlanDto,
   PlanCombatStartDto,
   SightDto,
+  Advancement,
+  StoryLevelDto,
   CharacterEffectsDto,
   EffectInput,
   TurnPlan,
@@ -176,6 +178,7 @@ export interface MyStoryDto {
   gods: string[];
   /** null = alle Quellen */
   sources: string[] | null;
+  advancement: Advancement;
 }
 
 /** ?a=1&b=2 aus gesetzten Werten (leer → '') */
@@ -294,6 +297,8 @@ export const api = {
   storyUsers: () => request<{ users: { id: string; username: string; role: Role }[] }>('GET', '/api/stories/users'),
   createStory: (input: StoryInput) => request<{ story: StoryDto }>('POST', '/api/stories', input),
   updateStory: (id: string, input: StoryUpdate) => request<{ story: StoryDto }>('PATCH', `/api/stories/${id}`, input),
+  storyLevels: (id: string) => request<{ characters: StoryLevelDto[] }>('GET', `/api/stories/${id}/levels`),
+  storyLevelUp: (id: string, action: 'grant' | 'revoke') => request<{ characters: StoryLevelDto[]; changed: number }>('POST', `/api/stories/${id}/level-up`, { action }),
   deleteStory: (id: string) => request<void>('DELETE', `/api/stories/${id}`),
   myStories: () => request<{ stories: MyStoryDto[] }>('GET', '/api/stories/mine'),
   setActiveStory: (storyId: string | null) => request<{ user: UserDto }>('PUT', '/api/stories/active', { storyId }),

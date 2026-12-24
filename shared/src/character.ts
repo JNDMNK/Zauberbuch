@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { Lifestyle } from './lifestyle';
+import type { Advancement, Lifestyle } from './lifestyle';
 
 /** Charakterbogen (angelehnt an den D&D-5e-Charakterbogen v2.7). Wird als JSON-Dokument gespeichert. */
 
@@ -326,6 +326,8 @@ export interface CharacterDto extends CharacterSummaryDto {
   milestoneLevel: number | null;
   /** Erlaubte Quellen der Geschichte des Bogens (null = alle) */
   sources: string[] | null;
+  /** Stufenaufstieg der Geschichte (ohne Geschichte: Erfahrungspunkte) */
+  advancement: Advancement;
 }
 
 /** Einstellungen eines Bogens: Mitbearbeiter und Geschichte */

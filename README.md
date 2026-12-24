@@ -215,11 +215,13 @@ den Tabellen des Hintergrunds.
 
 **Stufenaufstieg** (ein Hinweis unter den Erfahrungspunkten, sobald sie für die nächste Stufe reichen: „Genug
 Erfahrung für Stufe 2! – Stufenaufstieg auf Stufe 2“; reichen sie für mehrere Stufen, wird Stufe für Stufe
-aufgestiegen und angezeigt, wie viele noch folgen). **Meilensteine:** Der Dungeon Master der Geschichte gibt beim
-Bogen eines Spielers über „Meilenstein-Aufstieg auf Stufe … freigeben“ (Leiste oben am Bogen) einen Aufstieg ohne
-genug EP frei; der Spieler wird benachrichtigt, sieht den Hinweis „Der DM hat den Meilenstein-Aufstieg … freigegeben“
-und steigt selbst auf (die Freigabe verfällt danach bzw. lässt sich zurücknehmen). Beim eigenen Bogen öffnet der DM
-den Aufstieg direkt über „Stufenaufstieg ohne EP (Meilenstein)“. Der Dialog erkennt
+aufgestiegen und angezeigt, wie viele noch folgen). **EP oder Meilensteine**
+stellt der Dungeon Master pro Geschichte ein (Verwaltung → Geschichten → „Stufenaufstieg“, Standard: EP); die Wahl gilt
+für alle Charaktere der Geschichte. Bei **Meilensteinen** zeigt der Bogen keine EP, Kämpfe und Quests vergeben keine, und
+der DM gibt mit „Stufe geben“ (Infotafel der Geschichte oder nach einem Kampf) allen Charakteren gemeinsam eine Stufe:
+Bei den Spielern öffnet sich der Stufenaufstieg, dazu kommt eine Benachrichtigung. Noch nicht genutzte Freigaben bleiben
+erhalten und lassen sich zurücknehmen. Für Nachzügler gibt es am einzelnen Bogen „Meilenstein-Aufstieg auf Stufe …
+freigeben“. Bereits eingetragene EP bleiben beim Umstellen gespeichert. Der Dialog erkennt
 Klasse und Unterklasse aus „Klasse & Stufe“ (Wiki) und zeigt Schritt für Schritt, was sich ändert –
 **Trefferpunkte** (Durchschnitt, Würfeln oder eigener Wert, jeweils + KON), Trefferwürfel, die **neuen Klassen- und
 Unterklassenmerkmale** der Stufe aus dem Wiki, die **Wahl der Unterklasse** auf der passenden Stufe (z. B. Magier 2,
@@ -2108,7 +2110,8 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `GET`/`POST /api/chat/groups/:id/messages` | Gruppenmitglied | Verlauf (neueste 60, `?before=ISO` ältere; `?since=ISO`; markiert als gelesen) bzw. senden (`{ body, characterId?, dice? }`) |
 | `PUT`/`DELETE /api/chat/messages/:id` | Absender | Eigene Nachricht bearbeiten (`{ body }`) bzw. löschen |
 | `POST /api/chat/messages/:id/reactions` · `GET /api/chat/images/:id` | Gesprächspartner / Gruppenmitglied | Reaktion an/aus `{ emoji }` (👍 ❤️ 😂 😮 😢 🎲 ⚔️ 🔥); Bild einer Nachricht. Neue Nachrichten akzeptieren zusätzlich `replyToId` und `image` (Data-URL) |
-| `PUT /api/characters/:id/milestone` | DM der Geschichte | Meilenstein-Aufstieg freigeben (`{ level }` bzw. `{ level: null }`) |
+| `PUT /api/characters/:id/milestone` | DM der Geschichte | Meilenstein-Aufstieg freigeben (`{ level }` bzw. `{ level: null }`, nur bei Meilensteinen) |
+| `GET /api/stories/:id/levels`, `POST /api/stories/:id/level-up` | DM der Geschichte | Stufen der Gruppe; allen eine Stufe geben oder zurücknehmen (`{ action: "grant" \| "revoke" }`) |
 | `GET`/`PUT /api/backup/remote` · `POST …/remote/test` · `POST …/remote/run` | Admin | Externe Sicherung: `{ enabled, type: webdav\|s3\|folder, keep, url, user, pass?, endpoint, region, bucket, prefix, accessKeyId, secretAccessKey?, pathStyle, folder }`, Verbindungstest, neueste Sicherung hochladen |
 | `GET /api/backup/auto` · `PUT …/auto/settings` · `POST …/auto/run` | Admin | Automatische Sicherungen: Einstellungen (`{ enabled, intervalHours, keep }`) und Liste, jetzt sichern |
 | `GET`/`DELETE /api/backup/files/:name` · `POST …/restore` | Admin | Sicherung herunterladen, löschen bzw. wiederherstellen (`{ confirm: true }`) |

@@ -210,9 +210,11 @@ export function LevelUpDialog({ open, onClose }: { open: boolean; onClose: () =>
             <span className="font-display text-xl font-bold text-emerald-800 dark:text-emerald-300">{cls ? `${cls.name} ${k}` : t('levelUp.level', { n })}</span>
             {(partsAfter.length > 1 || target === 'new') && <span className="text-sm text-parchment-700 dark:text-parchment-400">{t('levelUp.totalLevel', { from: level, to: n })}</span>}
             <span className="ml-auto text-sm text-parchment-700 dark:text-parchment-400">
-              {sheet.identity.xp < xpNeeded && (milestone.level ?? 0) >= n
+              {(milestone.active || sheet.identity.xp < xpNeeded) && (milestone.level ?? 0) >= n
                 ? t('levelUp.milestoneOk', { level: n })
-                : sheet.identity.xp >= xpNeeded
+                : milestone.active
+                  ? t('levelUp.milestoneMissing')
+                  : sheet.identity.xp >= xpNeeded
                   ? t('levelUp.xpOk', { xp: sheet.identity.xp.toLocaleString('de'), need: xpNeeded.toLocaleString('de') })
                   : t('levelUp.xpMissing', { xp: sheet.identity.xp.toLocaleString('de'), need: xpNeeded.toLocaleString('de') })}
             </span>

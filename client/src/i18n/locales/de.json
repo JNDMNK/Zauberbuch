@@ -535,7 +535,9 @@
     "too_many_effects": "Zu viele laufende Effekte.",
     "undo_stale": "Inzwischen gab es eine neuere Aktion. Bitte noch einmal prüfen.",
     "undo_empty": "Es gibt nichts zurückzunehmen.",
-    "token_not_found": "Diese Figur ist gerade nicht sichtbar."
+    "token_not_found": "Diese Figur ist gerade nicht sichtbar.",
+    "advancement_xp": "In dieser Geschichte wird mit Erfahrungspunkten aufgestiegen.",
+    "advancement_milestone": "In dieser Geschichte wird mit Meilensteinen aufgestiegen, EP werden nicht vergeben."
   },
   "damageType": {
     "acid": "Säure",
@@ -1322,7 +1324,13 @@
     "sourcesSome": "Nur ausgewählte Quellen",
     "sourcesNone": "Keine Quelle gewählt – in dieser Geschichte wären dann keine Inhalte verfügbar.",
     "dmHint": "Als Dungeon Master bearbeitest du hier die Einstellungen deiner Geschichten (Quellen, Lebensstile, Sprachen, Götter, Werkzeuge). Name und Mitglieder verwalten Admin und Moderatoren.",
-    "sourcesAdjusted": "An die Quellen angepasst: {{added}} Sprachen, Götter und Werkzeuge angewählt, {{removed}} abgewählt – unten einzeln änderbar."
+    "sourcesAdjusted": "An die Quellen angepasst: {{added}} Sprachen, Götter und Werkzeuge angewählt, {{removed}} abgewählt – unten einzeln änderbar.",
+    "advancement": "Stufenaufstieg",
+    "advancementHint": "Gilt für alle Charaktere dieser Geschichte. Bereits eingetragene EP bleiben beim Umstellen erhalten.",
+    "advancementXp": "Erfahrungspunkte (EP)",
+    "advancementXpHint": "EP aus Kämpfen und Quests, Aufstieg beim Erreichen der Schwelle",
+    "advancementMilestone": "Meilensteine",
+    "advancementMilestoneHint": "Der DM gibt allen Charakteren gemeinsam eine Stufe, EP werden nicht verwendet"
   },
   "items": {
     "title": "Magische Gegenstände",
@@ -1993,7 +2001,8 @@
       "thievesTools": "Diebeswerkzeug",
       "tinkersTools": "Kesselflickerwerkzeug"
     },
-    "newClassShort": "{{name}} (neu)"
+    "newClassShort": "{{name}} (neu)",
+    "milestoneMissing": "Noch kein Meilenstein vom DM freigegeben"
   },
   "storySources": {
     "banner": "{{what}} der Geschichte „{{story}}“: nur aus {{list}}.",
@@ -4591,5 +4600,27 @@
       "encounter": "Runde und Zug geändert",
       "award": "EP verteilt"
     }
+  },
+  "milestone": {
+    "button": "Stufe geben",
+    "hint": "Meilenstein: allen Charakteren der Geschichte eine Stufe geben",
+    "title": "Meilenstein: Stufe für alle",
+    "text": "Alle Charaktere der Geschichte bekommen eine Stufe. Bei den Spielern öffnet sich der Stufenaufstieg, sie wählen dort selbst aus.",
+    "empty": "Dieser Geschichte ist noch kein Charakter zugeordnet.",
+    "open": "Aufstieg auf Stufe {{level}} noch offen",
+    "fromTo": "Stufe {{from}} → {{to}}",
+    "max": "Höchststufe",
+    "revoke": "Offene Freigaben zurücknehmen",
+    "revoked": "Offene Freigaben zurückgenommen.",
+    "submit": "Allen eine Stufe geben",
+    "done_one": "{{count}} Charakter darf aufsteigen.",
+    "done_other": "{{count}} Charaktere dürfen aufsteigen.",
+    "playerTitle": "Stufenaufstieg!",
+    "playerText": "{{name}} hat einen Meilenstein erreicht und steigt auf Stufe {{level}} auf.",
+    "later": "Später",
+    "now": "Jetzt aufsteigen",
+    "sheetNone": "Der DM gibt Stufen über Meilensteine frei.",
+    "sheetLabel": "Aufstieg",
+    "sheetValue": "Meilensteine"
   }
 }

@@ -106,10 +106,10 @@ combatRouter.use((req, res, next) => {
 const isDm = (req: Request) => encDm.get(req) === true;
 
 type CombatantWithCharacter = Combatant & { character: (Character & { user: Pick<User, 'id' | 'username'> }) | null; template?: { stats: string } | null };
-type EncounterFull = Encounter & { story: Pick<Story, 'name'>; combatants: CombatantWithCharacter[] };
+type EncounterFull = Encounter & { story: Pick<Story, 'name' | 'advancement'>; combatants: CombatantWithCharacter[] };
 
 const fullInclude = {
-  story: { select: { name: true } },
+  story: { select: { name: true, advancement: true } },
   combatants: { include: { character: { include: { user: { select: { id: true, username: true } } } }, template: { select: { stats: true } } }, orderBy: { createdAt: 'asc' } },
 } satisfies Prisma.EncounterInclude;
 
@@ -399,6 +399,7 @@ function toEncounterDto(req: Request, e: EncounterFull): EncounterDto {
     combatants: e.combatants.map((c) => toCombatantDto(req, c)),
     saveRequest: saveRequestDto(req, e),
     undo: null,
+    advancement: e.story.advancement === 'milestone' ? 'milestone' : 'xp',
     canManage: isDm(req),
   };
 }
@@ -1254,7 +1255,8 @@ combatRouter.post('/encounters/:id/log/publish', async (req, res) => {
 combatRouter.post('/encounters/:id/xp', async (req, res) => {
   const e = await loadEncounter(req, String(req.params.id), { manage: true });
   const { awards, end } = validate(xpAwardSchema, req.body);
-  const story = await prisma.story.findUniqueOrThrow({ where: { id: e.storyId }, select: { name: true } });
+  const story = await prisma.story.findUniqueOrThrow({ where: { id: e.storyId }, select: { name: true, advancement: true } });
+  if (story.advancement === 'milestone' && awards.some((a) => a.xp > 0)) throw badRequest('advancement_milestone', 'This story uses milestones');
   const given: { name: string; xp: number }[] = [];
   await withUndo(e.id, 'award', '', async () => {
     for (const a of awards) {

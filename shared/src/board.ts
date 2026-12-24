@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { lifestylesSchema, optionListSchema, type Lifestyle, godListSchema, storySourcesSchema } from './lifestyle';
+import { advancementSchema, lifestylesSchema, type Advancement, optionListSchema, type Lifestyle, godListSchema, storySourcesSchema } from './lifestyle';
 
 /**
  * Infotafel: Pro Geschichte (Story) eine gemeinsame Tafel, auf der Mitspieler wichtige Infos
@@ -41,6 +41,8 @@ export const storyInputSchema = z.object({
   gods: godListSchema.optional(),
   /** Erlaubte Quellen (IDs + „homebrew“); null/ohne Angabe = keine Einschränkung */
   sources: storySourcesSchema.optional(),
+  /** Stufenaufstieg über EP (Standard) oder Meilensteine */
+  advancement: advancementSchema.optional(),
 });
 export type StoryInput = z.input<typeof storyInputSchema>;
 
@@ -57,6 +59,7 @@ export const storyUpdateSchema = z
     tools: optionListSchema.optional(),
     gods: godListSchema.optional(),
     sources: storySourcesSchema.optional(),
+    advancement: advancementSchema.optional(),
   })
   .refine((v) => Object.values(v).some((x) => x !== undefined), { message: 'Nothing to update' });
 export type StoryUpdate = z.input<typeof storyUpdateSchema>;
@@ -110,6 +113,7 @@ export interface StoryDto {
   gods: string[];
   /** Erlaubte Quellen (null = alle) */
   sources: string[] | null;
+  advancement: Advancement;
   postCount: number;
   unread: number;
 }
@@ -202,6 +206,7 @@ export interface BoardExportStory {
   languages?: string[];
   tools?: string[];
   gods?: string[];
+  advancement?: Advancement;
   posts: BoardExportPost[];
 }
 
@@ -252,6 +257,7 @@ export const boardImportSchema = z.object({
         languages: optionListSchema.optional(),
         tools: optionListSchema.optional(),
         gods: godListSchema.optional(),
+        advancement: advancementSchema.optional(),
         posts: z.array(importPost).max(20_000).optional().default([]),
       }),
     )
@@ -288,4 +294,16 @@ export interface SessionRecapDto {
   /** Münzen (coins) werden im Client übersetzt; text = Gegenstand bzw. Notiz */
   loot: { kind: 'coins' | 'item'; text: string; coins?: Record<string, number>; by: string | null }[];
   dice: { total: number; crits: number; fumbles: number };
+}
+
+/** Meilenstein für alle Charaktere einer Geschichte: Stufe geben oder die offenen Freigaben zurücknehmen */
+export const storyLevelUpSchema = z.object({ action: z.enum(['grant', 'revoke']) });
+
+export interface StoryLevelDto {
+  id: string;
+  name: string;
+  player: string;
+  level: number;
+  /** offene Freigabe (Zielstufe), null = keine */
+  granted: number | null;
 }

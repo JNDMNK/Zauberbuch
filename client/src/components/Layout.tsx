@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { Header } from './Header';
 import { HandoutPresenter } from './handouts/HandoutPresenter';
 import { MapPresenter } from './maps/MapPresenter';
+import { LevelUpPresenter } from './sheet/PartyLevelUp';
 import { QuestPresenter } from './quests/QuestPresenter';
 import { SaveRequestPresenter } from './combat/SaveRequest';
 import { RollRequestPresenter } from './rolls/RollRequest';
@@ -39,6 +40,7 @@ export function Layout() {
       <InitiativePresenter />
       <TurnAlert />
       <NpcLinkPresenter />
+      <LevelUpPresenter />
       <main id="main" className="mx-auto w-full max-w-[2200px] flex-1 px-4 py-6">
         <Suspense fallback={<PageSpinner />}>
           <Outlet />

@@ -363,6 +363,7 @@ questsRouter.post('/:id/respond', async (req, res) => {
 questsRouter.post('/:id/reward', async (req, res) => {
   const { q, story } = await loadQuest(req);
   const { loot, xp } = validate(questRewardSchema, req.body);
+  if (xp.some((a) => a.xp > 0) && (await prisma.story.findUnique({ where: { id: story.id }, select: { advancement: true } }))?.advancement === 'milestone') throw badRequest('advancement_milestone', 'This story uses milestones');
   const participants = q.responses.filter((r) => r.accepted && r.characterId).map((r) => r.characterId!);
   if (loot) await distributeLoot(story.id, req.user!, loot, `Quest: ${q.title}`, participants);
   for (const a of xp) {

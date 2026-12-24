@@ -1,14 +1,15 @@
 import { Router } from 'express';
 import type { Prisma } from '@prisma/client';
-import { DEFAULT_LANGUAGES, DEFAULT_LIFESTYLES, DEFAULT_TOOLS, storyOptionLists, activeStorySchema, storyInputSchema, storyUpdateSchema, type StoryInput, type StoryRole, type StoryUpdate } from '@zauberbuch/shared';
+import { DEFAULT_LANGUAGES, DEFAULT_LIFESTYLES, DEFAULT_TOOLS, storyOptionLists, activeStorySchema, storyInputSchema, storyLevelUpSchema, storyUpdateSchema, type StoryLevelDto, type StoryInput, type StoryRole, type StoryUpdate } from '@zauberbuch/shared';
 import { prisma } from '../lib/prisma';
 import { wikiGodNames, wikiLanguageNames } from './wiki';
 import { validate } from '../lib/validate';
 import { badRequest, forbidden, notFound } from '../lib/errors';
 import { notifyUsers } from '../lib/notifications';
+import { publishToUsers } from '../lib/events';
 import { requireAdmin, requireAuth, requireEditor } from '../middleware/auth';
 import { toUserDto } from '../lib/users';
-import { dmStoryIds, roleFromMembership, visibleStoryWhere } from '../lib/stories';
+import { dmStoryIds, roleFromMembership, storyRole, visibleStoryWhere } from '../lib/stories';
 import { isEditorRole } from '@zauberbuch/shared';
 import { buildStoryDtos, storyInclude } from './board';
 
@@ -70,7 +71,7 @@ storiesRouter.post('/', requireEditor, async (req, res) => {
   const wikiGods = await wikiGodNames();
   const story = await prisma.$transaction(async (tx) => {
     // Neue Geschichten erhalten die Standard-Lebensstile (anpassbar unter Verwaltung → Geschichten)
-    const s = await tx.story.create({ data: { name: input.name, description: input.description, lifestyles: JSON.stringify(input.lifestyles ?? DEFAULT_LIFESTYLES), languages: JSON.stringify(input.languages ?? (wikiLangs.length ? wikiLangs : DEFAULT_LANGUAGES)), gods: JSON.stringify(input.gods ?? wikiGods), tools: JSON.stringify(input.tools ?? DEFAULT_TOOLS), sources: input.sources ? JSON.stringify(input.sources) : '' } });
+    const s = await tx.story.create({ data: { name: input.name, description: input.description, lifestyles: JSON.stringify(input.lifestyles ?? DEFAULT_LIFESTYLES), languages: JSON.stringify(input.languages ?? (wikiLangs.length ? wikiLangs : DEFAULT_LANGUAGES)), gods: JSON.stringify(input.gods ?? wikiGods), tools: JSON.stringify(input.tools ?? DEFAULT_TOOLS), sources: input.sources ? JSON.stringify(input.sources) : '', advancement: input.advancement ?? 'xp' } });
     await setMembers(tx, s.id, members);
     return s;
   });
@@ -101,16 +102,69 @@ storiesRouter.patch('/:id', async (req, res) => {
         ...(input.gods !== undefined ? { gods: JSON.stringify(input.gods) } : {}),
         ...(input.tools !== undefined ? { tools: JSON.stringify(input.tools) } : {}),
         ...(input.sources !== undefined ? { sources: input.sources ? JSON.stringify(input.sources) : '' } : {}),
+        ...(input.advancement !== undefined ? { advancement: input.advancement } : {}),
       },
     });
     if (members) await setMembers(tx, id, members);
   });
+  // EP oder Meilensteine umgestellt: offene Bögen laden nach
+  if (input.advancement !== undefined && input.advancement !== story.advancement) await refreshSheets(id);
   // Admin gibt seine Spielerrolle auf (Wechsel zu DM oder ausgetragen) -> er sieht wieder alles: DMs informieren
   if (me.role === 'admin' && members && before === 'player' && members.get(me.id) !== 'player') {
     const dms = [...members.entries()].filter(([uid, role]) => role === 'dm' && uid !== me.id).map(([uid]) => uid);
     await notifyUsers(dms, 'admin_story_role_changed', { admin: me.username, story: input.name ?? story.name, link: `/board/${id}` });
   }
   res.json({ story: await dto(req.user, id) });
+});
+
+async function refreshSheets(storyId: string) {
+  const list = await prisma.character.findMany({ where: { storyId }, select: { id: true, userId: true, editors: { select: { userId: true } } } });
+  for (const c of list) publishToUsers([c.userId, ...c.editors.map((e) => e.userId)], { type: 'character', characterId: c.id });
+}
+
+// ---------------------------------------------------------------- Meilenstein für die ganze Gruppe
+
+async function storyLevels(storyId: string): Promise<StoryLevelDto[]> {
+  const list = await prisma.character.findMany({ where: { storyId }, select: { id: true, name: true, level: true, milestoneLevel: true, user: { select: { username: true } } }, orderBy: { name: 'asc' } });
+  return list.map((c) => ({ id: c.id, name: c.name || '—', player: c.user.username, level: c.level, granted: c.milestoneLevel !== null && c.milestoneLevel > c.level ? c.milestoneLevel : null }));
+}
+
+async function assertDm(user: NonNullable<Express.Request['user']>, storyId: string) {
+  const role = await storyRole(user, storyId);
+  if (!role) throw notFound();
+  if (role !== 'dm') throw forbidden();
+}
+
+storiesRouter.get('/:id/levels', async (req, res) => {
+  const id = String(req.params.id);
+  await assertDm(req.user!, id);
+  res.json({ characters: await storyLevels(id) });
+});
+
+/** Allen Charakteren der Geschichte eine Stufe geben (nur bei Meilensteinen); bei den Spielern öffnet sich der Aufstieg */
+storiesRouter.post('/:id/level-up', async (req, res) => {
+  const id = String(req.params.id);
+  await assertDm(req.user!, id);
+  const { action } = validate(storyLevelUpSchema, req.body);
+  const story = await prisma.story.findUniqueOrThrow({ where: { id }, select: { advancement: true } });
+  if (action === 'grant' && story.advancement !== 'milestone') throw badRequest('advancement_xp', 'This story uses experience points');
+  const list = await prisma.character.findMany({ where: { storyId: id }, include: { editors: { select: { userId: true } } } });
+  const changed: { c: (typeof list)[number]; level: number | null }[] = [];
+  for (const c of list) {
+    // noch nicht genutzte Freigaben bleiben erhalten, die neue Stufe kommt dazu
+    const open = c.milestoneLevel !== null && c.milestoneLevel > c.level ? c.milestoneLevel : null;
+    const level = action === 'revoke' ? null : Math.min(20, (open ?? c.level) + 1);
+    if (level === open || (level !== null && level <= c.level)) continue;
+    changed.push({ c, level });
+  }
+  await prisma.$transaction(changed.map(({ c, level }) => prisma.character.update({ where: { id: c.id }, data: { milestoneLevel: level } })));
+  for (const { c, level } of changed) {
+    publishToUsers([c.userId, ...c.editors.map((e) => e.userId)], { type: 'character', characterId: c.id });
+    if (level === null) continue;
+    publishToUsers([c.userId], { type: 'level_up', storyId: id, characterId: c.id });
+    if (c.userId !== req.user!.id) await notifyUsers([c.userId], 'milestone_granted', { dm: req.user!.username, character: c.name || '—', level: String(level), link: `/characters/${c.id}?levelup=1` });
+  }
+  res.json({ characters: await storyLevels(id), changed: changed.length });
 });
 
 /** Geschichte samt Beiträgen und Kämpfen endgültig löschen – nur Admin */
@@ -128,13 +182,13 @@ storiesRouter.get('/mine', async (req, res) => {
   const stories = await prisma.story.findMany({
     where: { archived: false, ...visibleStoryWhere(req.user!) },
     orderBy: { name: 'asc' },
-    select: { id: true, name: true, languages: true, tools: true, gods: true, sources: true, members: { where: { userId: req.user!.id }, select: { role: true } } },
+    select: { id: true, name: true, languages: true, tools: true, gods: true, sources: true, advancement: true, members: { where: { userId: req.user!.id }, select: { role: true } } },
   });
   const [languages, gods] = await Promise.all([wikiLanguageNames(), wikiGodNames()]);
   res.json({
     stories: stories.map((s) => {
       const lists = storyOptionLists(s, { languages, gods });
-      return { id: s.id, name: s.name, role: roleFromMembership(req.user!, s.members[0]?.role), languages: lists.languages, tools: lists.tools, gods: lists.gods, sources: lists.sources };
+      return { id: s.id, name: s.name, role: roleFromMembership(req.user!, s.members[0]?.role), languages: lists.languages, tools: lists.tools, gods: lists.gods, sources: lists.sources, advancement: lists.advancement };
     }),
   });
 });

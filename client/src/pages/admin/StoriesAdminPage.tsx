@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { LangTabs } from '../../components/LangTabs';
 import { useContentLabels } from '../../components/wiki/WikiLinks';
 import { Archive, ArchiveRestore, BookOpen, Coins, Gem, MessagesSquare, Pencil, Plus, RotateCcw, Save, Search, Swords, Trash2, X } from 'lucide-react';
-import { DEFAULT_LANGUAGES, DEFAULT_LIFESTYLES, DEFAULT_TOOLS, HOMEBREW_SOURCE, sourceAllowed, type Lifestyle, type Locale, type Role, type StoryDto, type StoryRole } from '@zauberbuch/shared';
+import { ADVANCEMENTS, DEFAULT_LANGUAGES, DEFAULT_LIFESTYLES, DEFAULT_TOOLS, HOMEBREW_SOURCE, sourceAllowed, type Advancement, type Lifestyle, type Locale, type Role, type StoryDto, type StoryRole } from '@zauberbuch/shared';
 import { api } from '../../lib/api';
 import { errorMessage } from '../../lib/errors';
 import { useAuth } from '../../context/AuthContext';
@@ -243,6 +243,7 @@ function StoryForm({ story, users, limited = false, onCancel, onSaved }: { story
   }, []);
   const [tools, setTools] = useState<string[]>(story?.tools ?? DEFAULT_TOOLS);
   const [sources, setSources] = useState<string[] | null>(story?.sources ?? null);
+  const [advancement, setAdvancement] = useState<Advancement>(story?.advancement ?? 'xp');
   const [sourceNote, setSourceNote] = useState<string | null>(null);
   useEffect(() => {
     api
@@ -321,9 +322,10 @@ function StoryForm({ story, users, limited = false, onCancel, onSaved }: { story
         gods: gods ?? undefined,
         tools,
         sources,
+        advancement,
       };
       // Dungeon Master: nur die Einstellungen (Name, Mitglieder bleiben unverändert)
-      if (story) await api.updateStory(story.id, limited ? { description: input.description, lifestyles: input.lifestyles, languages: input.languages, gods: input.gods, tools, sources } : input);
+      if (story) await api.updateStory(story.id, limited ? { description: input.description, lifestyles: input.lifestyles, languages: input.languages, gods: input.gods, tools, sources, advancement } : input);
       else await api.createStory(input);
       reloadMyStories();
       toast.success(story ? t('board.storySaved') : t('board.storyCreated'));
@@ -360,6 +362,23 @@ function StoryForm({ story, users, limited = false, onCancel, onSaved }: { story
             <textarea id="story-desc" className="input min-h-[4rem]" value={description} maxLength={1000} onChange={(e) => setDescription(e.target.value)} />
           </div>
         </section>
+
+        <fieldset className="parchment space-y-2 p-5">
+          <legend className="sr-only">{t('stories.advancement')}</legend>
+          <h3 className="font-display text-lg font-bold">{t('stories.advancement')}</h3>
+          <p className="text-sm text-parchment-700 dark:text-parchment-400">{t('stories.advancementHint')}</p>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {ADVANCEMENTS.map((a) => (
+              <label key={a} className="flex cursor-pointer items-start gap-2 rounded-md border border-parchment-400/60 p-3 dark:border-night-700">
+                <input type="radio" name="advancement" className="mt-1" checked={advancement === a} onChange={() => setAdvancement(a)} />
+                <span>
+                  <span className="font-semibold">{t(a === 'xp' ? 'stories.advancementXp' : 'stories.advancementMilestone')}</span>
+                  <span className="block text-sm text-parchment-700 dark:text-parchment-400">{t(a === 'xp' ? 'stories.advancementXpHint' : 'stories.advancementMilestoneHint')}</span>
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
 
         <SourcesEditor value={sources} onChange={changeSources} note={sourceNote} />
 

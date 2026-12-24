@@ -29,6 +29,7 @@ import {
   type CombatNotice,
   type StoryMapDto,
 } from '@zauberbuch/shared';
+import { PartyLevelUpDialog } from '../components/sheet/PartyLevelUp';
 import { useLiveEvent, useLiveEventRaw } from '../hooks/useLiveEvents';
 import { CombatLog, undoText } from '../components/combat/CombatLog';
 import { HotkeyBuffer, HotkeyHelp, useCombatHotkeys } from '../components/combat/CombatHotkeys';
@@ -552,7 +553,7 @@ export function EncounterPage() {
                   {enc.combatants.some((c) => c.kind === 'character') && (
                     <button type="button" role="menuitem" className={MENU_ITEM} onClick={() => (close(), setDialog('xp'))}>
                       <Award className="h-4 w-4" />
-                      {t('xp.button')}
+                      {enc.advancement === 'milestone' ? t('milestone.button') : t('xp.button')}
                     </button>
                   )}
                   <button type="button" role="menuitem" className={MENU_ITEM} onClick={() => (close(), void toggleEnded())}>
@@ -594,7 +595,7 @@ export function EncounterPage() {
           {enc.combatants.some((c) => c.kind === 'character') && (
             <button type="button" className="btn-secondary !py-1" onClick={() => setDialog('xp')}>
               <Award className="h-4 w-4" />
-              {t('xp.button')}
+              {enc.advancement === 'milestone' ? t('milestone.button') : t('xp.button')}
             </button>
           )}
           <button type="button" className="btn-icon" onClick={() => setWrapUp(false)} aria-label={t('common.close')} title={t('common.close')}>
@@ -815,7 +816,8 @@ export function EncounterPage() {
           <AddPlayersDialog open={dialog === 'players'} enc={enc} onClose={() => setDialog(null)} onDone={(e) => (setEnc(e), setDialog(null))} />
           <AddMonsterDialog open={dialog === 'monster'} encId={enc.id} storyId={enc.storyId} onClose={() => setDialog(null)} onDone={(e, n) => (setEnc(e), setDialog(null), showNotices(n))} />
           <AddMonsterDialog allied open={dialog === 'ally'} encId={enc.id} storyId={enc.storyId} onClose={() => setDialog(null)} onDone={(e, n) => (setEnc(e), setDialog(null), showNotices(n))} />
-          {dialog === 'xp' && (
+          {dialog === 'xp' && enc.advancement === 'milestone' && <PartyLevelUpDialog storyId={enc.storyId} onClose={() => setDialog(null)} />}
+          {dialog === 'xp' && enc.advancement !== 'milestone' && (
             <XpDialog
               enc={enc}
               onClose={() => setDialog(null)}

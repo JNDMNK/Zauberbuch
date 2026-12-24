@@ -230,6 +230,10 @@ model Story {
    */
   sources         String          @default("")
   /**
+   * Stufenaufstieg für alle Charaktere der Geschichte: „xp“ (Erfahrungspunkte) oder „milestone“ (der DM gibt Stufen frei)
+   */
+  advancement     String          @default("xp")
+  /**
    * Tisch-Anzeige (TV): geheimer Link-Schlüssel (null = aus) und was gerade gezeigt wird (JSON { kind, id })
    */
   displayToken    String?         @unique

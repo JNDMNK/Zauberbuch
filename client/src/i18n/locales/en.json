@@ -535,7 +535,9 @@
     "too_many_effects": "Too many active effects.",
     "undo_stale": "There is a newer action by now. Please check again.",
     "undo_empty": "There is nothing to undo.",
-    "token_not_found": "This token is not visible right now."
+    "token_not_found": "This token is not visible right now.",
+    "advancement_xp": "This story uses experience points.",
+    "advancement_milestone": "This story uses milestones, XP are not awarded."
   },
   "damageType": {
     "acid": "Acid",
@@ -1322,7 +1324,13 @@
     "sourcesSome": "Only selected sources",
     "sourcesNone": "No source selected – no content would be available in this story.",
     "dmHint": "As Dungeon Master you edit the settings of your stories here (sources, lifestyles, languages, gods, tools). Name and members are managed by admins and moderators.",
-    "sourcesAdjusted": "Adjusted to the sources: {{added}} languages, gods and tools selected, {{removed}} deselected – adjustable individually below."
+    "sourcesAdjusted": "Adjusted to the sources: {{added}} languages, gods and tools selected, {{removed}} deselected – adjustable individually below.",
+    "advancement": "Level advancement",
+    "advancementHint": "Applies to every character in this story. XP already entered are kept when you switch.",
+    "advancementXp": "Experience points (XP)",
+    "advancementXpHint": "XP from fights and quests, level up on reaching the threshold",
+    "advancementMilestone": "Milestones",
+    "advancementMilestoneHint": "The DM gives all characters a level together, XP are not used"
   },
   "items": {
     "title": "Magic items",
@@ -1993,7 +2001,8 @@
       "thievesTools": "thieves' tools",
       "tinkersTools": "tinker's tools"
     },
-    "newClassShort": "{{name}} (new)"
+    "newClassShort": "{{name}} (new)",
+    "milestoneMissing": "No milestone granted by the DM yet"
   },
   "storySources": {
     "banner": "{{what}} of the story “{{story}}”: only from {{list}}.",
@@ -4591,5 +4600,27 @@
       "encounter": "Round and turn changed",
       "award": "XP awarded"
     }
+  },
+  "milestone": {
+    "button": "Grant level",
+    "hint": "Milestone: give every character in the story a level",
+    "title": "Milestone: level up everyone",
+    "text": "Every character in the story gains a level. The level-up opens for the players, who make their own choices there.",
+    "empty": "No character is assigned to this story yet.",
+    "open": "Level up to {{level}} still pending",
+    "fromTo": "Level {{from}} → {{to}}",
+    "max": "Maximum level",
+    "revoke": "Withdraw pending levels",
+    "revoked": "Pending levels withdrawn.",
+    "submit": "Give everyone a level",
+    "done_one": "{{count}} character can level up.",
+    "done_other": "{{count}} characters can level up.",
+    "playerTitle": "Level up!",
+    "playerText": "{{name}} has reached a milestone and advances to level {{level}}.",
+    "later": "Later",
+    "now": "Level up now",
+    "sheetNone": "The DM grants levels at milestones.",
+    "sheetLabel": "Advancement",
+    "sheetValue": "Milestones"
   }
 }
