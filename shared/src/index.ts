@@ -24,6 +24,7 @@ export * from './party';
 export * from './security';
 export * from './calendar';
 export * from './maps';
+export * from './mapThings';
 export * from './mapPlan';
 export * from './npcs';
 export * from './quests';

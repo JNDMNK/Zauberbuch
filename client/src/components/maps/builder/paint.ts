@@ -1,4 +1,4 @@
-import { floorAt, floorAtPoint, halfCell, lineLength, onLine, parseEdge, sizeOf, thingInfo, wallRuns, THINGS, type Floor, type MapPlan, type Thing, type ThingType } from '@zauberbuch/shared';
+import { isThingType, floorAt, floorAtPoint, halfCell, lineLength, onLine, parseEdge, sizeOf, thingInfo, wallRuns, THINGS, type Floor, type MapPlan, type Thing, type ThingType } from '@zauberbuch/shared';
 
 /** Zeichnet einen Bauplan. Alle Böden und Objekte entstehen hier im Code, es werden keine fremden Grafiken benutzt. */
 export const S = 64;
@@ -637,18 +637,20 @@ const DRAW: Record<ThingType, (c: Ctx, W: number, H: number) => void> = {
   },
 };
 
-export function drawThing(c: Ctx, t: Pick<Thing, 'type' | 'i' | 'j' | 'rot'>, scale = 1) {
-  const s = sizeOf(t);
-  const info = THINGS[t.type];
-  const draw = () => DRAW[t.type](c, info.w * S, info.h * S);
+export function drawThing(c: Ctx, p: Pick<MapPlan, 'own'>, t: Pick<Thing, 'type' | 'i' | 'j' | 'rot'>, scale = 1) {
+  const s = sizeOf(p, t);
+  const info = thingInfo(p, t.type);
+  if (!isThingType(t.type)) return;
+  const type = t.type;
+  const draw = () => DRAW[type](c, info.w * S, info.h * S);
   c.save();
   c.translate((t.i + s.w / 2) * S, (t.j + s.h / 2) * S);
   c.rotate((t.rot * Math.PI) / 2);
   c.lineCap = 'butt';
-  if (thingInfo(t.type).flat || thingInfo(t.type).light) draw();
+  if (info.flat || info.light) draw();
   else {
     // Schatten einmal für die ganze Form, nicht für jeden Strich
-    const L = canvasFor(t.type);
+    const L = canvasFor(type);
     shadowed(c, 7 * scale, 4 * scale, 6 * scale, 0.55, () => c.drawImage(L, -L.width / 4, -L.height / 4, L.width / 2, L.height / 2));
   }
   c.restore();
@@ -688,10 +690,10 @@ export function renderPlan(p: MapPlan, px: number, target?: HTMLCanvasElement, g
       }
     c.stroke();
   }
-  for (const t of p.things) if (thingInfo(t.type).flat) drawThing(c, t, k);
+  for (const t of p.things) if (thingInfo(p, t.type).flat) drawThing(c, p, t, k);
   walls(c, p, k);
-  const tall = (t: Thing) => (t.type === 'tree' ? 1 : 0);
-  for (const t of [...p.things].sort((a, b) => tall(a) - tall(b))) if (!thingInfo(t.type).flat) drawThing(c, t, k);
+  const tall = (t: Thing) => (thingInfo(p, t.type).tall ? 1 : 0);
+  for (const t of [...p.things].sort((a, b) => tall(a) - tall(b))) if (!thingInfo(p, t.type).flat) drawThing(c, p, t, k);
   c.setTransform(1, 0, 0, 1, 0, 0);
   return cv;
 }
@@ -718,5 +720,5 @@ export function thingSwatch(type: ThingType, cv: HTMLCanvasElement) {
   c.setTransform(1, 0, 0, 1, 0, 0);
   c.clearRect(0, 0, cv.width, cv.height);
   c.setTransform(k, 0, 0, k, (cv.width - w * S * k) / 2, (cv.height - h * S * k) / 2);
-  drawThing(c, { type, i: 0, j: 0, rot: 0 }, k);
+  drawThing(c, { own: {} }, { type, i: 0, j: 0, rot: 0 }, k);
 }
