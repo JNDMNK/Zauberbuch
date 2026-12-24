@@ -1,4 +1,4 @@
-import { floorAt, parseEdge, sizeOf, thingInfo, wallRuns, THINGS, type Floor, type MapPlan, type Thing, type ThingType } from './plan';
+import { floorAt, floorAtPoint, halfCell, lineLength, onLine, parseEdge, sizeOf, thingInfo, wallRuns, THINGS, type Floor, type MapPlan, type Thing, type ThingType } from '@zauberbuch/shared';
 
 /** Zeichnet einen Bauplan. Alle Böden und Objekte entstehen hier im Code, es werden keine fremden Grafiken benutzt. */
 export const S = 64;
@@ -199,6 +199,13 @@ function floors(c: Ctx, p: MapPlan) {
     for (let i = 0; i < p.cols; i++) {
       c.fillStyle = patOf(floorAt(p, i, j));
       c.fillRect(i * S, j * S, S, S);
+      // schräg geteiltes Feld: zweite Seite mit eigenem Boden
+      const cut = p.cuts[`${i},${j}`];
+      if (!cut || cut.b === floorAt(p, i, j)) continue;
+      c.fillStyle = patOf(cut.b as Floor);
+      c.beginPath();
+      halfCell(i, j, cut, false).forEach((q, n) => (n ? c.lineTo(q.x * S, q.y * S) : c.moveTo(q.x * S, q.y * S)));
+      c.fill();
     }
   const blob = (a: Floor, b: Floor, key: string, x: number, y: number, dx: number, dy: number, seed: number) => {
     if (p.edges[key]) return;
@@ -227,24 +234,26 @@ function floors(c: Ctx, p: MapPlan) {
       c.restore();
     }
   };
+  // Böden beiderseits einer Kante (dicht daran gemessen, damit schräg geteilte Felder stimmen)
+  const pairs: { v: boolean; i: number; j: number; a: Floor; b: Floor }[] = [];
+  for (let j = 0; j < p.rows; j++)
+    for (let i = 0; i < p.cols; i++) {
+      if (i > 0) pairs.push({ v: true, i, j, a: floorAtPoint(p, i - 0.01, j + 0.5), b: floorAtPoint(p, i + 0.01, j + 0.5) });
+      if (j > 0) pairs.push({ v: false, i, j, a: floorAtPoint(p, i + 0.5, j - 0.01), b: floorAtPoint(p, i + 0.5, j + 0.01) });
+    }
   // gemauerte Becken: dunkle Kante zwischen Wasser oder Lava und festem Boden
-  const wetAt = (i: number, j: number) => floorAt(p, i, j) === 'o' || floorAt(p, i, j) === 'l';
+  const wet = (f: Floor) => f === 'o' || f === 'l';
   c.strokeStyle = 'rgba(20,16,14,.6)';
   c.lineWidth = 6;
   c.lineCap = 'square';
   c.beginPath();
-  for (let j = 0; j < p.rows; j++)
-    for (let i = 0; i < p.cols; i++) {
-      if (i > 0 && wetAt(i, j) !== wetAt(i - 1, j) && !SOFT[floorAt(p, wetAt(i, j) ? i - 1 : i, j)]) (c.moveTo(i * S, j * S), c.lineTo(i * S, (j + 1) * S));
-      if (j > 0 && wetAt(i, j) !== wetAt(i, j - 1) && !SOFT[floorAt(p, i, wetAt(i, j) ? j - 1 : j)]) (c.moveTo(i * S, j * S), c.lineTo((i + 1) * S, j * S));
-    }
+  for (const { v, i, j, a, b } of pairs) {
+    if (wet(a) === wet(b) || SOFT[wet(a) ? b : a]) continue;
+    c.moveTo(i * S, j * S);
+    c.lineTo((i + (v ? 0 : 1)) * S, (j + (v ? 1 : 0)) * S);
+  }
   c.stroke();
-  for (let j = 0; j < p.rows; j++)
-    for (let i = 0; i < p.cols; i++) {
-      const f = floorAt(p, i, j);
-      if (i > 0) blob(floorAt(p, i - 1, j), f, `v${i},${j}`, i * S, j * S, 0, 1, i * 7919 + j * 31);
-      if (j > 0) blob(floorAt(p, i, j - 1), f, `h${i},${j}`, i * S, j * S, 1, 0, i * 104729 + j * 17);
-    }
+  for (const { v, i, j, a, b } of pairs) blob(a, b, `${v ? 'v' : 'h'}${i},${j}`, i * S, j * S, v ? 0 : 1, v ? 1 : 0, v ? i * 7919 + j * 31 : i * 104729 + j * 17);
 }
 
 function shadowed(c: Ctx, blur: number, dx: number, dy: number, a: number, draw: () => void) {
@@ -260,41 +269,64 @@ function shadowed(c: Ctx, blur: number, dx: number, dy: number, a: number, draw:
 const T = 15; // Mauerstärke
 function walls(c: Ctx, p: MapPlan, scale: number) {
   const solid = wallRuns(p, ['wall', 'secret']);
-  const path = new Path2D();
+  // schräge Mauern: volle Stücke zwischen den Türen und Fenstern (Geheimtüren sehen aus wie Mauer)
+  const slants: { l: MapPlan['lines'][number]; a: number; b: number }[] = [];
+  for (const l of p.lines) {
+    let from = 0;
+    for (const h of l.holes) {
+      if (h.kind === 'secret') continue;
+      if (h.at - 0.5 > from) slants.push({ l, a: from, b: h.at - 0.5 });
+      from = h.at + 0.5;
+    }
+    if (lineLength(l) > from) slants.push({ l, a: from, b: lineLength(l) });
+  }
+  const path = new Path2D(), slant = new Path2D();
   for (const r of solid) (path.moveTo(r.x1 * S, r.y1 * S), path.lineTo(r.x2 * S, r.y2 * S));
-  c.lineCap = 'square';
+  for (const s of slants) {
+    const a = onLine(s.l, s.a), b = onLine(s.l, s.b);
+    slant.moveTo(a.x * S, a.y * S), slant.lineTo(b.x * S, b.y * S);
+  }
+  const both = () => ((c.lineCap = 'square'), c.stroke(path), (c.lineCap = 'round'), c.stroke(slant));
   c.strokeStyle = '#2a211b';
   c.lineWidth = T + 5;
-  shadowed(c, 9 * scale, 5 * scale, 7 * scale, 0.6, () => c.stroke(path));
+  shadowed(c, 9 * scale, 5 * scale, 7 * scale, 0.6, both);
+  // Kontur ohne Schatten darüber, sonst fällt der Schatten der Schrägen auf die geraden Mauern
+  both();
   c.strokeStyle = '#b3a791';
   c.lineWidth = T;
-  c.stroke(path);
+  both();
   // Steinfugen und Lichtkante
   c.lineCap = 'butt';
   c.lineWidth = 1.6;
-  for (const r of solid) {
-    const h = r.y1 === r.y2, len = (h ? r.x2 - r.x1 : r.y2 - r.y1) * S;
-    const x = r.x1 * S, y = r.y1 * S;
+  const joints = (x: number, y: number, angle: number, len: number) => {
+    c.save();
+    c.translate(x * S, y * S);
+    c.rotate(angle);
     c.strokeStyle = 'rgba(255,248,228,.5)';
+    const top = Math.cos(angle) > 0.01 ? -1 : 1;
     c.beginPath();
-    if (h) (c.moveTo(x, y - T / 2 + 1.5), c.lineTo(x + len, y - T / 2 + 1.5));
-    else (c.moveTo(x - T / 2 + 1.5, y), c.lineTo(x - T / 2 + 1.5, y + len));
+    c.moveTo(0, top * (T / 2 - 1.5)), c.lineTo(len, top * (T / 2 - 1.5));
     c.stroke();
     c.strokeStyle = 'rgba(58,46,36,.55)';
-    const rd = rng(r.x1 * 311 + r.y1 * 17 + (h ? 1 : 0));
+    const rd = rng(Math.round(x * 311 + y * 17 + angle * 7));
     c.beginPath();
-    for (let d = 14 + rd() * 8; d < len - 8; d += 17 + rd() * 12) {
-      if (h) (c.moveTo(x + d, y - T / 2 + 1), c.lineTo(x + d, y + T / 2 - 1));
-      else (c.moveTo(x - T / 2 + 1, y + d), c.lineTo(x + T / 2 - 1, y + d));
-    }
+    for (let d = 14 + rd() * 8; d < len - 8; d += 17 + rd() * 12) (c.moveTo(d, -T / 2 + 1), c.lineTo(d, T / 2 - 1));
     c.stroke();
-  }
-  for (const [k, kind] of Object.entries(p.edges)) {
+    c.restore();
+  };
+  for (const r of solid) joints(r.x1, r.y1, r.y1 === r.y2 ? 0 : Math.PI / 2, (r.x2 - r.x1 + r.y2 - r.y1) * S);
+  const angleOf = (l: MapPlan['lines'][number]) => Math.atan2(l.y2 - l.y1, l.x2 - l.x1);
+  for (const s of slants) joints(onLine(s.l, s.a).x, onLine(s.l, s.a).y, angleOf(s.l), (s.b - s.a) * S);
+  const holes = Object.entries(p.edges).map(([k, kind]) => {
+    const e = parseEdge(k), h = e.dir === 'h';
+    return { kind: kind as string, x: e.i + (h ? 0.5 : 0), y: e.j + (h ? 0 : 0.5), angle: h ? 0 : Math.PI / 2 };
+  });
+  for (const l of p.lines) for (const h of l.holes) holes.push({ kind: h.kind, ...onLine(l, h.at), angle: angleOf(l) });
+  for (const { kind, x: hx, y: hy, angle } of holes) {
     if (kind !== 'door' && kind !== 'window') continue;
-    const e = parseEdge(k);
     c.save();
-    c.translate((e.i + (e.dir === 'h' ? 0.5 : 0)) * S, (e.j + (e.dir === 'h' ? 0 : 0.5)) * S);
-    if (e.dir === 'v') c.rotate(Math.PI / 2);
+    c.translate(hx * S, hy * S);
+    c.rotate(angle);
     if (kind === 'door') {
       c.fillStyle = '#6d3f1c';
       shadowed(c, 6 * scale, 3 * scale, 4 * scale, 0.5, () => (rr(c, -S / 2 + 5, -6, S - 10, 12, 2), c.fill()));
@@ -637,7 +669,7 @@ function canvasFor(type: ThingType) {
 }
 
 /** ganze Karte zeichnen; px = Pixel je Feld */
-export function renderPlan(p: MapPlan, px: number, target?: HTMLCanvasElement, grid = true): HTMLCanvasElement {
+export function renderPlan(p: MapPlan, px: number, target?: HTMLCanvasElement, grid = false): HTMLCanvasElement {
   const cv = target ?? canvas(1, 1);
   const W = Math.round(p.cols * px), H = Math.round(p.rows * px);
   if (cv.width !== W || cv.height !== H) ((cv.width = W), (cv.height = H));
@@ -662,6 +694,17 @@ export function renderPlan(p: MapPlan, px: number, target?: HTMLCanvasElement, g
   for (const t of [...p.things].sort((a, b) => tall(a) - tall(b))) if (!thingInfo(t.type).flat) drawThing(c, t, k);
   c.setTransform(1, 0, 0, 1, 0, 0);
   return cv;
+}
+
+/** Bild zum Speichern: höchstens 2400 px, notfalls stärker komprimiert, bis es unter die Upload-Grenze passt */
+export function planImage(p: MapPlan): string {
+  for (let side = 2400; ; side *= 0.8) {
+    const cv = renderPlan(p, Math.min(S * 1.25, side / Math.max(p.cols, p.rows)));
+    for (const q of [0.88, 0.78, 0.66]) {
+      const url = cv.toDataURL('image/jpeg', q);
+      if (url.length <= 1_450_000 || side < 700) return url;
+    }
+  }
 }
 
 export function floorSwatch(f: Floor, cv: HTMLCanvasElement) {

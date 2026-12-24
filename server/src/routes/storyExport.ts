@@ -62,6 +62,7 @@ const SPECS = {
     gridY0: "f",
     cell: "f",
     aspect: "f",
+    plan: "s",
     building: "s",
     floor: "n",
     floorLabel: "s",

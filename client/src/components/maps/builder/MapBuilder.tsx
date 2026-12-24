@@ -1,20 +1,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode } from 'react';
-import { ArrowLeft, BrickWall, Check, DoorClosed, DoorOpen, Eraser, Hand, Lightbulb, Maximize, Minus, Moon, Paintbrush, Play, Plus, Redo2, RotateCw, Sofa, SquareDashed, Sun, Trash2, Undo2, X } from 'lucide-react';
-import { computeVisibility, type MapWall } from '@zauberbuch/shared';
-import { FLOORS, THINGS, addRoom, addThing, changeThing, derive, edgeNear, floorAt, lineEdges, paintFloor, parseEdge, planGrid, removeThing, setEdges, sizeOf, thingAt, type EdgeKind, type Floor, type MapPlan, type ThingType } from './plan';
-import { S, floorSwatch, renderPlan, thingSwatch } from './paint';
+import { createPortal } from 'react-dom';
+import { useTranslation } from 'react-i18next';
+import { ArrowLeft, BrickWall, Check, DoorClosed, DoorOpen, Eraser, Hand, Lightbulb, Maximize, Minus, Moon, Paintbrush, Play, Plus, Redo2, RotateCw, Sofa, SquareDashed, Sun, Trash2, Undo2 } from 'lucide-react';
+import { FLOORS, THINGS, addThing, addWall, addRoom, changeThing, computeVisibility, derivePlan, edgeNear, floorAt, lineLength, lineNear, onLine, paintAt, paintFloor, parseEdge, planGrid, removeLine, removeThing, setEdges, sizeOf, thingAt, thingInfo, toggleHole, type EdgeKind, type Floor, type MapPlan, type MapWall, type ThingType } from '@zauberbuch/shared';
+import { errorMessage } from '../../../lib/errors';
+import { useToast } from '../../../context/ToastContext';
+import { ConfirmDialog } from '../../ConfirmDialog';
+import { Modal } from '../../Modal';
+import { Spinner } from '../../ui';
+import { S, floorSwatch, planImage, renderPlan, thingSwatch } from './paint';
 
-/** ENTWURF: Karten-Editor. Texte stehen hier noch fest auf Deutsch; Speichern ist noch nicht angebunden. */
 type Tool = 'room' | 'floor' | 'edge' | 'thing' | 'erase' | 'pan';
-const TOOLS: [Tool, typeof Hand, string, string][] = [
-  ['room', SquareDashed, 'Raum', 'Ziehe ein Rechteck auf: Boden und Mauern entstehen zusammen.'],
-  ['floor', Paintbrush, 'Boden', 'Male den gewählten Boden auf die Felder.'],
-  ['edge', BrickWall, 'Mauer', 'Ziehe entlang der Linien. Türen und Fenster setzt du mit einem Tipp auf eine Kante.'],
-  ['thing', Sofa, 'Objekte', 'Tippe auf ein freies Feld zum Aufstellen, auf ein Objekt zum Auswählen, Ziehen verschiebt es.'],
-  ['erase', Eraser, 'Radierer', 'Entfernt, was du zuerst triffst: Objekt, Mauer oder Boden.'],
-  ['pan', Hand, 'Bewegen', 'Karte verschieben. Zwei Finger verschieben und zoomen immer.'],
-];
-const EDGES: [EdgeKind, string][] = [['wall', 'Mauer'], ['door', 'Tür'], ['secret', 'Geheimtür'], ['window', 'Fenster']];
+const TOOLS: [Tool, typeof Hand][] = [['room', SquareDashed], ['floor', Paintbrush], ['edge', BrickWall], ['thing', Sofa], ['erase', Eraser], ['pan', Hand]];
+const EDGES: EdgeKind[] = ['wall', 'door', 'secret', 'window'];
 type Pt = { x: number; y: number };
 type View = { k: number; x: number; y: number };
 type Gesture =
@@ -28,18 +26,27 @@ type Gesture =
 
 export function Swatch({ draw, w, h }: { draw: (c: HTMLCanvasElement) => void; w: number; h: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => void (ref.current && draw(ref.current)), []);
   return <canvas ref={ref} width={w * 2} height={h * 2} style={{ width: w, height: h }} className="block" aria-hidden="true" />;
 }
 
-export function MapBuilder({ initial, name, onClose, onChange }: { initial: MapPlan; name: string; onClose: () => void; onChange?: (p: MapPlan) => void }) {
+/** lange, fast gerade Züge meinen eine gerade Mauer (ein Feld daneben ist am Handy schnell passiert) */
+const straighten = (a: Pt, b: Pt): Pt => {
+  const dx = Math.abs(b.x - a.x), dy = Math.abs(b.y - a.y);
+  return dy === 1 && dx >= 6 ? { x: b.x, y: a.y } : dx === 1 && dy >= 6 ? { x: a.x, y: b.y } : b;
+};
+
+/** Karten-Editor (nur DM), bildschirmfüllend. onSave bekommt den Bauplan und das daraus gezeichnete Bild. */
+export function MapBuilder({ initial, name, onClose, onSave }: { initial: MapPlan; name: string; onClose: () => void; onSave: (plan: MapPlan, image: string) => Promise<void> }) {
+  const { t, i18n } = useTranslation();
+  const toast = useToast();
   const [hist, setHist] = useState<{ past: MapPlan[]; now: MapPlan; next: MapPlan[] }>({ past: [], now: initial, next: [] });
   const [live, setLive] = useState<MapPlan | null>(null);
   const plan = live ?? hist.now;
   const [tool, setTool] = useState<Tool>('room');
   const [floor, setFloor] = useState<Floor>('s');
   const [brush, setBrush] = useState(1);
+  const [bevel, setBevel] = useState(false);
   const [edge, setEdge] = useState<EdgeKind>('wall');
   const [thing, setThing] = useState<ThingType>('table');
   const [rot, setRot] = useState(0);
@@ -47,6 +54,8 @@ export function MapBuilder({ initial, name, onClose, onChange }: { initial: MapP
   const [gesture, setGesture] = useState<Gesture | null>(null);
   const [view, setView] = useState<View | null>(null);
   const [done, setDone] = useState(false);
+  const [leave, setLeave] = useState(false);
+  const [saving, setSaving] = useState(false);
   // Probespiel
   const [play, setPlay] = useState(false);
   const [hero, setHero] = useState<Pt>({ x: 0, y: 0 });
@@ -66,7 +75,22 @@ export function MapBuilder({ initial, name, onClose, onChange }: { initial: MapP
   const commit = useCallback((p: MapPlan) => setHist((h) => (p === h.now ? h : { past: [...h.past.slice(-79), h.now], now: p, next: [] })), []);
   const undo = () => (setSel(null), setHist((h) => (h.past.length ? { past: h.past.slice(0, -1), now: h.past[h.past.length - 1], next: [h.now, ...h.next] } : h)));
   const redo = () => (setSel(null), setHist((h) => (h.next.length ? { past: [...h.past, h.now], now: h.next[0], next: h.next.slice(1) } : h)));
-  useEffect(() => onChange?.(hist.now), [hist.now, onChange]);
+  const dirty = hist.now !== initial;
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty]);
+  const save = async () => {
+    setSaving(true);
+    try {
+      await onSave(hist.now, planImage(hist.now));
+    } catch (err) {
+      toast.error(errorMessage(t, err));
+      setSaving(false);
+    }
+  };
 
   // ---- Größe und Ausschnitt
   useEffect(() => {
@@ -108,7 +132,7 @@ export function MapBuilder({ initial, name, onClose, onChange }: { initial: MapP
   }, [zoomAt]);
 
   // ---- Probespiel: dieselbe Sichtberechnung wie auf den fertigen Karten
-  const made = useMemo(() => derive(plan), [plan]);
+  const made = useMemo(() => derivePlan(plan), [plan]);
   const walls = useMemo<MapWall[]>(() => made.walls.map((w) => (open.has(w.id) ? { ...w, open: true } : w)), [made, open]);
   const visible = useMemo(() => (play ? computeVisibility(planGrid(plan), walls, dark ? 'dark' : 'bright', [{ x: hero.x / plan.cols, y: hero.y / plan.rows, darkvision: 0 }], made.lights) : null), [play, plan, walls, dark, hero, made]);
   useEffect(() => {
@@ -167,6 +191,16 @@ export function MapBuilder({ initial, name, onClose, onChange }: { initial: MapP
           c.beginPath(), c.moveTo(e.i, e.j), c.lineTo(e.i + (e.dir === 'h' ? 1 : 0), e.j + (e.dir === 'v' ? 1 : 0)), c.stroke();
           c.setLineDash([]);
         }
+        for (const l of plan.lines)
+          for (const h of l.holes) {
+            if (h.kind !== 'secret') continue;
+            const a = onLine(l, h.at - 0.5), b = onLine(l, h.at + 0.5);
+            c.strokeStyle = '#c084fc';
+            c.lineWidth = 0.13;
+            c.setLineDash([0.18, 0.1]);
+            c.beginPath(), c.moveTo(a.x, a.y), c.lineTo(b.x, b.y), c.stroke();
+            c.setLineDash([]);
+          }
         const hot = '#ffd65a';
         const frame = (x: number, y: number, w: number, h: number) => {
           c.fillStyle = 'rgba(255,214,90,.22)';
@@ -178,37 +212,36 @@ export function MapBuilder({ initial, name, onClose, onChange }: { initial: MapP
           c.lineWidth = 2.5 * px;
           c.strokeRect(x, y, w, h);
         };
-        const line = (keys: string[], bad = false) => {
-          for (const [w, col] of [[8, '#1b130b'], [5, bad ? '#ff8f7a' : hot]] as const) {
+        const line = (a: Pt, b: Pt) => {
+          for (const [w, col] of [[8, '#1b130b'], [5, hot]] as const) {
             c.strokeStyle = col;
             c.lineWidth = w * px;
-            c.beginPath();
-            for (const k of keys) {
-              const e = parseEdge(k);
-              c.moveTo(e.i, e.j), c.lineTo(e.i + (e.dir === 'h' ? 1 : 0), e.j + (e.dir === 'v' ? 1 : 0));
-            }
-            c.stroke();
+            c.beginPath(), c.moveTo(a.x, a.y), c.lineTo(b.x, b.y), c.stroke();
           }
         };
         if (gesture?.kind === 'room') {
           const r = rectOf(gesture.a, gesture.b);
           frame(r.i, r.j, r.w, r.h);
-          const s = `${r.w} × ${r.h} · ${(r.w * 1.5).toLocaleString('de')} × ${(r.h * 1.5).toLocaleString('de')} m`;
+          const s = `${r.w} × ${r.h} · ${(r.w * 1.5).toLocaleString(i18n.language)} × ${(r.h * 1.5).toLocaleString(i18n.language)} m`;
           c.font = `600 ${15 * px}px Georgia, serif`;
           const w = c.measureText(s).width + 14 * px, y = r.j * view.k + view.y > 32 ? r.j - 28 * px : r.j + 6 * px;
           c.fillStyle = '#1b130b';
           c.fillRect(r.i, y, w, 23 * px);
           c.fillStyle = '#ffe9b0';
           c.fillText(s, r.i + 7 * px, y + 16.5 * px);
-        } else if (gesture?.kind === 'wall') line(lineEdges(gesture.a, gesture.b));
+        } else if (gesture?.kind === 'wall') line(gesture.a, straighten(gesture.a, gesture.b));
         else if (!gesture && hover) {
           if (tool === 'room') frame(Math.floor(hover.x), Math.floor(hover.y), 1, 1);
           else if (tool === 'floor') {
             const o = Math.floor((brush - 1) / 2);
             frame(Math.floor(hover.x) - o, Math.floor(hover.y) - o, brush, brush);
           } else if (tool === 'edge' && edge !== 'wall') {
-            const k = edgeNear(plan, hover.x, hover.y);
-            if (k) line([k]);
+            const w = wallSpot(plan, hover);
+            if (w?.line) line(onLine(w.line, w.at - 0.5), onLine(w.line, w.at + 0.5));
+            else if (w?.key) {
+              const e = parseEdge(w.key);
+              line({ x: e.i, y: e.j }, { x: e.i + (e.dir === 'h' ? 1 : 0), y: e.j + (e.dir === 'v' ? 1 : 0) });
+            }
           } else if (tool === 'edge') {
             c.fillStyle = hot;
             c.beginPath(), c.arc(Math.round(hover.x), Math.round(hover.y), 6 * px, 0, 7), c.fill();
@@ -250,7 +283,7 @@ export function MapBuilder({ initial, name, onClose, onChange }: { initial: MapP
       }
     });
     return () => cancelAnimationFrame(id);
-  }, [plan, view, size, gesture, hover, tool, brush, edge, thing, rot, sel, play, visible, seen, hero, walls]);
+  }, [plan, view, size, gesture, hover, tool, brush, edge, thing, rot, sel, play, visible, seen, hero, walls, i18n.language]);
 
   // ---- Zeiger
   const local = (e: { clientX: number; clientY: number }): Pt => {
@@ -262,16 +295,19 @@ export function MapBuilder({ initial, name, onClose, onChange }: { initial: MapP
   const clampCell = (p: Pt): Pt => ({ x: Math.max(0, Math.min(plan.cols - 1, Math.floor(p.x))), y: Math.max(0, Math.min(plan.rows - 1, Math.floor(p.y))) });
   const clampNode = (p: Pt): Pt => ({ x: Math.max(0, Math.min(plan.cols, Math.round(p.x))), y: Math.max(0, Math.min(plan.rows, Math.round(p.y))) });
   const dab = (base: MapPlan, p: Pt, f: Floor) => {
+    if (brush === 1) return paintAt(base, p.x, p.y, f);
     const o = Math.floor((brush - 1) / 2);
     return paintFloor(base, Math.floor(p.x) - o, Math.floor(p.y) - o, brush, brush, f);
   };
   const eraseAt = (base: MapPlan, p: Pt, what: 'thing' | 'edge' | 'floor' | null): [MapPlan, typeof what] => {
     if (!inside(p)) return [base, what];
     const k = edgeNear(base, p.x, p.y, 0.2, true);
+    const slant = k ? null : lineNear(base, p.x, p.y, 0.2);
+    if (slant && (what === null || what === 'edge') && !(what === null && thingAt(base, p.x, p.y))) return [removeLine(base, slant.line), 'edge'];
     if (k && (what === null || what === 'edge') && !(what === null && thingAt(base, p.x, p.y))) return [setEdges(base, [k], null), 'edge'];
     const t = thingAt(base, p.x, p.y);
     if (t && (what === null || what === 'thing')) return [removeThing(base, t.id), 'thing'];
-    if (what === null || what === 'floor') return [paintFloor(base, Math.floor(p.x), Math.floor(p.y), 1, 1, '.'), 'floor'];
+    if (what === null || what === 'floor') return [paintAt(base, p.x, p.y, '.'), 'floor'];
     return [base, what];
   };
 
@@ -303,8 +339,9 @@ export function MapBuilder({ initial, name, onClose, onChange }: { initial: MapP
     else if (tool === 'edge') {
       if (edge === 'wall') setGesture({ kind: 'wall', a: clampNode(p), b: clampNode(p) });
       else {
-        const k = edgeNear(base, p.x, p.y);
-        if (k) commit(setEdges(base, [k], base.edges[k] === edge ? 'wall' : edge));
+        const w = wallSpot(base, p);
+        if (w?.line) commit(toggleHole(base, w.line, w.at, edge));
+        else if (w?.key) commit(setEdges(base, [w.key], base.edges[w.key] === edge ? 'wall' : edge));
       }
     } else if (tool === 'erase') {
       const [n, what] = eraseAt(base, p, null);
@@ -313,7 +350,7 @@ export function MapBuilder({ initial, name, onClose, onChange }: { initial: MapP
     } else if (tool === 'thing') {
       const t = thingAt(base, p.x, p.y);
       // Teppiche und Treppen sind Unterlage: darauf lässt sich weiter aufstellen, solange sie nicht gewählt sind
-      if (t && !((THINGS[t.type] as { flat?: boolean }).flat && t.id !== sel && !(THINGS[thing] as { flat?: boolean }).flat)) (setSel(t.id), setGesture({ kind: 'move', base, id: t.id, dx: p.x - t.i, dy: p.y - t.j }));
+      if (t && !(thingInfo(t.type).flat && t.id !== sel && !thingInfo(thing).flat)) (setSel(t.id), setGesture({ kind: 'move', base, id: t.id, dx: p.x - t.i, dy: p.y - t.j }));
       else if (sel) setSel(null);
       else commit(addThing(base, thing, Math.floor(p.x), Math.floor(p.y), rot));
     }
@@ -364,10 +401,9 @@ export function MapBuilder({ initial, name, onClose, onChange }: { initial: MapP
     if (e.type === 'pointercancel') return setLive(null), setGesture(null);
     if (gesture.kind === 'room') {
       const r = rectOf(gesture.a, gesture.b);
-      commit(addRoom(hist.now, r.i, r.j, r.w, r.h, floor));
+      commit(addRoom(hist.now, r.i, r.j, r.w, r.h, floor, bevel));
     } else if (gesture.kind === 'wall') {
-      const keys = lineEdges(gesture.a, gesture.b);
-      if (keys.length) commit(setEdges(hist.now, keys, 'wall'));
+      commit(addWall(hist.now, gesture.a, straighten(gesture.a, gesture.b)));
     } else if (live) commit(live);
     setLive(null);
     setGesture(null);
@@ -376,7 +412,7 @@ export function MapBuilder({ initial, name, onClose, onChange }: { initial: MapP
   const picked = hist.now.things.find((t) => t.id === sel);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if ((e.target as HTMLElement).closest('input,select,textarea') || done) return;
+      if ((e.target as HTMLElement).closest('input,select,textarea') || done || leave) return;
       const mod = e.ctrlKey || e.metaKey;
       if (mod && e.key.toLowerCase() === 'z') (e.preventDefault(), e.shiftKey ? redo() : undo());
       else if (mod && e.key.toLowerCase() === 'y') (e.preventDefault(), redo());
@@ -390,11 +426,10 @@ export function MapBuilder({ initial, name, onClose, onChange }: { initial: MapP
     return () => window.removeEventListener('keydown', key);
   });
 
-  const hint = TOOLS.find(([k]) => k === tool)![3];
   const floorsRow = (
-    <Tiles label="Böden">
+    <Tiles label={t('maps.builder.tools.floor')}>
       {(Object.keys(FLOORS) as Floor[]).filter((f) => f !== '.').map((f) => (
-        <Tile key={f} on={floor === f} onClick={() => setFloor(f)} name={FLOORS[f].name}>
+        <Tile key={f} on={floor === f} onClick={() => setFloor(f)} name={t(`maps.builder.floors.${FLOORS[f].key}`)}>
           <Swatch w={44} h={44} draw={(c) => floorSwatch(f, c)} />
         </Tile>
       ))}
@@ -402,31 +437,34 @@ export function MapBuilder({ initial, name, onClose, onChange }: { initial: MapP
   );
   const options: ReactNode =
     tool === 'room' ? (
-      floorsRow
+      <>
+        <Chips label={t('maps.builder.corners')} items={[[false, t('maps.builder.square')], [true, t('maps.builder.bevel')]]} value={bevel} onPick={setBevel} />
+        {floorsRow}
+      </>
     ) : tool === 'floor' ? (
       <>
-        <Chips label="Pinsel" items={[[1, '1 Feld'], [2, '2 × 2'], [3, '3 × 3'], [5, '5 × 5']]} value={brush} onPick={setBrush} />
+        <Chips label={t('maps.brush')} items={[[1, '1 × 1'], [2, '2 × 2'], [3, '3 × 3'], [5, '5 × 5']]} value={brush} onPick={setBrush} />
         {floorsRow}
       </>
     ) : tool === 'edge' ? (
-      <Chips label="Art" items={EDGES} value={edge} onPick={setEdge} />
+      <Chips label={t('maps.wallMode')} items={EDGES.map((k) => [k, t(`maps.wallModes.${k}`)] as const)} value={edge} onPick={setEdge} />
     ) : tool === 'thing' ? (
       <>
         <div className="flex shrink-0 gap-1.5">
           <button type="button" className="btn-secondary !px-3" onClick={() => (picked ? commit(changeThing(hist.now, picked.id, { rot: (picked.rot + 1) % 4 })) : setRot((r) => (r + 1) % 4))}>
             <RotateCw className="h-4 w-4" style={{ transform: `rotate(${(picked?.rot ?? rot) * 90}deg)` }} />
-            Drehen
+            {t('maps.builder.rotate')}
           </button>
           {picked && (
             <button type="button" className="btn-secondary !px-3 text-red-800 dark:text-red-300" onClick={() => (commit(removeThing(hist.now, picked.id)), setSel(null))}>
               <Trash2 className="h-4 w-4" />
-              {THINGS[picked.type].name} löschen
+              {t('common.delete')}: {t(`maps.builder.things.${picked.type}`)}
             </button>
           )}
         </div>
-        <Tiles label="Objekte">
+        <Tiles label={t('maps.builder.tools.thing')}>
           {(Object.keys(THINGS) as ThingType[]).map((k) => (
-            <Tile key={k} on={thing === k} onClick={() => (setThing(k), setSel(null))} name={THINGS[k].name}>
+            <Tile key={k} on={thing === k} onClick={() => (setThing(k), setSel(null))} name={t(`maps.builder.things.${k}`)}>
               <span className="grid h-11 w-11 place-items-center bg-[#b9a27c]">
                 <Swatch w={40} h={40} draw={(c) => thingSwatch(k, c)} />
               </span>
@@ -436,32 +474,32 @@ export function MapBuilder({ initial, name, onClose, onChange }: { initial: MapP
       </>
     ) : null;
 
-  return (
+  return createPortal(
     <div className="safe-frame fixed inset-0 z-50 flex flex-col bg-parchment-100 dark:bg-night-900" data-testid="map-builder">
       <header className="flex items-center gap-1 border-b border-parchment-400/60 px-2 py-1.5 dark:border-night-700 sm:gap-2 sm:px-3">
-        <button type="button" className="btn-icon h-11 w-11 shrink-0" onClick={play ? () => setPlay(false) : onClose} aria-label={play ? 'Zurück zum Bauen' : 'Editor schließen'}>
+        <button type="button" className="btn-icon h-11 w-11 shrink-0" onClick={() => (play ? setPlay(false) : dirty ? setLeave(true) : onClose())} aria-label={t(play ? 'maps.builder.backToBuild' : 'maps.builder.close')}>
           <ArrowLeft className="h-5 w-5" />
         </button>
-        <h1 className="min-w-0 flex-1 truncate font-display text-base font-bold sm:text-lg">{play ? 'Probespiel' : name}</h1>
+        <h1 className="min-w-0 flex-1 truncate font-display text-base font-bold sm:text-lg">{play ? t('maps.builder.tryTitle') : name}</h1>
         {play ? (
           <button type="button" className="btn-primary min-h-11" onClick={() => setPlay(false)}>
-            Weiterbauen
+            {t('maps.builder.backToBuild')}
           </button>
         ) : (
           <>
-            <button type="button" className="btn-icon h-11 w-11 shrink-0 disabled:opacity-35" onClick={undo} disabled={!hist.past.length} aria-label="Rückgängig" title="Rückgängig (Strg+Z)">
+            <button type="button" className="btn-icon h-11 w-11 shrink-0 disabled:opacity-35" onClick={undo} disabled={!hist.past.length} aria-label={t('maps.builder.undo')} title={t('maps.builder.undo')}>
               <Undo2 className="h-5 w-5" />
             </button>
-            <button type="button" className="btn-icon h-11 w-11 shrink-0 disabled:opacity-35" onClick={redo} disabled={!hist.next.length} aria-label="Wiederholen" title="Wiederholen (Strg+Umschalt+Z)">
+            <button type="button" className="btn-icon h-11 w-11 shrink-0 disabled:opacity-35" onClick={redo} disabled={!hist.next.length} aria-label={t('maps.builder.redo')} title={t('maps.builder.redo')}>
               <Redo2 className="h-5 w-5" />
             </button>
-            <button type="button" className="btn-secondary min-h-11 !px-3" onClick={startPlay} aria-label="Ausprobieren">
+            <button type="button" className="btn-secondary min-h-11 !px-3" onClick={startPlay} aria-label={t('maps.builder.try')}>
               <Play className="h-4 w-4" />
-              <span className="hidden sm:inline">Ausprobieren</span>
+              <span className="hidden sm:inline">{t('maps.builder.try')}</span>
             </button>
             <button type="button" className="btn-primary min-h-11 !px-3" onClick={() => (setSel(null), setDone(true))}>
               <Check className="h-4 w-4" />
-              Fertig
+              {t('maps.builder.done')}
             </button>
           </>
         )}
@@ -470,22 +508,22 @@ export function MapBuilder({ initial, name, onClose, onChange }: { initial: MapP
       <div className="flex min-h-0 flex-1 flex-col-reverse lg:flex-row">
         {play ? (
           <div className="flex flex-wrap items-center gap-2 border-t border-parchment-400/60 p-3 dark:border-night-700 lg:w-72 lg:flex-col lg:items-stretch lg:border-r lg:border-t-0">
-            <p className="w-full text-sm">Ziehe die blaue Figur durch die Karte. Sie sieht nur, was Mauern und Türen freigeben. Tippe auf eine Tür, um sie zu öffnen.</p>
-            <Chips label="Helligkeit" items={[[false, 'Hell'], [true, 'Dunkel']]} value={dark} onPick={(v) => (setDark(v), setSeen([]))} icon={dark ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />} />
-            {dark && <p className="flex w-full gap-2 text-sm"><Lightbulb className="mt-0.5 h-4 w-4 shrink-0" />Licht kommt nur von Fackeln, Kerzen und Feuerstellen.</p>}
+            <p className="w-full text-sm">{t('maps.builder.tryHint')}</p>
+            <Chips label={t('maps.builder.brightness')} items={[[false, t('maps.builder.bright')], [true, t('maps.builder.dark')]]} value={dark} onPick={(v) => (setDark(v), setSeen([]))} icon={dark ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />} />
+            {dark && <p className="flex w-full gap-2 text-sm"><Lightbulb className="mt-0.5 h-4 w-4 shrink-0" />{t('maps.builder.darkHint')}</p>}
           </div>
         ) : (
           <aside className="flex max-h-[46%] shrink-0 flex-col-reverse border-t border-parchment-400/60 dark:border-night-700 lg:max-h-none lg:w-72 lg:flex-col lg:border-r lg:border-t-0">
-            <div role="radiogroup" aria-label="Werkzeug" className="grid shrink-0 grid-cols-6 gap-0.5 p-1.5 lg:grid-cols-3 lg:gap-1 lg:p-2">
-              {TOOLS.map(([k, I, label]) => (
+            <div role="radiogroup" aria-label={t('maps.tool')} className="grid shrink-0 grid-cols-6 gap-0.5 p-1.5 lg:grid-cols-3 lg:gap-1 lg:p-2">
+              {TOOLS.map(([k, I]) => (
                 <button key={k} type="button" role="radio" aria-checked={tool === k} onClick={() => (setTool(k), setSel(null), setHover(null))} className={`flex min-h-[3.25rem] flex-col items-center justify-center gap-0.5 rounded-lg text-[13px] font-semibold leading-tight ${tool === k ? 'bg-parchment-800 text-parchment-50 dark:bg-parchment-300 dark:text-ink' : 'hover:bg-parchment-200/80 dark:hover:bg-night-700'}`}>
                   <I className="h-5 w-5" />
-                  {label}
+                  {t(`maps.builder.tools.${k}`)}
                 </button>
               ))}
             </div>
             <div className="flex min-h-0 flex-col gap-2 px-2 pt-2 lg:flex-1 lg:overflow-y-auto lg:border-t lg:border-parchment-400/60 lg:p-3 lg:dark:border-night-700">
-              <p className="text-sm leading-snug lg:mb-1">{hint}</p>
+              <p className="text-sm leading-snug lg:mb-1">{t(`maps.builder.hints.${tool}`)}</p>
               {options}
             </div>
           </aside>
@@ -502,7 +540,7 @@ export function MapBuilder({ initial, name, onClose, onChange }: { initial: MapP
             onContextMenu={(e) => e.preventDefault()}
             data-testid="builder-stage"
           >
-            <canvas ref={screen} className="block h-full w-full" role="img" aria-label={`Karte ${name}, ${plan.cols} mal ${plan.rows} Felder`} />
+            <canvas ref={screen} className="block h-full w-full" role="img" aria-label={`${name}, ${plan.cols} × ${plan.rows}`} />
           </div>
           {play &&
             view &&
@@ -519,14 +557,14 @@ export function MapBuilder({ initial, name, onClose, onChange }: { initial: MapP
                     onClick={() => setOpen((o) => { const n = new Set(o); if (!n.delete(w.id)) n.add(w.id); return n; })}
                     className={`absolute grid h-9 w-9 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 border-white text-white shadow-lg ${w.open ? 'bg-emerald-700' : w.secret ? 'bg-purple-700' : 'bg-amber-800'}`}
                     style={{ left: view.x + x * view.k, top: view.y + y * view.k }}
-                    aria-label={`${w.secret ? 'Geheimtür' : 'Tür'} ${w.open ? 'schließen' : 'öffnen'}`}
+                    aria-label={`${t(w.secret ? 'maps.secretDoor' : 'maps.door')}: ${t(w.open ? 'maps.doorOpen' : 'maps.doorClosed')}`}
                   >
                     {w.open ? <DoorOpen className="h-4 w-4" /> : <DoorClosed className="h-4 w-4" />}
                   </button>
                 );
               })}
           <div className="absolute right-2 top-2 flex flex-col overflow-hidden rounded-lg bg-parchment-50 text-ink shadow-lg dark:bg-night-800 dark:text-parchment-100">
-            {([[Plus, 'Vergrößern', () => zoomAt(1.3, { x: size.w / 2, y: size.h / 2 })], [Minus, 'Verkleinern', () => zoomAt(1 / 1.3, { x: size.w / 2, y: size.h / 2 })], [Maximize, 'Ganze Karte', () => setView(fitTo(size))]] as const).map(([I, l, f]) => (
+            {([[Plus, t('maps.zoomIn'), () => zoomAt(1.3, { x: size.w / 2, y: size.h / 2 })], [Minus, t('maps.zoomOut'), () => zoomAt(1 / 1.3, { x: size.w / 2, y: size.h / 2 })], [Maximize, t('maps.builder.fit'), () => setView(fitTo(size))]] as const).map(([I, l, f]) => (
               <button key={l} type="button" className="grid h-11 w-11 place-items-center hover:bg-parchment-200 dark:hover:bg-night-700" onClick={f} aria-label={l} title={l}>
                 <I className="h-5 w-5" />
               </button>
@@ -534,12 +572,23 @@ export function MapBuilder({ initial, name, onClose, onChange }: { initial: MapP
           </div>
         </div>
       </div>
-      {done && <DoneDialog plan={hist.now} name={name} onClose={() => setDone(false)} />}
-    </div>
+      {done && <DoneDialog plan={hist.now} name={name} saving={saving} onSave={save} onClose={() => !saving && setDone(false)} />}
+      <ConfirmDialog open={leave} title={t('maps.builder.leaveTitle')} message={t('maps.builder.leaveText')} confirmLabel={t('maps.builder.discard')} onCancel={() => setLeave(false)} onConfirm={onClose} />
+    </div>,
+    document.body,
   );
 }
 
 const rectOf = (a: Pt, b: Pt) => ({ i: Math.min(a.x, b.x), j: Math.min(a.y, b.y), w: Math.abs(a.x - b.x) + 1, h: Math.abs(a.y - b.y) + 1 });
+
+/** Stelle für Tür oder Fenster: eine schräge Mauer in Reichweite, sonst die nächste Feldkante */
+function wallSpot(p: MapPlan, q: Pt): { line?: MapPlan['lines'][number]; at: number; key?: string } | null {
+  const slant = lineNear(p, q.x, q.y, 0.35);
+  const straight = edgeNear(p, q.x, q.y, 0.2, true);
+  if (slant && !straight && lineLength(slant.line) > 1.3) return { line: slant.line, at: slant.at };
+  const key = edgeNear(p, q.x, q.y);
+  return key ? { key, at: 0 } : null;
+}
 
 /** am Handy eine Reihe zum Wischen, am Laptop ein Block */
 function Tiles({ label, children }: { label: string; children: ReactNode }) {
@@ -553,7 +602,7 @@ function Tile({ on, name, onClick, children }: { on: boolean; name: string; onCl
   return (
     <button type="button" aria-pressed={on} onClick={onClick} className={`flex w-[4.4rem] shrink-0 flex-col items-center gap-1 rounded-lg p-1 text-center text-[13px] leading-tight lg:w-auto ${on ? 'bg-parchment-800 text-parchment-50 dark:bg-parchment-300 dark:text-ink' : 'hover:bg-parchment-200/80 dark:hover:bg-night-700'}`}>
       <span className="overflow-hidden rounded">{children}</span>
-      <span className="max-w-full hyphens-auto break-words" lang="de">{name}</span>
+      <span className="max-w-full hyphens-auto break-words">{name}</span>
     </button>
   );
 }
@@ -570,43 +619,41 @@ function Chips<V extends string | number | boolean>({ label, items, value, onPic
   );
 }
 
-function DoneDialog({ plan, name, onClose }: { plan: MapPlan; name: string; onClose: () => void }) {
-  const d = useMemo(() => derive(plan), [plan]);
-  const count = (f: (w: MapWall) => boolean) => d.walls.filter(f).length;
-  const rows: [string, string, number][] = [
-    ['Mauerstrecke, die Sicht und Weg versperrt', 'Mauerstrecken, die Sicht und Weg versperren', count((w) => w.kind === 'wall')],
-    ['Tür zum Öffnen', 'Türen zum Öffnen', count((w) => w.kind === 'door' && !w.secret)],
-    ['Geheimtür, für Spieler eine Mauer', 'Geheimtüren, für Spieler eine Mauer', count((w) => w.secret)],
-    ['Fenster', 'Fenster', count((w) => w.kind === 'window')],
-    ['Lichtquelle', 'Lichtquellen', d.lights.length],
-    ['Feld schwieriges Gelände', 'Felder schwieriges Gelände', d.hardCells],
-  ];
+function DoneDialog({ plan, name, saving, onSave, onClose }: { plan: MapPlan; name: string; saving: boolean; onSave: () => void; onClose: () => void }) {
+  const { t } = useTranslation();
+  const d = useMemo(() => derivePlan(plan), [plan]);
+  const doors = (secret: boolean) => d.walls.filter((w) => w.kind === 'door' && w.secret === secret).length;
+  const rows = ([
+    ['doors', doors(false)],
+    ['secrets', doors(true)],
+    ['windows', d.walls.filter((w) => w.kind === 'window').length],
+    ['lights', d.lights.length],
+    ['terrain', d.hardCells],
+  ] as const).filter(([, n]) => n > 0);
   return (
-    <div className="fixed inset-0 z-[60] grid place-items-center overflow-y-auto bg-black/60 p-4" onClick={onClose}>
-      <div role="dialog" aria-modal="true" aria-label="Karte fertig" className="parchment w-full max-w-lg space-y-3 p-4" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center gap-2">
-          <h2 className="flex-1 font-display text-lg font-bold">{name}</h2>
-          <button type="button" className="btn-icon h-11 w-11" onClick={onClose} aria-label="Schließen" autoFocus>
-            <X className="h-5 w-5" />
-          </button>
-        </div>
+    <Modal open title={name} onClose={onClose} size="max-w-lg">
+      <div className="space-y-3">
         <div className="overflow-hidden rounded-lg">
           <Swatch w={440} h={Math.round((440 * plan.rows) / plan.cols)} draw={(c) => { renderPlan(plan, c.width / plan.cols, c); c.style.width = '100%'; c.style.height = 'auto'; }} />
         </div>
-        <p className="text-sm">Aus deinem Bauplan übernimmt die Karte automatisch:</p>
-        <ul className="space-y-1 text-base">
-          {rows.filter(([, , n]) => n > 0).map(([one, many, n]) => (
-            <li key={one} className="flex gap-3">
-              <b className="w-8 shrink-0 text-right tabular-nums">{n}</b>
-              {n === 1 ? one : many}
-            </li>
-          ))}
-        </ul>
-        <p className="text-sm">Danach liegt sie wie jede andere Karte im DM-Bereich, mit Figuren, Nebel, Fallen, Raumnotizen und Wetter. Im Entwurf wird noch nichts gespeichert.</p>
-        <button type="button" className="btn-primary min-h-11 w-full" onClick={onClose}>
-          Weiterbauen
-        </button>
+        <p className="text-sm">{t('maps.builder.doneText')}</p>
+        {rows.length > 0 && (
+          <ul className="flex flex-wrap gap-x-4 gap-y-1 font-semibold">
+            {rows.map(([k, count]) => (
+              <li key={k}>{t(`maps.builder.count.${k}`, { count })}</li>
+            ))}
+          </ul>
+        )}
+        <div className="flex justify-end gap-2">
+          <button type="button" className="btn-secondary min-h-11" disabled={saving} onClick={onClose}>
+            {t('maps.builder.backToBuild')}
+          </button>
+          <button type="button" className="btn-primary min-h-11" disabled={saving} onClick={onSave}>
+            {saving ? <Spinner className="h-4 w-4" /> : <Check className="h-4 w-4" />}
+            {t('common.save')}
+          </button>
+        </div>
       </div>
-    </div>
+    </Modal>
   );
 }
