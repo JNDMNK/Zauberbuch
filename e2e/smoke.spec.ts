@@ -27,9 +27,10 @@ test('Infotafel: Geschichte mit Reitern, Spieler sieht freigegebenen NPC', async
   await call(page.request, 'POST', `/api/npcs/stories/${story.id}`, { name: 'Balin', revealed: true });
   await call(page.request, 'POST', `/api/npcs/stories/${story.id}`, { name: 'Geheimer Drache', revealed: false });
   await page.goto(`/board/${story.id}`);
-  for (const tab of ['Beiträge', 'Termine', 'Welt', 'Quests', 'Gruppenkasse', 'DM']) await expect(page.getByRole('button', { name: tab, exact: true }).first()).toBeVisible();
+  for (const tab of ['Beiträge', 'Termine']) await expect(page.getByRole('button', { name: tab, exact: true }).first()).toBeVisible();
   const pp = await loggedIn(browser, player, password);
   await pp.goto(`/board/${story.id}?tab=npcs`);
+  for (const tab of ['Beiträge', 'Termine', 'Welt', 'Quests', 'Gruppe & Läden']) await expect(pp.getByRole('button', { name: tab, exact: true }).first()).toBeVisible();
   await expect(pp.getByText('Balin').first()).toBeVisible();
   await expect(pp.getByText('Geheimer Drache')).toHaveCount(0);
   await pp.context().close();

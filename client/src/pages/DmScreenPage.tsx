@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Dices, Eye, EyeOff, Flame, Heart, MonitorCog, PawPrint, Plus, Search, Skull, Star, Swords } from 'lucide-react';
+import { Dices, Eye, EyeOff, Flame, Heart, PawPrint, Plus, Search, Skull, Star, Swords } from 'lucide-react';
 import { localized, type DiceRollDto, type DmScreenDto, type WikiEntryDto } from '@zauberbuch/shared';
 import { api } from '../lib/api';
 import { errorMessage } from '../lib/errors';
@@ -30,11 +30,12 @@ function hpTone(cur: number, max: number) {
   return r <= 0 ? 'bg-red-900' : r < 0.25 ? 'bg-red-600' : r < 0.5 ? 'bg-amber-500' : 'bg-emerald-600';
 }
 
-/** DM-Bildschirm: Gruppe auf einen Blick, verdeckte Schnellwürfe, SG-Tabelle und Regel-Spickzettel */
+/** Überblick im DM-Bereich (DM-Bildschirm): Gruppe auf einen Blick, verdeckte Schnellwürfe, SG-Tabelle und Regel-Spickzettel */
 export function DmScreenPage() {
   const { t, i18n } = useTranslation();
   const toast = useToast();
   const params = useParams();
+  const location = useLocation();
   const { story: active, stories } = useActiveStory();
   const dmStories = useMemo(() => (stories ?? []).filter((s) => s.role === 'dm'), [stories]);
   const storyId = params.storyId ?? (active?.role === 'dm' ? active.id : dmStories[0]?.id);
@@ -89,31 +90,10 @@ export function DmScreenPage() {
   return (
     <div className="space-y-4" data-testid="dm-screen">
       {effectFor && <EffectsDialog characters={data.characters} characterId={effectFor} onClose={() => (setEffectFor(null), load())} />}
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="flex items-center gap-2 font-display text-3xl font-bold">
-          <MonitorCog className="h-7 w-7" />
-          {t('dmScreen.title')}
-        </h1>
-        {dmStories.length > 1 ? (
-          <select className="input !w-auto" value={storyId} onChange={(e) => (window.location.href = `/dm-screen/${e.target.value}`)} aria-label={t('dmScreen.story')}>
-            {dmStories.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-          </select>
-        ) : (
-          <span className="badge bg-parchment-200 text-parchment-900 dark:bg-night-700 dark:text-parchment-200">{data.storyName}</span>
-        )}
-        <Link to={`/board/${data.storyId}`} className="btn-ghost ml-auto">
-          {t('dmScreen.toBoard')}
-        </Link>
-      </div>
-
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
         <div className="space-y-4 xl:col-span-8">
           {data.encounter && (
-            <Link to={`/combat/${data.encounter.id}`} className="card flex flex-wrap items-center gap-3 border-red-700/40 p-3 hover:bg-parchment-100 dark:hover:bg-night-700" data-testid="dm-screen-encounter">
+            <Link to={`/dm/${data.storyId}/combat/${data.encounter.id}`} className="card flex flex-wrap items-center gap-3 border-red-700/40 p-3 hover:bg-parchment-100 dark:hover:bg-night-700" data-testid="dm-screen-encounter">
               <Swords className="h-5 w-5 text-red-800 dark:text-red-300" />
               <span className="font-display font-bold">{data.encounter.name}</span>
               <span className="text-sm">{t('dmScreen.round', { n: data.encounter.round })}</span>
@@ -150,7 +130,7 @@ export function DmScreenPage() {
                   {data.characters.map((c) => (
                     <tr key={c.id} className="align-top">
                       <td className="py-1.5 pr-2">
-                        <Link to={`/characters/${c.id}`} className="font-semibold hover:underline">
+                        <Link to={`/characters/${c.id}`} state={{ from: { to: location.pathname, label: t('dmScreen.title') } }} className="font-semibold hover:underline">
                           {c.name}
                         </Link>
                         <span className="block text-xs text-parchment-700 dark:text-parchment-400">

@@ -1,13 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { BookHeart, BookOpen, ChevronDown, Library, LogOut, Menu, MessagesSquare, Moon, ScrollText, Settings, Shield, Sun, Swords, UserRound, X, BookOpenText } from 'lucide-react';
+import { BookHeart, BookOpen, ChevronDown, Library, LogOut, Menu, MessagesSquare, Moon, ScrollText, Settings, Shield, Sun, Swords, Crown, UserRound, X, BookOpenText } from 'lucide-react';
 import { LOCALES } from '@zauberbuch/shared';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { useToast } from '../context/ToastContext';
 import { useBoardUnread } from '../hooks/useBoardUnread';
 import { useCombatActive } from '../hooks/useCombatActive';
+import { useActiveStory } from '../hooks/useActiveStory';
 import { StorySwitcher } from './StorySwitcher';
 import { NotificationBell } from './NotificationBell';
 import { QuickSearch, SearchButton } from './QuickSearch';
@@ -76,7 +77,7 @@ function UserMenu() {
     <div ref={ref} className="relative">
       <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="menu" aria-label={user.username} title={user.username} className="btn-ghost !px-2">
         {user.avatarUrl ? <Avatar src={user.avatarUrl} name={user.username} className="h-6 w-6" /> : <UserRound className="h-5 w-5" />}
-        <span className="hidden max-w-[10rem] truncate sm:inline">{user.username}</span>
+        <span className="hidden max-w-[10rem] truncate sm:inline nav:hidden wide:inline">{user.username}</span>
         <ChevronDown className="h-4 w-4" />
       </button>
       {open && (
@@ -169,6 +170,12 @@ function SpellsMenu({ navCls }: { navCls: (s: { isActive: boolean }) => string }
 export function Header() {
   const { t } = useTranslation();
   const { user, canAccessAdmin, isEditor } = useAuth();
+  const { story: activeStory, stories: myStories } = useActiveStory();
+  // DM-Bereich statt „Kampf“, wenn man die aktive Geschichte leitet (ohne aktive Geschichte: sobald man eine leitet)
+  const isDm = activeStory ? activeStory.role === 'dm' : !!myStories?.some((s) => s.role === 'dm');
+  // „Kampf“ entfällt nur, wenn man dort nichts als Spieler zu suchen hat
+  const playsToo = activeStory ? activeStory.role !== 'dm' : !!myStories?.some((s) => s.role !== 'dm');
+  const showCombat = !isDm || playsToo;
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
   const unread = useBoardUnread(Boolean(user));
@@ -208,11 +215,20 @@ export function Header() {
         {t('nav.board')}
         {unreadBadge}
       </NavLink>
-      <NavLink to="/combat" state={{ fromNav: true }} className={navCls}>
-        <Swords className="h-4 w-4" />
-        {t('nav.combat')}
-        {combatDot}
-      </NavLink>
+      {isDm && (
+        <NavLink to="/dm" className={navCls}>
+          <Crown className="h-4 w-4" />
+          {t('nav.dm')}
+          {!showCombat && combatDot}
+        </NavLink>
+      )}
+      {showCombat && (
+        <NavLink to="/combat" state={{ fromNav: true }} className={navCls}>
+          <Swords className="h-4 w-4" />
+          {t('nav.combat')}
+          {combatDot}
+        </NavLink>
+      )}
       <NavLink to="/wiki" className={navCls}>
         <BookOpenText className="h-4 w-4" />
         {t('nav.wiki')}
@@ -253,17 +269,44 @@ export function Header() {
     </>
   );
 
+  // Handy: feste Leiste unten mit den häufigsten Zielen, der Rest unter „Menü“
+  const barCls = (active: boolean) =>
+    `relative flex min-w-0 flex-1 flex-col items-center gap-0.5 px-1 py-1.5 font-display text-[0.7rem] font-semibold ${active ? 'text-ink dark:text-parchment-50' : 'text-parchment-700 dark:text-parchment-400'}`;
+  const at = (...paths: string[]) => paths.some((p) => (p === '/' ? location.pathname === '/' : location.pathname.startsWith(p)));
+  const barItem = (to: string, active: boolean, I: typeof Swords, label: string, mark?: ReactNode) => (
+    <Link to={to} state={{ fromNav: true }} className={barCls(active)} aria-current={active ? 'page' : undefined}>
+      <span className={`relative rounded-full px-3 py-0.5 ${active ? 'bg-parchment-300/80 dark:bg-night-700' : ''}`}>
+        <I className="h-5 w-5" />
+        {mark && <span className="absolute -right-1 -top-1 flex">{mark}</span>}
+      </span>
+      <span className="max-w-full truncate">{label}</span>
+    </Link>
+  );
+  const bottomBar = user && (
+    <nav aria-label={t('nav.quick')} data-testid="bottom-bar" className="fixed inset-x-0 bottom-0 z-[38] flex border-t border-parchment-400/60 bg-parchment-100/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden print:hidden dark:border-night-700 dark:bg-night-900/95">
+      {barItem('/characters', at('/characters'), ScrollText, t('nav.short.characters'))}
+      {isDm ? barItem('/dm', at('/dm', '/combat'), Crown, t('nav.dm'), combatDot) : barItem('/combat', at('/combat'), Swords, t('nav.combat'), combatDot)}
+      {barItem('/board', at('/board'), MessagesSquare, t('nav.board'), unreadBadge)}
+      {barItem('/', at('/', '/spell'), BookOpen, t('nav.spells'))}
+      <button type="button" className={barCls(mobileOpen)} onClick={() => setMobileOpen((o) => !o)} aria-expanded={mobileOpen}>
+        <span className="px-3 py-0.5">{mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}</span>
+        {t('nav.menu')}
+      </button>
+    </nav>
+  );
+
   return (
+    <>
     <header className="sticky top-0 z-40 border-b border-parchment-400/60 bg-parchment-100/85 backdrop-blur dark:border-night-700 dark:bg-night-900/85">
       <div className="mx-auto flex max-w-[2200px] items-center gap-3 px-4 py-2.5">
-        <Link to="/" className="flex items-center gap-2" aria-label={t('app.title')}>
+        <Link to="/start" className="flex items-center gap-2" aria-label={t('app.title')}>
           <img src="/favicon.svg" alt="" className="h-8 w-8" />
-          <span className="hidden flex-col leading-none sm:flex lg:hidden xl:flex">
+          <span className="hidden flex-col leading-none md:flex nav:hidden wide:flex">
             <span className="font-display text-xl font-bold tracking-wider">{t('app.title')}</span>
             <span className="text-xs italic text-parchment-700 dark:text-parchment-400">{t('app.subtitle')}</span>
           </span>
         </Link>
-        <nav className="ml-4 hidden items-center gap-1 lg:flex">{desktopLinks}</nav>
+        <nav className="ml-4 hidden items-center gap-1 nav:flex">{desktopLinks}</nav>
         <div className="ml-auto flex items-center gap-1.5">
           {user && <QuickSearch />}
           {user && <SearchButton />}
@@ -280,14 +323,14 @@ export function Header() {
           {user && <NotificationBell />}
           <UserMenu />
           {user && (
-            <button type="button" className="btn-icon relative lg:hidden" onClick={() => setMobileOpen((o) => !o)} aria-expanded={mobileOpen} aria-label={t('nav.menu')}>
+            <button type="button" className="btn-icon relative hidden md:inline-flex nav:hidden" onClick={() => setMobileOpen((o) => !o)} aria-expanded={mobileOpen} aria-label={t('nav.menu')}>
               {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
               {!mobileOpen && (unread > 0 || combats > 0) && <span className="absolute right-1 top-1 h-2.5 w-2.5 rounded-full bg-red-700" aria-hidden />}
             </button>
           )}
         </div>
       </div>
-      {mobileOpen && user && <nav className="flex flex-col gap-1 border-t border-parchment-400/60 px-4 py-3 lg:hidden dark:border-night-700">
+      {mobileOpen && user && <nav className="flex flex-col gap-1 border-t border-parchment-400/60 px-4 py-3 nav:hidden dark:border-night-700">
           {mobileLinks}
           <div className="mt-1 flex items-center gap-2 border-t border-parchment-400/60 pt-2 sm:hidden dark:border-night-700">
             <LanguageSwitch />
@@ -295,5 +338,7 @@ export function Header() {
           </div>
         </nav>}
     </header>
+    {bottomBar}
+    </>
   );
 }

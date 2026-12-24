@@ -9,7 +9,7 @@ export async function login(page: Page, username: string, password: string) {
   await page.fill('input[autocomplete=username]', username);
   await page.fill('input[type=password]', password);
   await page.click('button[type=submit]');
-  await page.waitForURL((url) => url.pathname === '/');
+  await page.waitForURL((url) => !['/login', '/start'].includes(url.pathname));
 }
 
 /** neuer Browser-Kontext mit angemeldetem Benutzer */
@@ -36,7 +36,7 @@ export async function storyWithPlayer(admin: Page, name: string) {
   const player = unique('spieler');
   const user = (await call(admin.request, 'POST', '/api/users', { username: player, password: 'password123' })).user;
   const story = (await call(admin.request, 'POST', '/api/stories', { name, members: [{ userId: user.id, role: 'player' }] })).story;
-  return { story, player, password: 'password123' };
+  return { story, player, userId: user.id as string, password: 'password123' };
 }
 
 /** einfaches Kartenbild (Raster) als Data-URL, erzeugt im Browser */

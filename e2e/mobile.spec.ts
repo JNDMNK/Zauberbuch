@@ -39,7 +39,7 @@ test('Handy: Infotafel, Laden, NSCs, DM-Bildschirm und Kampf-Menüs passen auf d
   await call(page.request, 'POST', `/api/npcs/stories/${story.id}`, { name: 'Bürgermeister Albrecht von Hohenstein' });
   const enc = (await call(page.request, 'POST', '/api/combat/encounters', { storyId: story.id, name: 'Überfall an der Brücke' })).encounter;
 
-  for (const url of [`/board/${story.id}`, `/board/${story.id}?tab=shops`, `/board/${story.id}?tab=npcs`, `/dm-screen/${story.id}`, `/combat/${enc.id}`]) {
+  for (const url of [`/board/${story.id}`, `/board/${story.id}?tab=shops`, `/board/${story.id}?tab=npcs`, `/dm/${story.id}`, `/dm/${story.id}/monsters`, `/dm/${story.id}/dates`, `/combat/${enc.id}`]) {
     await page.goto(url);
     await page.locator('main h1, main h2').first().waitFor();
     await page.waitForTimeout(400);

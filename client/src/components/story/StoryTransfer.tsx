@@ -8,10 +8,9 @@ import { Modal } from '../Modal';
 import { Spinner } from '../ui';
 
 /** DM: Inhalte der Geschichte als Datei sichern bzw. aus einer Datei hinzufügen */
-export function StoryTransferButton({ storyId, readOnly }: { storyId: string; readOnly: boolean }) {
+export function StoryTransferDialog({ storyId, readOnly, open, onClose }: { storyId: string; readOnly: boolean; open: boolean; onClose: () => void }) {
   const { t } = useTranslation();
   const toast = useToast();
-  const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState<'export' | 'import' | null>(null);
   const [result, setResult] = useState<Record<string, number | boolean> | null>(null);
   const file = useRef<HTMLInputElement>(null);
@@ -51,12 +50,7 @@ export function StoryTransferButton({ storyId, readOnly }: { storyId: string; re
     }
   };
   return (
-    <>
-      <button type="button" className="btn-secondary !py-1" onClick={() => setOpen(true)} title={t('transfer.hint')}>
-        <ArrowLeftRight className="h-4 w-4" />
-        <span className="hidden sm:inline">{t('transfer.button')}</span>
-      </button>
-      <Modal open={open} onClose={() => setOpen(false)} title={t('transfer.title')} size="max-w-lg">
+      <Modal open={open} onClose={onClose} title={t('transfer.title')} size="max-w-lg">
         <div className="space-y-4 text-sm">
           <p className="text-parchment-700 dark:text-parchment-400">{t('transfer.intro')}</p>
           <section className="space-y-2">
@@ -98,6 +92,20 @@ export function StoryTransferButton({ storyId, readOnly }: { storyId: string; re
           )}
         </div>
       </Modal>
+  );
+}
+
+/** Knopf mit dem Dialog dahinter */
+export function StoryTransferButton({ storyId, readOnly }: { storyId: string; readOnly: boolean }) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" className="btn-secondary !py-1" onClick={() => setOpen(true)} title={t('transfer.hint')}>
+        <ArrowLeftRight className="h-4 w-4" />
+        <span className="hidden sm:inline">{t('transfer.button')}</span>
+      </button>
+      <StoryTransferDialog storyId={storyId} readOnly={readOnly} open={open} onClose={() => setOpen(false)} />
     </>
   );
 }

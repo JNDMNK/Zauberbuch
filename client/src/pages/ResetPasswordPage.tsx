@@ -36,7 +36,7 @@ export function ResetPasswordPage() {
       const r = await api.resetPassword(token, password);
       if (r?.user) {
         setUser(r.user);
-        navigate('/', { replace: true });
+        navigate('/start', { replace: true });
         return;
       }
       setDone(true);

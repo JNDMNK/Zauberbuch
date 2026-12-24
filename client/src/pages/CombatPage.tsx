@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Plus, Swords } from 'lucide-react';
 import type { EncounterSummaryDto, StoryDto } from '@zauberbuch/shared';
@@ -16,7 +16,7 @@ import { CombatTabs } from '../components/combat/CombatTabs';
  * Übersicht der Kämpfe aus den eigenen Geschichten. Neue Kämpfe legen Dungeon Master einer Geschichte an.
  * Geschichten-Ansicht: nur Kämpfe der aktiven Geschichte; beim Aufruf über das Menü direkt in den laufenden Kampf.
  */
-export function CombatPage() {
+export function CombatPage({ embeddedStoryId }: { embeddedStoryId?: string }) {
   const { t, i18n } = useTranslation();
   const { user } = useAuth();
   const location = useLocation();
@@ -25,7 +25,8 @@ export function CombatPage() {
   const [stories, setStories] = useState<StoryDto[]>([]);
   const [showAll, setShowAll] = useState(false);
   const [error, setError] = useState<unknown>(null);
-  const activeStoryId = user?.activeStoryId ?? null;
+  const activeStoryId = embeddedStoryId ?? user?.activeStoryId ?? null;
+  const base = embeddedStoryId ? `/dm/${embeddedStoryId}/combat` : '/combat';
   const fromNav = Boolean((location.state as { fromNav?: boolean } | null)?.fromNav);
 
   useEffect(() => {
@@ -48,11 +49,14 @@ export function CombatPage() {
   useEffect(() => {
     if (!fromNav || !storyMode || !encounters) return;
     const running = encounters.filter((e) => !e.ended);
-    if (running.length === 1) navigate(`/combat/${running[0].id}`, { replace: true });
-  }, [fromNav, storyMode, encounters, navigate]);
+    if (running.length === 1) navigate(`${base}/${running[0].id}`, { replace: true });
+  }, [fromNav, storyMode, encounters, navigate, base]);
 
   if (error) return <Alert>{errorMessage(t, error)}</Alert>;
   if (!encounters) return <PageSpinner />;
+
+  // geleitete Geschichte: Kämpfe liegen im DM-Bereich
+  if (!embeddedStoryId && storyMode && activeStory?.myRole === 'dm') return <Navigate to={`/dm/${activeStory.id}/combat`} state={location.state} replace />;
 
   const dmStories = stories.filter((s) => s.myRole === 'dm' && !s.archived);
   const isEditor = dmStories.length > 0;
@@ -62,7 +66,7 @@ export function CombatPage() {
     <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3 3xl:grid-cols-4 4xl:grid-cols-5">
       {items.map((e) => (
         <li key={e.id}>
-          <Link to={`/combat/${e.id}`} className="parchment block p-4 transition hover:shadow-cardhover">
+          <Link to={`${base}/${e.id}`} className="parchment block p-4 transition hover:shadow-cardhover">
             <div className="flex items-start gap-3">
               <Swords className={`mt-1 h-5 w-5 shrink-0 ${e.ended ? 'text-parchment-500' : 'text-red-700 dark:text-red-400'}`} />
               <div className="min-w-0 flex-1">
@@ -81,9 +85,9 @@ export function CombatPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-3xl font-bold">{t('combat.heading')}</h1>
-      <CombatTabs />
-      {activeStory && (
+      {!embeddedStoryId && <h1 className="text-3xl font-bold">{t('combat.heading')}</h1>}
+      {!embeddedStoryId && <CombatTabs />}
+      {activeStory && !embeddedStoryId && (
         <p className="flex flex-wrap items-center gap-2 text-sm">
           {showAll ? t('storyView.showingAll') : t('storyView.filtered', { name: activeStory.name })}
           <button type="button" className="underline" onClick={() => setShowAll((v) => !v)}>
@@ -91,7 +95,7 @@ export function CombatPage() {
           </button>
         </p>
       )}
-      {isEditor && <NewEncounterForm stories={storyMode && activeStory?.myRole === 'dm' ? [activeStory] : dmStories} />}
+      {isEditor && <NewEncounterForm stories={storyMode && activeStory?.myRole === 'dm' ? [activeStory] : dmStories} base={base} />}
       <section>
         <h2 className="mb-3 text-xl font-bold">{t('combat.running', { count: running.length })}</h2>
         {running.length ? list(running) : <p className="text-parchment-700 dark:text-parchment-400">{isEditor ? t('combat.noneRunningEditor') : t('combat.noneRunningUser')}</p>}
@@ -106,7 +110,7 @@ export function CombatPage() {
   );
 }
 
-function NewEncounterForm({ stories }: { stories: StoryDto[] }) {
+function NewEncounterForm({ stories, base }: { stories: StoryDto[]; base: string }) {
   const { t } = useTranslation();
   const toast = useToast();
   const navigate = useNavigate();
@@ -124,7 +128,7 @@ function NewEncounterForm({ stories }: { stories: StoryDto[] }) {
     try {
       const res = await api.createEncounter(storyId, name.trim());
       refreshCombatActive();
-      navigate(`/combat/${res.encounter.id}`);
+      navigate(`${base}/${res.encounter.id}`);
     } catch (err) {
       toast.error(errorMessage(t, err));
       setBusy(false);

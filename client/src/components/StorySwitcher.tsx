@@ -58,8 +58,10 @@ export function StorySwitcher() {
       const story = stories?.find((s) => s.id === storyId);
       toast.show(story ? t('storyView.switched', { name: story.name }) : t('storyView.general'));
       // Auf Infotafel/Kampf/Charakterbogen direkt in die neue Ansicht wechseln
-      const section = ['/board', '/combat', '/characters'].find((p) => window.location.pathname.startsWith(p));
-      if (section) navigate(section, { state: { fromNav: true } });
+      const section = ['/board', '/combat', '/characters', '/dm'].find((p) => window.location.pathname.startsWith(p));
+      // DM-Bereich gibt es nur für selbst geleitete Geschichten
+      if (section === '/dm' && story && story.role !== 'dm') navigate(`/board/${story.id}`);
+      else if (section) navigate(section, { state: { fromNav: true } });
     } catch (err) {
       toast.error(errorMessage(t, err));
     }
@@ -73,13 +75,14 @@ export function StorySwitcher() {
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-haspopup="menu"
-        title={t('storyView.title')}
+        title={`${t('storyView.title')}: ${label}`}
+        aria-label={`${t('storyView.title')}: ${label}`}
         className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold transition ${
           active ? 'border-sky-700 bg-sky-700 text-white dark:border-sky-500 dark:bg-sky-600' : 'border-parchment-500/60 text-parchment-800 hover:bg-parchment-200 dark:border-night-700 dark:text-parchment-300 dark:hover:bg-night-700'
         }`}
       >
         {active ? <BookOpen className="h-3.5 w-3.5" /> : <Globe2 className="h-3.5 w-3.5" />}
-        <span className="hidden max-w-[8rem] truncate sm:inline lg:hidden xl:inline xl:max-w-[12rem]">{label}</span>
+        <span className="hidden max-w-[8rem] truncate sm:inline nav:hidden wide:inline wide:max-w-[12rem]">{label}</span>
         <ChevronDown className="h-3.5 w-3.5" />
       </button>
       {open && (
