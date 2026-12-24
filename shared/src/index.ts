@@ -41,3 +41,4 @@ export * from './dmScreen';
 export * from './shops';
 export * from './travel';
 export * from './ical';
+export * from './gameNight';

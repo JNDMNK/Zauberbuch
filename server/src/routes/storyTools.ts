@@ -67,7 +67,7 @@ storyToolsRouter.delete('/factions/:id', async (req, res) => {
 
 // ---------------------------------------------------------------- Sitzungspläne (nur DM)
 
-const planDto = (p: SessionPlan): SessionPlanDto => {
+export const planDto = (p: SessionPlan): SessionPlanDto => {
   let steps: SessionPlanDto['steps'] = [];
   try {
     steps = z.array(planStepSchema).parse(JSON.parse(p.steps));

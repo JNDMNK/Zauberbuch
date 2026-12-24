@@ -949,6 +949,7 @@ selbst neu und fragt zusätzlich jede Minute nach) und hält den Bildschirm wach
   **Initiative-Reihenfolge** mit Runde, Teilnehmer am Zug, Zustandsbalken und Zuständen – Monsterwerte bleiben
   verborgen wie für Spieler. Ohne Karte nur die Initiative, groß.
 - **Handout:** Bild und Text groß.
+- **Rückblick:** der letzte Sitzungsbericht als „Was bisher geschah“ (siehe [Spielabend starten](#spielabend-starten)).
 
 Der Link zeigt nur den gerade geschickten Inhalt (andere Karten oder Handouts sind darüber nicht abrufbar). Mit
 **„Neuer Link“** wird der alte ungültig, **„Widerrufen“** schaltet die Anzeige ab – ein offener TV zeigt dann „Link nicht
@@ -1123,6 +1124,20 @@ sichtbar und lässt sich per Auge freigeben – Spieler sehen nur freigegebene V
 ### Kampagnen-Chronik
 
 Infotafel → **Beiträge**, Filter **„Chronik“**: eine Zeitleiste aus Sitzungsberichten (Beiträge der Kategorie „Sitzungen“), erfüllten Quests, beendeten Kämpfen und vergangenen Kalender-Ereignissen – nach Spielwelt-Datum sortiert, wo bekannt. Spieler sehen nur, was für sie sichtbar ist.
+
+### Spielabend starten
+
+Mit **„Spielabend starten“** im Kopf der Infotafel beginnt der DM den Abend in einem Schritt:
+
+- **Wer ist da?** Alle Mitglieder zum Abhaken, mit ihren Charakteren. Gibt es heute einen Termin (feste Serie oder
+  festgelegte Abstimmung), sind Absagen und „Vielleicht“ schon abgewählt.
+- **Letzter Rückblick:** Der jüngste Sitzungsbericht erscheint auf Wunsch als **„Was bisher geschah“** groß auf der
+  Tisch-Anzeige. Gezeigt wird der Erzählteil („Was geschah“), sonst der ganze Beitrag; lange Texte laufen langsam durch.
+- **Ablauf:** Der gewählte Sitzungsplan öffnet sich beim ersten offenen Schritt. Der Rückblick bleibt auf dem TV, bis der
+  DM den Schritt zeigt.
+
+Solange der Abend läuft, stehen Beginn und Anwesende im Kopf der Infotafel. Die Anwesenheit lässt sich ändern, wenn
+jemand später kommt. **„Beenden“** schließt den Abend ab; ein vergessener Abend gilt nach 16 Stunden als vorbei.
 
 ### Sitzungsplan (Ablauf)
 
@@ -1989,6 +2004,7 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `GET /api/search?q=…&locale=de\|en` | angemeldet | Schnellsuche (ab 2 Zeichen): `{ hits: [{ kind: spell\|character\|story\|npc\|map\|quest\|wiki, id, title, subtitle, link }] }`, je Bereich bis zu 6 Treffer, nur Sichtbares |
 | `GET /api/setup` · `PUT /api/setup` | Admin | Status des Einrichtungs-Assistenten (`done`, `initialPassword`, `users`, `stories`, `mail`, `autoBackup`, `remoteBackup`) bzw. `{ done }` setzen |
 | `GET`/`POST /api/relations/stories/:storyId` · `PUT`/`DELETE /api/relations/:id` | Mitglied (ändern: DM) | Beziehungsnetz: `{ nodes, relations, canManage }`; Verbindung `{ fromKind, fromId, toKind, toId (npc\|faction\|pc), label, tone, public }` |
+| `GET /api/game-nights/stories/:storyId` · `GET …/prepare` · `POST …/start` · `PUT /api/game-nights/:id` · `POST /api/game-nights/:id/end` | Mitglied (alles außer dem ersten: DM) | Spielabend: laufender Abend; Vorschlag für den Start; Start `{ title?, present: [userId], showRecap?, planId? }`; Anwesenheit `{ present }`; Ende |
 | `GET`/`POST /api/story-tools/stories/:storyId/factions` · `PUT`/`DELETE /api/story-tools/factions/:id` · `GET`/`POST /api/story-tools/stories/:storyId/plans` · `PUT`/`DELETE /api/story-tools/plans/:id` · `GET /api/story-tools/stories/:storyId/chronicle` | Mitglied (Fraktionen ändern, Pläne: DM) | Fraktionen `{ name, description, reputation (−3…3), public }`; Sitzungspläne `{ title, steps: [{ id, kind, refId, text, done }], current }`; Chronik aus Sitzungsberichten, erfüllten Quests, beendeten Kämpfen und vergangenen Ereignissen. Quests haben zusätzlich `objectives`, `nextQuestId` und `reputation: [{ factionId, delta }]` |
 | `GET`/`POST /api/roll-requests/stories/:storyId` · `POST /api/roll-requests/:id/roll` · `DELETE /api/roll-requests/:id` | Mitglied (Anfordern/Abschließen: DM; Würfeln: eigene Charaktere oder DM) | Gruppenwurf `{ kind: check\|save, skill?, ability?, dc?, label, hidden, characterIds }`; Wurf `{ characterId, total? }` – ohne `total` würfelt der Server, mit `total` gilt der eingetragene Wert (gilt ebenso für `…/save-request/roll`). Live-Ereignis `roll_request` |
 | `POST /api/combat/encounters/:id/initiative-request` · `POST /api/combat/combatants/:id/initiative-roll` | DM · Besitzer des Charakters oder DM | Initiative anfordern (Live-Ereignis `initiative_request`, Antwort mit `requested`); Initiative würfeln oder `{ total }` eintragen |

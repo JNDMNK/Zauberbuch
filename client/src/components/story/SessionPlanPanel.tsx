@@ -18,7 +18,7 @@ type Ref = { id: string; name: string };
  * schaltet der DM Schritt für Schritt durch; „Zeigen“ öffnet Karte/Handout bei den Spielern, öffnet das Brett bzw. den
  * Kampf – auf Wunsch zusätzlich auf der Tisch-Anzeige.
  */
-export function SessionPlanPanel({ storyId, embedded = false, startOpen = false }: { storyId: string; embedded?: boolean; startOpen?: boolean }) {
+export function SessionPlanPanel({ storyId, embedded = false, startOpen = false, planId = null }: { storyId: string; embedded?: boolean; startOpen?: boolean; planId?: string | null }) {
   // eingebettet über dem Kampagnenbuch: zugeklappt nur der aktuelle Schritt
   const [storedOpen, setOpen] = useStoredFlag('plan-open', false);
   const open = !embedded || storedOpen;
@@ -31,6 +31,10 @@ export function SessionPlanPanel({ storyId, embedded = false, startOpen = false 
   const navigate = useNavigate();
   const [plans, setPlans] = useState<SessionPlanDto[] | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
+  // gezielt geöffneter Ablauf (Spielabend starten)
+  useEffect(() => {
+    if (planId) setOpenId(planId);
+  }, [planId]);
   const [error, setError] = useState<unknown>(null);
   const [refs, setRefs] = useState<Record<Exclude<PlanStepKind, 'note' | 'scene'>, Ref[]>>({ map: [], combat: [], handout: [], board: [] });
   const [sounds, setSounds] = useState<Ref[]>([]);

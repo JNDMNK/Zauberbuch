@@ -526,7 +526,8 @@
     "loot_empty": "Bitte Münzen oder Gegenstände eintragen.",
     "npc_not_found": "NPC nicht gefunden.",
     "loot_no_characters": "Keine Charaktere zum Aufteilen.",
-    "door_locked": "Die Tür ist abgeschlossen."
+    "door_locked": "Die Tür ist abgeschlossen.",
+    "game_night_running": "Es läuft schon ein Spielabend."
   },
   "damageType": {
     "acid": "Säure",
@@ -3552,7 +3553,8 @@
       "handout": "Handout",
       "board": "Schwarzes Brett",
       "scene": "Stimmungsbild",
-      "stats": "Würfelstatistik"
+      "stats": "Würfelstatistik",
+      "recap": "Rückblick"
     },
     "showIdle": "Wartebild zeigen",
     "howTo": "Umschalten mit „Auf Tisch-Anzeige“ bei Karten, Kämpfen und Handouts.",
@@ -3583,7 +3585,8 @@
       "subtitlePlaceholder": "z. B. Pause – weiter in 10 Minuten",
       "show": "Auf der Anzeige zeigen"
     },
-    "showStats": "Würfelstatistik zeigen"
+    "showStats": "Würfelstatistik zeigen",
+    "recapTitle": "Was bisher geschah"
   },
   "saves": {
     "request": "Rettungswurf anfordern",
@@ -4400,5 +4403,25 @@
     "deleted": "Abo gelöscht.",
     "secret": "Der Link ist persönlich und funktioniert ohne Anmeldung – gib ihn nicht weiter. Wer ihn kennt, sieht die Termine dieser Geschichte; ein neuer Link macht den alten ungültig.",
     "howto": "Google Kalender: „Weitere Kalender“ → „Per URL“ und den Link einfügen. Apple/Outlook: „In Kalender-App öffnen“. Kalender-Apps aktualisieren Abos meist alle paar Stunden."
+  },
+  "gameNight": {
+    "name": "Spielabend",
+    "start": "Spielabend starten",
+    "go": "Los geht’s",
+    "today": "Heutiger Termin: {{title}} – die Zusagen sind schon übernommen.",
+    "present_one": "{{count}} da",
+    "present_other": "{{count}} da",
+    "attendance": "Wer ist da?",
+    "recap": "Letzter Rückblick",
+    "showRecap": "auf der Tisch-Anzeige zeigen",
+    "noRecap": "Noch kein Sitzungsbericht auf der Infotafel.",
+    "plan": "Ablauf",
+    "noPlan": "ohne Ablauf",
+    "openSteps": "{{open}} von {{total}} Schritten offen",
+    "started": "Spielabend gestartet – viel Spaß!",
+    "since": "läuft seit {{time}} Uhr",
+    "end": "Beenden",
+    "endConfirm": "Spielabend beenden?",
+    "ended": "Spielabend beendet."
   }
 }

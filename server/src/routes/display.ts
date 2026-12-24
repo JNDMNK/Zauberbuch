@@ -2,7 +2,7 @@ import { Router, type Request } from 'express';
 import type { Story } from '@prisma/client';
 import { randomBytes } from 'node:crypto';
 import { z } from 'zod';
-import { ambienceSchema, displayStateSchema, type Ambience, type DisplayDto, type DisplaySettingsDto, type DisplayState } from '@zauberbuch/shared';
+import { ambienceSchema, displayStateSchema, recapForDisplay, type Ambience, type DisplayDto, type DisplaySettingsDto, type DisplayState } from '@zauberbuch/shared';
 import { prisma } from '../lib/prisma';
 import { applyMapAmbience } from '../lib/ambience';
 import { diceStats } from './dice';
@@ -77,6 +77,17 @@ displayRouter.delete('/stories/:storyId/token', requireAuth, async (req, res) =>
   res.json(settings(updated));
 });
 
+/** Inhalt der Anzeige setzen (Rechte und Verweise sind schon geprüft) */
+export async function setDisplayState(story: Story, state: DisplayState): Promise<Story> {
+  // Karte mit eigener Geräuschkulisse/eigenem Wetter: startet automatisch, wenn sie neu auf die Anzeige kommt
+  const before = stateOf(story);
+  if (state.kind === 'map' && !(before.kind === 'map' && before.id === state.id)) await applyMapAmbience(story.id, state.id, false);
+  const updated = await prisma.story.update({ where: { id: story.id }, data: { displayState: JSON.stringify(state) } });
+  publishToDisplays(story.id, { type: 'display', storyId: story.id });
+  publishToStory(story.id, { type: 'display', storyId: story.id }, 'dm');
+  return updated;
+}
+
 /** Inhalt umschalten: Karte, Kampf oder Handout dieser Geschichte bzw. Wartebild */
 displayRouter.put('/stories/:storyId/state', requireAuth, async (req, res) => {
   const story = await dmStory(req);
@@ -87,16 +98,10 @@ displayRouter.put('/stories/:storyId/state', requireAuth, async (req, res) => {
   } else if (state.kind !== 'idle' && state.kind !== 'stats') {
     const where = { id: state.id, storyId: story.id };
     const found =
-      state.kind === 'map' ? await prisma.storyMap.count({ where }) : state.kind === 'combat' ? await prisma.encounter.count({ where }) : state.kind === 'board' ? await prisma.questBoard.count({ where }) : await prisma.handout.count({ where });
+      state.kind === 'map' ? await prisma.storyMap.count({ where }) : state.kind === 'combat' ? await prisma.encounter.count({ where }) : state.kind === 'board' ? await prisma.questBoard.count({ where }) : state.kind === 'recap' ? await prisma.boardPost.count({ where: { ...where, deletedAt: null } }) : await prisma.handout.count({ where });
     if (!found) throw notFound();
   }
-  // Karte mit eigener Geräuschkulisse/eigenem Wetter: startet automatisch, wenn sie neu auf die Anzeige kommt
-  const before = stateOf(story);
-  if (state.kind === 'map' && !(before.kind === 'map' && before.id === state.id)) await applyMapAmbience(story.id, state.id, false);
-  const updated = await prisma.story.update({ where: { id: story.id }, data: { displayState: JSON.stringify(state) } });
-  publishToDisplays(story.id, { type: 'display', storyId: story.id });
-  publishToStory(story.id, { type: 'display', storyId: story.id }, 'dm');
-  res.json(settings(updated));
+  res.json(settings(await setDisplayState(story, state)));
 });
 
 /** Geräuschkulisse und Wetter setzen (DM); die Audiodatei muss zur Geschichte gehören */
@@ -140,7 +145,7 @@ displayRouter.get('/t/:token', async (req, res) => {
   const story = await byToken(req);
   const state = stateOf(story);
   const base = `/api/display/t/${story.displayToken}`;
-  const out: DisplayDto = { storyName: story.name, state, map: null, encounter: null, handout: null, board: null, scene: null, diceStats: null, ambience: { ...ambienceOf(story), soundUrl: null, soundName: null } };
+  const out: DisplayDto = { storyName: story.name, state, map: null, encounter: null, handout: null, board: null, scene: null, diceStats: null, recap: null, ambience: { ...ambienceOf(story), soundUrl: null, soundName: null } };
   if (out.ambience.soundId) {
     const snd = await prisma.storySound.findFirst({ where: { id: out.ambience.soundId, storyId: story.id }, select: { id: true, name: true } });
     if (snd) Object.assign(out.ambience, { soundUrl: `${base}/sounds/${snd.id}`, soundName: snd.name });
@@ -157,6 +162,10 @@ displayRouter.get('/t/:token', async (req, res) => {
   }
   if (state.kind === 'scene') out.scene = { title: state.title, subtitle: state.subtitle, imageUrl: state.imageUrl ? `${base}/scene/${imageIdOf(state.imageUrl)}` : null };
   if (state.kind === 'board') out.board = await displayBoard(state.id, story.id);
+  if (state.kind === 'recap') {
+    const p = await prisma.boardPost.findFirst({ where: { id: state.id, storyId: story.id, deletedAt: null }, select: { title: true, body: true, createdAt: true } });
+    if (p) out.recap = { title: p.title, body: recapForDisplay(p.body), date: p.createdAt.toISOString() };
+  }
   if (state.kind === 'stats') out.diceStats = await diceStats(story.id, 'session');
   res.setHeader('Cache-Control', 'no-store');
   res.json(out);
