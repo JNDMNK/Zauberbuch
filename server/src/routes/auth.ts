@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import rateLimit from 'express-rate-limit';
+import { rateLimit } from 'express-rate-limit';
 import { z } from 'zod';
 import { loginSecondFactorSchema, totpDisableSchema, totpEnableSchema, avatarSchema, changeEmailSchema, changePasswordSchema, forgotPasswordSchema, loginSchema, resetPasswordSchema, updateMeSchema } from '@zauberbuch/shared';
 import { createHash, randomBytes } from 'node:crypto';

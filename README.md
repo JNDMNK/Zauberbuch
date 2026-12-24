@@ -2125,7 +2125,7 @@ Beispiel: `GET /api/spells?query=feuer&level=3&class=wizard&sort=level`
 
 ## Lokale Entwicklung ohne Docker
 
-Voraussetzung: Node.js ≥ 20 (empfohlen: aktuelle LTS).
+Voraussetzung: Node.js ≥ 22.12 (empfohlen: aktuelle LTS).
 
 ```bash
 npm install
@@ -2185,6 +2185,12 @@ npm run build
 npx playwright install chromium   # einmalig
 npm run e2e
 ```
+
+**Pakete aktualisieren:** `npm outdated` zeigt neue Versionen, `npm audit` Sicherheitsmeldungen. Prisma bleibt bewusst
+bei Version 6: Version 7 braucht für SQLite einen zusätzlichen Treiber und behebt die Meldungen nicht vollständig. Die
+betroffenen Unterpakete von Prisma hebt der Abschnitt `overrides` in `package.json` auf behobene Versionen an. Schemas
+für Teiländerungen entstehen mit `patchSchema()` (`shared/src/patch.ts`) statt mit `.partial()`, weil zod 4 sonst
+Vorgabewerte für fehlende Felder einsetzt.
 
 ## Image bauen & veröffentlichen
 
