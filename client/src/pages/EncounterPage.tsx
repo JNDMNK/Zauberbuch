@@ -72,7 +72,9 @@ function storedSort(): SortMode {
 }
 
 export function EncounterPage() {
-  const { id = '' } = useParams();
+  const { id = '', storyId: hubStory } = useParams();
+  // im DM-Bereich geöffnet: Liste und Rückwege bleiben dort
+  const listPath = hubStory ? `/dm/${hubStory}/combat` : '/combat';
   const { t } = useTranslation();
   const toast = useToast();
   const navigate = useNavigate();
@@ -370,7 +372,7 @@ export function EncounterPage() {
       if (confirm.kind === 'encounter') {
         await api.deleteEncounter(enc.id);
         refreshCombatActive();
-        navigate('/combat');
+        navigate(listPath);
         return;
       }
       setEnc((await api.removeCombatant(confirm.c.id)).encounter);
@@ -385,7 +387,7 @@ export function EncounterPage() {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-3">
-        <Link to="/combat" className="btn-ghost mr-auto !px-2">
+        <Link to={listPath} className="btn-ghost mr-auto !px-2">
           <ArrowLeft className="h-4 w-4" />
           {t('combat.backToList')}
         </Link>

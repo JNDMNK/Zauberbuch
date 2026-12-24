@@ -31,7 +31,7 @@ function hpTone(cur: number, max: number) {
 }
 
 /** DM-Bildschirm: Gruppe auf einen Blick, verdeckte Schnellwürfe, SG-Tabelle und Regel-Spickzettel */
-export function DmScreenPage() {
+export function DmScreenPage({ embedded = false }: { embedded?: boolean }) {
   const { t, i18n } = useTranslation();
   const toast = useToast();
   const params = useParams();
@@ -89,7 +89,7 @@ export function DmScreenPage() {
   return (
     <div className="space-y-4" data-testid="dm-screen">
       {effectFor && <EffectsDialog characters={data.characters} characterId={effectFor} onClose={() => (setEffectFor(null), load())} />}
-      <div className="flex flex-wrap items-center gap-3">
+      {!embedded && <div className="flex flex-wrap items-center gap-3">
         <h1 className="flex items-center gap-2 font-display text-3xl font-bold">
           <MonitorCog className="h-7 w-7" />
           {t('dmScreen.title')}
@@ -108,12 +108,12 @@ export function DmScreenPage() {
         <Link to={`/board/${data.storyId}`} className="btn-ghost ml-auto">
           {t('dmScreen.toBoard')}
         </Link>
-      </div>
+      </div>}
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
         <div className="space-y-4 xl:col-span-8">
           {data.encounter && (
-            <Link to={`/combat/${data.encounter.id}`} className="card flex flex-wrap items-center gap-3 border-red-700/40 p-3 hover:bg-parchment-100 dark:hover:bg-night-700" data-testid="dm-screen-encounter">
+            <Link to={embedded ? `/dm/${data.storyId}/combat/${data.encounter.id}` : `/combat/${data.encounter.id}`} className="card flex flex-wrap items-center gap-3 border-red-700/40 p-3 hover:bg-parchment-100 dark:hover:bg-night-700" data-testid="dm-screen-encounter">
               <Swords className="h-5 w-5 text-red-800 dark:text-red-300" />
               <span className="font-display font-bold">{data.encounter.name}</span>
               <span className="text-sm">{t('dmScreen.round', { n: data.encounter.round })}</span>

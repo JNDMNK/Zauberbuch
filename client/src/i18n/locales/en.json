@@ -20,7 +20,8 @@
     "combat": "Combat",
     "allSpells": "All spells",
     "spellbooks": "Players' spellbooks",
-    "wiki": "Wiki"
+    "wiki": "Wiki",
+    "dm": "DM"
   },
   "common": {
     "save": "Save",
@@ -4738,5 +4739,33 @@
     "restored": "“{{name}}” restored",
     "purged": "Permanently deleted",
     "purgeText": "“{{name}}” will be permanently deleted and cannot be restored afterwards."
+  },
+  "dmHub": {
+    "title": "DM area",
+    "more": "More",
+    "allSections": "All sections",
+    "expand": "Expand sidebar",
+    "collapse": "Collapse sidebar",
+    "groups": {
+      "evening": "Game night",
+      "world": "World",
+      "party": "Party",
+      "prep": "Preparation"
+    },
+    "sections": {
+      "overview": "Overview",
+      "plan": "Run sheet",
+      "combat": "Combat",
+      "maps": "Maps",
+      "npcs": "NPCs & factions",
+      "quests": "Quests",
+      "handouts": "Handouts",
+      "travel": "Travel",
+      "party": "Funds & loot",
+      "shops": "Shops",
+      "notes": "Campaign book",
+      "monsters": "Monsters",
+      "dates": "Dates & calendar"
+    }
   }
 }

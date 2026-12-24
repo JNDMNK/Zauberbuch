@@ -37,6 +37,7 @@ const BoardTrashPage = lazyPage(() => import('./pages/BoardTrashPage'), 'BoardTr
 const TrashPage = lazyPage(() => import('./pages/TrashPage'), 'TrashPage');
 const CombatPage = lazyPage(() => import('./pages/CombatPage'), 'CombatPage');
 const DmScreenPage = lazyPage(() => import('./pages/DmScreenPage'), 'DmScreenPage');
+const DmHubPage = lazyPage(() => import('./pages/DmHubPage'), 'DmHubPage');
 const EncounterPage = lazyPage(() => import('./pages/EncounterPage'), 'EncounterPage');
 const BestiaryPage = lazyPage(() => import('./pages/BestiaryPage'), 'BestiaryPage');
 const DisplayPage = lazyPage(() => import('./pages/DisplayPage'), 'DisplayPage');
@@ -88,6 +89,10 @@ export default function App() {
             <Route path="combat" element={<CombatPage />} />
             <Route path="combat/bestiary" element={<BestiaryPage />} />
             <Route path="combat/:id" element={<EncounterPage />} />
+            <Route path="dm" element={<DmHubPage />} />
+            <Route path="dm/:storyId" element={<DmHubPage />} />
+            <Route path="dm/:storyId/combat/:id" element={<DmHubPage />} />
+            <Route path="dm/:storyId/:section" element={<DmHubPage />} />
             <Route path="dm-screen" element={<DmScreenPage />} />
             <Route path="dm-screen/:storyId" element={<DmScreenPage />} />
             <Route

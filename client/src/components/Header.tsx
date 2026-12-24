@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { BookHeart, BookOpen, ChevronDown, Library, LogOut, Menu, MessagesSquare, Moon, ScrollText, Settings, Shield, Sun, Swords, UserRound, X, BookOpenText } from 'lucide-react';
+import { BookHeart, BookOpen, ChevronDown, Library, LogOut, Menu, MessagesSquare, Moon, ScrollText, Settings, Shield, Sun, Swords, Crown, UserRound, X, BookOpenText } from 'lucide-react';
 import { LOCALES } from '@zauberbuch/shared';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { useToast } from '../context/ToastContext';
 import { useBoardUnread } from '../hooks/useBoardUnread';
 import { useCombatActive } from '../hooks/useCombatActive';
+import { useActiveStory } from '../hooks/useActiveStory';
 import { StorySwitcher } from './StorySwitcher';
 import { NotificationBell } from './NotificationBell';
 import { QuickSearch, SearchButton } from './QuickSearch';
@@ -169,6 +170,9 @@ function SpellsMenu({ navCls }: { navCls: (s: { isActive: boolean }) => string }
 export function Header() {
   const { t } = useTranslation();
   const { user, canAccessAdmin, isEditor } = useAuth();
+  const { story: activeStory, stories: myStories } = useActiveStory();
+  // DM-Bereich statt „Kampf“, wenn man die aktive Geschichte leitet (ohne aktive Geschichte: sobald man eine leitet)
+  const isDm = activeStory ? activeStory.role === 'dm' : !!myStories?.some((s) => s.role === 'dm');
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
   const unread = useBoardUnread(Boolean(user));
@@ -208,11 +212,19 @@ export function Header() {
         {t('nav.board')}
         {unreadBadge}
       </NavLink>
-      <NavLink to="/combat" state={{ fromNav: true }} className={navCls}>
-        <Swords className="h-4 w-4" />
-        {t('nav.combat')}
-        {combatDot}
-      </NavLink>
+      {isDm ? (
+        <NavLink to="/dm" className={navCls}>
+          <Crown className="h-4 w-4" />
+          {t('nav.dm')}
+          {combatDot}
+        </NavLink>
+      ) : (
+        <NavLink to="/combat" state={{ fromNav: true }} className={navCls}>
+          <Swords className="h-4 w-4" />
+          {t('nav.combat')}
+          {combatDot}
+        </NavLink>
+      )}
       <NavLink to="/wiki" className={navCls}>
         <BookOpenText className="h-4 w-4" />
         {t('nav.wiki')}

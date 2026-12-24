@@ -54,7 +54,7 @@ type Source = { kind: 'dm'; storyId: string } | { kind: 'story'; storyId: string
  * DM/Admin: eigene DM-Datenbank (Vorlagen für Kämpfe) und – nur lesend – die Spieler-Datenbanken der Geschichten.
  * Spieler: Datenbank ihrer Geschichte(n), die alle Mitspieler gemeinsam befüllen.
  */
-export function BestiaryPage() {
+export function BestiaryPage({ embeddedStoryId }: { embeddedStoryId?: string }) {
   const { t } = useTranslation();
   const { user } = useAuth();
   const [stories, setStories] = useState<StoryDto[] | null>(null);
@@ -70,12 +70,12 @@ export function BestiaryPage() {
         const list = r.stories.filter((s) => s.myRole);
         setStories(list);
         // Geschichten-Ansicht vorauswählen, sonst die erste Geschichte
-        const first = list.find((s) => s.id === user?.activeStoryId) ?? list[0];
+        const first = list.find((s) => s.id === (embeddedStoryId ?? user?.activeStoryId)) ?? list[0];
         setStoryId(first?.id ?? null);
         setView(first?.myRole === 'dm' ? 'dm' : 'story');
       })
       .catch(setError);
-  }, [user?.id, user?.activeStoryId, user?.role]);
+  }, [user?.id, user?.activeStoryId, user?.role, embeddedStoryId]);
 
   const story = stories?.find((s) => s.id === storyId) ?? null;
   // DM-Datenbank nur, wenn man in der gewählten Geschichte Dungeon Master ist
@@ -89,10 +89,8 @@ export function BestiaryPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="flex-1 text-3xl font-bold">{t('combat.heading')}</h1>
-      </div>
-      <CombatTabs />
+      {!embeddedStoryId && <h1 className="text-3xl font-bold">{t('combat.heading')}</h1>}
+      {!embeddedStoryId && <CombatTabs />}
       {error ? (
         <Alert>{errorMessage(t, error)}</Alert>
       ) : !stories ? (
@@ -102,7 +100,7 @@ export function BestiaryPage() {
       ) : (
         <>
           <div className="flex flex-wrap items-center gap-3">
-            {stories.length > 1 && (
+            {stories.length > 1 && !embeddedStoryId && (
               <div className="flex items-center gap-2">
                 <label htmlFor="bestiary-story" className="text-sm font-semibold">
                   {t('combat.story')}

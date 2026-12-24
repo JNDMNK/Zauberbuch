@@ -20,7 +20,8 @@
     "combat": "Kampf",
     "allSpells": "Alle Zauber",
     "spellbooks": "Zauberbücher der Spieler",
-    "wiki": "Wiki"
+    "wiki": "Wiki",
+    "dm": "DM"
   },
   "common": {
     "save": "Speichern",
@@ -4738,5 +4739,33 @@
     "restored": "„{{name}}“ wiederhergestellt",
     "purged": "Endgültig gelöscht",
     "purgeText": "„{{name}}“ wird endgültig gelöscht und lässt sich danach nicht mehr wiederherstellen."
+  },
+  "dmHub": {
+    "title": "DM-Bereich",
+    "more": "Mehr",
+    "allSections": "Alle Bereiche",
+    "expand": "Leiste ausklappen",
+    "collapse": "Leiste einklappen",
+    "groups": {
+      "evening": "Spielabend",
+      "world": "Welt",
+      "party": "Gruppe",
+      "prep": "Vorbereitung"
+    },
+    "sections": {
+      "overview": "Überblick",
+      "plan": "Ablauf",
+      "combat": "Kampf",
+      "maps": "Karten",
+      "npcs": "NPCs & Fraktionen",
+      "quests": "Quests",
+      "handouts": "Handouts",
+      "travel": "Reisen",
+      "party": "Kasse & Beute",
+      "shops": "Läden",
+      "notes": "Kampagnenbuch",
+      "monsters": "Monster",
+      "dates": "Termine & Kalender"
+    }
   }
 }
