@@ -33,6 +33,7 @@ import { SessionPlanPanel } from '../components/story/SessionPlanPanel';
 import { StoryTransferButton } from '../components/story/StoryTransfer';
 import { GroupRollButton } from '../components/rolls/RollRequest';
 import { GeneratorsButton } from '../components/story/Generators';
+import { GameNightBar } from '../components/board/GameNight';
 import { SeriesPanel } from '../components/board/SeriesPanel';
 
 /** Sicherheitsnetz; neue Beiträge kommen normalerweise sofort per Live-Ereignis */
@@ -298,6 +299,7 @@ function StoryBoard({ story, onRead }: { story: StoryDto; onRead: (id: string) =
           <Users className="h-4 w-4" />
           {story.members.length ? story.members.map((m) => (m.role === 'dm' ? `${m.username} (${t('storyRole.dmShort')})` : m.username)).join(', ') : t('board.noMembers')}
         </p>
+        {isDm && !story.archived && <GameNightBar storyId={story.id} onStarted={(planId) => setParams({ tab: 'plan', ...(planId ? { plan: planId } : {}) }, { replace: true })} />}
         {story.archived && (
           <div className="mt-3">
             <Alert kind="info">{t('board.archivedHint')}</Alert>
@@ -316,7 +318,7 @@ function StoryBoard({ story, onRead }: { story: StoryDto; onRead: (id: string) =
               <GeneratorsButton storyId={story.id} />
             </div>
           )}
-          <SessionPlanPanel storyId={story.id} embedded startOpen={tab === 'plan'} />
+          <SessionPlanPanel storyId={story.id} embedded startOpen={tab === 'plan'} planId={params_.get('plan')} />
           <DmNotesPanel storyId={story.id} readOnly={readOnly} />
         </div>
       ) : tab === 'dates' || tab === 'calendar' ? (

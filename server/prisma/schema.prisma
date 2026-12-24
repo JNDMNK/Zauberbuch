@@ -270,6 +270,7 @@ model Story {
   rollRequests    RollRequest[]
   storySounds     StorySound[]
   gameSeries      GameSeries[]
+  gameNights      GameNight[]
 }
 
 /**
@@ -1422,6 +1423,21 @@ model StorySound {
 }
 
 /// Spielabend-Serie (feste Termine mit Zu-/Absage)
+/// gestarteter Spielabend: wer da ist, Beginn und Ende (Grundlage für den Sitzungsbericht)
+model GameNight {
+  id        String    @id @default(cuid())
+  storyId   String
+  story     Story     @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  title     String    @default("")
+  /// anwesende Benutzer (JSON-Liste von IDs)
+  present   String    @default("[]")
+  planId    String?
+  startedAt DateTime  @default(now())
+  endedAt   DateTime?
+
+  @@index([storyId, startedAt])
+}
+
 model GameSeries {
   id            String       @id @default(cuid())
   storyId       String

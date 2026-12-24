@@ -8,6 +8,7 @@ import { useAuth } from '../context/AuthContext';
 import { MapViewer, type TokenCombatInfo } from '../components/maps/MapViewer';
 import { CorkBoard, QuestNote, noteTilt } from '../components/quests/QuestBits';
 import { AmbiencePlayer, WeatherLayer } from '../components/display/Ambience';
+import { Markdown } from '../components/Markdown';
 import { DiceTumble } from '../components/display/DiceTumble';
 import { DiceStatsTable, LuckCards } from '../components/DiceStats';
 
@@ -191,6 +192,7 @@ export function DisplayPage() {
               </div>
             )}
             {data.state.kind === 'scene' && data.scene && <Scene scene={data.scene} />}
+            {data.state.kind === 'recap' && data.recap && <Recap recap={data.recap} storyName={data.storyName} />}
             {data.state.kind === 'stats' && data.diceStats && (
               <div className="mx-auto flex h-full max-w-5xl flex-col justify-center gap-8 overflow-auto px-4" data-testid="display-stats">
                 <p className="text-center font-display text-5xl font-bold tracking-wide">{t('diceStats.tvTitle')}</p>
@@ -200,7 +202,7 @@ export function DisplayPage() {
                 </div>
               </div>
             )}
-            {(data.state.kind === 'idle' || (!heading && data.state.kind !== 'map' && data.state.kind !== 'scene' && data.state.kind !== 'stats' && !(data.state.kind === 'board' && data.board))) && (
+            {(data.state.kind === 'idle' || (!heading && data.state.kind !== 'map' && data.state.kind !== 'scene' && data.state.kind !== 'stats' && !(data.state.kind === 'recap' && data.recap) && !(data.state.kind === 'board' && data.board))) && (
               <div className="flex h-full flex-col items-center justify-center text-center">
                 <p className="font-display text-6xl font-bold tracking-wide">{data.storyName}</p>
                 <p className="mt-4 text-lg text-parchment-400">{t('display.idle')}</p>
@@ -286,6 +288,43 @@ function Scene({ scene }: { scene: NonNullable<DisplayDto['scene']> }) {
       <div className={`absolute inset-0 flex flex-col items-center justify-end p-10 text-center ${scene.imageUrl ? 'bg-gradient-to-t from-black/80 via-black/10 to-transparent' : 'justify-center'}`}>
         {scene.title && <p className="font-display text-6xl font-bold tracking-wide drop-shadow-[0_2px_12px_rgba(0,0,0,0.9)]">{scene.title}</p>}
         {scene.subtitle && <p className="mt-4 max-w-4xl text-2xl text-parchment-200 drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">{scene.subtitle}</p>}
+      </div>
+    </div>
+  );
+}
+
+/** Rückblick „Was bisher geschah“: langer Text läuft langsam durch und beginnt nach einer Pause von vorn */
+function Recap({ recap, storyName }: { recap: NonNullable<DisplayDto['recap']>; storyName: string }) {
+  const { t, i18n } = useTranslation();
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.scrollTop = 0;
+    let pos = 0;
+    let wait = 60; // Ticks à 100 ms: oben und unten stehen lassen
+    const h = window.setInterval(() => {
+      const max = el.scrollHeight - el.clientHeight;
+      if (max <= 4) return;
+      if (wait > 0) return void (wait -= 1);
+      if (pos >= max) {
+        pos = 0;
+        wait = 60;
+      } else {
+        pos = Math.min(max, pos + 2.5);
+        if (pos >= max) wait = 80;
+      }
+      el.scrollTop = pos;
+    }, 100);
+    return () => window.clearInterval(h);
+  }, [recap.body]);
+  return (
+    <div className="mx-auto flex h-full max-w-6xl flex-col py-8" data-testid="display-recap">
+      <p className="text-center text-xl uppercase tracking-[0.3em] text-amber-400">{t('display.recapTitle')}</p>
+      <p className="mt-2 text-center font-display text-5xl font-bold tracking-wide">{recap.title || storyName}</p>
+      <p className="mb-6 mt-2 text-center text-lg text-parchment-400">{new Date(recap.date).toLocaleDateString(i18n.language, { day: 'numeric', month: 'long', year: 'numeric' })}</p>
+      <div ref={ref} className="min-h-0 flex-1 overflow-y-auto px-4 [scrollbar-width:none]">
+        <Markdown className="recap-tv">{recap.body}</Markdown>
       </div>
     </div>
   );

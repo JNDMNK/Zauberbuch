@@ -317,6 +317,20 @@
 .prose-spell code {
   @apply rounded bg-parchment-200 px-1 text-sm dark:bg-night-700;
 }
+/* Rückblick auf der Tisch-Anzeige: groß und hell auf dunklem Grund, unabhängig vom Farbschema */
+.recap-tv {
+  @apply space-y-5 text-3xl leading-relaxed text-parchment-100;
+}
+.recap-tv strong,
+.recap-tv a,
+.recap-tv .npc-link {
+  @apply text-amber-200 no-underline;
+}
+.recap-tv h1,
+.recap-tv h2,
+.recap-tv h3 {
+  @apply text-3xl text-amber-300;
+}
 
 @media (prefers-reduced-motion: reduce) {
   *,

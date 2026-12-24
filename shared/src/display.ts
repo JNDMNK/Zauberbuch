@@ -7,7 +7,7 @@ import type { DiceStatsDto } from './dice';
  * Tisch-Anzeige: ein Bildschirm am Spieltisch (z. B. TV), der über einen geheimen Link ohne Anmeldung zeigt, was der
  * DM dorthin schickt – Karte (Sicht der Gruppe), Kampf, Handout oder ein Wartebild.
  */
-export const DISPLAY_KINDS = ['idle', 'map', 'combat', 'handout', 'board', 'scene', 'stats'] as const;
+export const DISPLAY_KINDS = ['idle', 'map', 'combat', 'handout', 'board', 'scene', 'stats', 'recap'] as const;
 export type DisplayKind = (typeof DISPLAY_KINDS)[number];
 
 export const displayStateSchema = z.discriminatedUnion('kind', [
@@ -16,6 +16,8 @@ export const displayStateSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('combat'), id: z.string().min(1).max(64) }),
   z.object({ kind: z.literal('handout'), id: z.string().min(1).max(64) }),
   z.object({ kind: z.literal('board'), id: z.string().min(1).max(64) }),
+  /** Rückblick: Sitzungsbericht von der Infotafel („Was bisher geschah“) */
+  z.object({ kind: z.literal('recap'), id: z.string().min(1).max(64) }),
   /** Würfelstatistik des Spielabends (Glückspilz und Pechvogel) */
   z.object({ kind: z.literal('stats') }),
   /** Stimmungsbild: Bild (aus den Bildern der Geschichte) mit Titel und Untertitel, z. B. Szene oder Pause */
@@ -89,6 +91,8 @@ export interface DisplayDto {
   ambience: Ambience & { soundUrl: string | null; soundName: string | null };
   /** Stimmungsbild (Bildadresse über den Anzeige-Link) */
   scene: { title: string; subtitle: string; imageUrl: string | null } | null;
+  /** Rückblick auf den letzten Spielabend */
+  recap: { title: string; body: string; date: string } | null;
   /** Würfelstatistik des Spielabends */
   diceStats: DiceStatsDto | null;
   board: { id: string; name: string; description: string; open: boolean; quests: { id: string; title: string; description: string; giver: string; reward: string; participants: string[] }[] } | null;

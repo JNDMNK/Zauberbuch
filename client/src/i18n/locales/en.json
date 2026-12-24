@@ -526,7 +526,8 @@
     "loot_empty": "Please enter coins or items.",
     "npc_not_found": "NPC not found.",
     "loot_no_characters": "No characters to split among.",
-    "door_locked": "The door is locked."
+    "door_locked": "The door is locked.",
+    "game_night_running": "A game night is already running."
   },
   "damageType": {
     "acid": "Acid",
@@ -3552,7 +3553,8 @@
       "handout": "Handout",
       "board": "Quest board",
       "scene": "Mood image",
-      "stats": "Dice statistics"
+      "stats": "Dice statistics",
+      "recap": "Recap"
     },
     "showIdle": "Show waiting screen",
     "howTo": "Switch with “To table display” on maps, encounters and handouts.",
@@ -3583,7 +3585,8 @@
       "subtitlePlaceholder": "e.g. Break – back in 10 minutes",
       "show": "Show on display"
     },
-    "showStats": "Show dice statistics"
+    "showStats": "Show dice statistics",
+    "recapTitle": "Previously"
   },
   "saves": {
     "request": "Request saving throw",
@@ -4400,5 +4403,25 @@
     "deleted": "Subscription deleted.",
     "secret": "The link is personal and works without signing in – don’t share it. Anyone with it can see this story’s dates; a new link invalidates the old one.",
     "howto": "Google Calendar: “Other calendars” → “From URL” and paste the link. Apple/Outlook: “Open in calendar app”. Calendar apps usually refresh subscriptions every few hours."
+  },
+  "gameNight": {
+    "name": "Game night",
+    "start": "Start game night",
+    "go": "Let’s play",
+    "today": "Today’s session: {{title}} – the replies are already filled in.",
+    "present_one": "{{count}} here",
+    "present_other": "{{count}} here",
+    "attendance": "Who is here?",
+    "recap": "Last recap",
+    "showRecap": "show on the table display",
+    "noRecap": "No session report on the board yet.",
+    "plan": "Run sheet",
+    "noPlan": "without a run sheet",
+    "openSteps": "{{open}} of {{total}} steps open",
+    "started": "Game night started – have fun!",
+    "since": "running since {{time}}",
+    "end": "End",
+    "endConfirm": "End the game night?",
+    "ended": "Game night ended."
   }
 }
