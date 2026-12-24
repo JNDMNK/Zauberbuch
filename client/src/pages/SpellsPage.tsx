@@ -128,7 +128,7 @@ export function SpellsPage({ favoritesPage = false, owner, header }: SpellsPageP
 
       <div className="flex gap-6">
         <aside className="hidden w-72 shrink-0 lg:block">
-          <div className="parchment sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto p-4">{panel}</div>
+          <div className="parchment sticky top-[calc(5rem+var(--sat))] max-h-[calc(100vh-6rem-var(--sat)-var(--sab))] overflow-y-auto p-4">{panel}</div>
         </aside>
 
         <section className="min-w-0 flex-1" aria-label={t('common.search')}>
@@ -242,7 +242,7 @@ export function SpellsPage({ favoritesPage = false, owner, header }: SpellsPageP
       {mobileFilters && (
         <div className="fixed inset-0 z-50 flex lg:hidden" role="dialog" aria-modal="true" aria-label={t('filter.title')}>
           <div className="flex-1 bg-black/50" onClick={() => setMobileFilters(false)} />
-          <div className="parchment !rounded-none h-full w-[min(22rem,90vw)] overflow-y-auto p-4">
+          <div className="parchment !rounded-none h-full w-[min(22rem,90vw)] overflow-y-auto pb-[calc(1rem+var(--sab))] pl-4 pr-[calc(1rem+var(--sar))] pt-[calc(1rem+var(--sat))]">
             <div className="mb-2 flex justify-end">
               <button type="button" className="btn-icon" onClick={() => setMobileFilters(false)} aria-label={t('common.close')}>
                 <X className="h-5 w-5" />

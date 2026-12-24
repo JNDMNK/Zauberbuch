@@ -25,8 +25,8 @@ export function Layout() {
     if (user) preloadPages();
   }, [user]);
   return (
-    <div className={`flex min-h-screen flex-col ${user ? 'pb-[calc(3.75rem+env(safe-area-inset-bottom))] md:pb-0 print:pb-0' : ''}`}>
-      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-white focus:px-3 focus:py-2">
+    <div className={`flex min-h-screen flex-col ${user ? 'pb-[calc(3.75rem+var(--sab))] md:pb-[var(--sab)] print:pb-0' : 'pb-[var(--sab)]'}`}>
+      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-[calc(0.5rem+var(--sat))] focus:z-50 focus:rounded focus:bg-white focus:px-3 focus:py-2">
         {t('common.skipToContent')}
       </a>
       <Header />
@@ -41,7 +41,7 @@ export function Layout() {
       <TurnAlert />
       <NpcLinkPresenter />
       <LevelUpPresenter />
-      <main id="main" className="mx-auto w-full max-w-[2200px] flex-1 px-4 py-6">
+      <main id="main" className="mx-auto w-full max-w-[2200px] flex-1 py-6 pl-[calc(1rem+var(--sal))] pr-[calc(1rem+var(--sar))]">
         <Suspense fallback={<PageSpinner />}>
           <Outlet />
         </Suspense>

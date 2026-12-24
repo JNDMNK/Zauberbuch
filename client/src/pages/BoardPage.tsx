@@ -435,7 +435,7 @@ function StoryBoard({ story, onRead }: { story: StoryDto; onRead: (id: string) =
           <>
 
           {writing && (
-            <section ref={formRef} className="parchment scroll-mt-20 p-5">
+            <section ref={formRef} className="parchment scroll-mt-[calc(5rem+var(--sat))] p-5">
               <h3 className="mb-3 font-display text-lg font-bold">{t('board.newPost')}</h3>
               <PostForm
                 key={draft ? draft.body : 'new'}

@@ -148,7 +148,7 @@ export function DisplayPage() {
   const heading = !data ? '' : data.state.kind === 'map' ? data.map?.name : data.state.kind === 'combat' ? enc && `${enc.name} · ${t('display.round', { n: enc.round })}` : data.state.kind === 'handout' ? data.handout?.title : '';
 
   return (
-    <div className={`fixed inset-0 flex flex-col bg-[#0b0806] text-parchment-50 ${idleMouse ? 'cursor-none' : ''}`} data-testid="display">
+    <div className={`safe-frame fixed inset-0 flex flex-col bg-[#0b0806] text-parchment-50 ${idleMouse ? 'cursor-none' : ''}`} data-testid="display">
       {gone ? (
         <div className="m-auto max-w-lg p-6 text-center">
           <p className="font-display text-3xl font-bold">{t('display.goneTitle')}</p>
@@ -163,12 +163,12 @@ export function DisplayPage() {
             </header>
           )}
           <main className="min-h-0 flex-1 px-3 pb-3">
-            {data.state.kind === 'map' && data.map && <MapViewer key={data.map.id} map={data.map} manage={false} display fitHeight={heading ? 'calc(100vh - 3.75rem)' : 'calc(100vh - 0.75rem)'} />}
+            {data.state.kind === 'map' && data.map && <MapViewer key={data.map.id} map={data.map} manage={false} display fitHeight={heading ? 'calc(100vh - 3.75rem - var(--sat) - var(--sab))' : 'calc(100vh - 0.75rem - var(--sat) - var(--sab))'} />}
             {data.state.kind === 'combat' && enc && (
               <div className={`flex h-full gap-4 ${data.map ? '' : 'items-center justify-center'}`}>
                 {data.map && (
                   <div className="min-w-0 flex-1">
-                    <MapViewer key={data.map.id} map={data.map} manage={false} display combat={combatInfo} fitHeight="calc(100vh - 3.75rem)" />
+                    <MapViewer key={data.map.id} map={data.map} manage={false} display combat={combatInfo} fitHeight="calc(100vh - 3.75rem - var(--sat) - var(--sab))" />
                   </div>
                 )}
                 <InitiativeList list={enc.combatants} activeId={enc.turnCombatantId} large={!data.map} />
@@ -176,7 +176,7 @@ export function DisplayPage() {
             )}
             {data.state.kind === 'handout' && data.handout && (
               <div className="flex h-full flex-col items-center justify-center gap-4 overflow-auto">
-                {data.handout.imageUrl && <img src={data.handout.imageUrl} alt={data.handout.title} className="max-h-[calc(100vh-8rem)] max-w-full rounded object-contain shadow-2xl" />}
+                {data.handout.imageUrl && <img src={data.handout.imageUrl} alt={data.handout.title} className="max-h-[calc(100vh-8rem-var(--sat)-var(--sab))] max-w-full rounded object-contain shadow-2xl" />}
                 {data.handout.body.trim() && <p className="max-w-4xl whitespace-pre-wrap text-center text-2xl leading-relaxed text-parchment-100">{data.handout.body}</p>}
               </div>
             )}
@@ -216,7 +216,7 @@ export function DisplayPage() {
       {enc && data && data.ambience.turnSeconds > 0 && !enc.ended && enc.turnCombatantId && <TurnClock key={enc.turnCombatantId + ':' + enc.round} seconds={data.ambience.turnSeconds} name={enc.combatants.find((c) => c.id === enc.turnCombatantId)?.name ?? ''} />}
       {data && <AmbiencePlayer url={data.ambience.soundUrl} playing={data.ambience.playing} loop={data.ambience.loop} volume={data.ambience.volume} />}
       {turn && (
-        <div className="pointer-events-none fixed inset-x-0 bottom-16 z-40 flex justify-center px-4" aria-live="polite" data-testid="display-turn">
+        <div className="pointer-events-none fixed inset-x-0 bottom-[calc(4rem+var(--sab))] z-40 flex justify-center px-4" aria-live="polite" data-testid="display-turn">
           <div className="flex items-center gap-6 rounded-2xl border-2 border-red-700 bg-black/85 px-8 py-4 shadow-2xl">
             <div>
               <p className="text-sm uppercase tracking-widest text-parchment-400">{t('turnAlert.tvNow', { round: turn.round })}</p>
@@ -232,7 +232,7 @@ export function DisplayPage() {
         </div>
       )}
       {rolls.length > 0 && (
-        <div className="pointer-events-none fixed inset-x-0 top-16 z-50 flex flex-wrap items-start justify-center gap-4 px-4" aria-live="polite" data-testid="display-rolls">
+        <div className="pointer-events-none fixed inset-x-0 top-[calc(4rem+var(--sat))] z-50 flex flex-wrap items-start justify-center gap-4 px-4" aria-live="polite" data-testid="display-rolls">
           {rolls.map((r) => (
             <RollCard key={r.id} roll={r} />
           ))}
@@ -240,7 +240,7 @@ export function DisplayPage() {
       )}
       <button
         type="button"
-        className={`fixed bottom-3 right-3 flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-sm transition-opacity hover:bg-white/20 ${idleMouse ? 'pointer-events-none opacity-0' : 'opacity-100'}`}
+        className={`fixed bottom-[calc(0.75rem+var(--sab))] right-[calc(0.75rem+var(--sar))] flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-sm transition-opacity hover:bg-white/20 ${idleMouse ? 'pointer-events-none opacity-0' : 'opacity-100'}`}
         onClick={() => void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => undefined)}
       >
         {full ? <Minimize className="h-4 w-4" /> : <Maximize className="h-4 w-4" />}
@@ -377,7 +377,7 @@ function TimerOverlay({ label, endsAt }: { label: string; endsAt: string }) {
   const left = end - now;
   if (left < -15_000) return null;
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-8 z-50 flex justify-center" data-testid="display-timer">
+    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(2rem+var(--sab))] z-50 flex justify-center" data-testid="display-timer">
       <div className={`rounded-2xl border-4 px-10 py-4 text-center shadow-2xl ${left > 0 ? 'border-amber-400 bg-[#1a120c]/90' : 'border-emerald-400 bg-emerald-950/90'}`}>
         {left > 0 ? (
           <>
@@ -406,7 +406,7 @@ function TurnClock({ seconds, name }: { seconds: number; name: string }) {
   const r = 42;
   const c = 2 * Math.PI * r;
   return (
-    <div className="pointer-events-none fixed right-4 top-14 z-40 flex items-center gap-3 rounded-full bg-black/60 py-1.5 pl-1.5 pr-4" data-testid="turn-clock">
+    <div className="pointer-events-none fixed right-[calc(1rem+var(--sar))] top-[calc(3.5rem+var(--sat))] z-40 flex items-center gap-3 rounded-full bg-black/60 py-1.5 pl-1.5 pr-4" data-testid="turn-clock">
       <svg viewBox="0 0 100 100" className="h-16 w-16 -rotate-90" aria-hidden="true">
         <circle cx="50" cy="50" r={r} fill="none" stroke="rgba(255,255,255,0.15)" strokeWidth="10" />
         <circle cx="50" cy="50" r={r} fill="none" stroke={left <= 10_000 ? '#ef4444' : '#f59e0b'} strokeWidth="10" strokeDasharray={c} strokeDashoffset={c * (1 - frac)} strokeLinecap="round" />

@@ -331,7 +331,7 @@ export function DmNotesPanel({ storyId, readOnly }: { storyId: string; readOnly:
       </p>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(16rem,22rem)_minmax(0,1fr)]">
         {/* Übersicht */}
-        <aside className="parchment flex min-w-0 flex-col gap-2 p-3 lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)]">
+        <aside className="parchment flex min-w-0 flex-col gap-2 p-3 lg:sticky lg:top-[calc(5rem+var(--sat))] lg:max-h-[calc(100vh-6rem-var(--sat)-var(--sab))]">
           <div className="flex items-center gap-2">
             <div className="relative min-w-0 flex-1">
               <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-parchment-700 dark:text-parchment-400" />
@@ -389,7 +389,7 @@ export function DmNotesPanel({ storyId, readOnly }: { storyId: string; readOnly:
         </aside>
 
         {/* Inhalt */}
-        <div ref={detailRef} className="min-w-0 scroll-mt-20">
+        <div ref={detailRef} className="min-w-0 scroll-mt-[calc(5rem+var(--sat))]">
           {editing ? (
             <section className="parchment p-4">
               <NoteForm

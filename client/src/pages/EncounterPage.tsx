@@ -94,11 +94,21 @@ export function EncounterPage() {
   useEffect(() => {
     const el = roundBox.current;
     if (!el || typeof IntersectionObserver === 'undefined') return;
-    const h = (document.querySelector('header') as HTMLElement | null)?.offsetHeight ?? 0;
-    setHeaderH(h);
-    const io = new IntersectionObserver(([e]) => setStuck(!e.isIntersecting && e.boundingClientRect.top < h), { rootMargin: `-${h}px 0px 0px 0px` });
-    io.observe(el);
-    return () => io.disconnect();
+    let io: IntersectionObserver | undefined;
+    // neu messen beim Drehen des Handys: die Statusleiste zählt nur im Hochformat zur Kopfzeile
+    const measure = () => {
+      const h = (document.querySelector('header') as HTMLElement | null)?.offsetHeight ?? 0;
+      setHeaderH(h);
+      io?.disconnect();
+      io = new IntersectionObserver(([e]) => setStuck(!e.isIntersecting && e.boundingClientRect.top < h), { rootMargin: `-${h}px 0px 0px 0px` });
+      io.observe(el);
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    return () => {
+      window.removeEventListener('resize', measure);
+      io?.disconnect();
+    };
   }, [!enc]); // eslint-disable-line react-hooks/exhaustive-deps
   /** Hinweis nach „Kampf beenden“: Beute und EP nicht vergessen */
   const [wrapUp, setWrapUp] = useState(false);
@@ -404,7 +414,7 @@ export function EncounterPage() {
         createPortal(
         // direkt am <body>, sonst verschiebt ein Eltern-Element mit Transformation die feste Position (Spalt unter dem Kopf)
         <div className="turn-bar-in fixed inset-x-0 z-[39] border-b border-parchment-400/60 bg-parchment-100/90 shadow-sm backdrop-blur dark:border-night-700 dark:bg-night-900/90" style={{ top: headerH }} data-testid="turn-bar">
-          <div className="mx-auto flex max-w-[2200px] flex-wrap items-center gap-x-4 gap-y-1 px-4 py-1.5 text-sm">
+          <div className="mx-auto flex max-w-[2200px] flex-wrap items-center gap-x-4 gap-y-1 py-1.5 pl-[calc(1rem+var(--sal))] pr-[calc(1rem+var(--sar))] text-sm">
             <span className="hidden truncate font-display font-bold sm:inline">{enc.name}</span>
             <span className="inline-flex items-center gap-2 rounded-full border border-parchment-400/70 bg-parchment-50/80 px-3 py-0.5 dark:border-night-700 dark:bg-night-800/80">
               <span>

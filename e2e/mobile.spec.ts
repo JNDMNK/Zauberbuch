@@ -62,3 +62,38 @@ test('Handy: Infotafel, Laden, NSCs, DM-Bildschirm und Kampf-Menüs passen auf d
     await page.keyboard.press('Escape');
   }
 });
+
+/** Ränder eines iPhones mit Dynamic Island; Chromium kennt keine, deshalb als Variablen gesetzt (siehe index.css) */
+async function setInsets(page: import('@playwright/test').Page, [top, right, bottom, left]: number[]) {
+  await page.evaluate((v) => Object.entries(v).forEach(([k, px]) => document.documentElement.style.setProperty(k, `${px}px`)), { '--sat': top, '--sar': right, '--sab': bottom, '--sal': left });
+}
+
+test('iPhone: Leiste, Kopfzeile, Fenster und Chat liegen nicht unter Statusleiste und Home-Strich', async ({ page }) => {
+  await login(page, ADMIN.username, ADMIN.password);
+  // ohne viewport-fit=cover meldet iOS alle Ränder als 0
+  await expect(page.locator('meta[name=viewport]')).toHaveAttribute('content', /viewport-fit=cover/);
+  await page.setViewportSize({ width: 402, height: 874 });
+  await setInsets(page, [62, 0, 34, 0]);
+  const bar = page.getByTestId('bottom-bar');
+  const barBox = (await bar.boundingBox())!;
+  expect(barBox.y + barBox.height).toBe(874);
+  for (const item of await bar.locator('> *').all()) {
+    const box = (await item.boundingBox())!;
+    expect(box.y + box.height).toBeLessThanOrEqual(874 - 34);
+  }
+  expect((await page.getByRole('banner').getByRole('link').first().boundingBox())!.y).toBeGreaterThanOrEqual(62);
+  expect(await layoutProblems(page)).toEqual([]);
+
+  await page.getByRole('banner').getByRole('button', { name: /Chat/ }).click();
+  const chat = page.getByRole('dialog', { name: /Chat/ });
+  expect((await chat.getByRole('button', { name: 'Schließen' }).boundingBox())!.y).toBeGreaterThanOrEqual(62);
+  await chat.getByRole('button', { name: 'Schließen' }).click();
+
+  // Querformat: Kerbe links, keine untere Leiste
+  await page.setViewportSize({ width: 874, height: 402 });
+  await setInsets(page, [0, 62, 21, 62]);
+  await expect(bar).toBeHidden();
+  expect((await page.getByRole('banner').getByRole('link').first().boundingBox())!.x).toBeGreaterThanOrEqual(62);
+  expect((await page.locator('main h1, main h2').first().boundingBox())!.x).toBeGreaterThanOrEqual(62);
+  expect(await layoutProblems(page)).toEqual([]);
+});

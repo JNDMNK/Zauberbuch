@@ -205,7 +205,7 @@ function ChatPanel({ start, onClose }: { start: { storyId: string | null; charac
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-black/30 sm:bg-black/20" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <aside role="dialog" aria-label={t('chat.title')} className="flex h-full w-full flex-col border-l border-parchment-400/70 bg-parchment-50 shadow-2xl dark:border-night-700 dark:bg-night-800 sm:w-[28rem]">
+      <aside role="dialog" aria-label={t('chat.title')} className="flex h-full w-full flex-col border-l border-parchment-400/70 bg-parchment-50 pb-[var(--sab)] pl-[var(--sal)] pr-[var(--sar)] pt-[var(--sat)] shadow-2xl dark:border-night-700 dark:bg-night-800 sm:w-[calc(28rem+var(--sar))] sm:pl-0">
         <header className="flex items-center gap-2 border-b border-parchment-400/60 px-3 py-2.5 dark:border-night-700">
           {view.mode !== 'list' ? (
             <button type="button" className="btn-icon" onClick={back} aria-label={t('chat.back')} title={t('chat.back')}>

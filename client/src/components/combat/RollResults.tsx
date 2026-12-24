@@ -24,7 +24,7 @@ export function RollResults({ list, onClose, onCloseAll, target, onApply }: { li
   const { t } = useTranslation();
   if (list.length === 0) return null;
   return createPortal(
-    <div className="fixed right-3 top-20 z-[60] flex w-80 max-w-[calc(100vw-1.5rem)] flex-col gap-2 print:hidden" role="region" aria-label={t('monsterRoll.results')} aria-live="assertive">
+    <div className="fixed right-[calc(0.75rem+var(--sar))] top-[calc(5rem+var(--sat))] z-[60] flex w-80 max-w-[calc(100vw-1.5rem)] flex-col gap-2 print:hidden" role="region" aria-label={t('monsterRoll.results')} aria-live="assertive">
       {list.length > 1 && (
         <button type="button" className="btn-secondary self-end !py-1 text-xs shadow" onClick={onCloseAll}>
           <X className="h-3.5 w-3.5" />

@@ -169,7 +169,7 @@ function SetPasswordDialog({ user, onClose }: { user: AdminUserDto; onClose: () 
   };
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="safe-frame fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <form role="dialog" aria-modal="true" aria-label={t('admin.setPassword')} onSubmit={onSubmit} noValidate className="parchment w-full max-w-md space-y-4 p-6">
         <h2 className="font-display text-xl font-bold">{t('admin.setPasswordFor', { name: user.username })}</h2>
         <Field label={t('account.newPassword')} error={error ?? undefined}>

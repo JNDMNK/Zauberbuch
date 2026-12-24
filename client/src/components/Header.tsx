@@ -283,7 +283,7 @@ export function Header() {
     </Link>
   );
   const bottomBar = user && (
-    <nav aria-label={t('nav.quick')} data-testid="bottom-bar" className="fixed inset-x-0 bottom-0 z-[38] flex border-t border-parchment-400/60 bg-parchment-100/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden print:hidden dark:border-night-700 dark:bg-night-900/95">
+    <nav aria-label={t('nav.quick')} data-testid="bottom-bar" className="fixed inset-x-0 bottom-0 z-[38] flex border-t border-parchment-400/60 bg-parchment-100/95 pb-[var(--sab)] pl-[var(--sal)] pr-[var(--sar)] backdrop-blur md:hidden print:hidden dark:border-night-700 dark:bg-night-900/95">
       {barItem('/characters', at('/characters'), ScrollText, t('nav.short.characters'))}
       {isDm ? barItem('/dm', at('/dm', '/combat'), Crown, t('nav.dm'), combatDot) : barItem('/combat', at('/combat'), Swords, t('nav.combat'), combatDot)}
       {barItem('/board', at('/board'), MessagesSquare, t('nav.board'), unreadBadge)}
@@ -297,11 +297,11 @@ export function Header() {
 
   return (
     <>
-    <header className="sticky top-0 z-40 border-b border-parchment-400/60 bg-parchment-100/85 backdrop-blur dark:border-night-700 dark:bg-night-900/85">
+    <header className="sticky top-0 z-40 pl-[var(--sal)] pr-[var(--sar)] pt-[var(--sat)] border-b border-parchment-400/60 bg-parchment-100/85 backdrop-blur dark:border-night-700 dark:bg-night-900/85">
       <div className="mx-auto flex max-w-[2200px] items-center gap-3 px-4 py-2.5">
         <Link to="/start" className="flex items-center gap-2" aria-label={t('app.title')}>
           <img src="/favicon.svg" alt="" className="h-8 w-8" />
-          <span className="hidden flex-col leading-none md:flex nav:hidden wide:flex">
+          <span className="hidden flex-col leading-none lg:flex nav:hidden wide:flex">
             <span className="font-display text-xl font-bold tracking-wider">{t('app.title')}</span>
             <span className="text-xs italic text-parchment-700 dark:text-parchment-400">{t('app.subtitle')}</span>
           </span>
