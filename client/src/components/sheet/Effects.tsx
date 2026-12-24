@@ -107,7 +107,7 @@ function EffectForm({ isDm, timed, characters, initial, onAdded }: { isDm: boole
     }
   };
   return (
-    <form onSubmit={(e) => void submit(e)} className="space-y-3 border-t border-parchment-400/50 pt-3 dark:border-night-700">
+    <form onSubmit={(e) => void submit(e)} className={`space-y-3 ${characters ? 'border-t border-parchment-400/50 pt-3 dark:border-night-700' : ''}`}>
       <label className="block">
         <span className="label">{t('effects.name')}</span>
         <input className="input" required value={name} maxLength={100} placeholder={t('effects.namePlaceholder')} onChange={(e) => setName(e.target.value)} />
