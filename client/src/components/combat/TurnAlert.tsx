@@ -75,7 +75,7 @@ export function TurnAlert() {
             {now && alert.e.nextName ? t('turnAlert.after', { name: alert.e.nextName }) : t('turnAlert.current', { name: alert.e.name, round: alert.e.round })}
           </p>
           {me?.plan && enc && (
-            <p className="mt-1 truncate text-sm font-semibold" data-testid="turn-alert-plan">
+            <p className="mt-1 line-clamp-3 break-words text-sm font-semibold" data-testid="turn-alert-plan">
               {t('turnPlan.label')} {planTitle(t, me.plan, enc.combatants)}
             </p>
           )}
