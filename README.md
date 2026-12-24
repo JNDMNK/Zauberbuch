@@ -1536,6 +1536,19 @@ Der bisherige Angriff mit Schaden bleibt als „Kurzangriff für den Kampf“ er
   „10-15“, wenn die Gruppe nur schätzen kann); angezeigt wird, wer einen
   Eintrag angelegt und zuletzt geändert hat. Die Dungeon Master der Geschichte können sie **nur lesen**.
 
+### Monster-Baukasten
+
+Beim Anlegen oder Bearbeiten eines Eintrags der DM-Monster-Datenbank hilft oben im Formular der **Baukasten**:
+
+- **Ziel-HG wählen:** zeigt Richtwerte für RK, LP, Schaden pro Runde, Angriffsbonus und Rettungswurf-SG neben den
+  eingetragenen Werten. „Richtwerte übernehmen“ setzt HG, RK, LP und Trefferwürfel (nach Größe und Konstitution).
+- **Errechneter HG:** Mittel aus Verteidigung (LP, RK, Resistenzen, Regeneration …) und Angriff. Schaden, Angriffsbonus
+  und SG liest der Baukasten aus den Aktionen, auch Mehrfachangriff, Aufladung und legendäre Aktionen, auf Deutsch und
+  Englisch; sie lassen sich von Hand überschreiben. Es ist ein **Richtwert** nach einer vereinfachten Formel.
+- **Angriff hinzufügen:** erzeugt den fertigen Aktionstext, dessen Angriff und Schaden im Kampf anklickbar sind.
+- **Merkmale:** häufige Eigenschaften wie Rudeltaktik oder Magieresistenz mit einem Klick.
+- **Als Vorlage kopieren** nimmt ein vorhandenes Monster als Grundlage für ein neues.
+
 ### Geschichten-Ansicht
 
 Rechts in der Kopfzeile schaltet jeder zwischen **„Allgemein“** und einer seiner Geschichten um (die Auswahl wird

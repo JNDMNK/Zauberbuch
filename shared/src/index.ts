@@ -19,6 +19,7 @@ export * from './handouts';
 export * from './spellcasting';
 export * from './multiclass';
 export * from './encounterDifficulty';
+export * from './monsterBuilder';
 export * from './party';
 export * from './security';
 export * from './calendar';
