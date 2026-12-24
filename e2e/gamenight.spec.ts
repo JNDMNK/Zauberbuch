@@ -55,7 +55,10 @@ test('Spielabend vom Start bis zum Bericht', async ({ page, browser }) => {
   await call(page.request, 'PATCH', `/api/combat/combatants/${by('Wolf 2').id}`, { initiative: 1 });
 
   // 3. Zug am Handy vorplanen
+  // Erst starten, wenn die Live-Verbindung steht, sonst geht die Ansage unter Last verloren
+  const live = pp.waitForResponse((r) => r.url().endsWith('/api/events'));
   await pp.goto('/characters');
+  await live;
   await page.getByRole('button', { name: 'Kampf starten' }).first().click();
   const next = pp.getByTestId('turn-alert-next');
   await expect(next).toBeVisible();

@@ -411,7 +411,7 @@ export function LevelUpDialog({ open, onClose }: { open: boolean; onClose: () =>
                   ...tableChanges,
                   [t('sheet.proficiencyBonus'), `+${proficiencyBonusForLevel(level)}`, `+${proficiencyBonusForLevel(n)}`],
                   ...Object.entries(increase).map(([a, v]) => [t(`sheet.ability.${a}`), String(sheet.abilities[a as Ability]), String(Math.min(20, sheet.abilities[a as Ability] + (v ?? 0)))]),
-                  [t('levelUp.nextLevel'), n < 20 ? `${xpForLevel(n).toLocaleString('de')} EP` : '–', n < 20 ? `${xpForLevel(n + 1).toLocaleString('de')} EP` : t('sheet.xpMaxLevel')],
+                  ...(milestone.active ? [] : [[t('levelUp.nextLevel'), n < 20 ? `${xpForLevel(n).toLocaleString('de')} EP` : '–', n < 20 ? `${xpForLevel(n + 1).toLocaleString('de')} EP` : t('sheet.xpMaxLevel')]]),
                 ].map(([label, from, to]) => (
                   <tr key={label} className="border-t border-parchment-300/70 dark:border-night-700">
                     <td className="py-1.5 font-semibold">{label}</td>

@@ -2248,7 +2248,8 @@ Browsern durch: Kampf (Schaden, Zugwechsel mit Ansage beim Spieler), Karte mit N
 nach dem Aufdecken an), Charakterbogen (automatisch speichern, nach Neuladen erhalten), Einladung per E-Mail (der
 Testserver schreibt Mails mit `SMTP_HOST=json` und `MAIL_OUTBOX_DIR` als `mails.jsonl`, der Test öffnet den Link und
 setzt das Passwort) sowie Laden und Reise. `e2e/gamenight.spec.ts` spielt einen ganzen Spielabend vom Start bis
-zum Sitzungsbericht. `e2e/mobile.spec.ts` prüft auf Handybreite, dass nichts seitlich übersteht,
+zum Sitzungsbericht. `e2e/tools.spec.ts` prüft Sichtlinie, Rückgängig, Meilensteine, Monster-Baukasten,
+Vorbereitungs-Check und Papierkorb. `e2e/mobile.spec.ts` prüft auf Handybreite, dass nichts seitlich übersteht,
 kein Titel neben Knöpfe gequetscht wird und Aufklappmenüs im Bild bleiben. In GitHub Actions läuft der Job „Browser-Tests“ bei jedem Push; das Image
 wird nur gebaut, wenn er grün ist (bei Fehlern liegen Bericht, Screenshots und Traces als Artefakt bereit).
 
