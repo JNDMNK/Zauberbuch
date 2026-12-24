@@ -99,6 +99,12 @@ export function StoriesAdminPage() {
           <h2 className="text-xl font-bold">{t('stories.title')}</h2>
           <p className="text-sm text-parchment-700 dark:text-parchment-400">{isEditor ? t('stories.hint') : t('stories.dmHint')}</p>
         </div>
+        {isAdmin && (
+          <Link to="/trash" className="btn-ghost sm:ml-auto">
+            <Trash2 className="h-4 w-4" />
+            {t('trash.title')}
+          </Link>
+        )}
         {isEditor && (
           <button type="button" className="btn-primary" onClick={() => setEditing('new')}>
             <Plus className="h-4 w-4" />

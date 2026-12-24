@@ -27,6 +27,7 @@ import {
   type CharacterVersionDto,
 } from '@zauberbuch/shared';
 import { prisma } from '../lib/prisma';
+import { moveToTrash } from '../lib/trash';
 import { publishToStory, publishToUsers } from '../lib/events';
 import { logCombat, logHpChange } from '../lib/combatLog';
 import { wikiGodNames, wikiLanguageNames } from './wiki';
@@ -224,8 +225,7 @@ charactersRouter.post('/import', requireAdmin, largeJson, async (req, res) => {
 
 charactersRouter.post('/', async (req, res) => {
   const { name, storyId } = validate(createCharacterSchema, req.body ?? {});
-  const count = await prisma.character.count({ where: { userId: req.user!.id } });
-  if (count >= MAX_PER_USER) throw forbidden('too_many_characters', 'Character limit reached');
+  await assertCharacterLimit(req.user!.id);
   // Nur Geschichten, die der Benutzer sieht (Mitglied bzw. Admin) und die nicht archiviert sind
   const story = storyId ? await prisma.story.findFirst({ where: { id: storyId, archived: false, ...visibleStoryWhere(req.user!) } }) : null;
   if (storyId && !story) throw badRequest('story_not_found', 'Story not found');
@@ -245,6 +245,11 @@ charactersRouter.post('/', async (req, res) => {
   };
   res.status(201).json({ character: body });
 });
+
+/** Obergrenze je Benutzer (Anlegen, Duplizieren, Wiederherstellen) */
+export async function assertCharacterLimit(userId: string) {
+  if ((await prisma.character.count({ where: { userId } })) >= MAX_PER_USER) throw forbidden('too_many_characters', 'Character limit reached');
+}
 
 async function loadReadable(id: string, user: User) {
   const c = await prisma.character.findUnique({
@@ -471,8 +476,7 @@ charactersRouter.put('/:id', async (req, res) => {
 charactersRouter.post('/:id/duplicate', async (req, res) => {
   const c = await loadReadable(String(req.params.id), req.user!);
   if (c.userId !== req.user!.id) throw forbidden('read_only', 'Only the owner can duplicate this character');
-  const count = await prisma.character.count({ where: { userId: req.user!.id } });
-  if (count >= MAX_PER_USER) throw forbidden('too_many_characters', 'Character limit reached');
+  await assertCharacterLimit(req.user!.id);
   const sheet = parseSheet(c.data);
   sheet.identity.name = sheet.identity.name ? `${sheet.identity.name} (${req.user!.language === 'en' ? 'Copy' : 'Kopie'})` : '';
   const copy = await prisma.character.create({
@@ -554,7 +558,7 @@ charactersRouter.delete('/:id/notes/:noteId', async (req, res) => {
 charactersRouter.delete('/:id', async (req, res) => {
   const c = await loadReadable(String(req.params.id), req.user!);
   if (c.userId !== req.user!.id) throw forbidden('read_only', 'Only the owner can delete this character');
-  await prisma.character.delete({ where: { id: c.id } });
+  await moveToTrash('character', c.id, req.user!);
   res.status(204).end();
 });
 

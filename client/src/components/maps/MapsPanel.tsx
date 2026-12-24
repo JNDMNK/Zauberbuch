@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
 import { ArrowLeft, Building2, Eye, EyeOff, ImagePlus, Layers, Map as MapIcon, Pencil, Trash2 } from 'lucide-react';
 import type { StoryMapDto } from '@zauberbuch/shared';
 import { api } from '../../lib/api';
@@ -134,6 +135,10 @@ export function MapsPanel({ storyId, readOnly }: { storyId: string; readOnly: bo
               {t('maps.upload')}
             </button>
             <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={upload} aria-label={t('maps.upload')} />
+            <Link to="/trash" className="btn-ghost">
+              <Trash2 className="h-4 w-4" />
+              {t('trash.title')}
+            </Link>
           </>
         )}
       </div>

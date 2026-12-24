@@ -14,6 +14,7 @@ import {
   type UserImportResult,
 } from '@zauberbuch/shared';
 import { config } from '../config';
+import { moveToTrash } from '../lib/trash';
 import { prisma } from '../lib/prisma';
 import { randomBytes } from 'node:crypto';
 import { sendInvite } from '../lib/invites';
@@ -282,6 +283,13 @@ usersRouter.delete('/:id', async (req, res) => {
     const admins = await prisma.user.count({ where: { role: 'admin' } });
     if (admins <= 1) throw badRequest('last_admin', 'The last admin cannot be deleted');
   }
-  await prisma.user.delete({ where: { id: user.id } });
+  // seine Charaktere bleiben im Papierkorb; der Admin kann sie dort einem anderen Benutzer geben
+  await prisma.$transaction(
+    async (tx) => {
+      for (const c of await tx.character.findMany({ where: { userId: user.id }, select: { id: true } })) await moveToTrash('character', c.id, req.user!, tx);
+      await tx.user.delete({ where: { id: user.id } });
+    },
+    { timeout: 120_000, maxWait: 20_000 },
+  );
   res.status(204).end();
 });

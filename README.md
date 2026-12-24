@@ -60,6 +60,7 @@ Verwaltungsoberfläche gepflegt. Die App ist nur nach Anmeldung nutzbar; Benutze
    - [Einrichtungs-Assistent](#einrichtungs-assistent)
    - [Infotafel](#infotafel)
    - [Kampfhilfe](#kampfhilfe)
+   - [Papierkorb](#papierkorb)
    - [Schnellsuche](#schnellsuche)
 4. [Umgebungsvariablen](#umgebungsvariablen)
 5. [Daten, Backup & Wiederherstellung](#daten-backup--wiederherstellung)
@@ -1458,6 +1459,7 @@ Der DM steuert den Kampf auch per Tastatur (Übersicht über das Tastatur-Symbol
 | Zahl, dann `Enter` oder `−` | Schaden für das Ziel |
 | Zahl, dann `+` | Heilung für das Ziel |
 | `←` `→` (bzw. `↑` `↓`) | andere Karte als Ziel wählen (gestrichelt markiert) |
+| `Strg` + `Z` | letzte Aktion rückgängig |
 | `K` | Konzentration des Ziels an/aus |
 | `Z` | Zustände des Ziels öffnen |
 | `⌫` / `Esc` | letzte Ziffer löschen / Eingabe verwerfen, ohne Eingabe: Ziel zurück auf die Karte am Zug |
@@ -1834,6 +1836,22 @@ Nach der Installation zeigt die App Admins oben einen Hinweis, dass die Einricht
 „Fertig“ öffnet die Infotafel der neuen Geschichte. „Später erledigen“ oder „Ausblenden“ blendet den Hinweis dauerhaft
 aus; der Assistent bleibt über `/setup` erreichbar.
 
+## Papierkorb
+
+Gelöschte **Charaktere, Karten und Geschichten** landen für **90 Tage** im Papierkorb. Der Eintrag zeigt, wer ihn wann
+gelöscht hat und wann er endgültig verschwindet; „Wiederherstellen“ bringt ihn vollständig zurück, mit allem, was dazu
+gehört (bei einem Charakter z. B. Notizen, Versionen und Plätze in Kämpfen, bei einer Geschichte Infotafel, Karten,
+Kämpfe, Quests, Chat und die Zuordnung der Charaktere).
+
+- **Wo:** Knopf „Papierkorb“ bei den Charakteren, den Karten (DM) und unter Verwaltung → Geschichten (Admin).
+- **Wer:** Jeder sieht seine eigenen Charaktere, der DM zusätzlich die Karten seiner Geschichten, der Admin alles.
+- Wird ein **Benutzer** gelöscht, kommen seine Charaktere in den Papierkorb. Der Admin gibt sie beim Wiederherstellen
+  einem anderen Benutzer.
+- Ist die Geschichte einer Karte selbst gelöscht, muss zuerst die Geschichte wiederhergestellt werden.
+- Der Papierkorb ist Teil der Sicherungen und belegt bis zum Ablauf Speicherplatz; „Endgültig löschen“ gibt ihn frei.
+
+Gelöschte Beiträge der Infotafel haben weiterhin ihren eigenen [Papierkorb](#infotafel).
+
 ## Schnellsuche
 
 Überall in der App öffnet die Taste **/** (oder **Strg/⌘+K**, oder die Lupe in der Kopfzeile) die Schnellsuche. Ab zwei
@@ -2137,6 +2155,8 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `PUT`/`DELETE /api/chat/messages/:id` | Absender | Eigene Nachricht bearbeiten (`{ body }`) bzw. löschen |
 | `POST /api/chat/messages/:id/reactions` · `GET /api/chat/images/:id` | Gesprächspartner / Gruppenmitglied | Reaktion an/aus `{ emoji }` (👍 ❤️ 😂 😮 😢 🎲 ⚔️ 🔥); Bild einer Nachricht. Neue Nachrichten akzeptieren zusätzlich `replyToId` und `image` (Data-URL) |
 | `PUT /api/characters/:id/milestone` | DM der Geschichte | Meilenstein-Aufstieg freigeben (`{ level }` bzw. `{ level: null }`, nur bei Meilensteinen) |
+| `GET /api/trash` · `POST /api/trash/:id/restore` · `DELETE /api/trash/:id` | Besitzer / DM / Admin | Papierkorb: auflisten, wiederherstellen (`{ ownerId }` nur Admin bei gelöschtem Besitzer), endgültig löschen |
+| `GET /api/story-tools/stories/:storyId/prep-check?planId=` | DM | Vorbereitungs-Check |
 | `GET /api/stories/:id/levels`, `POST /api/stories/:id/level-up` | DM der Geschichte | Stufen der Gruppe; allen eine Stufe geben oder zurücknehmen (`{ action: "grant" \| "revoke" }`) |
 | `GET`/`PUT /api/backup/remote` · `POST …/remote/test` · `POST …/remote/run` | Admin | Externe Sicherung: `{ enabled, type: webdav\|s3\|folder, keep, url, user, pass?, endpoint, region, bucket, prefix, accessKeyId, secretAccessKey?, pathStyle, folder }`, Verbindungstest, neueste Sicherung hochladen |
 | `GET /api/backup/auto` · `PUT …/auto/settings` · `POST …/auto/run` | Admin | Automatische Sicherungen: Einstellungen (`{ enabled, intervalHours, keep }`) und Liste, jetzt sichern |

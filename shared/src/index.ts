@@ -46,3 +46,4 @@ export * from './ical';
 export * from './gameNight';
 export * from './effects';
 export * from './patch';
+export * from './trash';

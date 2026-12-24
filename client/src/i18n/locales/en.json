@@ -289,7 +289,7 @@
     "usersTitle": "User management",
     "favorites": "Spellbook",
     "created": "Created",
-    "deleteUserConfirm": "Really delete the user “{{name}}”? Their spellbook will be lost.",
+    "deleteUserConfirm": "Really delete the user “{{name}}”? Their spellbook will be lost; their characters go to the trash for 90 days.",
     "userDeleted": "User deleted",
     "roleChanged": "Role changed",
     "you": "you",
@@ -537,7 +537,11 @@
     "undo_empty": "There is nothing to undo.",
     "token_not_found": "This token is not visible right now.",
     "advancement_xp": "This story uses experience points.",
-    "advancement_milestone": "This story uses milestones, XP are not awarded."
+    "advancement_milestone": "This story uses milestones, XP are not awarded.",
+    "trash_story_gone": "This map’s story no longer exists. Restore the story first.",
+    "trash_owner_gone": "The owner no longer exists. An admin has to choose a new one.",
+    "trash_restore_failed": "The entry could not be restored.",
+    "trash_not_found": "This entry is no longer in the trash."
   },
   "damageType": {
     "acid": "Acid",
@@ -570,7 +574,7 @@
     "open": "Open",
     "duplicate": "Duplicate",
     "delete": "Delete",
-    "deleteConfirm": "Really delete the character “{{name}}”? This cannot be undone.",
+    "deleteConfirm": "Delete the character “{{name}}”? It stays in the trash for 90 days and can be restored there.",
     "deleted": "Character deleted",
     "duplicated": "Character duplicated",
     "saving": "Saving …",
@@ -1289,7 +1293,7 @@
     "membersHint": "Players see the story's info board and encounters and write posts. Dungeon Masters run encounters, see hidden values, manage posts and read the story's character sheets. Without an entry the story is invisible (the admin has DM rights everywhere unless listed as a player).",
     "roleFor": "Role for",
     "notMember": "–",
-    "deleteText": "“{{name}}” will be permanently deleted with all {{count}} posts, encounters and the players' monster database. Archive it instead to hide it.",
+    "deleteText": "“{{name}}” goes to the trash with all {{count}} posts, maps, fights and the player monster database. The admin can restore the story for 90 days. To hide it, archive it instead.",
     "lifestyles": "Lifestyle & daily expenses",
     "lifestylesReset": "Defaults",
     "lifestylesHint": "These values apply to all character sheets assigned to this story: the lifestyle is chosen on the sheet, the daily expenses come from here. New stories start with the Player's Handbook defaults.",
@@ -2783,7 +2787,7 @@
     "shown": "Shared with players",
     "hiddenMap": "DM only",
     "deleteTitle": "Delete map?",
-    "deleteText": "“{{name}}” including markers and fog will be deleted.",
+    "deleteText": "“{{name}}” goes to the trash with its markers and fog and can be restored for 90 days.",
     "tool": "Tool",
     "tools": {
       "view": "View",
@@ -4712,5 +4716,27 @@
       "recapMissing": "The session report for {{date}} is missing.",
       "openFights": "Not finished yet: {{names}}"
     }
+  },
+  "trash": {
+    "title": "Trash",
+    "hint": "Deleted entries stay here for {{days}} days: your characters and, if you are a Dungeon Master, the maps of your stories.",
+    "hintAdmin": "Deleted characters, maps and stories stay here for {{days}} days and can be fully restored.",
+    "posts": "Deleted posts",
+    "empty": "The trash is empty.",
+    "kinds": {
+      "character": "Character",
+      "map": "Map",
+      "story": "Story"
+    },
+    "fromStory": "Story: {{name}}",
+    "owner": "Owner: {{name}}",
+    "info": "Deleted by {{name}} on {{date}} · permanently removed on {{purge}}",
+    "storyGone": "This map’s story is deleted. Restore the story first.",
+    "needsOwner": "The owner was deleted. You choose a new one when restoring.",
+    "assignTitle": "Restore “{{name}}”",
+    "newOwner": "New owner",
+    "restored": "“{{name}}” restored",
+    "purged": "Permanently deleted",
+    "purgeText": "“{{name}}” will be permanently deleted and cannot be restored afterwards."
   }
 }

@@ -6,6 +6,7 @@ import { configureSqlite, prisma } from './lib/prisma';
 import { purgeDeletedBoardPosts } from './routes/board';
 import { seedCatalog } from './routes/catalog';
 import { backfillBackgroundFields, backfillSubclassSources, seedWiki } from './routes/wiki';
+import { purgeTrash } from './lib/trash';
 import { purgeNotifications } from './lib/notifications';
 import { closeAllClients } from './lib/events';
 import { backfillEnglish } from './lib/englishSeed';
@@ -32,9 +33,9 @@ async function main() {
   initPush();
   await loadMailSettings();
 
-  // Papierkorb der Infotafel (90 Tage) und alte Benachrichtigungen bereinigen – beim Start und danach alle 12 Stunden
+  // Papierkorb und gelöschte Beiträge (90 Tage) und alte Benachrichtigungen bereinigen – beim Start und danach alle 12 Stunden
   const purge = () =>
-    Promise.all([purgeDeletedBoardPosts(), purgeNotifications()]).catch((err) => logger.error('Bereinigung fehlgeschlagen', err));
+    Promise.all([purgeDeletedBoardPosts(), purgeTrash(), purgeNotifications()]).catch((err) => logger.error('Bereinigung fehlgeschlagen', err));
   await purge();
   setInterval(purge, 12 * 60 * 60 * 1000).unref();
 

@@ -138,6 +138,10 @@ export function CharactersPage() {
             {busy ? <Spinner className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
             {t('wizard.empty')}
           </button>
+          <Link to="/trash" className="btn-ghost">
+            <Trash2 className="h-4 w-4" />
+            {t('trash.title')}
+          </Link>
         </div>
       </div>
       <CharacterWizard open={wizard} onClose={() => setWizard(false)} onCreated={(id) => navigate(`/characters/${id}`)} />

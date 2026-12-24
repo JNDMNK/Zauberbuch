@@ -1613,3 +1613,37 @@ model CalendarFeed {
 
   @@unique([userId, storyId])
 }
+
+/// Papierkorb: gelöschter Charakter, Karte oder Geschichte samt allen abhängigen Zeilen (90 Tage). Absichtlich ohne
+/// Verweise auf Benutzer und Geschichten: der Eintrag überlebt deren Löschung.
+model TrashItem {
+  id            String     @id @default(cuid())
+  /// character | map | story
+  kind          String
+  entityId      String
+  name          String
+  /// Geschichte, zu der der Eintrag gehörte
+  storyId       String?
+  storyName     String     @default("")
+  ownerId       String?
+  ownerName     String     @default("")
+  deletedById   String?
+  deletedByName String     @default("")
+  /// Verweise anderer Zeilen, die beim Löschen geleert wurden (JSON [{ table, column, key, value }])
+  links         String     @default("[]")
+  deletedAt     DateTime   @default(now())
+  rows          TrashRow[]
+
+  @@index([deletedAt])
+}
+
+/// gelöschte Zeile einer Tabelle als JSON (Binärdaten als „hex:…“)
+model TrashRow {
+  id        Int       @id @default(autoincrement())
+  itemId    String
+  item      TrashItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  tableName String
+  data      String
+
+  @@index([itemId, tableName])
+}

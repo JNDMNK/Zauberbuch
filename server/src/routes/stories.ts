@@ -6,6 +6,7 @@ import { wikiGodNames, wikiLanguageNames } from './wiki';
 import { validate } from '../lib/validate';
 import { badRequest, forbidden, notFound } from '../lib/errors';
 import { notifyUsers } from '../lib/notifications';
+import { moveToTrash } from '../lib/trash';
 import { publishToUsers } from '../lib/events';
 import { requireAdmin, requireAuth, requireEditor } from '../middleware/auth';
 import { toUserDto } from '../lib/users';
@@ -167,11 +168,11 @@ storiesRouter.post('/:id/level-up', async (req, res) => {
   res.json({ characters: await storyLevels(id), changed: changed.length });
 });
 
-/** Geschichte samt Beiträgen und Kämpfen endgültig löschen – nur Admin */
+/** Geschichte samt Beiträgen und Kämpfen löschen (in den Papierkorb) – nur Admin */
 storiesRouter.delete('/:id', requireAdmin, async (req, res) => {
   const id = String(req.params.id);
   if (!(await prisma.story.findUnique({ where: { id } }))) throw notFound();
-  await prisma.story.delete({ where: { id } });
+  await moveToTrash('story', id, req.user!);
   res.status(204).end();
 });
 

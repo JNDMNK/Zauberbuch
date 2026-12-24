@@ -21,6 +21,7 @@ import { boardRouter } from './routes/board';
 import { combatRouter } from './routes/combat';
 import { notificationsRouter } from './routes/notifications';
 import { bestiaryRouter } from './routes/bestiary';
+import { trashRouter } from './routes/trash';
 import { storiesRouter } from './routes/stories';
 import { itemsRouter } from './routes/items';
 import { catalogRouter } from './routes/catalog';
@@ -143,6 +144,7 @@ export function createApp(options: { accessLog?: boolean } = {}) {
   api.use('/notifications', notificationsRouter);
   api.use('/bestiary', bestiaryRouter);
   api.use('/stories', storiesRouter);
+  api.use('/trash', trashRouter);
   api.use('/items', itemsRouter);
   api.use('/catalog', catalogRouter);
   api.use('/dm-notes', dmNotesRouter);

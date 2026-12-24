@@ -289,7 +289,7 @@
     "usersTitle": "Benutzerverwaltung",
     "favorites": "Zauberbuch",
     "created": "Angelegt",
-    "deleteUserConfirm": "Soll der Benutzer „{{name}}“ wirklich gelöscht werden? Sein Zauberbuch geht verloren.",
+    "deleteUserConfirm": "Soll der Benutzer „{{name}}“ wirklich gelöscht werden? Sein Zauberbuch geht verloren, seine Charaktere kommen für 90 Tage in den Papierkorb.",
     "userDeleted": "Benutzer gelöscht",
     "roleChanged": "Rolle geändert",
     "you": "du",
@@ -537,7 +537,11 @@
     "undo_empty": "Es gibt nichts zurückzunehmen.",
     "token_not_found": "Diese Figur ist gerade nicht sichtbar.",
     "advancement_xp": "In dieser Geschichte wird mit Erfahrungspunkten aufgestiegen.",
-    "advancement_milestone": "In dieser Geschichte wird mit Meilensteinen aufgestiegen, EP werden nicht vergeben."
+    "advancement_milestone": "In dieser Geschichte wird mit Meilensteinen aufgestiegen, EP werden nicht vergeben.",
+    "trash_story_gone": "Die Geschichte dieser Karte gibt es nicht mehr. Stelle zuerst die Geschichte wieder her.",
+    "trash_owner_gone": "Den Besitzer gibt es nicht mehr. Ein Admin muss einen neuen wählen.",
+    "trash_restore_failed": "Der Eintrag ließ sich nicht wiederherstellen.",
+    "trash_not_found": "Dieser Eintrag ist nicht mehr im Papierkorb."
   },
   "damageType": {
     "acid": "Säure",
@@ -570,7 +574,7 @@
     "open": "Öffnen",
     "duplicate": "Duplizieren",
     "delete": "Löschen",
-    "deleteConfirm": "Soll der Charakter „{{name}}“ wirklich gelöscht werden? Dies kann nicht rückgängig gemacht werden.",
+    "deleteConfirm": "Soll der Charakter „{{name}}“ gelöscht werden? Er bleibt 90 Tage im Papierkorb und lässt sich dort wiederherstellen.",
     "deleted": "Charakter gelöscht",
     "duplicated": "Charakter dupliziert",
     "saving": "Speichert …",
@@ -1289,7 +1293,7 @@
     "membersHint": "Spieler sehen Infotafel und Kämpfe der Geschichte und schreiben Beiträge. Dungeon Master führen Kämpfe, sehen verdeckte Werte, verwalten Beiträge und lesen die Charakterbögen der Geschichte. Ohne Eintrag ist die Geschichte unsichtbar (der Admin hat ohne Spielerrolle überall DM-Rechte).",
     "roleFor": "Rolle für",
     "notMember": "–",
-    "deleteText": "„{{name}}“ wird mit allen {{count}} Beiträgen, Kämpfen und der Spieler-Monster-Datenbank endgültig gelöscht. Zum Ausblenden besser archivieren.",
+    "deleteText": "„{{name}}“ kommt mit allen {{count}} Beiträgen, Karten, Kämpfen und der Spieler-Monster-Datenbank in den Papierkorb. Der Admin kann die Geschichte 90 Tage lang wiederherstellen. Zum Ausblenden besser archivieren.",
     "lifestyles": "Lebensstil & tägliche Kosten",
     "lifestylesReset": "Standardwerte",
     "lifestylesHint": "Diese Werte gelten für alle Charakterbögen, die dieser Geschichte zugeordnet sind: Der Lebensstil wird im Bogen ausgewählt, die täglichen Kosten kommen von hier. Neue Geschichten starten mit den Standardwerten aus dem Spielerhandbuch.",
@@ -2783,7 +2787,7 @@
     "shown": "Für Spieler freigegeben",
     "hiddenMap": "Nur für den DM",
     "deleteTitle": "Karte löschen?",
-    "deleteText": "„{{name}}“ samt Markierungen und Nebel wird gelöscht.",
+    "deleteText": "„{{name}}“ kommt samt Markierungen und Nebel in den Papierkorb und lässt sich 90 Tage lang wiederherstellen.",
     "tool": "Werkzeug",
     "tools": {
       "view": "Ansehen",
@@ -4712,5 +4716,27 @@
       "recapMissing": "Zum Spielabend am {{date}} fehlt der Sitzungsbericht.",
       "openFights": "Noch nicht beendet: {{names}}"
     }
+  },
+  "trash": {
+    "title": "Papierkorb",
+    "hint": "Gelöschte Einträge bleiben {{days}} Tage hier: deine Charaktere und, wenn du Dungeon Master bist, die Karten deiner Geschichten.",
+    "hintAdmin": "Gelöschte Charaktere, Karten und Geschichten bleiben {{days}} Tage hier und lassen sich vollständig wiederherstellen.",
+    "posts": "Gelöschte Beiträge",
+    "empty": "Der Papierkorb ist leer.",
+    "kinds": {
+      "character": "Charakter",
+      "map": "Karte",
+      "story": "Geschichte"
+    },
+    "fromStory": "Geschichte: {{name}}",
+    "owner": "Besitzer: {{name}}",
+    "info": "Gelöscht von {{name}} am {{date}} · wird am {{purge}} endgültig entfernt",
+    "storyGone": "Die Geschichte dieser Karte ist gelöscht. Stelle zuerst die Geschichte wieder her.",
+    "needsOwner": "Der Besitzer wurde gelöscht. Beim Wiederherstellen wählst du einen neuen.",
+    "assignTitle": "„{{name}}“ wiederherstellen",
+    "newOwner": "Neuer Besitzer",
+    "restored": "„{{name}}“ wiederhergestellt",
+    "purged": "Endgültig gelöscht",
+    "purgeText": "„{{name}}“ wird endgültig gelöscht und lässt sich danach nicht mehr wiederherstellen."
   }
 }

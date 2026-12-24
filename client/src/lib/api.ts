@@ -4,6 +4,8 @@ type PublicKeyCredentialRequestOptionsJSON = Parameters<typeof startAuthenticati
 import type { RsvpStatus, SeriesDto, EncounterSuggestion, RandomDifficulty, Terrain, Ambience, SoundDto, RollCandidateDto, RollRequestDto, RollRequestInput, FactionDto, SessionPlanDto,
   PlanCombatStartDto,
   SightDto,
+  TrashItemDto,
+  TrashKind,
   PrepCheckDto,
   Advancement,
   StoryLevelDto,
@@ -295,6 +297,9 @@ export const api = {
   stories: (archived = false) => request<{ stories: StoryDto[] }>('GET', `/api/board/stories${archived ? '?archived=true' : ''}`),
   // Geschichten-Verwaltung (Admin/Moderator) und Geschichten-Ansicht
   manageStories: () => request<{ stories: StoryDto[] }>('GET', '/api/stories'),
+  trash: () => request<{ items: TrashItemDto[] }>('GET', '/api/trash'),
+  restoreTrash: (id: string, ownerId?: string) => request<{ kind: TrashKind; entityId: string; storyId: string | null }>('POST', `/api/trash/${id}/restore`, ownerId ? { ownerId } : {}),
+  purgeTrash: (id: string) => request<void>('DELETE', `/api/trash/${id}`),
   storyUsers: () => request<{ users: { id: string; username: string; role: Role }[] }>('GET', '/api/stories/users'),
   createStory: (input: StoryInput) => request<{ story: StoryDto }>('POST', '/api/stories', input),
   updateStory: (id: string, input: StoryUpdate) => request<{ story: StoryDto }>('PATCH', `/api/stories/${id}`, input),

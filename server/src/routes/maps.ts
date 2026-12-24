@@ -12,6 +12,7 @@ import { validate } from '../lib/validate';
 import { conflict, forbidden, notFound } from '../lib/errors';
 import { requireAuth } from '../middleware/auth';
 import { storyRole } from '../lib/stories';
+import { moveToTrash } from '../lib/trash';
 import { publishToDisplays, publishToStory } from '../lib/events';
 import { freeSpot, occupy } from '../lib/mapCombat';
 import { randomBytes } from 'node:crypto';
@@ -766,7 +767,7 @@ mapsRouter.post('/:id/links/:linkId/travel', async (req, res) => {
 
 mapsRouter.delete('/:id', async (req, res) => {
   const m = await loadMap(req);
-  await prisma.storyMap.delete({ where: { id: m.id } });
+  await moveToTrash('map', m.id, req.user!);
   publishToStory(m.storyId, { type: 'maps', storyId: m.storyId });
   res.status(204).end();
 });
