@@ -3045,7 +3045,7 @@
   "recap": {
     "button": "Session recap",
     "title": "Create session recap",
-    "hint": "Pick the game night – date, participants, fights with XP, loot from the party fund and rolls are collected automatically. Then describe what happened in the draft.",
+    "hint": "Pick the game night: participants, fights with XP, completed quests, loot and rolls are collected automatically and turned into a draft you can extend before publishing.",
     "source": "Game night",
     "otherDay": "Other day …",
     "day": "Day",
@@ -3055,7 +3055,8 @@
       "participants": "Participants",
       "encounters": "Fights",
       "loot": "Loot",
-      "dice": "Dice stats"
+      "dice": "Dice stats",
+      "quests": "Completed quests"
     },
     "rounds_one": "{{count}} round",
     "rounds_other": "{{count}} rounds",
@@ -3072,7 +3073,24 @@
       "participants": "Participants",
       "encounters": "Fights",
       "loot": "Loot",
-      "dice": "Dice"
+      "dice": "Dice",
+      "quests": "Completed quests"
+    },
+    "questDone": "Quest completed",
+    "reward": "Reward",
+    "quote": "“{{text}}”",
+    "story": {
+      "won_one": "In the fight “{{name}}” the party defeated {{foes}} after {{count}} round.",
+      "won_other": "In the fight “{{name}}” the party defeated {{foes}} after {{count}} rounds.",
+      "fight_one": "A fight broke out: “{{name}}” ({{count}} round).",
+      "fight_other": "A fight broke out: “{{name}}” ({{count}} rounds).",
+      "down_one": "{{names}} went down.",
+      "down_other": "{{names}} went down.",
+      "died_one": "{{names}} did not survive the fight.",
+      "died_other": "{{names}} did not survive the fight.",
+      "loot": "The loot included {{list}}.",
+      "quests_one": "The quest {{list}} is complete.",
+      "quests_other": "The quests {{list}} are complete."
     }
   },
   "npcs": {

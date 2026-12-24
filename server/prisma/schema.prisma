@@ -1296,6 +1296,8 @@ model Quest {
   offerUntilYear   Int?
   offerUntilMonth  Int?
   offerUntilDay    Int?
+  /// abgeschlossen am (echte Zeit, für den Sitzungsbericht)
+  doneAt           DateTime?
   /// Teilziele: JSON [{ id, text, done }]
   objectives       String          @default("[]")
   /// Folgequest: wird beim Abschluss angeboten bzw. ans Brett gehängt

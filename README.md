@@ -753,18 +753,24 @@ Rechts steht „Demnächst“ mit Abstand („in 4 Tagen“). Alles aktualisiert
 
 ### Sitzungsberichte
 
-Nach dem Spielabend klickt jemand unter **Infotafel → Beiträge** auf **„Sitzungsbericht“** und wählt den Abend: einen
-festgelegten **Termin** aus der Terminabstimmung (Zeitraum 2 Stunden vorher bis 14 Stunden danach) oder einen
-beliebigen Tag. Automatisch gesammelt werden:
+Beendet der DM den **Spielabend**, öffnet sich der Bericht als fertiger **Entwurf**: Unter „Was geschah“ stehen Kämpfe
+(besiegte Gegner, wer zu Boden ging, Notizen aus dem Kampfprotokoll), Beute und erledigte Quests in ganzen Sätzen, die
+der DM vor dem Veröffentlichen ändert und ergänzt. Dieser Teil erscheint beim nächsten Spielabend als Rückblick auf dem
+TV.
 
-- **Teilnehmer**: Zusagen zum Termin, Charaktere aus den Kämpfen und wer gewürfelt hat
+Jederzeit geht es auch von Hand: Unter **Infotafel → Beiträge** auf **„Sitzungsbericht“** klicken und den Abend wählen,
+also einen gestarteten **Spielabend** (genauer Zeitraum und abgehakte Anwesenheit), einen festgelegten **Termin** aus der
+Terminabstimmung (Zeitraum 2 Stunden vorher bis 14 Stunden danach) oder einen beliebigen Tag. Automatisch gesammelt
+werden:
+
+- **Teilnehmer**: Anwesende des Spielabends, sonst Zusagen zum Termin, Charaktere aus den Kämpfen und wer gewürfelt hat
 - **Kämpfe** mit Link zur Kampfhilfe, Rundenzahl, besiegten Monstern und verteilten **EP**
+- **Erledigte Quests** mit Belohnung (ohne Entwürfe und geheime Aufträge, denn den Beitrag lesen alle)
 - **Beute**: Münzen und Gegenstände, die in die Gruppenkasse kamen
 - **Würfelstatistik**: Anzahl der Würfe, natürliche 20er und 1er
 
 Jeder Abschnitt lässt sich abwählen. „Entwurf erstellen“ öffnet einen normalen Beitrag (Kategorie
-**Sitzungsberichte**) mit diesen Fakten und einem Platz für „Was geschah“ – der Text wird vor dem Veröffentlichen
-frei ergänzt. Spieler sehen dabei nur, was sie auch sonst sehen dürfen (keine verdeckten Würfe und DM-Einträge).
+**Sitzungsberichte**) mit dem Erzähltext und diesen Fakten. Spieler sehen dabei nur, was sie auch sonst sehen dürfen (keine verdeckten Würfe und DM-Einträge).
 
 ### Quest-Übersicht
 

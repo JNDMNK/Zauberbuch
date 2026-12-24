@@ -29,6 +29,8 @@ import {
   DEFAULT_TOOLS,
   storyOptionLists,
 } from '@zauberbuch/shared';
+import { GAME_NIGHT_MAX_HOURS } from '@zauberbuch/shared';
+import { presentIds } from '../lib/gameNight';
 import { prisma } from '../lib/prisma';
 import { wikiGodNames, wikiLanguageNames } from './wiki';
 import { validate } from '../lib/validate';
@@ -270,29 +272,47 @@ boardRouter.post('/stories/:id/posts', async (req, res) => {
   res.status(201).json({ post: toPostDto(req, post) });
 });
 
-/** Sitzungsbericht: vergangene (entschiedene) Termine der Geschichte */
+/** Protokoll-Einträge, an denen man einen wirklich gespielten Kampf erkennt */
+const FOUGHT = new Set(['turn', 'damage', 'heal', 'down', 'xp', 'death_save']);
+
+/** Sitzungsbericht: gespielte Abende und vergangene (entschiedene) Termine der Geschichte */
 boardRouter.get('/stories/:id/recap/sessions', async (req, res) => {
   const story = await loadStory(req, String(req.params.id));
   const polls = await prisma.sessionPoll.findMany({ where: { storyId: story.id, status: 'decided', decidedOptionId: { not: null } }, include: { options: true } });
   const now = Date.now();
+  const nights = await prisma.gameNight.findMany({ where: { storyId: story.id }, orderBy: { startedAt: 'desc' }, take: 30 });
+  // gab es zum Termin einen Spielabend, zählt nur dieser (genauer Zeitraum und Anwesenheit)
+  const played = (at: Date) => nights.some((n) => Math.abs(n.startedAt.getTime() - at.getTime()) < 12 * 3600_000);
   const sessions: SessionRecapSessionDto[] = polls
     .map((p) => ({ p, o: p.options.find((o) => o.id === p.decidedOptionId) }))
-    .filter((x) => x.o && x.o.startsAt.getTime() <= now + 12 * 3600_000)
-    .map(({ p, o }) => ({ pollId: p.id, title: p.title, startsAt: o!.startsAt.toISOString() }))
+    .filter((x) => x.o && x.o.startsAt.getTime() <= now + 12 * 3600_000 && !played(x.o.startsAt))
+    .map(({ p, o }) => ({ nightId: null, pollId: p.id as string | null, title: p.title, startsAt: o!.startsAt.toISOString() }) as SessionRecapSessionDto)
+    .concat(nights.map((n) => ({ nightId: n.id, pollId: null, title: n.title, startsAt: n.startedAt.toISOString() })))
     .sort((a, b) => b.startsAt.localeCompare(a.startsAt))
     .slice(0, 30);
   res.json({ sessions });
 });
 
-/** Sitzungsbericht: Teilnehmer, Kämpfe, EP, Beute und Würfe in einem Zeitraum (Termin oder Tag) */
+/** Sitzungsbericht: Teilnehmer, Kämpfe, EP, Quests, Beute und Würfe in einem Zeitraum (Spielabend, Termin oder Tag) */
 boardRouter.get('/stories/:id/recap', async (req, res) => {
   const story = await loadStory(req, String(req.params.id));
   const isDm = story.role === 'dm';
-  const q = validate(z.object({ pollId: z.string().max(64).optional(), from: z.string().datetime().optional(), to: z.string().datetime().optional() }), req.query);
+  const q = validate(z.object({ nightId: z.string().max(64).optional(), pollId: z.string().max(64).optional(), from: z.string().datetime().optional(), to: z.string().datetime().optional() }), req.query);
   let from: Date;
   let to: Date;
   const participants = new Set<string>();
-  if (q.pollId) {
+  if (q.nightId) {
+    const night = await prisma.gameNight.findFirst({ where: { id: q.nightId, storyId: story.id } });
+    if (!night) throw notFound();
+    from = night.startedAt;
+    to = night.endedAt ?? new Date(Math.min(Date.now(), from.getTime() + GAME_NIGHT_MAX_HOURS * 3600_000));
+    // abgehakte Anwesenheit: Spieler mit ihren Charakteren, DMs mit Benutzernamen
+    const members = await prisma.storyMember.findMany({ where: { storyId: story.id, userId: { in: presentIds(night) } }, include: { user: { select: { username: true, characters: { where: { storyId: story.id }, select: { name: true } } } } } });
+    for (const m of members) {
+      const names = m.role === 'dm' ? [] : m.user.characters.map((c) => c.name).filter(Boolean);
+      for (const n of names.length ? names : [m.user.username]) participants.add(n);
+    }
+  } else if (q.pollId) {
     const poll = await prisma.sessionPoll.findFirst({ where: { id: q.pollId, storyId: story.id }, include: { options: { include: { votes: { include: { user: { select: { username: true } } } } } } } });
     const opt = poll?.options.find((o) => o.id === poll.decidedOptionId);
     if (!poll || !opt) throw notFound();
@@ -301,14 +321,17 @@ boardRouter.get('/stories/:id/recap', async (req, res) => {
     to = new Date(opt.startsAt.getTime() + 14 * 3600_000);
     for (const v of opt.votes) if (v.answer === 'yes') participants.add(v.user.username);
   } else {
-    if (!q.from || !q.to) throw badRequest('range_required', 'pollId or from/to required');
+    if (!q.from || !q.to) throw badRequest('range_required', 'nightId, pollId or from/to required');
     from = new Date(q.from);
     to = new Date(q.to);
     if (to.getTime() - from.getTime() > 3 * 86400_000 || to <= from) throw badRequest('range_invalid', 'Range too long');
   }
+  // bei einem Spielabend zählt nur die Anwesenheitsliste
+  const addParticipant = (name: string) => void (!q.nightId && participants.add(name));
   const range = { gte: from, lte: to };
-  const logs = await prisma.combatLog.findMany({ where: { createdAt: range, encounter: { storyId: story.id }, ...(isDm ? {} : { hidden: false }) }, select: { encounterId: true, round: true, kind: true, data: true } });
-  const encIds = [...new Set(logs.map((l) => l.encounterId))];
+  const logs = await prisma.combatLog.findMany({ where: { createdAt: range, encounter: { storyId: story.id }, ...(isDm ? {} : { hidden: false }) }, select: { encounterId: true, round: true, kind: true, data: true }, orderBy: { createdAt: 'asc' } });
+  // nur vorbereitete Kämpfe (noch nichts passiert) gehören nicht in den Bericht
+  const encIds = [...new Set(logs.filter((l) => FOUGHT.has(l.kind)).map((l) => l.encounterId))];
   const encs = await prisma.encounter.findMany({ where: { id: { in: encIds } }, include: { combatants: { include: { character: { select: { name: true } } } } }, orderBy: { createdAt: 'asc' } });
   const encounters = encs.map((e) => {
     const own = logs.filter((l) => l.encounterId === e.id);
@@ -320,12 +343,35 @@ boardRouter.get('/stories/:id/recap', async (req, res) => {
         /* ignorieren */
       }
     }
-    for (const c of e.combatants) if (c.kind === 'character') participants.add(c.character?.name || c.name);
+    const heroes = new Set<string>();
+    for (const c of e.combatants)
+      if (c.kind === 'character') {
+        addParticipant(c.character?.name || c.name);
+        heroes.add(c.character?.name || c.name).add(c.name);
+      }
+    const down = new Set<string>();
+    const died = new Set<string>();
+    const notes: string[] = [];
+    for (const l of own) {
+      let d: { name?: string; text?: string; result?: string; character?: boolean } = {};
+      try {
+        d = JSON.parse(l.data);
+      } catch {
+        /* ignorieren */
+      }
+      if (l.kind === 'down' && d.name && (d.character || heroes.has(d.name))) down.add(d.name);
+      if (l.kind === 'death_save' && d.name && d.result === 'dead') died.add(d.name);
+      if (l.kind === 'death_save' && d.name && d.result === 'revived') died.delete(d.name);
+      if (l.kind === 'note' && d.text?.trim()) notes.push(d.text.trim());
+    }
     return {
       id: e.id,
       name: e.name,
       rounds: Math.max(e.round, ...own.map((l) => l.round)),
       defeated: e.combatants.filter((c) => c.kind === 'monster' && c.hpMax > 0 && c.hpCurrent <= 0).map((c) => c.name),
+      down: [...down],
+      died: [...died],
+      notes,
       xp,
     };
   });
@@ -347,7 +393,7 @@ boardRouter.get('/stories/:id/recap', async (req, res) => {
   let crits = 0;
   let fumbles = 0;
   for (const r of rolls) {
-    participants.add(r.user.username);
+    addParticipant(r.user.username);
     try {
       for (const die of JSON.parse(r.dice) as { sides: number; value: number; dropped?: boolean }[]) {
         if (die.sides !== 20 || die.dropped) continue;
@@ -358,7 +404,9 @@ boardRouter.get('/stories/:id/recap', async (req, res) => {
       /* ignorieren */
     }
   }
-  const recap: SessionRecapDto = { from: from.toISOString(), to: to.toISOString(), participants: [...participants].filter(Boolean).sort((a, b) => a.localeCompare(b, 'de')), encounters, loot, dice: { total: rolls.length, crits, fumbles } };
+  // der Beitrag ist für alle sichtbar: Entwürfe und geheime Aufträge bleiben auch beim DM draußen
+  const quests = await prisma.quest.findMany({ where: { storyId: story.id, status: 'done', doneAt: range, public: true, draft: false, offerCharacterId: null }, select: { title: true, reward: true }, orderBy: { doneAt: 'asc' } });
+  const recap: SessionRecapDto = { from: from.toISOString(), to: to.toISOString(), participants: [...participants].filter(Boolean).sort((a, b) => a.localeCompare(b, 'de')), encounters, quests, loot, dice: { total: rolls.length, crits, fumbles } };
   res.json({ recap });
 });
 
