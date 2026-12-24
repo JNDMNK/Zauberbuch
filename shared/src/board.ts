@@ -272,7 +272,9 @@ export const boardSearchText = (title: string, body: string) => `${title}\n${bod
 
 /** Sitzungsbericht: automatisch gesammelte Fakten eines Spielabends */
 export interface SessionRecapSessionDto {
-  pollId: string;
+  /** gespielter Abend („Spielabend starten“) oder festgelegter Termin – genau eines ist gesetzt */
+  nightId: string | null;
+  pollId: string | null;
   title: string;
   startsAt: string;
 }
@@ -280,7 +282,9 @@ export interface SessionRecapDto {
   from: string;
   to: string;
   participants: string[];
-  encounters: { id: string; name: string; rounds: number; defeated: string[]; xp: { name: string; xp: number }[] }[];
+  encounters: { id: string; name: string; rounds: number; defeated: string[]; /** Charaktere, die zu Boden gingen bzw. starben */ down: string[]; died: string[]; notes: string[]; xp: { name: string; xp: number }[] }[];
+  /** abgeschlossene Quests, die alle Spieler sehen dürfen */
+  quests: { title: string; reward: string }[];
   /** Münzen (coins) werden im Client übersetzt; text = Gegenstand bzw. Notiz */
   loot: { kind: 'coins' | 'item'; text: string; coins?: Record<string, number>; by: string | null }[];
   dice: { total: number; crits: number; fumbles: number };

@@ -3045,7 +3045,7 @@
   "recap": {
     "button": "Sitzungsbericht",
     "title": "Sitzungsbericht erstellen",
-    "hint": "Wähle den Spielabend – Termin, Teilnehmer, Kämpfe mit EP, Beute aus der Gruppenkasse und Würfe werden automatisch gesammelt. Danach schreibst du im Entwurf, was geschah.",
+    "hint": "Wähle den Spielabend: Teilnehmer, Kämpfe mit EP, erledigte Quests, Beute und Würfe werden automatisch gesammelt und zu einem Entwurf, den du vor dem Veröffentlichen ergänzt.",
     "source": "Spielabend",
     "otherDay": "Anderer Tag …",
     "day": "Tag",
@@ -3055,7 +3055,8 @@
       "participants": "Teilnehmer",
       "encounters": "Kämpfe",
       "loot": "Beute",
-      "dice": "Würfelstatistik"
+      "dice": "Würfelstatistik",
+      "quests": "Erledigte Quests"
     },
     "rounds_one": "{{count}} Runde",
     "rounds_other": "{{count}} Runden",
@@ -3072,7 +3073,24 @@
       "participants": "Teilnehmer",
       "encounters": "Kämpfe",
       "loot": "Beute",
-      "dice": "Würfel"
+      "dice": "Würfel",
+      "quests": "Erledigte Quests"
+    },
+    "questDone": "Quest erledigt",
+    "reward": "Belohnung",
+    "quote": "„{{text}}“",
+    "story": {
+      "won_one": "Im Kampf „{{name}}“ besiegte die Gruppe nach {{count}} Runde {{foes}}.",
+      "won_other": "Im Kampf „{{name}}“ besiegte die Gruppe nach {{count}} Runden {{foes}}.",
+      "fight_one": "Es kam zum Kampf „{{name}}“ ({{count}} Runde).",
+      "fight_other": "Es kam zum Kampf „{{name}}“ ({{count}} Runden).",
+      "down_one": "{{names}} ging dabei zu Boden.",
+      "down_other": "{{names}} gingen dabei zu Boden.",
+      "died_one": "{{names}} überlebte den Kampf nicht.",
+      "died_other": "{{names}} überlebten den Kampf nicht.",
+      "loot": "Zur Beute gehörten {{list}}.",
+      "quests_one": "Die Quest {{list}} ist abgeschlossen.",
+      "quests_other": "Die Quests {{list}} sind abgeschlossen."
     }
   },
   "npcs": {

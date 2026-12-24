@@ -3,7 +3,7 @@ import { DisplayPanelButton } from '../components/display/DisplayControls';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Archive, BookOpenText, CalendarDays, Flag, ListOrdered, Coins, Contact, ListChecks, Hourglass, Map as MapIcon, Presentation, MessagesSquare, ScrollText, NotebookPen, Plus, Search, Settings2, Trash, Users, X, MonitorCog, Route, Store } from 'lucide-react';
-import { BOARD_CATEGORIES, type BoardCategory, type BoardPostDto, type StoryDto } from '@zauberbuch/shared';
+import { BOARD_CATEGORIES, type BoardCategory, type BoardPostDto, type GameNightDto, type StoryDto } from '@zauberbuch/shared';
 import { useLiveEvent } from '../hooks/useLiveEvents';
 import { api } from '../lib/api';
 import { errorMessage } from '../lib/errors';
@@ -33,6 +33,7 @@ import { SessionPlanPanel } from '../components/story/SessionPlanPanel';
 import { StoryTransferButton } from '../components/story/StoryTransfer';
 import { GroupRollButton } from '../components/rolls/RollRequest';
 import { GeneratorsButton } from '../components/story/Generators';
+import { recapDraft } from '../lib/recapDraft';
 import { GameNightBar } from '../components/board/GameNight';
 import { SeriesPanel } from '../components/board/SeriesPanel';
 
@@ -168,7 +169,7 @@ export function BoardPage() {
 }
 
 function StoryBoard({ story, onRead }: { story: StoryDto; onRead: (id: string) => void }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const toast = useToast();
   const [posts, setPosts] = useState<BoardPostDto[] | null>(null);
   const [total, setTotal] = useState(0);
@@ -179,6 +180,22 @@ function StoryBoard({ story, onRead }: { story: StoryDto; onRead: (id: string) =
   const [writing, setWriting] = useState(false);
   const [draft, setDraft] = useState<{ title: string; body: string } | null>(null);
   const [recapOpen, setRecapOpen] = useState(false);
+  const formRef = useRef<HTMLElement>(null);
+  /** Spielabend beendet: Sitzungsbericht aus Kämpfen, Beute und Quests als Entwurf öffnen */
+  const draftFromNight = async (n: GameNightDto) => {
+    if (!story) return;
+    setParams({}, { replace: true });
+    // angefangenen Beitrag nicht überschreiben: dann erst im Dialog bestätigen
+    if (writing) return setRecapOpen(true);
+    try {
+      const { recap } = await api.recap(story.id, { nightId: n.id });
+      setDraft(recapDraft(recap, { title: n.title, startsAt: n.startedAt }, t, i18n.language));
+      setWriting(true);
+      setTimeout(() => formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
+    } catch (err) {
+      toast.error(errorMessage(t, err));
+    }
+  };
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const readOnly = story.archived;
@@ -299,7 +316,7 @@ function StoryBoard({ story, onRead }: { story: StoryDto; onRead: (id: string) =
           <Users className="h-4 w-4" />
           {story.members.length ? story.members.map((m) => (m.role === 'dm' ? `${m.username} (${t('storyRole.dmShort')})` : m.username)).join(', ') : t('board.noMembers')}
         </p>
-        {isDm && !story.archived && <GameNightBar storyId={story.id} onStarted={(planId) => setParams({ tab: 'plan', ...(planId ? { plan: planId } : {}) }, { replace: true })} />}
+        {isDm && !story.archived && <GameNightBar storyId={story.id} onStarted={(planId) => setParams({ tab: 'plan', ...(planId ? { plan: planId } : {}) }, { replace: true })} onEnded={(n) => void draftFromNight(n)} />}
         {story.archived && (
           <div className="mt-3">
             <Alert kind="info">{t('board.archivedHint')}</Alert>
@@ -402,10 +419,10 @@ function StoryBoard({ story, onRead }: { story: StoryDto; onRead: (id: string) =
           <>
 
           {writing && (
-            <section className="parchment p-5">
+            <section ref={formRef} className="parchment scroll-mt-20 p-5">
               <h3 className="mb-3 font-display text-lg font-bold">{t('board.newPost')}</h3>
               <PostForm
-                key={draft ? draft.title : 'new'}
+                key={draft ? draft.body : 'new'}
                 initial={draft ? { ...draft, category: 'sessions' } : undefined}
                 submitLabel={t('board.publish')}
                 onCancel={() => setWriting(false)}

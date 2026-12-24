@@ -291,7 +291,7 @@ async function offerQuest(story: StoryInfo, by: { id: string; username: string }
  */
 async function completed(story: StoryInfo, by: { id: string; username: string }, q: Quest) {
   const today = await gameToday(story.id);
-  await prisma.quest.update({ where: { id: q.id }, data: { doneYear: today?.year ?? null, doneMonth: today?.month ?? null, doneDay: today?.day ?? null, offered: false } });
+  await prisma.quest.update({ where: { id: q.id }, data: { doneYear: today?.year ?? null, doneMonth: today?.month ?? null, doneDay: today?.day ?? null, doneAt: new Date(), offered: false } });
   for (const r of jsonArr<{ factionId: string; delta: number }>(q.reputation)) {
     const f = await prisma.faction.findFirst({ where: { id: r.factionId, storyId: story.id } });
     if (f) await prisma.faction.update({ where: { id: f.id }, data: { reputation: Math.max(-3, Math.min(3, f.reputation + r.delta)) } });
