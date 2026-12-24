@@ -393,6 +393,7 @@ model Encounter {
   updatedAt       DateTime    @updatedAt
   combatants      Combatant[]
   logs            CombatLog[]
+  undos           EncounterUndo[]
   /// laufende Rettungswurf-Anforderung (JSON), leer = keine
   saveRequest     String      @default("")
 
@@ -864,6 +865,22 @@ model CombatLog {
   data        String    @default("{}")
   /// Zahlen nur für den DM (verdeckte Monster)
   hidden      Boolean   @default(false)
+  createdAt   DateTime  @default(now())
+
+  @@index([encounterId, createdAt])
+}
+
+/// Letzte Aktionen im Kampf zum Rückgängigmachen (nur DM); gespeichert wird je Aktion nur, was sich geändert hat
+model EncounterUndo {
+  id          String    @id @default(cuid())
+  encounterId String
+  encounter   Encounter @relation(fields: [encounterId], references: [id], onDelete: Cascade)
+  /// siehe UndoKind in shared/src/combat.ts
+  kind        String
+  /// betroffener Teilnehmer (für die Beschriftung, falls die Aktion keinen Protokolleintrag hat)
+  name        String    @default("")
+  /// JSON: Werte vorher/nachher je geändertem Feld, entfernte und hinzugefügte Teilnehmer, Protokolleinträge
+  data        String
   createdAt   DateTime  @default(now())
 
   @@index([encounterId, createdAt])

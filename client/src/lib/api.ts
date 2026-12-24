@@ -337,6 +337,7 @@ export const api = {
   useEncounterTemplate: (encounterId: string, templateId: string) => request<{ encounter: EncounterDto; notices?: CombatNotice[] }>('POST', `/api/combat/encounters/${encounterId}/template/${templateId}`, {}),
   deleteEncounterTemplate: (templateId: string) => request<void>('DELETE', `/api/combat/templates/${templateId}`),
   addMonster: (id: string, input: AddMonsterInput) => request<{ encounter: EncounterDto; notices?: CombatNotice[] }>('POST', `/api/combat/encounters/${id}/monsters`, input),
+  undoCombat: (id: string, undoId: string) => request<{ encounter: EncounterDto }>('POST', `/api/combat/encounters/${id}/undo/${undoId}`),
   updateCombatant: (id: string, data: CombatantUpdate) => request<{ encounter: EncounterDto; notices?: CombatNotice[] }>('PATCH', `/api/combat/combatants/${id}`, data),
   rollInitiative: (id: string, which: 'missing' | 'all') => request<{ encounter: EncounterDto; notices?: CombatNotice[] }>('POST', `/api/combat/encounters/${id}/initiative`, { which }),
   awardXp: (id: string, awards: { characterId: string; xp: number }[], end: boolean) => request<{ encounter: EncounterDto }>('POST', `/api/combat/encounters/${id}/xp`, { awards, end }),

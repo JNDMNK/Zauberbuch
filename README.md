@@ -1450,6 +1450,18 @@ Der DM steuert den Kampf auch per Tastatur (Übersicht über das Tastatur-Symbol
 Ziel ist die Karte am Zug, bis mit den Pfeiltasten eine andere gewählt wird; beim nächsten Zug springt es zurück. Die getippte Zahl erscheint unten mit dem Namen des Ziels und verfällt nach 5 Sekunden. Solange ein Eingabefeld
 oder ein Dialog aktiv ist, sind die Kürzel aus.
 
+### Letzte Aktion rückgängig
+
+Falsch eingetragener Schaden oder ein versehentlicher Zugwechsel? Der Knopf **„Rückgängig“** (nur DM, auch in der
+mitlaufenden Zug-Leiste und mit **Strg+Z**) nimmt die letzte Aktion mit einem Klick zurück; daneben steht, was das ist,
+z. B. „Ork 2: 14 Schaden (30 → 16)“. Es gehen die **letzten 20 Aktionen** nacheinander: Schaden und Heilung (auch im
+Charakterbogen: LP, temporäre LP, Tiergestalt, Konzentration), Flächenschaden nach einem Rettungswurf, Zugwechsel samt
+abgelaufener Zustände, geänderte Werte und Zustände, gewürfelte Initiative, hinzugefügte oder entfernte Teilnehmer (die
+Figur steht wieder an ihrem Platz), Todesrettungswürfe des DM, Kampf beenden und verteilte EP. Zurückgesetzt wird nur,
+was die Aktion geändert hat: Hat ein Spieler seine LP inzwischen selbst angepasst, wird nur der falsche Schaden
+herausgerechnet. Das Protokoll verliert die Einträge der Aktion und vermerkt die Rücknahme. Beute, gelöschte Kämpfe
+und Figurenzüge auf der Karte lassen sich so nicht zurücknehmen.
+
 ### Kampf-Protokoll
 
 Unter den Karten jedes Kampfes steht das **Kampf-Protokoll** – eine Zeitleiste nach Runden, die automatisch entsteht:

@@ -333,6 +333,8 @@ export interface EncounterDto extends EncounterSummaryDto {
   combatants: CombatantDto[];
   /** laufende Rettungswurf-Anforderung */
   saveRequest: SaveRequestDto | null;
+  /** letzte Aktion, die der DM zurücknehmen kann */
+  undo: CombatUndoDto | null;
   canManage: boolean;
 }
 
@@ -353,7 +355,7 @@ export function compareByName(a: Pick<CombatantDto, 'name'>, b: Pick<CombatantDt
 
 // ---------------------------------------------------------------- Kampf-Protokoll
 
-export type CombatLogKind = 'loot' | 'death_save' | 'xp' | 'turn' | 'damage' | 'heal' | 'down' | 'condition_on' | 'condition_off' | 'expired' | 'concentration_check' | 'concentration_lost' | 'concentration_save' | 'wild_shape_ended' | 'initiative' | 'join' | 'leave' | 'end' | 'resume' | 'note';
+export type CombatLogKind = 'loot' | 'death_save' | 'xp' | 'turn' | 'damage' | 'heal' | 'down' | 'condition_on' | 'condition_off' | 'expired' | 'concentration_check' | 'concentration_lost' | 'concentration_save' | 'wild_shape_ended' | 'initiative' | 'join' | 'leave' | 'end' | 'resume' | 'note' | 'undo';
 
 export interface CombatLogDto {
   id: string;
@@ -385,9 +387,23 @@ export interface CombatLogDto {
     failures?: number;
     total?: number;
     success?: boolean;
+    /** kind = undo: Art der zurückgenommenen Aktion (Einzelheiten stehen in den übrigen Feldern) */
+    undone?: CombatLogKind | UndoKind;
   };
   hidden: boolean;
   createdAt: string;
+}
+
+/** Aktionen, die der DM zurücknehmen kann */
+export type UndoKind = 'hp' | 'save' | 'turn' | 'edit' | 'add' | 'remove' | 'initiative' | 'deathSave' | 'encounter' | 'award';
+export interface CombatUndoDto {
+  id: string;
+  kind: UndoKind;
+  name: string;
+  /** erster Protokolleintrag der Aktion (für die Beschriftung) */
+  entry: Pick<CombatLogDto, 'kind' | 'data' | 'hidden'> | null;
+  /** weitere Protokolleinträge derselben Aktion */
+  more: number;
 }
 
 export const combatNoteSchema = z.object({ text: z.string().trim().min(1).max(500) });

@@ -17,30 +17,37 @@ interface Options {
   /** Konzentration umschalten (K), Zustände öffnen (Z) */
   onConcentration: () => void;
   onConditions: () => void;
+  /** letzte Aktion zurücknehmen (Strg/⌘ + Z) */
+  onUndo: () => void;
 }
 
 /** Tastatureingaben ignorieren, solange in ein Feld getippt wird oder ein Dialog offen ist */
-const blocked = (e: KeyboardEvent) => {
-  if (e.ctrlKey || e.metaKey || e.altKey) return true;
+const typing = (e: KeyboardEvent) => {
   const el = e.target as HTMLElement | null;
   if (el && (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName))) return true;
   return !!document.querySelector('[role="dialog"], [role="alertdialog"]');
 };
+const blocked = (e: KeyboardEvent) => e.ctrlKey || e.metaKey || e.altKey || typing(e);
 
 /**
  * Kampfhilfe per Tastatur (DM): Leertaste = nächster Zug, Umschalt+Leertaste = zurück,
  * Zahl tippen und Enter/− = Schaden bzw. + = Heilung für die Karte am Zug, Esc = verwerfen, ? = Hilfe.
  */
-export function useCombatHotkeys({ enabled, target, onNext, onPrev, onHp, onMoveTarget, onResetTarget, onConcentration, onConditions }: Options) {
+export function useCombatHotkeys({ enabled, target, onNext, onPrev, onHp, onMoveTarget, onResetTarget, onConcentration, onConditions, onUndo }: Options) {
   const [buffer, setBuffer] = useState('');
   const [help, setHelp] = useState(false);
-  const latest = useRef({ target, onNext, onPrev, onHp, buffer, onMoveTarget, onResetTarget, onConcentration, onConditions });
-  latest.current = { target, onNext, onPrev, onHp, buffer, onMoveTarget, onResetTarget, onConcentration, onConditions };
+  const latest = useRef({ target, onNext, onPrev, onHp, buffer, onMoveTarget, onResetTarget, onConcentration, onConditions, onUndo });
+  latest.current = { target, onNext, onPrev, onHp, buffer, onMoveTarget, onResetTarget, onConcentration, onConditions, onUndo };
   const idle = useRef<number | undefined>(undefined);
 
   useEffect(() => {
     if (!enabled) return;
     const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'z' && !typing(e)) {
+        e.preventDefault();
+        if (!e.repeat) latest.current.onUndo();
+        return;
+      }
       if (blocked(e)) return;
       const { buffer: buf, target: tgt } = latest.current;
       const bump = (next: string) => {
@@ -125,6 +132,7 @@ export function HotkeyHelp({ open, onClose }: { open: boolean; onClose: () => vo
     [['←', '→'], t('hotkeys.moveTarget')],
     [['K'], t('hotkeys.concentration')],
     [['Z'], t('hotkeys.conditions')],
+    [[t('hotkeys.ctrl'), 'Z'], t('hotkeys.undo')],
     [['⌫'], t('hotkeys.backspace')],
     [['Esc'], t('hotkeys.cancelTarget')],
     [['?'], t('hotkeys.help')],

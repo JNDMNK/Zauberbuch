@@ -532,7 +532,10 @@
     "plan_step_starting": "The fight is already starting.",
     "effect_needs_story": "Time-limited effects need a story with a calendar.",
     "effect_dm_only": "Only the DM can end this effect.",
-    "too_many_effects": "Too many active effects."
+    "too_many_effects": "Too many active effects.",
+    "undo_stale": "There is a newer action by now. Please check again.",
+    "undo_empty": "There is nothing to undo.",
+    "token_not_found": "This token is not visible right now."
   },
   "damageType": {
     "acid": "Acid",
@@ -2595,7 +2598,8 @@
     "concentrationFailed": "{{name}} fails the concentration check ({{total}} vs DC {{dc}})",
     "concentrationKeptHidden": "{{name}} keeps concentration",
     "concentrationFailedHidden": "{{name}} fails the concentration check",
-    "loadOlder": "Load older entries"
+    "loadOlder": "Load older entries",
+    "undo": "↩ Undone: {{what}}"
   },
   "xp": {
     "button": "Award XP",
@@ -3227,7 +3231,9 @@
     "conditions": "Open the target's conditions",
     "cancelTarget": "Discard input or reset target to the active card",
     "concentrationOn": "{{name}} is concentrating",
-    "concentrationOff": "{{name}}: concentration ended"
+    "concentrationOff": "{{name}}: concentration ended",
+    "ctrl": "Ctrl",
+    "undo": "Undo last action"
   },
   "offline": {
     "bar": "No connection – showing the last loaded content. Changes to character sheets are stored on this device and uploaded later.",
@@ -4567,5 +4573,23 @@
     "trackHint": "Runs out with the campaign calendar. Untick if the spell targets someone else.",
     "endedList": "Ended: {{list}}",
     "restFailed": "Effects could not be ended (no connection). Please end them by hand."
+  },
+  "undo": {
+    "button": "Undo",
+    "title": "Undo last action (Ctrl+Z): {{what}}",
+    "done": "Undone: {{what}}",
+    "more": "{{what}} (+{{count}} more)",
+    "kinds": {
+      "hp": "{{name}}’s HP",
+      "save": "Saving throw {{name}}",
+      "turn": "Turn change",
+      "edit": "{{name}} edited",
+      "add": "{{name}} added",
+      "remove": "{{name}} removed",
+      "initiative": "Initiative rolled",
+      "deathSave": "{{name}}’s death saves",
+      "encounter": "Round and turn changed",
+      "award": "XP awarded"
+    }
   }
 }

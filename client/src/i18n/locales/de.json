@@ -532,7 +532,10 @@
     "plan_step_starting": "Der Kampf wird gerade gestartet.",
     "effect_needs_story": "Zeitlich begrenzte Effekte brauchen eine Geschichte mit Kalender.",
     "effect_dm_only": "Diesen Effekt kann nur der DM beenden.",
-    "too_many_effects": "Zu viele laufende Effekte."
+    "too_many_effects": "Zu viele laufende Effekte.",
+    "undo_stale": "Inzwischen gab es eine neuere Aktion. Bitte noch einmal prüfen.",
+    "undo_empty": "Es gibt nichts zurückzunehmen.",
+    "token_not_found": "Diese Figur ist gerade nicht sichtbar."
   },
   "damageType": {
     "acid": "Säure",
@@ -2595,7 +2598,8 @@
     "concentrationFailed": "{{name}} scheitert an der Konzentration ({{total}} gegen SG {{dc}})",
     "concentrationKeptHidden": "{{name}} hält die Konzentration",
     "concentrationFailedHidden": "{{name}} scheitert an der Konzentration",
-    "loadOlder": "Ältere Einträge laden"
+    "loadOlder": "Ältere Einträge laden",
+    "undo": "↩ Zurückgenommen: {{what}}"
   },
   "xp": {
     "button": "EP verteilen",
@@ -3227,7 +3231,9 @@
     "conditions": "Zustände des Ziels öffnen",
     "cancelTarget": "Eingabe verwerfen bzw. Ziel zurück auf die Karte am Zug",
     "concentrationOn": "{{name}} konzentriert sich",
-    "concentrationOff": "{{name}}: Konzentration beendet"
+    "concentrationOff": "{{name}}: Konzentration beendet",
+    "ctrl": "Strg",
+    "undo": "Letzte Aktion zurücknehmen"
   },
   "offline": {
     "bar": "Keine Verbindung – zuletzt geladene Inhalte werden angezeigt. Änderungen am Charakterbogen werden auf dem Gerät gespeichert und später hochgeladen.",
@@ -4567,5 +4573,23 @@
     "trackHint": "Läuft mit dem Kampagnenkalender ab. Haken weg, wenn der Zauber jemand anderem gilt.",
     "endedList": "Abgelaufen: {{list}}",
     "restFailed": "Effekte konnten nicht beendet werden (keine Verbindung). Bitte von Hand beenden."
+  },
+  "undo": {
+    "button": "Rückgängig",
+    "title": "Letzte Aktion zurücknehmen (Strg+Z): {{what}}",
+    "done": "Zurückgenommen: {{what}}",
+    "more": "{{what}} (+{{count}} weitere)",
+    "kinds": {
+      "hp": "LP von {{name}}",
+      "save": "Rettungswurf {{name}}",
+      "turn": "Zugwechsel",
+      "edit": "Werte von {{name}} geändert",
+      "add": "{{name}} hinzugefügt",
+      "remove": "{{name}} entfernt",
+      "initiative": "Initiative gewürfelt",
+      "deathSave": "Todesrettungswürfe von {{name}}",
+      "encounter": "Runde und Zug geändert",
+      "award": "EP verteilt"
+    }
   }
 }

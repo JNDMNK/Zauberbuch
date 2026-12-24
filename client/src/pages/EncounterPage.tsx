@@ -10,7 +10,7 @@ import { GroupRollDialog } from '../components/rolls/RollRequest';
 import { RandomEncounterDialog } from '../components/combat/RandomEncounter';
 import { EncounterTemplatesDialog } from '../components/combat/EncounterTemplates';
 import { useStoredFlag } from '../hooks/useStoredFlag';
-import { Send, Users, ArrowDownAZ, ArrowDownWideNarrow, ArrowLeft, BookMarked, BookCopy, ChevronLeft, Award, ChevronRight, Dices, Flag, Coins, Gauge, Handshake, Keyboard, Map as MapIcon, Pencil, Play, Plus, RotateCcw, Settings2, ShieldAlert, Skull, Trash2, Tv, UserPlus, X } from 'lucide-react';
+import { Send, Users, ArrowDownAZ, ArrowDownWideNarrow, ArrowLeft, BookMarked, BookCopy, ChevronLeft, Award, ChevronRight, Dices, Flag, Coins, Gauge, Handshake, Keyboard, Map as MapIcon, Pencil, Play, Plus, RotateCcw, Settings2, ShieldAlert, Skull, Trash2, Tv, Undo2, UserPlus, X } from 'lucide-react';
 import {
   compareByInitiative,
   gridOf,
@@ -30,7 +30,7 @@ import {
   type StoryMapDto,
 } from '@zauberbuch/shared';
 import { useLiveEvent, useLiveEventRaw } from '../hooks/useLiveEvents';
-import { CombatLog } from '../components/combat/CombatLog';
+import { CombatLog, undoText } from '../components/combat/CombatLog';
 import { HotkeyBuffer, HotkeyHelp, useCombatHotkeys } from '../components/combat/CombatHotkeys';
 import { splitRolls, parseRollHref, rollMonster } from '../lib/monsterRolls';
 import { RollResults, type RollCard, type RollTarget } from '../components/combat/RollResults';
@@ -198,6 +198,24 @@ export function EncounterPage() {
     }
   };
 
+  const [undoing, setUndoing] = useState(false);
+  /** letzte Aktion zurücknehmen; war inzwischen etwas anderes die letzte, nur neu laden */
+  const undoLast = async () => {
+    const u = enc?.undo;
+    if (!u || undoing) return;
+    setUndoing(true);
+    try {
+      setEnc((await api.undoCombat(enc.id, u.id)).encounter);
+      refreshCombatActive();
+      toast.success(t('undo.done', { what: undoText(t, u) }));
+    } catch (err) {
+      toast.error(errorMessage(t, err));
+      void load();
+    } finally {
+      setUndoing(false);
+    }
+  };
+
   // Verknüpfte Karte (Figuren der Teilnehmer, Zug und TP auf der Karte)
   const [linkedMap, setLinkedMap] = useState<StoryMapDto | null>(null);
   const [storyMaps, setStoryMaps] = useState<StoryMapDto[]>([]);
@@ -316,6 +334,7 @@ export function EncounterPage() {
       void act(() => api.updateCombatant(hkTarget.id, { conditions }));
     },
     onConditions: () => hkTarget && setCondSignal((s) => ({ id: hkTarget.id, n: (s?.n ?? 0) + 1 })),
+    onUndo: () => void undoLast(),
     onNext: () => enc && void act(() => api.encounterTurn(enc.id, 1)),
     onPrev: () => enc && hkCurrent && void act(() => api.encounterTurn(enc.id, -1)),
     onHp: (delta) => {
@@ -390,6 +409,11 @@ export function EncounterPage() {
             </span>
             {manage && (
               <div className="ml-auto flex gap-2">
+                {enc.undo && (
+                  <button type="button" className="btn-ghost !px-2 !py-1" onClick={() => void undoLast()} disabled={undoing} aria-label={t('undo.button')} title={t('undo.title', { what: undoText(t, enc.undo) })}>
+                    <Undo2 className="h-4 w-4" />
+                  </button>
+                )}
                 <button type="button" className="btn-secondary !py-1" onClick={() => act(() => api.encounterTurn(enc.id, -1))} disabled={!current} aria-label={t('combat.prevTurn')}>
                   <ChevronLeft className="h-4 w-4" />
                   <span className="hidden sm:inline">{t('combat.prevTurn')}</span>
@@ -455,6 +479,13 @@ export function EncounterPage() {
             <button type="button" className="btn-primary" onClick={() => act(() => api.encounterTurn(enc.id, 1))} disabled={enc.combatants.length === 0}>
               <Play className="h-4 w-4" />
               {t('combat.startTurns')}
+            </button>
+          )}
+          {enc.undo && (
+            <button type="button" className="btn-secondary max-w-full" onClick={() => void undoLast()} disabled={undoing} title={t('undo.title', { what: undoText(t, enc.undo) })} data-testid="undo">
+              <Undo2 className="h-4 w-4 shrink-0" />
+              <span className="shrink-0">{t('undo.button')}</span>
+              <span className="hidden max-w-[16rem] truncate text-xs font-normal opacity-80 md:inline">{undoText(t, enc.undo)}</span>
             </button>
           )}
           <DropdownMenu label={t('combat.menuRound')} icon={<RotateCcw className="h-4 w-4" />} labelClass="hidden sm:inline" buttonClass="btn-secondary" align="left">
