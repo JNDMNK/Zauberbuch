@@ -527,7 +527,9 @@
     "npc_not_found": "NPC nicht gefunden.",
     "loot_no_characters": "Keine Charaktere zum Aufteilen.",
     "door_locked": "Die Tür ist abgeschlossen.",
-    "game_night_running": "Es läuft schon ein Spielabend."
+    "game_night_running": "Es läuft schon ein Spielabend.",
+    "plan_combat_missing": "Für diesen Schritt ist kein Kampf und keine Vorlage (mehr) da.",
+    "plan_step_starting": "Der Kampf wird gerade gestartet."
   },
   "damageType": {
     "acid": "Säure",
@@ -3713,8 +3715,23 @@
       "weather": "Wetter",
       "weatherKeep": "Wetter: unverändert"
     },
-    "autoScene": "Szenen automatisch starten",
-    "autoSceneHint": "Beim Weiterschalten auf einen Szenen-Schritt startet dessen Musik, Wetter und Anzeige von selbst"
+    "autoScene": "Szenen und Kämpfe automatisch starten",
+    "autoSceneHint": "Beim Weiterschalten startet eine Szene mit Musik, Wetter und Anzeige von selbst; ein Kampf lädt Gegner und Karte und fordert die Initiative an",
+    "combat": {
+      "source": "Kampf oder Vorlage",
+      "templates": "Aus Begegnungsvorlage",
+      "fights": "Vorbereiteter Kampf",
+      "foreign": "Vorlage eines anderen DMs",
+      "map": "Karte",
+      "noMap": "ohne Karte",
+      "keepMap": "Karte: wie im Kampf",
+      "initiative": "Initiative anfordern",
+      "start": "Kampf starten",
+      "started": "Kampf gestartet",
+      "startedInitiative_one": "Kampf gestartet – {{count}} Charakter würfelt Initiative",
+      "startedInitiative_other": "Kampf gestartet – {{count}} Charaktere würfeln Initiative",
+      "templateHint": "Noch keine Begegnungsvorlagen: im Kampf unter „Vorlagen …“ speicherst du Gegner als Vorlage."
+    }
   },
   "transfer": {
     "button": "Export/Import",

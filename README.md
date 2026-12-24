@@ -1143,8 +1143,16 @@ jemand später kommt. **„Beenden“** schließt den Abend ab; ein vergessener 
 
 Infotafel → **DM**, einklappbarer Kasten **„Ablauf“** über dem Kampagnenbuch (zugeklappt bleibt der aktuelle Schritt mit Zurück/Weiter sichtbar): Pläne mit Schritten – Notiz/Vorlesetext, Karte, Kampf, Handout oder schwarzes Brett. Am Spielabend schaltet der DM mit „Weiter“ durch; „Zeigen“ öffnet die Karte bzw. das Handout bei den Spielern, öffnet das Brett oder den Kampf und schaltet auf Wunsch die Tisch-Anzeige mit um. Schrittart **„Szene“**: Karte oder Stimmungsbild (mit Titel und Bild), Musik (unverändert, aus oder eine
 Audiodatei) und Wetter – „Szene starten“ schaltet alles auf einen Klick um.
-Mit **„Szenen automatisch starten“** (Standard: an) startet ein Szenen-Schritt schon beim Weiterschalten – Musik,
-Wetter und Anzeige wechseln, ohne dass der DM extra klicken muss.
+Mit **„Szenen und Kämpfe automatisch starten“** (Standard: an) startet ein Szenen-Schritt schon beim Weiterschalten –
+Musik, Wetter und Anzeige wechseln, ohne dass der DM extra klicken muss.
+
+**Schrittart „Kampf“:** Der DM wählt eine seiner **Begegnungsvorlagen** oder einen vorbereiteten Kampf, dazu eine
+**Karte** und ob beim Start die **Initiative** angefordert wird. „Weiter“ (oder „Kampf starten“) legt den Kampf aus der
+Vorlage an, verknüpft die Karte und gibt sie frei, setzt Gegner und Charaktere als Figuren darauf, würfelt für die
+Gegner und schickt den Spielern die Aufforderung zum Würfeln. Läuft ein [Spielabend](#spielabend-starten), kommen nur
+die Charaktere der Anwesenden dazu, sonst alle der Geschichte. Der Kampf heißt wie die Vorlage
+(den Namen sehen auch die Spieler). Ein zweiter Klick öffnet denselben Kampf wieder. Ein Klick auf die Nummer eines Schritts
+startet keinen Kampf.
 
 **Geräusche je Karte:** Im Karten-Menü (Karten-Einstellungen) hinterlegt der DM für jede Karte eine **Musik** und ein
 **Wetter**. Sobald die Karte auf der Tisch-Anzeige erscheint – per „Zeigen“, über einen Kartenübergang oder einen
@@ -2005,7 +2013,7 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `GET /api/setup` · `PUT /api/setup` | Admin | Status des Einrichtungs-Assistenten (`done`, `initialPassword`, `users`, `stories`, `mail`, `autoBackup`, `remoteBackup`) bzw. `{ done }` setzen |
 | `GET`/`POST /api/relations/stories/:storyId` · `PUT`/`DELETE /api/relations/:id` | Mitglied (ändern: DM) | Beziehungsnetz: `{ nodes, relations, canManage }`; Verbindung `{ fromKind, fromId, toKind, toId (npc\|faction\|pc), label, tone, public }` |
 | `GET /api/game-nights/stories/:storyId` · `GET …/prepare` · `POST …/start` · `PUT /api/game-nights/:id` · `POST /api/game-nights/:id/end` | Mitglied (alles außer dem ersten: DM) | Spielabend: laufender Abend; Vorschlag für den Start; Start `{ title?, present: [userId], showRecap?, planId? }`; Anwesenheit `{ present }`; Ende |
-| `GET`/`POST /api/story-tools/stories/:storyId/factions` · `PUT`/`DELETE /api/story-tools/factions/:id` · `GET`/`POST /api/story-tools/stories/:storyId/plans` · `PUT`/`DELETE /api/story-tools/plans/:id` · `GET /api/story-tools/stories/:storyId/chronicle` | Mitglied (Fraktionen ändern, Pläne: DM) | Fraktionen `{ name, description, reputation (−3…3), public }`; Sitzungspläne `{ title, steps: [{ id, kind, refId, text, done }], current }`; Chronik aus Sitzungsberichten, erfüllten Quests, beendeten Kämpfen und vergangenen Ereignissen. Quests haben zusätzlich `objectives`, `nextQuestId` und `reputation: [{ factionId, delta }]` |
+| `GET`/`POST /api/story-tools/stories/:storyId/factions` · `PUT`/`DELETE /api/story-tools/factions/:id` · `GET`/`POST /api/story-tools/stories/:storyId/plans` · `PUT`/`DELETE /api/story-tools/plans/:id` · `POST /api/story-tools/plans/:id/steps/:stepId/start` · `GET /api/story-tools/stories/:storyId/chronicle` | Mitglied (Fraktionen ändern, Pläne: DM) | Fraktionen `{ name, description, reputation (−3…3), public }`; Sitzungspläne `{ title, steps: [{ id, kind, refId, text, done, scene?, combat?: { templateId, mapId, initiative } }], current }`; `start` legt den Kampf eines Kampf-Schritts an bzw. öffnet ihn; Chronik aus Sitzungsberichten, erfüllten Quests, beendeten Kämpfen und vergangenen Ereignissen. Quests haben zusätzlich `objectives`, `nextQuestId` und `reputation: [{ factionId, delta }]` |
 | `GET`/`POST /api/roll-requests/stories/:storyId` · `POST /api/roll-requests/:id/roll` · `DELETE /api/roll-requests/:id` | Mitglied (Anfordern/Abschließen: DM; Würfeln: eigene Charaktere oder DM) | Gruppenwurf `{ kind: check\|save, skill?, ability?, dc?, label, hidden, characterIds }`; Wurf `{ characterId, total? }` – ohne `total` würfelt der Server, mit `total` gilt der eingetragene Wert (gilt ebenso für `…/save-request/roll`). Live-Ereignis `roll_request` |
 | `POST /api/combat/encounters/:id/initiative-request` · `POST /api/combat/combatants/:id/initiative-roll` | DM · Besitzer des Charakters oder DM | Initiative anfordern (Live-Ereignis `initiative_request`, Antwort mit `requested`); Initiative würfeln oder `{ total }` eintragen |
 | `GET /api/combat/templates` · `POST /api/combat/encounters/:id/template` · `POST /api/combat/encounters/:id/template/:templateId` · `DELETE /api/combat/templates/:templateId` | DM (eigene Vorlagen) | Begegnungsvorlagen: auflisten, Gegner des Kampfs speichern `{ name }` (gleicher Name überschreibt), Vorlage in einen Kampf übernehmen (Initiative gewürfelt), löschen |

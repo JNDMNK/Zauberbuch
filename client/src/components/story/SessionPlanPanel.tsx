@@ -41,6 +41,8 @@ export function SessionPlanPanel({ storyId, embedded = false, startOpen = false,
   const [toTv, setToTv] = useState(true);
   // Szenen beim Weiterschalten automatisch starten (Musik, Wetter, Anzeige)
   const [autoScene, setAutoScene] = useStoredFlag('plan-auto-scene', true);
+  const [templates, setTemplates] = useState<Ref[]>([]);
+  const [busy, setBusy] = useState(false);
   const load = useCallback(() => {
     api.plans(storyId).then((r) => (setPlans(r.plans), setOpenId((id) => id ?? r.plans[0]?.id ?? null)), setError);
   }, [storyId]);
@@ -53,6 +55,7 @@ export function SessionPlanPanel({ storyId, embedded = false, startOpen = false,
       api.handouts(storyId).then((r) => r.handouts.map((h) => ({ id: h.id, name: h.title })), () => []),
       api.quests(storyId).then((r) => r.boards.map((b) => ({ id: b.id, name: b.name })), () => []),
     ]).then(([map, combat, handout, board]) => setRefs({ map, combat, handout, board }));
+    api.encounterTemplates().then((r) => setTemplates(r.templates.map((x) => ({ id: x.id, name: x.name }))), () => undefined);
     api.sounds(storyId).then((r) => setSounds(r.sounds.map((x) => ({ id: x.id, name: x.name }))), () => undefined);
   }, [storyId]);
   const plan = plans?.find((p) => p.id === openId) ?? null;
@@ -82,25 +85,40 @@ export function SessionPlanPanel({ storyId, embedded = false, startOpen = false,
         if (Object.keys(amb).length) await api.setAmbience(storyId, amb);
         return void toast.success(t('plan.sceneStarted'));
       }
+      if (s.kind === 'combat' && plan) {
+        // Kampf: Vorlage und Karte laden, Initiative anfordern, auf den TV und zur Kampfhilfe
+        const r = await api.startPlanCombat(plan.id, s.id);
+        setPlans((l) => l?.map((p) => (p.id === plan.id ? r.plan : p)) ?? null);
+        if (toTv) await api.setDisplay(storyId, { kind: 'combat', id: r.encounterId });
+        toast.success(r.requested ? t('plan.combat.startedInitiative', { count: r.requested }) : t('plan.combat.started'));
+        return navigate(`/combat/${r.encounterId}`);
+      }
       if (s.kind === 'map' && s.refId) await api.presentMap(s.refId);
       if (s.kind === 'handout' && s.refId) await api.showHandout(s.refId);
       if (s.kind === 'board' && s.refId) await api.updateQuestBoard(s.refId, { open: true });
-      if (toTv && s.refId && s.kind !== 'note' && s.kind !== 'scene') await api.setDisplay(storyId, { kind: s.kind, id: s.refId });
-      if (s.kind === 'combat' && s.refId) navigate(`/combat/${s.refId}`);
-      else toast.success(t('plan.shown'));
+      if (toTv && s.refId && s.kind !== 'note' && s.kind !== 'scene' && s.kind !== 'combat') await api.setDisplay(storyId, { kind: s.kind, id: s.refId });
+      toast.success(t('plan.shown'));
     } catch (err) {
       toast.error(errorMessage(t, err));
     }
   };
-  /** Schritt wechseln; Szenen starten dabei automatisch (falls eingeschaltet) */
-  const move = async (input: { current: number; steps?: PlanStep[] }) => {
-    if (!plan || input.current === plan.current) return;
+  /**
+   * Schritt wechseln; Szenen starten dabei automatisch (falls eingeschaltet). Kämpfe nur mit „Weiter“ – ein Klick auf
+   * die Nummer soll nicht versehentlich bei allen die Initiative anfordern.
+   */
+  const move = async (input: { current: number; steps?: PlanStep[] }, next = false) => {
+    if (!plan || busy || input.current === plan.current) return;
     const step = plan.steps[input.current];
-    await save(input);
-    if (autoScene && step?.kind === 'scene' && canShow(step)) await show(step);
+    setBusy(true);
+    try {
+      await save(input);
+      if (autoScene && step && canShow(step) && (step.kind === 'scene' || (step.kind === 'combat' && next && !step.done))) await show(step);
+    } finally {
+      setBusy(false);
+    }
   };
-  const refName = (s: PlanStep) => (s.kind === 'scene' ? (s.scene?.title || refs.map.find((r) => r.id === s.scene?.mapId)?.name || '') : s.kind === 'note' || !s.refId ? '' : (refs[s.kind].find((r) => r.id === s.refId)?.name ?? '?'));
-  const canShow = (s: PlanStep) => (s.kind === 'scene' ? !!s.scene && (!!s.scene.mapId || !!s.scene.imageUrl || !!s.scene.title || !!s.scene.soundId || s.scene.weather !== 'keep') : s.kind !== 'note' && !!s.refId);
+  const refName = (s: PlanStep) => (s.kind === 'scene' ? (s.scene?.title || refs.map.find((r) => r.id === s.scene?.mapId)?.name || '') : s.kind === 'combat' && s.combat?.templateId ? (templates.find((r) => r.id === s.combat?.templateId)?.name ?? t('plan.combat.foreign')) : s.kind === 'note' || !s.refId ? '' : (refs[s.kind].find((r) => r.id === s.refId)?.name ?? '?'));
+  const canShow = (s: PlanStep) => (s.kind === 'scene' ? !!s.scene && (!!s.scene.mapId || !!s.scene.imageUrl || !!s.scene.title || !!s.scene.soundId || s.scene.weather !== 'keep') : s.kind !== 'note' && (!!s.refId || (s.kind === 'combat' && !!s.combat?.templateId)));
 
   if (error) return <Alert>{errorMessage(t, error)}</Alert>;
   if (!plans) return embedded ? null : <PageSpinner />;
@@ -118,16 +136,16 @@ export function SessionPlanPanel({ storyId, embedded = false, startOpen = false,
               {t('plan.prev')}
             </button>
             {canShow(cur) && (
-              <button type="button" className="btn-primary !py-1" onClick={() => void show(cur)}>
+              <button type="button" className="btn-primary !py-1" disabled={busy} onClick={() => (setBusy(true), void show(cur).finally(() => setBusy(false)))}>
                 <Play className="h-4 w-4" />
-                {t(`plan.show.${cur.kind}`)}
+                {cur.kind === 'combat' && cur.combat?.templateId && !refs.combat.some((r) => r.id === cur.refId) ? t('plan.combat.start') : t(`plan.show.${cur.kind}`)}
               </button>
             )}
             <button
               type="button"
               className="btn-secondary !py-1"
-              disabled={plan.current >= plan.steps.length - 1}
-              onClick={() => void move({ current: plan.current + 1, steps: plan.steps.map((s, i) => (i === plan.current ? { ...s, done: true } : s)) })}
+              disabled={busy || plan.current >= plan.steps.length - 1}
+              onClick={() => void move({ current: plan.current + 1, steps: plan.steps.map((s, i) => (i === plan.current ? { ...s, done: true } : s)) }, true)}
             >
               {t('plan.next')}
               <ChevronRight className="h-4 w-4" />
@@ -215,7 +233,7 @@ export function SessionPlanPanel({ storyId, embedded = false, startOpen = false,
               <button type="button" className="btn-icon h-8 w-8" onClick={() => void move({ current: i })} aria-label={t('plan.goto', { n: i + 1 })} title={t('plan.goto', { n: i + 1 })}>
                 {s.done ? <Check className="h-4 w-4 text-emerald-700" /> : <span className="text-sm font-bold">{i + 1}</span>}
               </button>
-              <select className="input !w-auto !py-1" value={s.kind} onChange={(e) => void save({ steps: plan.steps.map((x) => (x.id === s.id ? { ...x, kind: e.target.value as PlanStepKind, refId: null } : x)) })} aria-label={t('plan.kind')}>
+              <select className="input !w-auto !py-1" value={s.kind} onChange={(e) => void save({ steps: plan.steps.map((x) => (x.id === s.id ? { ...x, kind: e.target.value as PlanStepKind, refId: null, combat: null } : x)) })} aria-label={t('plan.kind')}>
                 {PLAN_STEP_KINDS.map((k) => (
                   <option key={k} value={k}>
                     {t(`plan.kinds.${k}`)}
@@ -223,7 +241,8 @@ export function SessionPlanPanel({ storyId, embedded = false, startOpen = false,
                 ))}
               </select>
               {s.kind === 'scene' && <SceneStepEditor storyId={storyId} step={s} maps={refs.map} sounds={sounds} onChange={(scene) => void save({ steps: plan.steps.map((x) => (x.id === s.id ? { ...x, scene } : x)) })} />}
-              {s.kind !== 'note' && s.kind !== 'scene' && (
+              {s.kind === 'combat' && <CombatStepEditor step={s} fights={refs.combat} templates={templates} maps={refs.map} onChange={(p) => void save({ steps: plan.steps.map((x) => (x.id === s.id ? { ...x, ...p } : x)) })} />}
+              {s.kind !== 'note' && s.kind !== 'scene' && s.kind !== 'combat' && (
                 <select className="input !w-auto !py-1" value={s.refId ?? ''} onChange={(e) => void save({ steps: plan.steps.map((x) => (x.id === s.id ? { ...x, refId: e.target.value || null } : x)) })} aria-label={t('plan.ref')}>
                   <option value="">{t('plan.pick')}</option>
                   {refs[s.kind].map((r) => (
@@ -258,12 +277,65 @@ export function SessionPlanPanel({ storyId, embedded = false, startOpen = false,
         </ol>
       )}
       {plan && (
-        <button type="button" className="btn-secondary" onClick={() => void save({ steps: [...plan.steps, { id: `s${Date.now().toString(36)}`, kind: 'note', refId: null, text: '', done: false, scene: null }] })}>
+        <button type="button" className="btn-secondary" onClick={() => void save({ steps: [...plan.steps, { id: `s${Date.now().toString(36)}`, kind: 'note', refId: null, text: '', done: false, scene: null, combat: null }] })}>
           <Plus className="h-4 w-4" />
           {t('plan.addStep')}
         </button>
       )}
       {!plan && <div className="parchment px-6 py-10 text-center italic">{t('plan.empty')}</div>}
+    </div>
+  );
+}
+
+type CombatPlan = NonNullable<PlanStep['combat']>;
+const EMPTY_COMBAT: CombatPlan = { templateId: null, mapId: null, initiative: true };
+
+/** Kampf-Schritt: vorbereiteter Kampf oder Begegnungsvorlage, Karte, Initiative beim Start */
+function CombatStepEditor({ step, fights, templates, maps, onChange }: { step: PlanStep; fights: Ref[]; templates: Ref[]; maps: Ref[]; onChange: (p: Partial<PlanStep>) => void }) {
+  const { t } = useTranslation();
+  const c = step.combat ?? EMPTY_COMBAT;
+  const value = c.templateId ? `t:${c.templateId}` : step.refId ? `e:${step.refId}` : '';
+  return (
+    <div className="flex w-full flex-wrap items-center gap-1.5 rounded-md bg-parchment-100/70 p-2 text-sm dark:bg-night-900/50" data-testid="combat-step">
+      <select
+        className="input !w-auto max-w-full !py-1"
+        value={value}
+        onChange={(e) => {
+          const [kind, id] = [e.target.value.slice(0, 1), e.target.value.slice(2)];
+          onChange({ refId: kind === 'e' ? id : null, combat: { ...c, templateId: kind === 't' ? id : null } });
+        }}
+        aria-label={t('plan.combat.source')}
+      >
+        <option value="">{t('plan.pick')}</option>
+        <optgroup label={t('plan.combat.templates')}>
+          {templates.map((r) => (
+            <option key={r.id} value={`t:${r.id}`}>
+              {r.name}
+            </option>
+          ))}
+          {c.templateId && !templates.some((r) => r.id === c.templateId) && <option value={value}>{t('plan.combat.foreign')}</option>}
+        </optgroup>
+        <optgroup label={t('plan.combat.fights')}>
+          {fights.map((r) => (
+            <option key={r.id} value={`e:${r.id}`}>
+              {r.name}
+            </option>
+          ))}
+        </optgroup>
+      </select>
+      <select className="input !w-auto max-w-full !py-1" value={c.mapId ?? ''} onChange={(e) => onChange({ combat: { ...c, mapId: e.target.value || null } })} aria-label={t('plan.combat.map')}>
+        <option value="">{t(c.templateId ? 'plan.combat.noMap' : 'plan.combat.keepMap')}</option>
+        {maps.map((m) => (
+          <option key={m.id} value={m.id}>
+            {t('plan.scene.mapOption', { name: m.name })}
+          </option>
+        ))}
+      </select>
+      <label className="flex items-center gap-1.5">
+        <input type="checkbox" checked={c.initiative} onChange={(e) => onChange({ combat: { ...c, initiative: e.target.checked } })} />
+        {t('plan.combat.initiative')}
+      </label>
+      {templates.length === 0 && <p className="w-full text-xs text-parchment-700 dark:text-parchment-400">{t('plan.combat.templateHint')}</p>}
     </div>
   );
 }
