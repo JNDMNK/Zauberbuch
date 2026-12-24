@@ -52,6 +52,8 @@ void i18n.use(initReactI18next).init({
   supportedLngs: ['de', 'en'],
   interpolation: { escapeValue: false },
   returnNull: false,
+  // Leere Texte (z. B. Hinweis bewusst ohne Inhalt) bleiben leer statt den Schlüssel anzuzeigen (Vorgabe seit i18next 27: false)
+  returnEmptyString: true,
 });
 
 i18n.on('languageChanged', (lng) => {
