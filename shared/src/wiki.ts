@@ -54,7 +54,7 @@ const raceObject = z.object({
     .default([])
     .transform((l) => l.filter((s) => s.name)),
 });
-export const raceDataSchema = raceObject.catch(() => raceObject.parse({})).default({});
+export const raceDataSchema = raceObject.catch(() => raceObject.parse({})).prefault({});
 export type WikiRaceData = z.output<typeof raceDataSchema>;
 
 export const HIT_DICE = ['d6', 'd8', 'd10', 'd12'] as const;
@@ -113,7 +113,7 @@ const classObject = z.object({
     .default([])
     .transform((l) => l.filter((s) => s.name)),
 });
-export const classDataSchema = classObject.catch(() => classObject.parse({})).default({});
+export const classDataSchema = classObject.catch(() => classObject.parse({})).prefault({});
 export type WikiClassData = z.output<typeof classDataSchema>;
 
 /** Liste einfacher Texte (z. B. Persönlichkeitsmerkmale); leere Zeilen fallen weg */
@@ -141,7 +141,7 @@ const featObject = z.object({
   /** Kann mehrfach gewählt werden */
   repeatable: z.boolean().catch(false).default(false),
 });
-export const featDataSchema = featObject.catch(() => featObject.parse({})).default({});
+export const featDataSchema = featObject.catch(() => featObject.parse({})).prefault({});
 export type WikiFeatData = z.output<typeof featDataSchema>;
 
 /** Hintergrund nach SRD: Übung, Sprachen, Ausrüstung, Merkmal, vorgeschlagene Charakterzüge */
@@ -162,13 +162,13 @@ const backgroundObject = z.object({
   feature: z
     .object({ name: z.string().trim().max(120).default(''), text: md(5000) })
     .catch({ name: '', text: '' })
-    .default({}),
+    .prefault({}),
   personalityTraits: lines(20),
   ideals: lines(20),
   bonds: lines(20),
   flaws: lines(20),
 });
-export const backgroundDataSchema = backgroundObject.catch(() => backgroundObject.parse({})).default({});
+export const backgroundDataSchema = backgroundObject.catch(() => backgroundObject.parse({})).prefault({});
 export type WikiBackgroundData = z.output<typeof backgroundDataSchema>;
 
 /** Sprache nach SRD: Art, typische Sprecher, Schrift */
@@ -178,7 +178,7 @@ const languageObject = z.object({
   speakers: text(300),
   script: text(100),
 });
-export const languageDataSchema = languageObject.catch(() => languageObject.parse({})).default({});
+export const languageDataSchema = languageObject.catch(() => languageObject.parse({})).prefault({});
 export type WikiLanguageData = z.output<typeof languageDataSchema>;
 
 /** Gesinnungen (Kürzel wie im SRD) */
@@ -190,7 +190,7 @@ const godObject = z.object({
   domains: text(200),
   symbol: text(200),
 });
-export const godDataSchema = godObject.catch(() => godObject.parse({})).default({});
+export const godDataSchema = godObject.catch(() => godObject.parse({})).prefault({});
 export type WikiGodData = z.output<typeof godDataSchema>;
 
 /** Regel nach SRD (Zustände, Kampf, Abenteuer, Rasten, Zauberwirken); `condition` verknüpft einen Zustand im Kampf */
@@ -199,7 +199,7 @@ const ruleObject = z.object({
   category: z.enum(RULE_CATEGORIES).nullable().catch(null).default(null),
   condition: z.enum(CONDITIONS).nullable().catch(null).default(null),
 });
-export const ruleDataSchema = ruleObject.catch(() => ruleObject.parse({})).default({});
+export const ruleDataSchema = ruleObject.catch(() => ruleObject.parse({})).prefault({});
 export type WikiRuleData = z.output<typeof ruleDataSchema>;
 
 /** Englische Fassung (optional; leer = deutsche Fassung wird angezeigt) */

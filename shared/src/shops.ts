@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { patchSchema } from './patch';
 import { COIN_KEYS, type Coins } from './party';
 
 /**
@@ -85,7 +86,7 @@ export const shopInputSchema = z.object({
   buyback: z.number().int().min(0).max(100).optional().default(50),
 });
 export type ShopInput = z.input<typeof shopInputSchema>;
-export const shopUpdateSchema = shopInputSchema.partial().refine((v) => Object.values(v).some((x) => x !== undefined), { message: 'Nothing to update' });
+export const shopUpdateSchema = patchSchema(shopInputSchema).refine((v) => Object.values(v).some((x) => x !== undefined), { message: 'Nothing to update' });
 
 export const shopItemInputSchema = z.object({
   name: z.string().trim().min(1).max(150),
@@ -99,7 +100,7 @@ export const shopItemInputSchema = z.object({
   ref: z.string().max(64).nullable().optional().default(null),
 });
 export type ShopItemInput = z.input<typeof shopItemInputSchema>;
-export const shopItemUpdateSchema = shopItemInputSchema.partial().refine((v) => Object.values(v).some((x) => x !== undefined), { message: 'Nothing to update' });
+export const shopItemUpdateSchema = patchSchema(shopItemInputSchema).refine((v) => Object.values(v).some((x) => x !== undefined), { message: 'Nothing to update' });
 /** mehrere Artikel auf einmal (z. B. aus der Gegenstands-Datenbank) */
 export const shopItemsBulkSchema = z.object({ items: z.array(shopItemInputSchema).min(1).max(200) });
 

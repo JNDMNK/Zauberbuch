@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { patchSchema } from './patch';
 
 /** NPC-Verzeichnis (Infotafel → NPCs): DM-Einträge (freigegeben mit Bild) und eigene Einträge der Spieler */
 export const NPC_ATTITUDES = ['unknown', 'friendly', 'neutral', 'hostile'] as const;
@@ -21,7 +22,7 @@ export const npcInputSchema = z.object({
   revealed: z.boolean().default(false),
 });
 export type NpcInput = z.input<typeof npcInputSchema>;
-export const npcUpdateSchema = npcInputSchema.partial();
+export const npcUpdateSchema = patchSchema(npcInputSchema);
 export const npcNoteSchema = z.object({ body: z.string().max(10000) });
 
 export interface NpcDto {

@@ -99,7 +99,7 @@ const lootCoin = z.number().int().min(0).max(1_000_000).default(0);
 const lootTarget = z.string().min(1).max(64).default('party');
 export const lootSchema = z
   .object({
-    coins: z.object({ pp: lootCoin, gp: lootCoin, ep: lootCoin, sp: lootCoin, cp: lootCoin }).default({}),
+    coins: z.object({ pp: lootCoin, gp: lootCoin, ep: lootCoin, sp: lootCoin, cp: lootCoin }).prefault({}),
     coinsTarget: lootTarget,
     /** bei 'split': unter diesen Charakteren (leer = alle Spielercharaktere des Kampfs) */
     splitAmong: z.array(z.string().min(1).max(64)).max(30).default([]),

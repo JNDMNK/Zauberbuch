@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { patchSchema } from './patch';
 
 /** Fraktionen mit Ansehen der Gruppe (−3 feindlich … +3 verbündet) */
 export const factionInputSchema = z.object({
@@ -7,7 +8,7 @@ export const factionInputSchema = z.object({
   reputation: z.number().int().min(-3).max(3).default(0),
   public: z.boolean().default(true),
 });
-export const factionUpdateSchema = factionInputSchema.partial();
+export const factionUpdateSchema = patchSchema(factionInputSchema);
 export interface FactionDto {
   id: string;
   name: string;
@@ -55,7 +56,7 @@ export const sessionPlanInputSchema = z.object({
   steps: z.array(planStepSchema).max(60).default([]),
   current: z.number().int().min(0).max(59).default(0),
 });
-export const sessionPlanUpdateSchema = sessionPlanInputSchema.partial();
+export const sessionPlanUpdateSchema = patchSchema(sessionPlanInputSchema);
 export interface SessionPlanDto {
   id: string;
   title: string;

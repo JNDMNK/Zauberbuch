@@ -1,10 +1,10 @@
-import type { WikiEntryInput } from '@zauberbuch/shared';
+import type { Condition, WikiEntryInput, WikiRuleData } from '@zauberbuch/shared';
 
 /**
  * Regeln nach dem System Reference Document 5.1 (CC-BY-4.0, Wizards of the Coast), eigene deutsche Zusammenfassung:
  * Zustände (verknüpft mit den Zuständen im Kampf), Grundregeln, Kampf, Abenteuer, Rasten und Zauberwirken.
  */
-const rule = (name: string, category: string, summary: string, description: string, condition: string | null = null): WikiEntryInput => ({
+const rule = (name: string, category: WikiRuleData['category'], summary: string, description: string, condition: Condition | null = null): WikiEntryInput => ({
   kind: 'rule',
   name,
   summary,

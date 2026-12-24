@@ -36,8 +36,8 @@ export const catalogItemSchema = z
     toolType: z.enum(TOOL_TYPES).nullable().optional().default(null),
   })
   .superRefine((v, ctx) => {
-    if (v.damageDice && !v.damageType) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['damageType'], message: 'damage_type_required' });
-    if (v.damageType && !v.damageDice) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['damageDice'], message: 'damage_dice_required' });
+    if (v.damageDice && !v.damageType) ctx.addIssue({ code: 'custom', path: ['damageType'], message: 'damage_type_required' });
+    if (v.damageType && !v.damageDice) ctx.addIssue({ code: 'custom', path: ['damageDice'], message: 'damage_dice_required' });
   });
 export type CatalogItemInput = z.input<typeof catalogItemSchema>;
 

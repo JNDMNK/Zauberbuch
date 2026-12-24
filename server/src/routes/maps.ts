@@ -58,7 +58,7 @@ const wallsOf = (m: StoryMap): MapWall[] => {
 };
 
 /** Spieler: keine Mauern, nur Türen, deren Mitte aufgedeckt ist (bei aktivem Nebel) */
-const jsonList = <S extends z.ZodTypeAny>(raw: string, schema: S): z.output<S>[] => {
+const jsonList = <S extends z.ZodType>(raw: string, schema: S): z.output<S>[] => {
   try {
     return z.array(schema).parse(JSON.parse(raw));
   } catch {

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { patchSchema } from './patch';
 import { TERRAINS, type EncounterSuggestion, type Terrain } from './randomEncounter';
 import type { WeatherKind } from './display';
 
@@ -74,7 +75,7 @@ export const journeyInputSchema = z.object({
   public: z.boolean().optional().default(true),
 });
 export type JourneyInput = z.input<typeof journeyInputSchema>;
-export const journeyUpdateSchema = journeyInputSchema.partial().extend({ active: z.boolean().optional() }).refine((v) => Object.values(v).some((x) => x !== undefined), { message: 'Nothing to update' });
+export const journeyUpdateSchema = patchSchema(journeyInputSchema).extend({ active: z.boolean().optional() }).refine((v) => Object.values(v).some((x) => x !== undefined), { message: 'Nothing to update' });
 
 export interface JourneyDay {
   day: number;

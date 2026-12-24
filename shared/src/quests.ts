@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { patchSchema } from './patch';
 import { lootSchema } from './party';
 
 /** Quest-Übersicht (Infotafel → Quests) */
@@ -33,7 +34,7 @@ export const questInputSchema = z.object({
   reputation: z.array(z.object({ factionId: z.string().min(1).max(64), delta: z.number().int().min(-3).max(3) })).max(10).default([]),
 });
 export type QuestInput = z.input<typeof questInputSchema>;
-export const questUpdateSchema = questInputSchema.partial();
+export const questUpdateSchema = patchSchema(questInputSchema);
 
 /** Angebot: an alle Spieler (characterId leer) oder geheim an einen Charakter; optional mit Frist (Spielwelt-Datum) */
 export const questOfferSchema = z.object({
@@ -52,7 +53,7 @@ export const questBoardInputSchema = z.object({
   name: z.string().trim().min(1).max(80),
   description: z.string().trim().max(500).default(''),
 });
-export const questBoardUpdateSchema = questBoardInputSchema.partial().extend({ open: z.boolean().optional() });
+export const questBoardUpdateSchema = patchSchema(questBoardInputSchema).extend({ open: z.boolean().optional() });
 
 /** Belohnung beim Abschluss: Beute (wie nach Kämpfen) und EP je Charakter; schließt die Quest ab */
 export const questRewardSchema = z.object({
