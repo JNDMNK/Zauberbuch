@@ -2,7 +2,7 @@
   "name": "Zauberbuch",
   "short_name": "Zauberbuch",
   "description": "D&D-5e-Zauberbibliothek, Charakterbögen und Spieltisch",
-  "start_url": "/",
+  "start_url": "/start",
   "scope": "/",
   "display": "standalone",
   "background_color": "#f5ecd7",

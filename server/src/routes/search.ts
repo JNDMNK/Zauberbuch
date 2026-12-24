@@ -61,9 +61,9 @@ searchRouter.get('/', async (req, res) => {
     ...sorted([...bySlug].map(([slug, s]) => ({ kind: 'spell' as const, id: slug, title: s.name, subtitle: String(s.level), link: `/spells/${slug}` }))),
     ...sorted(chars.map((c) => ({ kind: 'character' as const, id: c.id, title: c.name || '?', subtitle: c.storyId ? storyName.get(c.storyId) ?? '' : '', link: `/characters/${c.id}` }))),
     ...sorted(stories.filter((s) => s.name.toLowerCase().includes(q.toLowerCase())).map((s) => ({ kind: 'story' as const, id: s.id, title: s.name, subtitle: '', link: `/board/${s.id}` }))),
-    ...sorted(npcs.map((n) => ({ kind: 'npc' as const, id: n.id, title: n.name, subtitle: [n.role, storyName.get(n.storyId)].filter(Boolean).join(' · '), link: `/board/${n.storyId}?tab=npcs` }))),
-    ...sorted(maps.map((m) => ({ kind: 'map' as const, id: m.id, title: m.name, subtitle: storyName.get(m.storyId) ?? '', link: `/board/${m.storyId}?tab=maps` }))),
-    ...sorted(visibleQuests.map((qu) => ({ kind: 'quest' as const, id: qu.id, title: qu.title, subtitle: storyName.get(qu.storyId) ?? '', link: `/board/${qu.storyId}?tab=quests` }))),
+    ...sorted(npcs.map((n) => ({ kind: 'npc' as const, id: n.id, title: n.name, subtitle: [n.role, storyName.get(n.storyId)].filter(Boolean).join(' · '), link: `/board/${n.storyId}?tab=npcs&npc=${n.id}` }))),
+    ...sorted(maps.map((m) => ({ kind: 'map' as const, id: m.id, title: m.name, subtitle: storyName.get(m.storyId) ?? '', link: `/board/${m.storyId}?tab=maps&map=${m.id}` }))),
+    ...sorted(visibleQuests.map((qu) => ({ kind: 'quest' as const, id: qu.id, title: qu.title, subtitle: storyName.get(qu.storyId) ?? '', link: `/board/${qu.storyId}?tab=quests&quest=${qu.id}` }))),
     ...sorted(wiki.map((w) => ({ kind: 'wiki' as const, id: w.id, title: locale === 'en' && w.nameEn ? w.nameEn : w.name, subtitle: w.kind, link: `/wiki?tab=${w.kind}&entry=${w.id}` }))),
   ];
   res.json({ hits });

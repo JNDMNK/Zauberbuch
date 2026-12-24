@@ -36,6 +36,8 @@ Verwaltungsoberfläche gepflegt. Die App ist nur nach Anmeldung nutzbar; Benutze
 - ⚡ **Live-Aktualisierung**: Infotafel, Chat, Glocke und Kampf erscheinen bei allen sofort, ohne Neuladen
 - 💬 **Chat** je Geschichte: private Zweiergespräche (Spieler ↔ DM, Spieler ↔ Spieler) und selbst erstellte Gruppen
   (nur für ihre Mitglieder sichtbar) über die Sprechblase in der Kopfzeile – als Charakter schreiben, Würfe teilen, Nachrichten bearbeiten/löschen, Zähler für Ungelesenes
+- 👑 **DM-Bereich**: Kampf, Ablauf, Karten, NPCs, Quests, Läden und Vorbereitung an einem Ort (siehe
+  [DM-Bereich](#dm-bereich))
 - 🧭 **Geschichten-Ansicht**: per Umschalter in der Kopfzeile führen Charakterbogen, Infotafel und Kampf direkt
   zur gewählten Geschichte
 - 🔒 Ohne Anmeldung keine Daten – die Startseite ist der Login, es gibt keine Selbstregistrierung
@@ -219,7 +221,7 @@ Erfahrung für Stufe 2! – Stufenaufstieg auf Stufe 2“; reichen sie für mehr
 aufgestiegen und angezeigt, wie viele noch folgen). **EP oder Meilensteine**
 stellt der Dungeon Master pro Geschichte ein (Verwaltung → Geschichten → „Stufenaufstieg“, Standard: EP); die Wahl gilt
 für alle Charaktere der Geschichte. Bei **Meilensteinen** zeigt der Bogen keine EP, Kämpfe und Quests vergeben keine, und
-der DM gibt mit „Stufe geben“ (Infotafel der Geschichte oder nach einem Kampf) allen Charakteren gemeinsam eine Stufe:
+der DM gibt mit „Stufe geben“ (DM-Bereich oder nach einem Kampf) allen Charakteren gemeinsam eine Stufe:
 Bei den Spielern öffnet sich der Stufenaufstieg, dazu kommt eine Benachrichtigung. Noch nicht genutzte Freigaben bleiben
 erhalten und lassen sich zurücknehmen. Für Nachzügler gibt es am einzelnen Bogen „Meilenstein-Aufstieg auf Stufe …
 freigeben“. Bereits eingetragene EP bleiben beim Umstellen gespeichert. Der Dialog erkennt
@@ -699,7 +701,7 @@ Lore. Jede **Geschichte** (Kampagne) hat ihre eigene Tafel, sodass mehrere Grupp
 
 ### Gruppenkasse
 
-Unter **Infotafel → Gruppenkasse** verwaltet die Gruppe ihre gemeinsamen **Münzen** (PM, GM, EM, SM, KM mit
+Unter **Infotafel → Gruppe & Läden** verwaltet die Gruppe ihre gemeinsamen **Münzen** (PM, GM, EM, SM, KM mit
 Gesamtwert in Gold) und ein **gemeinsames Inventar**. Alle Mitglieder der Geschichte (und der DM) können:
 
 - **Einzahlen / Entnehmen** – ohne Charakter als Beute bzw. gemeinsame Ausgabe, mit einem eigenen Charakter direkt
@@ -719,7 +721,7 @@ Spieler bekommt eine Benachrichtigung, und die Übergabe steht im Verlauf der Gr
 
 ### Händler und Läden
 
-Unter **Infotafel → Gruppenkasse → Läden** richtet der DM Händler ein: Name, Beschreibung, **Preisfaktor** (z. B.
+Unter **DM-Bereich → Läden** richtet der DM Händler ein: Name, Beschreibung, **Preisfaktor** (z. B.
 130 % für einen teuren Händler) und **Ankauf** in Prozent des Grundpreises. Waren kommen aus der
 Gegenstands-Datenbank (Preis wie „15 GM“ wird übernommen) oder werden frei eingetragen, wahlweise mit begrenztem
 Vorrat. Erst wenn der Laden **für Spieler geöffnet** ist, sehen ihn die Spieler.
@@ -955,7 +957,7 @@ Einrasten von Mauern weiter verwendet.
 ### Tisch-Anzeige (TV am Spieltisch)
 
 Für Runden am selben Tisch: Ein zweiter Bildschirm (TV, Beamer, Tablet) zeigt, was der DM dorthin schickt – der DM
-behält am Laptop seine DM-Ansicht. Unter **Infotafel → Geschichte → „Tisch-Anzeige“** (auch in der Kampfhilfe)
+behält am Laptop seine DM-Ansicht. Unter **DM-Bereich → Mehr → „Tisch-Anzeige“** (auch in der Kampfhilfe)
 erzeugt der DM einen **geheimen Link** samt QR-Code. Am TV öffnen (QR-Code scannen oder Link eintippen) oder per
 „In neuem Fenster öffnen“ ein Fenster auf den zweiten Bildschirm ziehen; **„Vollbild“** unten rechts. Eine Anmeldung
 am TV ist nicht nötig, es braucht kein extra Benutzerkonto.
@@ -1023,7 +1025,7 @@ Gegenstände und Wiki-Ausrüstung) in die Gruppenkasse oder direkt an Charaktere
 
 ### Gruppenwurf und eigene Würfe
 
-Bei der Geschichte (Infotafel) und in der Kampfhilfe (Menü „Kampf“) fordert der DM mit **„Gruppenwurf“** eine
+Im DM-Bereich und in der Kampfhilfe (Menü „Kampf“) fordert der DM mit **„Gruppenwurf“** eine
 **Fertigkeitsprobe** (z. B. Wahrnehmung) oder einen **Rettungswurf** von ausgewählten Charakteren an – mit oder ohne SG
 und Anlass. Im Dialog stehen bei jedem Charakter der Bonus laut Bogen und der **passive Wert** (10 + Bonus). **Verdeckt**
 sehen Spieler nur den eigenen Wurf, ohne SG und Erfolg; der DM sieht alles. Bei den Spielern öffnet sich die
@@ -1080,9 +1082,25 @@ insgesamt gefallen sind: Würfe, W20, **Ø W20**, natürliche 20 und 1 je Spiele
 Gesamtzählung läuft weiter, auch wenn der Verlauf gekürzt wird. Der DM kann die Statistik des Abends über die
 **Tisch-Anzeige** („Würfelstatistik zeigen“) groß auf den Fernseher bringen – sie aktualisiert sich mit jedem Wurf.
 
+### DM-Bereich
+
+Wer die gewählte Geschichte leitet, hat im Hauptmenü **„DM“** (`/dm`) statt „Kampf“. Dort liegt alles für den Dungeon
+Master an einem Ort, links in einer festen Leiste (einklappbar; am Handy über den Knopf „Alle Bereiche“):
+
+- **Spielabend:** Überblick ([DM-Bildschirm](#dm-bildschirm)), Ablauf, Kampf
+- **Welt:** Karten, NPCs & Fraktionen, Quests, Handouts, Reisen
+- **Gruppe:** Kasse & Beute, Läden
+- **Vorbereitung:** Kampagnenbuch, Monster, Termine & Kalender
+
+Oben stehen „Spielabend starten“, „Gruppenwurf“ und (bei Meilensteinen) „Stufe geben“; Tisch-Anzeige, Export/Import,
+Geschichten verwalten und Papierkorb stecken unter **„Mehr“**. Die Infotafel zeigt dem DM nur noch **Beiträge** und
+**Termine**; wo diese Anleitung „Infotafel → Karten“, „→ Quests“ usw. nennt, findet der DM den Bereich hier. Alte Adressen
+(`/dm-screen/…`, `/board/…?tab=maps`, `/combat/…`) führen automatisch hierher. Wer in der Ansicht „Allgemein“ sowohl
+leitet als auch mitspielt, sieht „DM“ und „Kampf“. Archivierte Geschichten bleiben vollständig auf der Infotafel.
+
 ### DM-Bildschirm
 
-Auf der Infotafel öffnet der DM über **„DM-Bildschirm“** (`/dm-screen`) eine Übersicht für den Spieltisch:
+Der **Überblick** im [DM-Bereich](#dm-bereich) ist der Bildschirm für den Spieltisch:
 
 - **Gruppe**: alle Charaktere der Geschichte mit RK, LP-Balken, **passiver Wahrnehmung, Einsicht und Nachforschungen**,
   Zauber-SG, Dunkelsicht, Bewegung und Sprachen; dazu Hinweise wie Inspiration, Konzentration, Tiergestalt oder
@@ -1124,7 +1142,7 @@ Lange Listen werden nicht mehr am Stück geladen und gezeichnet:
 
 ### Zufallsgeneratoren
 
-Im DM-Bereich der Infotafel öffnet **„Zufallsgeneratoren“** vier Würfeltabellen (eigene Inhalte, keine Buchtabellen):
+Im DM-Bereich unter **Kampagnenbuch** öffnet **„Zufallsgeneratoren“** vier Würfeltabellen (eigene Inhalte, keine Buchtabellen):
 **NPC** (Name nach Volk, Beruf, Eigenart, Antrieb, Stimme), **Taverne** (Name, Wirt, Spezialität, Getränk, Stimmung,
 Gäste), **Gerüchte** (drei auf einmal, mit Wahrheitsgehalt für den DM) und **Beute** nach Stufenbereich (Münzen,
 Edelsteine, Kuriosität, Gegenstände aus der Gegenstands-Datenbank der Geschichte). „Neu würfeln“, „Kopieren“ – und mit
@@ -1133,12 +1151,12 @@ die Gruppenkasse.
 
 ### Aufbau der Infotafel
 
-Sechs Hauptreiter (für Spieler fünf): **Beiträge** (mit „Chronik“ als Filter) · **Termine** (Terminabstimmung und
-Kalender auf einer Seite) · **Welt** (Unterpunkte Karten, NPCs & Fraktionen, Handouts) · **Quests** ·
-**Gruppenkasse** · **DM** (Kampagnenbuch mit dem Sitzungsplan als einklappbarem Kasten). Für Spieler bleiben leere
-Bereiche ausgeblendet – ohne gezeigte Handouts kein Unterpunkt „Handouts“, ohne sichtbare Fraktionen kein Abschnitt
-„Fraktionen“. Auf dem Handy ist nur der aktive Hauptreiter beschriftet. Alte Adressen (`?tab=npcs`, `?tab=factions`,
-`?tab=chronicle`, `?tab=calendar`, `?tab=plan` …) öffnen weiterhin den passenden Bereich.
+Fünf Hauptreiter: **Beiträge** (mit „Chronik“ als Filter) · **Termine** (Terminabstimmung und Kalender auf einer Seite) ·
+**Welt** (Unterpunkte Karten, Reisen, NPCs & Fraktionen, Handouts) · **Quests** · **Gruppe & Läden** (Gruppenkasse und
+Läden). Der DM sieht hier nur Beiträge und Termine, alles andere liegt im [DM-Bereich](#dm-bereich). Für Spieler bleiben
+leere Bereiche ausgeblendet – ohne gezeigte Handouts kein Unterpunkt „Handouts“, ohne sichtbare Fraktionen kein Abschnitt
+„Fraktionen“. Auf dem Handy steht unter jedem Symbol ein kurzer Name. Alte Adressen (`?tab=npcs`, `?tab=factions`,
+`?tab=chronicle`, `?tab=calendar` …) öffnen weiterhin den passenden Bereich.
 
 ### Quest-Ziele, Quest-Ketten und Ruf
 
@@ -1165,7 +1183,7 @@ Infotafel → **Beiträge**, Filter **„Chronik“**: eine Zeitleiste aus Sitzu
 
 ### Spielabend starten
 
-Mit **„Spielabend starten“** im Kopf der Infotafel beginnt der DM den Abend in einem Schritt:
+Mit **„Spielabend starten“** im DM-Bereich oder im Kopf der Infotafel beginnt der DM den Abend in einem Schritt:
 
 - **Wer ist da?** Alle Mitglieder zum Abhaken, mit ihren Charakteren. Gibt es heute einen Termin (feste Serie oder
   festgelegte Abstimmung), sind Absagen und „Vielleicht“ schon abgewählt.
@@ -1179,7 +1197,7 @@ jemand später kommt. **„Beenden“** schließt den Abend ab; ein vergessener 
 
 ### Sitzungsplan (Ablauf)
 
-Infotafel → **DM**, einklappbarer Kasten **„Ablauf“** über dem Kampagnenbuch (zugeklappt bleibt der aktuelle Schritt mit Zurück/Weiter sichtbar): Pläne mit Schritten – Notiz/Vorlesetext, Karte, Kampf, Handout oder schwarzes Brett. Am Spielabend schaltet der DM mit „Weiter“ durch; „Zeigen“ öffnet die Karte bzw. das Handout bei den Spielern, öffnet das Brett oder den Kampf und schaltet auf Wunsch die Tisch-Anzeige mit um. Schrittart **„Szene“**: Karte oder Stimmungsbild (mit Titel und Bild), Musik (unverändert, aus oder eine
+DM-Bereich → **Ablauf**: Pläne mit Schritten – Notiz/Vorlesetext, Karte, Kampf, Handout oder schwarzes Brett. Am Spielabend schaltet der DM mit „Weiter“ durch; „Zeigen“ öffnet die Karte bzw. das Handout bei den Spielern, öffnet das Brett oder den Kampf und schaltet auf Wunsch die Tisch-Anzeige mit um. Schrittart **„Szene“**: Karte oder Stimmungsbild (mit Titel und Bild), Musik (unverändert, aus oder eine
 Audiodatei) und Wetter – „Szene starten“ schaltet alles auf einen Klick um.
 Mit **„Szenen und Kämpfe automatisch starten“** (Standard: an) startet ein Szenen-Schritt schon beim Weiterschalten –
 Musik, Wetter und Anzeige wechseln, ohne dass der DM extra klicken muss.
@@ -1212,7 +1230,7 @@ Nur der DM sieht den Check. Rot heißt, der Schritt lässt sich so nicht starten
 
 ### Geschichte exportieren/importieren
 
-Auf der Infotafel bei der Geschichte (nur DM) **„Export/Import“**: Die vorbereiteten Inhalte – Kampagnenbuch mit
+DM-Bereich → **Mehr → „Export/Import“**: Die vorbereiteten Inhalte – Kampagnenbuch mit
 Bildern, Karten (ohne Figuren der Runde), Kalender, Handouts, NPCs, Quests mit schwarzen Brettern, Fraktionen und
 Sitzungspläne – als `.zauberbuch.json` herunterladen. Beim **Import** werden die Inhalte einer solchen Datei zu der
 gewählten Geschichte hinzugefügt; alle Einträge bekommen neue Kennungen, Verweise untereinander (Bildadressen in
@@ -1581,7 +1599,13 @@ im Konto gespeichert). In der Geschichten-Ansicht:
 - **Wiki:** ebenso nur Einträge (Völker, Klassen, Unterklassen, Hintergründe, Talente, Rüstung, Waffen,
   Gegenstände …) aus den Quellen der Geschichte, auch in der globalen Suche und in der Zauberliste je Klasse.
 
-In der Ansicht **„Allgemein“** bleibt die Menüführung wie gewohnt.
+Wer auf der Infotafel, im DM-Bereich oder in einem Kampf eine andere Geschichte öffnet, wechselt damit überall. In der
+Ansicht **„Allgemein“** bleibt die Menüführung wie gewohnt.
+
+**Einstieg:** Nach dem Anmelden und über das Logo landen DMs im DM-Bereich und Spieler auf ihrem Charakterbogen (bei
+mehreren in der Übersicht), alle anderen bei den Zaubern. **Am Handy** führt eine feste Leiste unten zu Bogen, Kampf (bzw.
+DM), Infotafel und Zaubern, der Rest steckt unter „Menü“. Öffnet man einen Bogen aus dem Kampf oder dem DM-Bereich,
+führt „Zurück“ wieder dorthin.
 
 ### Benachrichtigungen
 
@@ -1857,7 +1881,8 @@ Gelöschte Beiträge der Infotafel haben weiterhin ihren eigenen [Papierkorb](#i
 Überall in der App öffnet die Taste **/** (oder **Strg/⌘+K**, oder die Lupe in der Kopfzeile) die Schnellsuche. Ab zwei
 Zeichen erscheinen Treffer gruppiert nach Zauber, Charakteren, Geschichten, NPCs, Karten, Quests und Wiki – jeweils nur,
 was du sehen darfst (eigene Charaktere, freigegebene NPCs und Karten, sichtbare Quests; DMs zusätzlich alles aus ihren
-Geschichten). Mit ↑/↓ wählen, Enter öffnet den Treffer.
+Geschichten). Mit ↑/↓ wählen, Enter öffnet den Treffer; bei
+NPCs, Karten und Quests direkt den Eintrag.
 
 ## Live-Aktualisierung
 

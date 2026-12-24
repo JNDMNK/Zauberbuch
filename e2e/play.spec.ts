@@ -85,7 +85,7 @@ test('Einladung: Mail-Link öffnen, Passwort setzen, direkt in der Geschichte', 
   await gp.getByLabel(/Neues Passwort/).fill('geheim12345');
   await gp.getByLabel('Passwort wiederholen').fill('geheim12345');
   await gp.locator('button[type=submit]').click();
-  await gp.waitForURL((u) => u.pathname === '/');
+  await gp.waitForURL((u) => !['/reset-password', '/start'].includes(u.pathname));
   await gp.goto(`/board/${story.id}`);
   await expect(gp.getByRole('heading', { name: story.name })).toBeVisible();
   await ctx.close();

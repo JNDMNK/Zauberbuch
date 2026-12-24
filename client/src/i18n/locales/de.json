@@ -21,7 +21,11 @@
     "allSpells": "Alle Zauber",
     "spellbooks": "Zauberbücher der Spieler",
     "wiki": "Wiki",
-    "dm": "DM"
+    "dm": "DM",
+    "quick": "Schnellzugriff",
+    "short": {
+      "characters": "Bogen"
+    }
   },
   "common": {
     "save": "Speichern",
@@ -594,7 +598,8 @@
     "titleAll": "Charakterbögen",
     "shared": "Mit mir geteilt",
     "sharedHint": "Bögen anderer Spieler, bei denen du Mitbearbeiter bist.",
-    "coEditing": "Bogen von {{owner}} · du bist Mitbearbeiter"
+    "coEditing": "Bogen von {{owner}} · du bist Mitbearbeiter",
+    "backFrom": "Zurück: {{name}}"
   },
   "sheet": {
     "tabs": {
@@ -924,7 +929,16 @@
       "world": "Welt",
       "npcsFactions": "NPCs & Fraktionen",
       "dm": "DM",
-      "polls": "Spielabende"
+      "polls": "Spielabende",
+      "party": "Gruppe & Läden"
+    },
+    "tabsShort": {
+      "posts": "Beiträge",
+      "dates": "Termine",
+      "world": "Welt",
+      "quests": "Quests",
+      "party": "Gruppe",
+      "dm": "DM"
     }
   },
   "combat": {

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { AtSign, Eye, EyeOff, ImagePlus, MapPin, Pencil, Plus, Search, Trash2, UserRound, X } from 'lucide-react';
 import { NPC_ATTITUDES, type NpcAttitude, type NpcDto, type NpcInput } from '@zauberbuch/shared';
+import { useLinkedEntry } from '../../hooks/useLinkedEntry';
 import { api } from '../../lib/api';
 import { errorMessage } from '../../lib/errors';
 import { useToast } from '../../context/ToastContext';
@@ -39,6 +40,7 @@ export function NpcsPanel({ storyId, readOnly }: { storyId: string; readOnly: bo
     api.npcs(storyId).then((r) => (setNpcs(r.npcs), setCanManage(r.canManage)), setError);
   }, [storyId]);
   useEffect(load, [load]);
+  useLinkedEntry('npc', npcs, (n) => setOpenId(n.id));
   useLiveEvent((e) => e.type === 'npcs' && e.storyId === storyId, load);
   const manage = canManage && !readOnly;
 

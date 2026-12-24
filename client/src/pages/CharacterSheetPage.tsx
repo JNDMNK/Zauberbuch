@@ -1,7 +1,7 @@
 import { ConcentrationWatch } from '../components/sheet/Casting';
 import { CharacterVersions } from '../components/sheet/CharacterVersions';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle, ArrowLeft, Check, CloudOff, Eye, History, MessageCircle, Printer } from 'lucide-react';
 import { useChat } from '../components/chat/Chat';
@@ -29,6 +29,9 @@ type SaveState = 'saved' | 'dirty' | 'saving' | 'error' | 'offline';
 export function CharacterSheetPage() {
   const { id } = useParams();
   const { t } = useTranslation();
+  // Herkunft (Kampf, DM-Bildschirm) merken: der Wechsel des Reiters verwirft den Zustand der Adresse
+  const location = useLocation();
+  const [from] = useState(() => (location.state as { from?: { to: string; label: string } } | null)?.from ?? null);
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedTab = searchParams.get('tab') ?? '';
   const [character, setCharacter] = useState<CharacterDto | null>(null);
@@ -269,7 +272,7 @@ export function CharacterSheetPage() {
   if (error) return <Alert>{errorMessage(t, error)}</Alert>;
   if (!character || !sheet || !ctx) return <PageSpinner />;
 
-  const backTo = '/characters';
+  const backTo = from?.to ?? '/characters';
   const status = {
     saved: { icon: <Check className="h-4 w-4" />, text: t('characters.saved'), cls: 'text-emerald-700 dark:text-emerald-400' },
     dirty: { icon: <span className="h-2 w-2 rounded-full bg-amber-500" />, text: t('characters.unsaved'), cls: 'text-amber-700 dark:text-amber-400' },
@@ -300,7 +303,7 @@ export function CharacterSheetPage() {
       <div className="mb-3 flex flex-wrap items-center gap-2 print:hidden">
         <Link to={backTo} className="btn-ghost !px-2">
           <ArrowLeft className="h-4 w-4" />
-          {canEdit ? t('characters.back') : t('characters.backAdmin')}
+          {from ? t('characters.backFrom', { name: from.label }) : canEdit ? t('characters.back') : t('characters.backAdmin')}
         </Link>
         <div className="ml-auto flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
           {canEdit && !character.isOwner && (

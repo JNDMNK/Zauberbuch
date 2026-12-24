@@ -9,7 +9,10 @@ export default {
       sm: { raw: '(min-width: 640px), print' },
       md: { raw: '(min-width: 768px), print' },
       lg: { raw: '(min-width: 1024px), print' },
+      // Kopfzeile: ab „nav“ ausgeschriebenes Menü, ab „wide“ mit App-Titel, Geschichte und Benutzername
+      nav: { raw: '(min-width: 1220px), print' },
       xl: { raw: '(min-width: 1280px), print' },
+      wide: { raw: '(min-width: 1500px), print' },
       '2xl': '1536px',
       // Große Monitore: mehr Karten nebeneinander statt breiterer Karten
       '3xl': '1900px',

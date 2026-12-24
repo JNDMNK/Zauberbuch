@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate, NavLink, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { BookMarked, CalendarDays, Coins, Contact, Flag, Hourglass, LayoutDashboard, ListChecks, ListOrdered, Map as MapIcon, MoreHorizontal, NotebookPen, PanelLeftClose, PanelLeftOpen, Presentation, Route, Settings2, Store, Swords, Trash2, Tv } from 'lucide-react';
-import { useActiveStory } from '../hooks/useActiveStory';
+import { ArrowLeftRight, BookMarked, CalendarDays, Coins, Contact, Flag, Hourglass, LayoutDashboard, ListChecks, ListOrdered, Map as MapIcon, MoreHorizontal, NotebookPen, PanelLeftClose, PanelLeftOpen, Presentation, Route, Settings2, Store, Swords, Trash2, Tv } from 'lucide-react';
+import { useFollowStory } from '../hooks/useFollowStory';
+import { reloadMyStories, useActiveStory } from '../hooks/useActiveStory';
 import { useCombatActive } from '../hooks/useCombatActive';
 import { useStoredFlag } from '../hooks/useStoredFlag';
 import { PageSpinner } from '../components/ui';
@@ -11,7 +12,7 @@ import { GameNightBar } from '../components/board/GameNight';
 import { DisplayPanelDialog } from '../components/display/DisplayControls';
 import { GroupRollButton } from '../components/rolls/RollRequest';
 import { GeneratorsButton } from '../components/story/Generators';
-import { StoryTransferButton } from '../components/story/StoryTransfer';
+import { StoryTransferDialog } from '../components/story/StoryTransfer';
 import { SessionPlanPanel } from '../components/story/SessionPlanPanel';
 import { DmNotesPanel } from '../components/board/DmNotesPanel';
 import { MapsPanel } from '../components/maps/MapsPanel';
@@ -26,6 +27,7 @@ import { ShopsPanel } from '../components/party/ShopsPanel';
 import { SeriesPanel } from '../components/board/SeriesPanel';
 import { PollsPanel } from '../components/board/PollsPanel';
 import { CalendarPanel } from '../components/calendar/CalendarPanel';
+import { PartyLevelUpButton } from '../components/sheet/PartyLevelUp';
 import { DmScreenPage } from './DmScreenPage';
 import { CombatPage } from './CombatPage';
 import { EncounterPage } from './EncounterPage';
@@ -48,16 +50,27 @@ export function DmHubPage() {
   const { story: active, stories } = useActiveStory();
   const navigate = useNavigate();
   const [params] = useSearchParams();
+  useFollowStory(storyId);
   const fights = useCombatActive(true);
   const [slim, setSlim] = useStoredFlag('zauberbuch.dm.slim', false);
   const [picker, setPicker] = useState(false);
   const [display, setDisplay] = useState(false);
+  const [transfer, setTransfer] = useState(false);
   useEffect(() => setPicker(false), [raw, encounterId]);
+  // frisch angelegte Geschichte: Liste einmal neu laden, bevor auf eine andere ausgewichen wird
+  const missing = !!storyId && !!stories && !stories.some((s) => s.id === storyId);
+  const [reloaded, setReloaded] = useState(false);
+  useEffect(() => {
+    if (!missing || reloaded) return;
+    void reloadMyStories().then(() => setReloaded(true));
+  }, [missing, reloaded]);
 
-  if (!stories) return <PageSpinner />;
+  if (!stories || (missing && !reloaded)) return <PageSpinner />;
   const mine = stories.filter((s) => s.role === 'dm');
   if (mine.length === 0) return <p className="card p-6">{t('dmScreen.noStory')}</p>;
   const story = mine.find((s) => s.id === storyId);
+  // Mitspieler (oder archivierte Geschichte): dieselbe Geschichte auf der Infotafel
+  if (storyId && !story) return <Navigate to={`/board/${storyId}`} replace />;
   if (!story) return <Navigate to={`/dm/${(active?.role === 'dm' ? active : mine[0]).id}`} replace />;
   const section: Section = encounterId ? 'combat' : SECTIONS.includes(raw as Section) ? (raw as Section) : 'overview';
   const to = (k: Section) => `/dm/${story.id}${k === 'overview' ? '' : `/${k}`}`;
@@ -67,6 +80,7 @@ export function DmHubPage() {
     <NavLink
       key={k}
       to={to(k)}
+      state={k === 'combat' ? { fromNav: true } : undefined}
       end={k === 'overview'}
       title={t(`dmHub.sections.${k}`)}
       aria-current={section === k ? 'page' : undefined}
@@ -103,14 +117,24 @@ export function DmHubPage() {
           )}
         </h1>
         <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
-          <GameNightBar storyId={sid} onStarted={(planId) => navigate(`/dm/${sid}/plan${planId ? `?plan=${planId}` : ''}`)} />
+          <GameNightBar
+            storyId={sid}
+            className=""
+            onStarted={(planId) => navigate(`/dm/${sid}/plan${planId ? `?plan=${planId}` : ''}`)}
+            onEnded={(night) => navigate(`/board/${sid}`, { state: { endedNight: night } })}
+          />
+          {story.advancement === 'milestone' && <PartyLevelUpButton storyId={sid} />}
           <GroupRollButton storyId={sid} />
-          <DropdownMenu label={t('dmHub.more')} icon={<MoreHorizontal className="h-4 w-4" />} buttonClass="btn-secondary !py-1">
+          <DropdownMenu label={t('dmHub.more')} icon={<MoreHorizontal className="h-4 w-4" />} buttonClass="btn-secondary !py-1" labelClass="hidden sm:inline">
             {(close) => (
               <>
                 <button type="button" role="menuitem" className={MENU_ITEM} onClick={() => (close(), setDisplay(true))}>
                   <Tv className="h-4 w-4" />
                   {t('display.panel')}
+                </button>
+                <button type="button" role="menuitem" className={MENU_ITEM} onClick={() => (close(), setTransfer(true))}>
+                  <ArrowLeftRight className="h-4 w-4" />
+                  {t('transfer.button')}
                 </button>
                 <Link role="menuitem" to="/admin/stories" className={MENU_ITEM} onClick={close}>
                   <Settings2 className="h-4 w-4" />
@@ -123,6 +147,7 @@ export function DmHubPage() {
               </>
             )}
           </DropdownMenu>
+          <StoryTransferDialog storyId={sid} readOnly={false} open={transfer} onClose={() => setTransfer(false)} />
           <DisplayPanelDialog storyId={sid} open={display} onClose={() => setDisplay(false)} />
         </div>
       </div>
@@ -140,15 +165,15 @@ export function DmHubPage() {
       </div>
 
       <div className="flex items-start gap-5">
-        <aside className={`sticky top-20 hidden shrink-0 space-y-3 lg:block ${slim ? 'w-12' : 'w-52'}`}>
+        <aside className={`sticky top-20 hidden max-h-[calc(100vh-6rem)] shrink-0 space-y-3 overflow-y-auto lg:block ${slim ? 'w-12' : 'w-52'}`}>
           <nav aria-label={t('dmHub.title')} className="space-y-3">{nav(slim)}</nav>
           <button type="button" className="btn-ghost !px-2 !py-1 text-xs" onClick={() => setSlim(!slim)} title={t(slim ? 'dmHub.expand' : 'dmHub.collapse')} aria-label={t(slim ? 'dmHub.expand' : 'dmHub.collapse')}>
             {slim ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
           </button>
         </aside>
         <div className="min-w-0 flex-1" key={`${sid}:${section}`}>
-          {section === 'overview' && <DmScreenPage embedded />}
-          {section === 'plan' && <SessionPlanPanel storyId={sid} embedded startOpen planId={params.get('plan')} />}
+          {section === 'overview' && <DmScreenPage />}
+          {section === 'plan' && <SessionPlanPanel storyId={sid} planId={params.get('plan')} />}
           {section === 'combat' && (encounterId ? <EncounterPage /> : <CombatPage embeddedStoryId={sid} />)}
           {section === 'monsters' && <BestiaryPage embeddedStoryId={sid} />}
           {section === 'maps' && <MapsPanel storyId={sid} readOnly={false} />}
@@ -165,7 +190,7 @@ export function DmHubPage() {
               <RelationsPanel storyId={sid} readOnly={false} />
             </div>
           )}
-          {section === 'quests' && <QuestsPanel storyId={sid} readOnly={false} />}
+          {section === 'quests' && <QuestsPanel storyId={sid} milestone={story.advancement === 'milestone'} readOnly={false} />}
           {section === 'handouts' && <HandoutsPanel storyId={sid} readOnly={false} />}
           {section === 'travel' && <TravelPanel storyId={sid} readOnly={false} />}
           {section === 'party' && <PartyPanel storyId={sid} readOnly={false} />}
@@ -174,7 +199,6 @@ export function DmHubPage() {
             <div className="space-y-4">
               <div className="flex justify-end gap-2">
                 <GeneratorsButton storyId={sid} />
-                <StoryTransferButton storyId={sid} readOnly={false} />
               </div>
               <DmNotesPanel storyId={sid} readOnly={false} />
             </div>

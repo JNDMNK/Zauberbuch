@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { DisplayPanelDialog, ShowOnDisplayButton } from '../components/display/DisplayControls';
 import { DropdownMenu, MENU_ITEM } from '../components/DropdownMenu';
@@ -35,6 +35,8 @@ import { CombatLog, undoText } from '../components/combat/CombatLog';
 import { HotkeyBuffer, HotkeyHelp, useCombatHotkeys } from '../components/combat/CombatHotkeys';
 import { splitRolls, parseRollHref, rollMonster } from '../lib/monsterRolls';
 import { RollResults, type RollCard, type RollTarget } from '../components/combat/RollResults';
+import { useActiveStory } from '../hooks/useActiveStory';
+import { useFollowStory } from '../hooks/useFollowStory';
 import { api } from '../lib/api';
 import { errorMessage } from '../lib/errors';
 import { useToast } from '../context/ToastContext';
@@ -79,6 +81,9 @@ export function EncounterPage() {
   const toast = useToast();
   const navigate = useNavigate();
   const [enc, setEnc] = useState<EncounterDto | null>(null);
+  useFollowStory(enc?.storyId);
+  const { stories: myStories } = useActiveStory();
+  const location = useLocation();
   const [error, setError] = useState<unknown>(null);
   const [sort, setSort] = useState<SortMode>(storedSort);
   const [dialog, setDialog] = useState<'players' | 'monster' | 'ally' | 'rename' | 'xp' | 'loot' | 'display' | 'save' | 'group' | 'random' | 'templates' | null>(null);
@@ -349,6 +354,8 @@ export function EncounterPage() {
 
   if (error) return <Alert>{errorMessage(t, error)}</Alert>;
   if (!enc) return <PageSpinner />;
+  // geleitete Geschichte: im DM-Bereich öffnen (Verweise auf /combat/… gelten weiter)
+  if (!hubStory && myStories?.some((x) => x.id === enc.storyId && x.role === 'dm')) return <Navigate to={`/dm/${enc.storyId}/combat/${enc.id}`} state={location.state} replace />;
 
   const manage = enc.canManage;
   const current = enc.combatants.find((c) => c.id === enc.turnCombatantId) ?? null;

@@ -23,8 +23,8 @@ function load(userId: string, force = false): Promise<MyStoryDto[]> {
 }
 
 /** Geschichten des Benutzers neu laden (z. B. nach Änderungen in der Verwaltung) */
-export function reloadMyStories() {
-  if (cache) void load(cache.userId, true);
+export async function reloadMyStories() {
+  if (cache) await load(cache.userId, true).catch(() => undefined);
 }
 
 /**

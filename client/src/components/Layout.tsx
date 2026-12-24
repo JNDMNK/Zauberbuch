@@ -25,7 +25,7 @@ export function Layout() {
     if (user) preloadPages();
   }, [user]);
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className={`flex min-h-screen flex-col ${user ? 'pb-[calc(3.75rem+env(safe-area-inset-bottom))] md:pb-0 print:pb-0' : ''}`}>
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-white focus:px-3 focus:py-2">
         {t('common.skipToContent')}
       </a>

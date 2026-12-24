@@ -21,7 +21,11 @@
     "allSpells": "All spells",
     "spellbooks": "Players' spellbooks",
     "wiki": "Wiki",
-    "dm": "DM"
+    "dm": "DM",
+    "quick": "Quick access",
+    "short": {
+      "characters": "Sheet"
+    }
   },
   "common": {
     "save": "Save",
@@ -594,7 +598,8 @@
     "titleAll": "Character sheets",
     "shared": "Shared with me",
     "sharedHint": "Other players' sheets you can co-edit.",
-    "coEditing": "Sheet of {{owner}} · you are a co-editor"
+    "coEditing": "Sheet of {{owner}} · you are a co-editor",
+    "backFrom": "Back: {{name}}"
   },
   "sheet": {
     "tabs": {
@@ -924,7 +929,16 @@
       "world": "World",
       "npcsFactions": "NPCs & factions",
       "dm": "DM",
-      "polls": "Game nights"
+      "polls": "Game nights",
+      "party": "Party & shops"
+    },
+    "tabsShort": {
+      "posts": "Posts",
+      "dates": "Dates",
+      "world": "World",
+      "quests": "Quests",
+      "party": "Party",
+      "dm": "DM"
     }
   },
   "combat": {

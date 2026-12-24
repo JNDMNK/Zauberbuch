@@ -5,6 +5,7 @@ import { QUEST_STATUSES, dayNumber, type CalendarDto, type FactionDto, type Ques
 import { CorkBoard, OfferDialog, QuestNote, RespondButtons, noteTilt } from './QuestBits';
 import { ShowOnDisplayButton } from '../display/DisplayControls';
 import { LootDialog } from '../party/LootDialog';
+import { useLinkedEntry } from '../../hooks/useLinkedEntry';
 import { api } from '../../lib/api';
 import { errorMessage } from '../../lib/errors';
 import { useToast } from '../../context/ToastContext';
@@ -47,6 +48,14 @@ export function QuestsPanel({ storyId, readOnly, milestone = false }: { storyId:
   }, [storyId]);
   useEffect(load, [load]);
   useLiveEvent((e) => (e.type === 'quests' || e.type === 'calendar' || e.type === 'factions') && e.storyId === storyId, load);
+  // Verweis aus Suche oder Benachrichtigung: Quest zeigen und kurz hervorheben
+  const [marked, setMarked] = useState<string | null>(null);
+  useLinkedEntry('quest', quests, (q) => {
+    if (q.status === 'done' || q.status === 'failed') setFilter('all');
+    setMarked(q.id);
+    window.setTimeout(() => document.getElementById(`quest-${q.id}`)?.scrollIntoView({ block: 'center' }), 150);
+    window.setTimeout(() => setMarked(null), 4000);
+  });
   const manage = canManage && !readOnly;
 
   const replace = (q: QuestDto) => setQuests((l) => l?.map((x) => (x.id === q.id ? q : x)) ?? null);
@@ -211,7 +220,7 @@ export function QuestsPanel({ storyId, readOnly, milestone = false }: { storyId:
           {shown.map((q) => {
             const due = dueText(q.due);
             return (
-              <li key={q.id} className={`parchment space-y-2 p-4 ${q.status === 'done' || q.status === 'failed' ? 'opacity-80' : ''}`}>
+              <li key={q.id} id={`quest-${q.id}`} className={`parchment space-y-2 p-4 ${marked === q.id ? 'ring-2 ring-sky-600' : ''} ${q.status === 'done' || q.status === 'failed' ? 'opacity-80' : ''}`}>
                 <div className="flex items-start gap-2">
                   <h3 className={`flex-1 font-display text-lg font-bold ${q.status === 'failed' ? 'line-through decoration-red-700/60' : ''}`}>{q.title}</h3>
                   {q.draft && (

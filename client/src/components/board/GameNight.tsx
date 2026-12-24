@@ -170,14 +170,14 @@ function PresentDialog({ night, onClose, onSaved }: { night: GameNightDto; onClo
 }
 
 /** Kopf der Infotafel (DM): Spielabend starten; solange er läuft, Beginn, Anwesende und Beenden */
-export function GameNightBar({ storyId, onStarted, onEnded }: { storyId: string; onStarted: (planId: string | null) => void; onEnded?: (n: GameNightDto) => void }) {
+export function GameNightBar({ storyId, onStarted, onEnded, className = 'mt-3' }: { storyId: string; className?: string; onStarted: (planId: string | null) => void; onEnded?: (n: GameNightDto) => void }) {
   const { t, i18n } = useTranslation();
   const toast = useToast();
   const { night, setNight } = useGameNight(storyId);
   const [dialog, setDialog] = useState<'start' | 'present' | null>(null);
   if (night === undefined) return null;
   return (
-    <div className="mt-3" data-testid="game-night">
+    <div className={className} data-testid="game-night">
       {night ? (
         <div className="flex flex-wrap items-center gap-2 rounded-lg border border-emerald-700/50 bg-emerald-100/60 px-3 py-2 dark:bg-emerald-950/40">
           <p className="min-w-0 basis-full sm:flex-1 sm:basis-auto">

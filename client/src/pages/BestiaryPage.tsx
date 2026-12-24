@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { Navigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { BookMarked, Copy, Eye, Heart, Pencil, Plus, Search, Shield, Skull, Swords, Trash2 } from 'lucide-react';
 import { hpRangeSchema, monsterStatsSchema, type BestiaryUserRef, type DamageType, type MonsterStats, type StoryDto } from '@zauberbuch/shared';
@@ -81,6 +82,8 @@ export function BestiaryPage({ embeddedStoryId }: { embeddedStoryId?: string }) 
   // DM-Datenbank nur, wenn man in der gewählten Geschichte Dungeon Master ist
   const isDm = story?.myRole === 'dm';
   const source: Source | null = story ? (isDm && view === 'dm' ? { kind: 'dm', storyId: story.id } : { kind: 'story', storyId: story.id }) : null;
+
+  if (!embeddedStoryId && isDm && story.id === user?.activeStoryId) return <Navigate to={`/dm/${story.id}/monsters`} replace />;
 
   const pick = (id: string) => {
     setStoryId(id);

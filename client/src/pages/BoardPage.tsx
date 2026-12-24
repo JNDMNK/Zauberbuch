@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { DisplayPanelButton } from '../components/display/DisplayControls';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Archive, BookOpenText, CalendarDays, Flag, ListOrdered, Coins, Contact, ListChecks, Hourglass, Map as MapIcon, Presentation, MessagesSquare, ScrollText, NotebookPen, Plus, Search, Settings2, Trash, Users, X, MonitorCog, Route, Store } from 'lucide-react';
+import { Archive, BookOpenText, CalendarDays, Flag, ListOrdered, Coins, Contact, ListChecks, Hourglass, Map as MapIcon, Presentation, MessagesSquare, ScrollText, NotebookPen, Plus, Search, Settings2, Trash, Users, X, Crown, Route, Store } from 'lucide-react';
 import { BOARD_CATEGORIES, type BoardCategory, type BoardPostDto, type GameNightDto, type StoryDto } from '@zauberbuch/shared';
 import { useLiveEvent } from '../hooks/useLiveEvents';
+import { useFollowStory } from '../hooks/useFollowStory';
 import { api } from '../lib/api';
 import { errorMessage } from '../lib/errors';
 import { useAuth } from '../context/AuthContext';
@@ -31,8 +31,6 @@ import { RelationsPanel } from '../components/story/RelationsPanel';
 import { ChroniclePanel } from '../components/story/ChroniclePanel';
 import { SessionPlanPanel } from '../components/story/SessionPlanPanel';
 import { StoryTransferButton } from '../components/story/StoryTransfer';
-import { PartyLevelUpButton } from '../components/sheet/PartyLevelUp';
-import { GroupRollButton } from '../components/rolls/RollRequest';
 import { GeneratorsButton } from '../components/story/Generators';
 import { recapDraft } from '../lib/recapDraft';
 import { GameNightBar } from '../components/board/GameNight';
@@ -89,6 +87,7 @@ export function BoardPage() {
   }, [stories, storyId, navigate, user?.activeStoryId]);
 
   const story = stories?.find((s) => s.id === storyId) ?? null;
+  useFollowStory(storyId);
 
   useEffect(() => {
     if (story) rememberStory(story.id);
@@ -109,7 +108,8 @@ export function BoardPage() {
             {t('board.trash')}
           </Link>
         )}
-        {isEditor && (
+        {/* DM: steckt im DM-Bereich unter „Mehr“ */}
+        {isEditor && !(story?.myRole === 'dm' && !story.archived) && (
           <Link to="/admin/stories" className="btn-secondary">
             <Settings2 className="h-4 w-4" />
             {t('board.manageStories')}
@@ -213,6 +213,17 @@ function StoryBoard({ story, onRead }: { story: StoryDto; onRead: (id: string) =
   const rawTab = params_.get('tab') === 'factions' ? 'npcs' : params_.get('tab');
   const tab: Sub = SUBS.includes(rawTab as Sub) && (isDm || (rawTab !== 'plan' && rawTab !== 'dm')) ? (rawTab as Sub) : 'posts';
   // Spieler: leere Bereiche ausblenden (DM sieht alles, um Inhalte anzulegen)
+  // DM: alles außer Beiträgen und Terminen liegt im DM-Bereich (archivierte Geschichten bleiben vollständig hier)
+  const slim = isDm && !story.archived;
+  const navigate = useNavigate();
+  const location = useLocation();
+  const ended = useRef((location.state as { endedNight?: GameNightDto } | null)?.endedNight ?? null);
+  useEffect(() => {
+    const night = ended.current;
+    ended.current = null;
+    if (night) void draftFromNight(night);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [counts, setCounts] = useState<{ handouts: number; factions: number } | null>(null);
   useEffect(() => {
     if (isDm) return setCounts(null);
@@ -293,6 +304,12 @@ function StoryBoard({ story, onRead }: { story: StoryDto; onRead: (id: string) =
 
   const filtered = Boolean(debouncedQ || category);
 
+  if (slim && !['posts', 'chronicle', 'dates', 'calendar'].includes(tab)) {
+    const rest = new URLSearchParams(params_);
+    rest.delete('tab');
+    return <Navigate to={`/dm/${story.id}/${tab === 'dm' ? 'notes' : tab}${rest.size ? `?${rest}` : ''}`} replace />;
+  }
+
   return (
     <div className="space-y-4">
       <section className="parchment p-5">
@@ -303,14 +320,11 @@ function StoryBoard({ story, onRead }: { story: StoryDto; onRead: (id: string) =
             {story.description && <p className="mt-1 whitespace-pre-wrap">{story.description}</p>}
           </div>
           {story.archived && <span className="badge bg-parchment-200 text-parchment-900 dark:bg-night-700 dark:text-parchment-200">{t('board.archived')}</span>}
-          {isDm && !story.archived && <GroupRollButton storyId={story.id} />}
-          {isDm && !story.archived && story.advancement === 'milestone' && <PartyLevelUpButton storyId={story.id} />}
-          {isDm && <StoryTransferButton storyId={story.id} readOnly={story.archived} />}
-          {isDm && !story.archived && <DisplayPanelButton storyId={story.id} />}
-          {isDm && !story.archived && (
-            <Link to={`/dm-screen/${story.id}`} className="btn-secondary !py-1">
-              <MonitorCog className="h-4 w-4" />
-              {t('dmScreen.title')}
+          {isDm && story.archived && <StoryTransferButton storyId={story.id} readOnly />}
+          {slim && (
+            <Link to={`/dm/${story.id}`} className="btn-secondary !py-1">
+              <Crown className="h-4 w-4" />
+              {t('dmHub.title')}
             </Link>
           )}
         </div>
@@ -318,7 +332,7 @@ function StoryBoard({ story, onRead }: { story: StoryDto; onRead: (id: string) =
           <Users className="h-4 w-4" />
           {story.members.length ? story.members.map((m) => (m.role === 'dm' ? `${m.username} (${t('storyRole.dmShort')})` : m.username)).join(', ') : t('board.noMembers')}
         </p>
-        {isDm && !story.archived && <GameNightBar storyId={story.id} onStarted={(planId) => setParams({ tab: 'plan', ...(planId ? { plan: planId } : {}) }, { replace: true })} onEnded={(n) => void draftFromNight(n)} />}
+        {isDm && !story.archived && <GameNightBar storyId={story.id} onStarted={(planId) => navigate(`/dm/${story.id}/plan${planId ? `?plan=${planId}` : ''}`)} onEnded={(n) => void draftFromNight(n)} />}
         {story.archived && (
           <div className="mt-3">
             <Alert kind="info">{t('board.archivedHint')}</Alert>
@@ -327,7 +341,7 @@ function StoryBoard({ story, onRead }: { story: StoryDto; onRead: (id: string) =
       </section>
 
       {(
-        <BoardTabs tab={tab} isDm={isDm} counts={counts} onPick={(key) => setParams(key === 'posts' ? {} : { tab: key }, { replace: true })} />
+        <BoardTabs tab={tab} isDm={isDm} slim={slim} counts={counts} onPick={(key) => setParams(key === 'posts' ? {} : { tab: key }, { replace: true })} />
       )}
 
       {tab === 'dm' || tab === 'plan' ? (
@@ -513,9 +527,9 @@ type TabKey = 'posts' | 'chronicle' | 'dates' | 'calendar' | 'maps' | 'npcs' | '
 type TabIcon = typeof MessagesSquare;
 
 /** Hauptreiter der Infotafel mit Unterpunkten (zweite Zeile nur, wenn es mehr als einen gibt) */
-function BoardTabs({ tab, isDm, counts, onPick }: { tab: TabKey; isDm: boolean; counts: { handouts: number; factions: number } | null; onPick: (k: TabKey) => void }) {
+function BoardTabs({ tab, isDm, slim, counts, onPick }: { tab: TabKey; isDm: boolean; slim: boolean; counts: { handouts: number; factions: number } | null; onPick: (k: TabKey) => void }) {
   const { t } = useTranslation();
-  const groups: { key: string; icon: TabIcon; label: string; subs: [TabKey, TabIcon, string][]; flat?: boolean }[] = [
+  const groups: { key: 'posts' | 'dates' | 'world' | 'quests' | 'party' | 'dm'; icon: TabIcon; label: string; subs: [TabKey, TabIcon, string][]; flat?: boolean }[] = [
     // Beiträge (mit Chronik als Filter) und Termine (Abstimmung + Kalender auf einer Seite) ohne Unterzeile
     { key: 'posts', icon: MessagesSquare, label: t('dmNotes.tabPosts'), subs: [['posts', MessagesSquare, t('dmNotes.tabPosts')], ['chronicle', BookOpenText, t('chronicle.tab')]], flat: true },
     { key: 'dates', icon: CalendarDays, label: t('board.tabs.dates'), subs: [['dates', CalendarDays, t('polls.tab')], ['calendar', Hourglass, t('calendar.tab')]], flat: true },
@@ -526,15 +540,16 @@ function BoardTabs({ tab, isDm, counts, onPick }: { tab: TabKey; isDm: boolean; 
       subs: [['maps', MapIcon, t('maps.tab')], ['travel', Route, t('travel.tab')], ['npcs', Contact, isDm || (counts?.factions ?? 0) > 0 ? t('board.tabs.npcsFactions') : t('npcs.tab')], ...(isDm || (counts?.handouts ?? 1) > 0 ? ([['handouts', Presentation, t('handouts.tab')]] as [TabKey, TabIcon, string][]) : [])],
     },
     { key: 'quests', icon: ListChecks, label: t('quests.tab'), subs: [['quests', ListChecks, t('quests.tab')]] },
-    { key: 'party', icon: Coins, label: t('party.tab'), subs: [['party', Coins, t('party.tab')], ['shops', Store, t('shops.tab')]] },
+    { key: 'party', icon: Coins, label: t('board.tabs.party'), subs: [['party', Coins, t('party.tab')], ['shops', Store, t('shops.tab')]] },
     // DM: Kampagnenbuch mit dem Ablauf als einklappbarem Kasten oben
-    ...(isDm ? [{ key: 'dm', icon: NotebookPen, label: t('board.tabs.dm'), subs: [['dm', NotebookPen, t('dmNotes.tab')], ['plan', ListOrdered, t('plan.tab')]] as [TabKey, TabIcon, string][], flat: true }] : []),
+    ...(isDm ? [{ key: 'dm' as const, icon: NotebookPen, label: t('board.tabs.dm'), subs: [['dm', NotebookPen, t('dmNotes.tab')], ['plan', ListOrdered, t('plan.tab')]] as [TabKey, TabIcon, string][], flat: true }] : []),
   ];
+  const shown = slim ? groups.filter((g) => g.key === 'posts' || g.key === 'dates') : groups;
   const active = groups.find((g) => g.subs.some(([k]) => k === tab)) ?? groups[0];
   return (
     <div className="space-y-2">
       <nav className="flex gap-1 overflow-x-auto border-b border-parchment-400/60 dark:border-night-700" aria-label={t('board.heading')}>
-        {groups.map((g) => (
+        {shown.map((g) => (
           <button
             key={g.key}
             type="button"
@@ -542,12 +557,13 @@ function BoardTabs({ tab, isDm, counts, onPick }: { tab: TabKey; isDm: boolean; 
             aria-pressed={g === active}
             aria-label={g.label}
             title={g.label}
-            className={`flex items-center gap-2 whitespace-nowrap border-b-2 px-3 py-2 font-display text-sm font-semibold sm:px-4 ${
+            className={`flex flex-1 flex-col items-center gap-0.5 whitespace-nowrap border-b-2 px-1 py-2 font-display text-[0.7rem] font-semibold sm:flex-none sm:flex-row sm:gap-2 sm:px-4 sm:text-sm ${
               g === active ? 'border-parchment-800 text-ink dark:border-parchment-300 dark:text-parchment-50' : 'border-transparent text-parchment-700 hover:text-ink dark:text-parchment-400 dark:hover:text-parchment-100'
             }`}
           >
             <g.icon className="h-4 w-4" />
-            <span className={g === active ? '' : 'hidden sm:inline'}>{g.label}</span>
+            <span className="sm:hidden">{t(`board.tabsShort.${g.key}`)}</span>
+            <span className="hidden sm:inline">{g.label}</span>
           </button>
         ))}
       </nav>

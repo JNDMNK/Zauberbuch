@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Plus, Swords } from 'lucide-react';
 import type { EncounterSummaryDto, StoryDto } from '@zauberbuch/shared';
@@ -49,11 +49,14 @@ export function CombatPage({ embeddedStoryId }: { embeddedStoryId?: string }) {
   useEffect(() => {
     if (!fromNav || !storyMode || !encounters) return;
     const running = encounters.filter((e) => !e.ended);
-    if (running.length === 1) navigate(`/combat/${running[0].id}`, { replace: true });
-  }, [fromNav, storyMode, encounters, navigate]);
+    if (running.length === 1) navigate(`${base}/${running[0].id}`, { replace: true });
+  }, [fromNav, storyMode, encounters, navigate, base]);
 
   if (error) return <Alert>{errorMessage(t, error)}</Alert>;
   if (!encounters) return <PageSpinner />;
+
+  // geleitete Geschichte: Kämpfe liegen im DM-Bereich
+  if (!embeddedStoryId && storyMode && activeStory?.myRole === 'dm') return <Navigate to={`/dm/${activeStory.id}/combat`} state={location.state} replace />;
 
   const dmStories = stories.filter((s) => s.myRole === 'dm' && !s.archived);
   const isEditor = dmStories.length > 0;

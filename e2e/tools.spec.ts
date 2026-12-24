@@ -57,8 +57,8 @@ test('Meilensteine: DM stellt um, gibt allen eine Stufe, beim Spieler öffnet si
   failOnPageErrors(p);
   const c = (await call(p.request, 'POST', '/api/characters', { name: 'Frodo', storyId: story.id })).character;
   // Standard: EP, kein Knopf
-  await page.goto(`/board/${story.id}`);
-  await expect(page.getByRole('heading', { name })).toBeVisible();
+  await page.goto(`/dm/${story.id}`);
+  await expect(page.getByTestId('dm-screen')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Stufe geben' })).toHaveCount(0);
   await page.goto('/admin/stories');
   await page.locator('li', { hasText: name }).getByRole('button', { name: /bearbeiten/i }).first().click();
@@ -71,7 +71,7 @@ test('Meilensteine: DM stellt um, gibt allen eine Stufe, beim Spieler öffnet si
   // Spieler ist auf einer anderen Seite: Hinweis erscheint überall
   await p.goto('/characters');
   await expect(p.getByText('Frodo').first()).toBeVisible();
-  await page.goto(`/board/${story.id}`);
+  await page.goto(`/dm/${story.id}`);
   await page.getByRole('button', { name: 'Stufe geben' }).click();
   await expect(page.getByTestId('party-levels')).toContainText('Stufe 1 → 2');
   await shot(page, '5-stufe-geben');

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, Building2, Eye, EyeOff, ImagePlus, Layers, Map as MapIcon, Pencil, Trash2 } from 'lucide-react';
 import type { StoryMapDto } from '@zauberbuch/shared';
+import { useLinkedEntry } from '../../hooks/useLinkedEntry';
 import { api } from '../../lib/api';
 import { errorMessage } from '../../lib/errors';
 import { useToast } from '../../context/ToastContext';
@@ -32,6 +33,7 @@ export function MapsPanel({ storyId, readOnly }: { storyId: string; readOnly: bo
   }, [storyId]);
   useEffect(load, [load]);
   useLiveEvent((e) => e.type === 'maps' && e.storyId === storyId, load);
+  useLinkedEntry('map', maps, (m) => setOpenId(m.id));
   const manage = canManage && !readOnly;
 
   const upload = async (e: ChangeEvent<HTMLInputElement>) => {

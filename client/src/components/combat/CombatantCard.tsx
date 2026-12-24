@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Star, BookOpen, Eye, EyeOff, Handshake, Heart, Minus, Pencil, Plus, ScrollText, Shield, Skull, Swords, Tags, Trash2, UserRound, X , Brain, PawPrint } from 'lucide-react';
 import { DamageInput, checkDamage, type DamageState } from '../DamageInput';
@@ -48,6 +48,7 @@ interface Props {
 
 export function CombatantCard({ c, active, manage, onUpdate, onHp, onRemove, onOpenCard, onRoll, onInspire, targeted, openConditions, onDeathSave, onTrack, planBox }: Props) {
   const { t } = useTranslation();
+  const location = useLocation();
   const [editing, setEditing] = useState(false);
   const [condOpen, setCondOpen] = useState(false);
   const cardRef = useRef<HTMLElement>(null);
@@ -214,7 +215,7 @@ export function CombatantCard({ c, active, manage, onUpdate, onHp, onRemove, onO
       {manage && (
         <div className="mt-auto flex items-center justify-end gap-1 border-t border-parchment-300/70 pt-2 dark:border-night-700">
           {c.characterId && (
-            <Link to={`/characters/${c.characterId}`} className="btn-icon mr-auto" title={t('combat.openSheet')} aria-label={t('combat.openSheet')}>
+            <Link to={`/characters/${c.characterId}`} state={{ from: { to: location.pathname, label: t('nav.combat') } }} className="btn-icon mr-auto" title={t('combat.openSheet')} aria-label={t('combat.openSheet')}>
               <ScrollText className="h-4 w-4" />
             </Link>
           )}
@@ -241,7 +242,7 @@ export function CombatantCard({ c, active, manage, onUpdate, onHp, onRemove, onO
         </div>
       )}
       {!manage && c.characterId && (
-        <Link to={`/characters/${c.characterId}`} className="mt-auto inline-flex items-center gap-1 text-sm underline">
+        <Link to={`/characters/${c.characterId}`} state={{ from: { to: location.pathname, label: t('nav.combat') } }} className="mt-auto inline-flex items-center gap-1 text-sm underline">
           <ScrollText className="h-4 w-4" />
           {t('combat.openSheet')}
         </Link>
