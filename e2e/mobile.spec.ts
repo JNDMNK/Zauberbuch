@@ -70,6 +70,9 @@ async function setInsets(page: import('@playwright/test').Page, [top, right, bot
 
 test('iPhone: Leiste, Kopfzeile, Fenster und Chat liegen nicht unter Statusleiste und Home-Strich', async ({ page }) => {
   await login(page, ADMIN.username, ADMIN.password);
+  // feste Seite: wohin die Anmeldung führt, hängt von der zuletzt aktiven Geschichte ab
+  await page.goto('/characters');
+  await page.locator('main h1, main h2').first().waitFor();
   // ohne viewport-fit=cover meldet iOS alle Ränder als 0
   await expect(page.locator('meta[name=viewport]')).toHaveAttribute('content', /viewport-fit=cover/);
   await page.setViewportSize({ width: 402, height: 874 });
