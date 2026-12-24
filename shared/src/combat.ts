@@ -155,8 +155,8 @@ export const addMonsterSchema = z.object({
   saveAsTemplate: z.boolean().optional().default(false),
 }).superRefine((v, ctx) => {
   // Würfel und Schadensart nur gemeinsam (wie bei Zaubern)
-  if (v.damageDice && !v.damageType) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['damageType'], message: 'damage_type_required' });
-  if (v.damageType && !v.damageDice) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['damageDice'], message: 'damage_dice_required' });
+  if (v.damageDice && !v.damageType) ctx.addIssue({ code: 'custom', path: ['damageType'], message: 'damage_type_required' });
+  if (v.damageType && !v.damageDice) ctx.addIssue({ code: 'custom', path: ['damageDice'], message: 'damage_dice_required' });
 });
 export type AddMonsterInput = z.input<typeof addMonsterSchema>;
 

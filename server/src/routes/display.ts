@@ -2,7 +2,7 @@ import { Router, type Request } from 'express';
 import type { Story } from '@prisma/client';
 import { randomBytes } from 'node:crypto';
 import { z } from 'zod';
-import { ambienceSchema, displayStateSchema, recapForDisplay, type Ambience, type DisplayDto, type DisplaySettingsDto, type DisplayState } from '@zauberbuch/shared';
+import { ambienceSchema, patchSchema, displayStateSchema, recapForDisplay, type Ambience, type DisplayDto, type DisplaySettingsDto, type DisplayState } from '@zauberbuch/shared';
 import { prisma } from '../lib/prisma';
 import { applyMapAmbience } from '../lib/ambience';
 import { diceStats } from './dice';
@@ -107,7 +107,7 @@ displayRouter.put('/stories/:storyId/state', requireAuth, async (req, res) => {
 /** Geräuschkulisse und Wetter setzen (DM); die Audiodatei muss zur Geschichte gehören */
 displayRouter.put('/stories/:storyId/ambience', requireAuth, async (req, res) => {
   const story = await dmStory(req);
-  const next = ambienceSchema.parse({ ...ambienceOf(story), ...validate(ambienceSchema.partial(), req.body) });
+  const next = ambienceSchema.parse({ ...ambienceOf(story), ...validate(patchSchema(ambienceSchema), req.body) });
   if (next.soundId && !(await prisma.storySound.count({ where: { id: next.soundId, storyId: story.id } }))) throw notFound();
   if (!next.soundId) next.playing = false;
   const updated = await prisma.story.update({ where: { id: story.id }, data: { displayAmbience: JSON.stringify(next) } });

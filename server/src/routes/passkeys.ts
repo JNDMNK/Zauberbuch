@@ -86,7 +86,7 @@ passkeysRouter.post('/register/options', requireAuth, async (req, res) => {
 /** Registrierung abschließen */
 passkeysRouter.post('/register', requireAuth, limiter, async (req, res) => {
   const me = req.user!;
-  const { response, name } = validate(z.object({ response: z.record(z.unknown()), name: z.string().trim().max(60).optional().default('') }), req.body);
+  const { response, name } = validate(z.object({ response: z.record(z.string(), z.unknown()), name: z.string().trim().max(60).optional().default('') }), req.body);
   const expectedChallenge = take(`reg:${me.id}`);
   if (!expectedChallenge) throw badRequest('passkey_expired', 'Please try again');
   const { origin, rpID } = relyingParty(req);

@@ -132,7 +132,7 @@ export const companionSchema = z.object({
   speed: text(80),
   abilities: z
     .object({ str: int(1, 30, 10), dex: int(1, 30, 10), con: int(1, 30, 10), int: int(1, 30, 10), wis: int(1, 30, 10), cha: int(1, 30, 10) })
-    .default({}),
+    .prefault({}),
   attacks: z.array(beastAttackSchema).max(6).catch([]).default([]),
   notes: text(1000),
 });
@@ -175,11 +175,11 @@ export const characterSheetSchema = z.object({
       hair: text(50),
       skin: text(50),
     })
-    .default({}),
+    .prefault({}),
   abilities: z
     .object({ str: int(1, 30, 10), dex: int(1, 30, 10), con: int(1, 30, 10), int: int(1, 30, 10), wis: int(1, 30, 10), cha: int(1, 30, 10) })
-    .default({}),
-  savingThrows: z.object({ str: bool(), dex: bool(), con: bool(), int: bool(), wis: bool(), cha: bool() }).default({}),
+    .prefault({}),
+  savingThrows: z.object({ str: bool(), dex: bool(), con: bool(), int: bool(), wis: bool(), cha: bool() }).prefault({}),
   skills: z
     .object({
       acrobatics: proficiencyLevel(), arcana: proficiencyLevel(), athletics: proficiencyLevel(), performance: proficiencyLevel(),
@@ -188,7 +188,7 @@ export const characterSheetSchema = z.object({
       nature: proficiencyLevel(), religion: proficiencyLevel(), deception: proficiencyLevel(), survival: proficiencyLevel(),
       persuasion: proficiencyLevel(), perception: proficiencyLevel(),
     })
-    .default({}),
+    .prefault({}),
   inspiration: bool(),
   /** leer = aus der Stufe berechnet */
   proficiencyBonusOverride: z.coerce.number().int().min(0).max(10).nullable().catch(null).default(null),
@@ -207,20 +207,20 @@ export const characterSheetSchema = z.object({
       /** Dunkelsicht in Metern (0 = aus Sinne/Volksmerkmalen lesen) */
       darkvision: int(0, 300, 0),
     })
-    .default({}),
+    .prefault({}),
   personality: z
     .object({ traits: longText(), ideals: longText(), bonds: longText(), flaws: longText() })
-    .default({}),
+    .prefault({}),
   attacks: z.array(attackSchema).max(50).catch([]).default([]),
   proficiencies: z
     .object({
-      armor: z.object({ light: bool(), medium: bool(), heavy: bool(), shields: bool() }).default({}),
-      weapons: z.object({ simple: bool(), martial: bool(), other: bool() }).default({}),
+      armor: z.object({ light: bool(), medium: bool(), heavy: bool(), shields: bool() }).prefault({}),
+      weapons: z.object({ simple: bool(), martial: bool(), other: bool() }).prefault({}),
       otherWeapons: text(500),
       languages: longText(),
       tools: longText(),
     })
-    .default({}),
+    .prefault({}),
   features: z
     .object({
       classFeatures: longText(),
@@ -233,12 +233,12 @@ export const characterSheetSchema = z.object({
       backstory: longText(),
       development: longText(),
     })
-    .default({}),
-  lifestyle: z.object({ name: text(50), dailyCost: text(30) }).default({}),
+    .prefault({}),
+  lifestyle: z.object({ name: text(50), dailyCost: text(30) }).prefault({}),
   inventory: z.array(itemSchema).max(300).catch([]).default([]),
   extraEquipment: z.array(itemSchema).max(300).catch([]).default([]),
   attunedItems: z.array(text(150)).max(3).catch([]).default([]),
-  coins: z.object({ cp: int(0, 10_000_000, 0), sp: int(0, 10_000_000, 0), ep: int(0, 10_000_000, 0), gp: int(0, 10_000_000, 0), pp: int(0, 10_000_000, 0) }).default({}),
+  coins: z.object({ cp: int(0, 10_000_000, 0), sp: int(0, 10_000_000, 0), ep: int(0, 10_000_000, 0), gp: int(0, 10_000_000, 0), pp: int(0, 10_000_000, 0) }).prefault({}),
   spellcasting: z
     .object({
       className: text(100),
@@ -252,7 +252,7 @@ export const characterSheetSchema = z.object({
       /** Zauber, auf den sich der Charakter gerade konzentriert (null = keiner) */
       concentration: z.object({ name: text(150), slug: z.string().max(120).nullable().catch(null).default(null) }).nullable().catch(null).default(null),
     })
-    .default({}),
+    .prefault({}),
   /** Ressourcen wie Ki, Kampfrausch oder eigene (zurückgesetzt bei kurzer/langer Rast oder nie) */
   resources: z
     .array(z.object({ name: text(60), max: int(0, 999, 1), used: int(0, 999, 0), reset: z.enum(['short', 'long', 'none']).catch('long').default('long') }))
@@ -260,7 +260,7 @@ export const characterSheetSchema = z.object({
     .catch([])
     .default([]),
   companions: z.array(companionSchema).max(10).catch([]).default([]),
-  wildShape: wildShapeSchema.catch(() => wildShapeSchema.parse({})).default({}),
+  wildShape: wildShapeSchema.catch(() => wildShapeSchema.parse({})).prefault({}),
   /** Verschossene Munition seit dem letzten Einsammeln (Name → Anzahl) */
   ammoSpent: z.array(z.object({ name: text(150), count: int(0, 9999, 0) })).max(20).catch([]).default([]),
   portrait: image(),

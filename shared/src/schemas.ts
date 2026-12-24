@@ -72,16 +72,16 @@ export const spellInputSchema = z
   })
   .superRefine((spell, ctx) => {
     if (spell.damageDice && !spell.damageType) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['damageType'], message: 'damage_type_required' });
+      ctx.addIssue({ code: 'custom', path: ['damageType'], message: 'damage_type_required' });
     }
     if (spell.damageType && !spell.damageDice) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['damageDice'], message: 'damage_dice_required' });
+      ctx.addIssue({ code: 'custom', path: ['damageDice'], message: 'damage_dice_required' });
     }
     if (spell.components.material) {
       const hasMaterial = LOCALES.some((l) => spell.translations[l]?.materialDescription?.trim());
       if (!hasMaterial) {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: 'custom',
           path: ['translations'],
           message: 'material_required',
         });

@@ -40,7 +40,7 @@ const statsObject = z.object({
   /** Trefferwürfel der LP, z. B. „2W6“ */
   hitDice: statText(40),
   speed: statText(150),
-  abilities: z.object({ str: score, dex: score, con: score, int: score, wis: score, cha: score }).catch({ str: null, dex: null, con: null, int: null, wis: null, cha: null }).default({}),
+  abilities: z.object({ str: score, dex: score, con: score, int: score, wis: score, cha: score }).catch({ str: null, dex: null, con: null, int: null, wis: null, cha: null }).prefault({}),
   saves: statText(300),
   skills: statText(300),
   vulnerabilities: statText(300),
@@ -60,7 +60,7 @@ const statsObject = z.object({
   tags: statText(200),
   source: statText(100),
 });
-export const monsterStatsSchema = statsObject.catch(() => statsObject.parse({})).default({});
+export const monsterStatsSchema = statsObject.catch(() => statsObject.parse({})).prefault({});
 export type MonsterStats = z.output<typeof monsterStatsSchema>;
 export type MonsterStatsInput = z.input<typeof monsterStatsSchema>;
 
@@ -139,8 +139,8 @@ const base = {
 
 /** Würfel und Schadensart nur gemeinsam (gleiche Regel wie bei Zaubern) */
 function checkDamage(v: { damageDice?: string | null; damageType?: string | null }, ctx: z.RefinementCtx) {
-  if (v.damageDice && !v.damageType) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['damageType'], message: 'damage_type_required' });
-  if (v.damageType && !v.damageDice) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['damageDice'], message: 'damage_dice_required' });
+  if (v.damageDice && !v.damageType) ctx.addIssue({ code: 'custom', path: ['damageType'], message: 'damage_type_required' });
+  if (v.damageType && !v.damageDice) ctx.addIssue({ code: 'custom', path: ['damageDice'], message: 'damage_dice_required' });
 }
 
 /** LP-Angabe der Spieler: Zahl oder Bereich, z. B. „58“, „10-15“ (Gedankenstrich wird zu „-“) */

@@ -43,3 +43,4 @@ export * from './travel';
 export * from './ical';
 export * from './gameNight';
 export * from './effects';
+export * from './patch';

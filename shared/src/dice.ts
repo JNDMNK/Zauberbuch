@@ -6,7 +6,7 @@ export const DICE_SIDES = [4, 6, 8, 10, 12, 20, 100] as const;
 /** Wurf auf dem Server (gemeinsamer Würfelverlauf einer Geschichte) */
 export const serverRollSchema = z.object({
   /** Anzahl je Würfel, z. B. { "20": 1, "6": 2 } */
-  pool: z.record(z.enum(['4', '6', '8', '10', '12', '20', '100']), z.number().int().min(0).max(20)),
+  pool: z.partialRecord(z.enum(['4', '6', '8', '10', '12', '20', '100']), z.number().int().min(0).max(20)),
   modifier: z.number().int().min(-30).max(30).default(0),
   mode: z.enum(['normal', 'advantage', 'disadvantage']).default('normal'),
   /** Bezeichnung, z. B. „Heimlichkeit (Ireena)“ */

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { patchSchema } from './patch';
 
 /**
  * Spielabend-Serien: feste Termine wie „jeden 2. Freitag um 19 Uhr“ mit Zu-/Absage je Termin und Erinnerung am Vortag.
@@ -17,7 +18,7 @@ export const seriesInputSchema = z.object({
   location: z.string().trim().max(120).default(''),
   active: z.boolean().default(true),
 });
-export const seriesUpdateSchema = seriesInputSchema.partial();
+export const seriesUpdateSchema = patchSchema(seriesInputSchema);
 export const seriesRsvpSchema = z.object({ date: day, status: z.enum(RSVP_STATUSES), note: z.string().trim().max(120).default('') });
 export const seriesSkipSchema = z.object({ date: day, skipped: z.boolean() });
 
