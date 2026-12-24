@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Brain, Crosshair, Sparkles, X } from 'lucide-react';
-import { abilityModifier, cantripMultiplier, castSpell, concentrationDc, formatModifier, freeSlots, lowestFreeSlot, spellAttackBonus, spellAttackKind, spellDamageRoll, spellSaveDc, type SheetSpell, type SpellDto } from '@zauberbuch/shared';
+import { abilityModifier, cantripMultiplier, castSpell, concentrationDc, durationHours, formatModifier, freeSlots, lowestFreeSlot, spellAttackBonus, spellAttackKind, spellDamageRoll, spellSaveDc, type SheetSpell, type SpellDto } from '@zauberbuch/shared';
 import { api, type SpellNameDto } from '../../lib/api';
 import { errorMessage } from '../../lib/errors';
 import { asLocale, resolveText } from '../../lib/spellText';
@@ -9,6 +9,7 @@ import { Spinner } from '../ui';
 import { useToast } from '../../context/ToastContext';
 import { Modal } from '../Modal';
 import { useSheet } from './SheetContext';
+import { effectTime } from '../../lib/effectTime';
 
 export type RollMode = 'normal' | 'advantage' | 'disadvantage';
 export interface RollOut {
@@ -57,7 +58,7 @@ export async function roll(storyId: string | null, pool: Record<string, number>,
 export function CastDialog({ spell, info, onClose, onDone }: { spell: SheetSpell; info: SpellNameDto | null; onClose: () => void; /** Zauber gewirkt (Zeitaufwand, falls bekannt) */ onDone?: (castingTime: SpellDto['castingTime'] | null) => void }) {
   const { t, i18n } = useTranslation();
   const toast = useToast();
-  const { sheet, set, storyId } = useSheet();
+  const { sheet, set, storyId, characterId, readOnly } = useSheet();
   const [full, setFull] = useState<SpellDto | null>(null);
   useEffect(() => {
     if (spell.slug) api.spell(spell.slug).then((r) => setFull(r.spell), () => undefined);
@@ -69,6 +70,10 @@ export function CastDialog({ spell, info, onClose, onDone }: { spell: SheetSpell
   const [ritual, setRitual] = useState(false);
   const [slot, setSlot] = useState<number | null>(cantrip ? null : lowestFreeSlot(sheet, spell.level));
   const current = sheet.spellcasting.concentration;
+  // lange Zauber (ab 1 Stunde, ohne Konzentration) als laufenden Effekt merken; die Zeit läuft im Kampagnenkalender
+  const hours = full && !full.concentration ? durationHours(full.translations.de?.durationText, full.translations.en?.durationText, full.duration) : null;
+  const canTrackEffect = hours !== null && !!characterId && !!storyId && !readOnly;
+  const [trackEffect, setTrackEffect] = useState(true);
   const useSlot = !cantrip && !ritual;
   const canCast = !useSlot || slot !== null;
 
@@ -100,6 +105,7 @@ export function CastDialog({ spell, info, onClose, onDone }: { spell: SheetSpell
     if (conc) set(['spellcasting', 'concentration'], r.sheet.spellcasting.concentration);
     const parts = [useSlot && slot ? t('cast.usedSlot', { level: slot }) : ritual ? t('cast.asRitual') : '', conc ? t('cast.concentrating') : '', r.endedConcentration ? t('cast.endedOther', { name: r.endedConcentration }) : ''].filter(Boolean);
     toast.success(`${t('cast.done', { name: spell.name })}${parts.length ? ` – ${parts.join(' · ')}` : ''}`);
+    if (canTrackEffect && trackEffect) api.addEffect(characterId!, { name: spell.name, hours }).catch((err) => toast.error(errorMessage(t, err)));
     onDone?.(full?.castingTime ?? null);
     const wantAttack = attackKind !== null && rollAttack;
     if (!wantAttack && !(damage && doDamage)) return onClose();
@@ -184,6 +190,15 @@ export function CastDialog({ spell, info, onClose, onDone }: { spell: SheetSpell
             <span>
               {t('cast.concentration')}
               <span className="block text-xs opacity-75">{t('cast.concentrationKnown')}</span>
+            </span>
+          </label>
+        )}
+        {canTrackEffect && (
+          <label className="chip-check chip-check-block">
+            <input type="checkbox" checked={trackEffect} onChange={(e) => setTrackEffect(e.target.checked)} />
+            <span>
+              {t('effects.track', { time: effectTime(t, hours!) })}
+              <span className="block text-xs opacity-75">{t('effects.trackHint')}</span>
             </span>
           </label>
         )}

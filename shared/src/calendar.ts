@@ -116,6 +116,8 @@ export interface CalendarDto {
   now: GameDate;
   events: CalendarEventDto[];
   canManage: boolean;
+  /** nach einer Zeitänderung (DM): dadurch beendete Effekte */
+  endedEffects?: { character: string; name: string; hidden: boolean }[];
 }
 
 /** Nächstes Vorkommen eines Ereignisses ab heute (Tageszahl) oder null, wenn vorbei */

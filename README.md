@@ -357,6 +357,24 @@ aktuellen Stand (Stufe, EP, Attribute, TP, RK, Trefferwürfel, Münzen, Inventar
   zählen zuerst). Die lange Rast gibt zuerst die großen Würfel zurück.
 - Danach fasst ein Hinweis zusammen, was sich geändert hat.
 
+### Laufende Effekte
+
+Was außerhalb des Kampfes weiterläuft (Magierrüstung, Segen, Trank, Fluch), steht auf dem Bogen im Kasten **„Laufende
+Effekte“** und beim DM auf dem [DM-Bildschirm](#dm-bildschirm):
+
+- **Ende nach Zeit:** Dauer in Stunden oder Tagen der Spielwelt. Sie läuft mit dem
+  [Kampagnenkalender](#kampagnenkalender) ab, auch an Reisetagen; stellt der DM die Zeit zur Korrektur zurück, läuft der
+  Effekt wieder. Wird der Kalender zum ersten Mal eingestellt oder umgebaut, bleibt die Restdauer.
+- **Ende bei Rast:** bei kurzer oder erst bei langer Rast, über die Rast-Knöpfe im Bogen oder die „lange Rast“ des DMs im
+  Kalender (dann für die ganze Gruppe). Ohne beides bleibt der Effekt, bis ihn jemand beendet.
+- **Aus Zaubern:** Beim Wirken eines Zaubers ab einer Stunde Dauer (ohne Konzentration) trägt der Dialog den Effekt mit
+  der passenden Dauer ein. Den Haken wegnehmen, wenn der Zauber jemand anderem gilt.
+- **DM:** Auf dem DM-Bildschirm Effekte für einen oder mehrere Charaktere eintragen, auch **verdeckt**: Den Spielern
+  bleibt ein solcher Fluch verborgen, bis der DM ihn aufdeckt. Vom DM Eingetragenes kann nur der DM beenden.
+
+Endet ein Effekt, meldet es die Glocke dem Besitzer des Bogens, bei verdeckten nur dem DM. Werte wie die RK ändert die
+App nicht von selbst; dafür ist die Notiz am Effekt da („RK 13 + GES“).
+
 ### Lebensstil & tägliche Kosten
 
 Der **Lebensstil** wird im Bogen (Seite „Merkmale & Inventar“) aus einer Liste gewählt, die **täglichen Kosten**
@@ -2038,8 +2056,9 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `POST /api/maps/:id/templates` · `DELETE /api/maps/:id/templates[/:templateId]` · `POST /api/maps/:id/links/:linkId/travel` | Mitglied (Reise: DM) | Geteilte Schablonen `{ shape, size, ox, oy, tx, ty, label? }` (Spieler entfernen eigene, DM alle); Reise über einen Übergang `{ party, encounterId? }`. Übergänge `links`, Lichter `lights` und Gelände `terrain` (Bitfolge) ändert der DM über `PUT /api/maps/:id` |
 | `POST /api/combat/encounters/:id/save-request` · `…/save-request/roll` · `…/save-request/apply` · `DELETE …/save-request` · `POST /api/combat/combatants/:id/turn-state` | DM (Würfeln: Spieler für eigenen Charakter; Zug-Tracker: auch Besitzer) | Rettungswurf `{ ability, dc, label?, combatantIds }` → `saveRequest` im Kampf; würfeln `{ combatantId }`; anwenden `{ damage, halfOnSuccess }`. Zug-Tracker `{ action?, bonus?, reaction? }`, Bewegung zählt beim Figurenzug. `POST /api/combat/combatants/:id/hp` gilt jetzt auch für Spielercharaktere (DM). Legendäre Aktionen/Resistenzen über `PATCH /api/combat/combatants/:id` |
 | `GET`/`POST /api/maps/stories/:storyId` · `PUT`/`DELETE /api/maps/:id` · `POST /api/maps/:id/present` | Mitglied (ändern: DM) | Karten: anlegen `{ name, imageUrl, cols, rows }` (Bild aus dem DM-Notizen-Upload), ändern `{ name?, shown?, fogEnabled?, fog?, markers? }` (Nebel als Base64-Bitfeld, Markierungen `{ id, x, y, label, color, visible, note }`). Spieler erhalten nur freigegebene Karten und sichtbare Markierungen in aufgedeckten Bereichen ohne Notizen; `GET /api/maps/:id/image` liefert Spielern das Bild mit eingebranntem Nebel (JPEG), DMs das Original. Figuren `tokens: [{ id, x, y, label, color, characterId, visible }]` über `PUT /api/maps/:id`; `PUT /api/maps/:id/tokens/:tokenId` `{ x, y }` bewegt (DM oder Besitzer des Charakters); `POST /api/maps/:id/ping` `{ x, y }`; `PUT /api/maps/:id/grid` `{ cell, offsetX, offsetY, aspect }` kalibriert das Raster (Bildbreiten); Mauern `walls: [{ id, x1, y1, x2, y2, kind: wall\|door\|window, open, locked }]` über `PUT /api/maps/:id`, `PUT /api/maps/:id/doors/:wallId` `{ open, locked? }` öffnet Türen (Spieler: nur unverschlossene, sichtbare); `autoFog`, `lighting: bright\|dim\|dark` und Figuren-Felder `light`/`darkvision` (m) über `PUT /api/maps/:id` – die Antwort enthält `visible` (aktuell sichtbare Zellen; Spieler: eigene Figuren, DM: ganze Gruppe); Spieler erhalten `walls` nur im aufgedeckten Bereich. Kampfteilnehmer (`GET /api/combat/encounters/:id`) enthalten `speed` (m; Monster nur für den DM) |
+| `GET`/`POST /api/effects/characters/:id` · `POST /api/effects/characters/:id/rest` · `PUT`/`DELETE /api/effects/:id` | Besitzer, Mitbearbeiter, DM der Geschichte | Laufende Effekte `{ name, note?, hours?, rest?: none\|short\|long, hidden? }` (verdeckt: nur DM); Rast `{ kind: short\|long }`; aufdecken `{ hidden }` (DM); beenden |
 | `PUT /api/combat/combatants/:id/plan` | Besitzer des Charakters | Zug vorplanen: `{ plan: { kind, name?, targets?, bonus?, note? } \| null }`; `plan` im Kampf sehen nur Besitzer und DM |
-| `GET /api/calendar/stories/:storyId` · `PUT …/config` · `PUT …/date` · `POST …/advance` · `POST …/events` · `PUT`/`DELETE /api/calendar/events/:id` | Mitglied (ändern: DM) | Kampagnenkalender: Monate/Wochentage `{ months: [{ name, days }], weekdays, yearSuffix }`, Datum `{ year, month, day, hour }`, Zeit vergehen `{ hours }`, Ereignis `{ title, description?, year, month, day, yearly?, public?, kind? }` |
+| `GET /api/calendar/stories/:storyId` · `PUT …/config` · `PUT …/date` · `POST …/advance` · `POST …/events` · `PUT`/`DELETE /api/calendar/events/:id` | Mitglied (ändern: DM) | Kampagnenkalender: Monate/Wochentage `{ months: [{ name, days }], weekdays, yearSuffix }`, Datum `{ year, month, day, hour }`, Zeit vergehen `{ hours, rest? }`, Ereignis `{ title, description?, year, month, day, yearly?, public?, kind? }` |
 | `GET /api/party/stories/:storyId` · `POST …/coins` · `POST …/split` · `POST …/items` · `PATCH`/`DELETE /api/party/items/:id` · `POST …/take` | Mitglied der Geschichte | Gruppenkasse: Münzen `{ delta: { pp, gp, ep, sp, cp }, characterId?, note? }` (positiv = einzahlen), aufteilen `{ characterIds }`, Gegenstand `{ name, qty, weight, note }` oder `{ characterId, index, qty }` (aus dem Bogen), nehmen `{ characterId, qty }` |
 | `GET`/`POST /api/shops/stories/:storyId` · `PATCH`/`DELETE /api/shops/:id` · `POST /api/shops/:id/items` · `PATCH`/`DELETE /api/shops/items/:id` · `POST /api/shops/items/:id/buy` · `POST /api/shops/:id/sell` | Mitglied (Verwalten: DM) | Läden: Laden `{ name, description, open, priceFactor, buyback }`, Waren `{ items: [{ name, priceCp, stock, weight, ref }] }`, kaufen `{ characterId, qty, payFrom: character \| party }`, verkaufen `{ characterId, index, qty }` |
 | `GET`/`POST /api/travel/stories/:storyId` · `PATCH`/`DELETE /api/travel/:id` · `POST`/`DELETE /api/travel/:id/day` | Mitglied (Verwalten: DM) | Reise-Modus: Reise `{ name, from, to, distance (km), pace, terrain, difficult, encounterChance, rations, showWeather, public }`, Reisetag `{ note? }` (Wetter, Begegnung, Rationen, Kalender), letzten Tag zurücknehmen |

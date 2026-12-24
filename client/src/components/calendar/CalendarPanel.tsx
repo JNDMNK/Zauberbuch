@@ -51,6 +51,7 @@ export function CalendarPanel({ storyId, readOnly }: { storyId: string; readOnly
     try {
       const c = await fn();
       setCal(c);
+      if (c.endedEffects?.length) toast.show(t('effects.endedList', { list: c.endedEffects.map((e) => `${e.name} (${e.character})`).join(', ') }));
       return true;
     } catch (err) {
       toast.error(errorMessage(t, err));
@@ -77,7 +78,7 @@ export function CalendarPanel({ storyId, readOnly }: { storyId: string; readOnly
     if (ok && next) setView({ year: (next as CalendarDto).now.year, month: (next as CalendarDto).now.month });
     return ok;
   };
-  const advance = (hours: number) => follow(() => api.advanceCalendar(storyId, hours));
+  const advance = (hours: number, rest?: 'long') => follow(() => api.advanceCalendar(storyId, hours, rest));
   const goToday = () => setView({ year: cal.now.year, month: cal.now.month });
   const shift = (d: number) => setView((v) => {
     if (!v) return v;
@@ -120,7 +121,7 @@ export function CalendarPanel({ storyId, readOnly }: { storyId: string; readOnly
               <button type="button" className="btn-secondary !py-1 text-sm" disabled={busy} onClick={() => void advance(1)}>
                 <Clock className="h-4 w-4" />+1 {t('calendar.hourShort')}
               </button>
-              <button type="button" className="btn-secondary !py-1 text-sm" disabled={busy} onClick={() => void advance(8)} title={t('calendar.longRestHint')}>
+              <button type="button" className="btn-secondary !py-1 text-sm" disabled={busy} onClick={() => void advance(8, 'long')} title={t('calendar.longRestHint')}>
                 <BedDouble className="h-4 w-4" />
                 {t('calendar.longRest')}
               </button>

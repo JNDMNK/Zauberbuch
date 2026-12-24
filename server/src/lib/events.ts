@@ -42,6 +42,8 @@ export type LiveEvent =
   | { type: 'save_request'; storyId: string; encounterId: string }
   | { type: 'factions'; storyId: string }
   | { type: 'plans'; storyId: string }
+  /** laufende Effekte eines Charakters (Besitzer und DM) */
+  | { type: 'effects'; storyId: string | null; characterId: string }
   /** Spielabend gestartet, geändert oder beendet */
   | { type: 'game_night'; storyId: string }
   /** nur an Tisch-Anzeigen: Wurf groß einblenden */

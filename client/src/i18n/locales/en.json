@@ -529,7 +529,10 @@
     "door_locked": "The door is locked.",
     "game_night_running": "A game night is already running.",
     "plan_combat_missing": "There is no fight or template (any more) for this step.",
-    "plan_step_starting": "The fight is already starting."
+    "plan_step_starting": "The fight is already starting.",
+    "effect_needs_story": "Time-limited effects need a story with a calendar.",
+    "effect_dm_only": "Only the DM can end this effect.",
+    "too_many_effects": "Too many active effects."
   },
   "damageType": {
     "acid": "Acid",
@@ -1146,7 +1149,8 @@
       "item_given": "{{from}} gave {{to}} “{{item}}”.",
       "series_reminder": "Tomorrow: {{title}} (“{{story}}”), {{when}} – {{yes}} yes, {{no}} no",
       "series_cancelled": "Cancelled: {{title}} (“{{story}}”) on {{when}}",
-      "series_restored": "Back on: {{title}} (“{{story}}”) on {{when}}"
+      "series_restored": "Back on: {{title}} (“{{story}}”) on {{when}}",
+      "effect_ended": "{{character}}: {{effects}} has ended"
     },
     "open": "Open"
   },
@@ -4478,5 +4482,48 @@
       "item": "Use item",
       "other": "Other"
     }
+  },
+  "effects": {
+    "title": "Active effects",
+    "one": "Effect",
+    "manage": "Manage effects",
+    "empty": "No active effects.",
+    "add": "Add effect",
+    "added": "“{{name}}” added.",
+    "end": "End effect",
+    "name": "Name",
+    "namePlaceholder": "e.g. Mage Armor or Curse of Weakness",
+    "duration": "Duration (empty = unlimited)",
+    "unit": "Unit",
+    "unitHours": "hours",
+    "unitDays": "days",
+    "hours_one": "{{count}} h",
+    "hours_other": "{{count}} h",
+    "days_one": "{{count}} day",
+    "days_other": "{{count}} days",
+    "noStory": "Time-limited effects need a story with a calendar. This sheet is not assigned to a story.",
+    "rest": "Ends on a rest",
+    "restOptions": {
+      "none": "no",
+      "short": "short or long rest",
+      "long": "long rest"
+    },
+    "restEnds": {
+      "short": "until the next rest",
+      "long": "until a long rest"
+    },
+    "untilEnded": "until ended",
+    "left": "{{time}} left",
+    "until": "until {{date}}, {{hour}}:00",
+    "note": "Note",
+    "notePlaceholder": "e.g. AC 13 + DEX",
+    "who": "For whom?",
+    "hidden": "hidden",
+    "hide": "Hidden: only the DM sees the effect",
+    "reveal": "Reveal",
+    "track": "Track as an active effect ({{time}})",
+    "trackHint": "Runs out with the campaign calendar. Untick if the spell targets someone else.",
+    "endedList": "Ended: {{list}}",
+    "restFailed": "Effects could not be ended (no connection). Please end them by hand."
   }
 }

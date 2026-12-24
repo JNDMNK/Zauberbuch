@@ -529,7 +529,10 @@
     "door_locked": "Die Tür ist abgeschlossen.",
     "game_night_running": "Es läuft schon ein Spielabend.",
     "plan_combat_missing": "Für diesen Schritt ist kein Kampf und keine Vorlage (mehr) da.",
-    "plan_step_starting": "Der Kampf wird gerade gestartet."
+    "plan_step_starting": "Der Kampf wird gerade gestartet.",
+    "effect_needs_story": "Zeitlich begrenzte Effekte brauchen eine Geschichte mit Kalender.",
+    "effect_dm_only": "Diesen Effekt kann nur der DM beenden.",
+    "too_many_effects": "Zu viele laufende Effekte."
   },
   "damageType": {
     "acid": "Säure",
@@ -1146,7 +1149,8 @@
       "item_given": "{{from}} hat {{to}} „{{item}}“ übergeben.",
       "series_reminder": "Morgen: {{title}} („{{story}}“), {{when}} – {{yes}} Zusagen, {{no}} Absagen",
       "series_cancelled": "Abgesagt: {{title}} („{{story}}“) am {{when}}",
-      "series_restored": "Findet doch statt: {{title}} („{{story}}“) am {{when}}"
+      "series_restored": "Findet doch statt: {{title}} („{{story}}“) am {{when}}",
+      "effect_ended": "{{character}}: {{effects}} ist abgelaufen"
     },
     "open": "Öffnen"
   },
@@ -4478,5 +4482,48 @@
       "item": "Gegenstand",
       "other": "Anderes"
     }
+  },
+  "effects": {
+    "title": "Laufende Effekte",
+    "one": "Effekt",
+    "manage": "Effekte verwalten",
+    "empty": "Keine laufenden Effekte.",
+    "add": "Effekt eintragen",
+    "added": "„{{name}}“ eingetragen.",
+    "end": "Effekt beenden",
+    "name": "Name",
+    "namePlaceholder": "z. B. Magierrüstung oder Fluch der Schwäche",
+    "duration": "Dauer (leer = unbegrenzt)",
+    "unit": "Einheit",
+    "unitHours": "Stunden",
+    "unitDays": "Tage",
+    "hours_one": "{{count}} Std.",
+    "hours_other": "{{count}} Std.",
+    "days_one": "{{count}} Tag",
+    "days_other": "{{count}} Tage",
+    "noStory": "Zeitlich begrenzte Effekte brauchen eine Geschichte mit Kalender. Dieser Bogen ist keiner Geschichte zugeordnet.",
+    "rest": "Endet bei Rast",
+    "restOptions": {
+      "none": "nein",
+      "short": "kurze oder lange Rast",
+      "long": "lange Rast"
+    },
+    "restEnds": {
+      "short": "bis zur nächsten Rast",
+      "long": "bis zur langen Rast"
+    },
+    "untilEnded": "bis er beendet wird",
+    "left": "noch {{time}}",
+    "until": "bis {{date}}, {{hour}} Uhr",
+    "note": "Notiz",
+    "notePlaceholder": "z. B. RK 13 + GES",
+    "who": "Für wen?",
+    "hidden": "verdeckt",
+    "hide": "Verdeckt: nur der DM sieht den Effekt",
+    "reveal": "Aufdecken",
+    "track": "Als laufenden Effekt eintragen ({{time}})",
+    "trackHint": "Läuft mit dem Kampagnenkalender ab. Haken weg, wenn der Zauber jemand anderem gilt.",
+    "endedList": "Abgelaufen: {{list}}",
+    "restFailed": "Effekte konnten nicht beendet werden (keine Verbindung). Bitte von Hand beenden."
   }
 }

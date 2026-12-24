@@ -38,6 +38,7 @@ import { storyExportRouter } from './routes/storyExport';
 import { rollRequestsRouter } from './routes/rollRequests';
 import { soundsRouter } from './routes/sounds';
 import { seriesRouter } from './routes/series';
+import { effectsRouter } from './routes/effects';
 import { gameNightsRouter } from './routes/gameNights';
 import { partyRouter } from './routes/party';
 import { calendarRouter } from './routes/calendar';
@@ -170,6 +171,7 @@ export function createApp(options: { accessLog?: boolean } = {}) {
   api.use('/roll-requests', rollRequestsRouter);
   api.use('/sounds', soundsRouter);
   api.use('/series', seriesRouter);
+  api.use('/effects', effectsRouter);
   api.use('/game-nights', gameNightsRouter);
   api.get('/events', requireAuth, (req, res) => addClient(req.user!, res, req.sessionId));
   // Profilbilder (für angemeldete Benutzer; die URL trägt eine Versionsangabe, daher lange zwischenspeicherbar)

@@ -20,6 +20,8 @@ export interface DmScreenCharacterDto {
   inspiration: boolean;
   concentration: string | null;
   wildShape: string | null;
+  /** laufende Effekte, auch verdeckte */
+  effects: { id: string; name: string; note: string; remaining: number | null; hidden: boolean }[];
   deathSaves: { successes: number; failures: number } | null;
 }
 
