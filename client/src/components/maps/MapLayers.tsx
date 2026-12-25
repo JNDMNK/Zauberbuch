@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Bomb, Flame, FlameKindling, Lock, Pin, Signpost, StickyNote, Trash2, X } from 'lucide-react';
-import { MAP_COLORS, gridOf, templateCells, type MapPinDto, type MapLight, type MapLink, type MapNote, type MapTrap, type StoryMapDto } from '@zauberbuch/shared';
+import { MAP_COLORS, gridOf, templatePath, type MapGrid, type MapPinDto, type MapLight, type MapLink, type MapNote, type MapTrap, type StoryMapDto } from '@zauberbuch/shared';
 import { Modal } from '../Modal';
 import { gridBoxStyle } from './gridStyle';
 import { withWidth } from '../../lib/imageSize';
@@ -242,20 +242,25 @@ export function LightsLayer({ map, editing, onToggle, onRemove }: { map: StoryMa
   );
 }
 
-/** für alle geteilte Schablonen: Felder und Namensschild mit Entfernen */
+/** Schablonen als echte Formen (Kreis, Kegel, Balken, Quadrat) über dem Raster */
+export function TemplateShapes({ g, paths, className, testId }: { g: MapGrid; paths: string[]; className: string; testId: string }) {
+  return (
+    <svg className="pointer-events-none absolute z-[4]" style={gridBoxStyle(g)} viewBox={`0 0 ${g.cols} ${g.rows}`} preserveAspectRatio="none" aria-hidden="true" data-testid={testId}>
+      {paths.map((d, i) => (
+        <path key={i} d={d} className={className} strokeWidth={2} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+      ))}
+    </svg>
+  );
+}
+
+/** für alle geteilte Schablonen: Form und Namensschild mit Entfernen */
 export function SharedTemplates({ map, userId, manage, onRemove }: { map: StoryMapDto; userId: string | null; manage: boolean; onRemove: (id: string) => void }) {
   const { t } = useTranslation();
   if (!map.templates.length) return null;
   const g = gridOf(map);
-  const hit = new Set<number>();
-  for (const tp of map.templates) templateCells(g, tp.shape, { x: tp.ox, y: tp.oy }, { x: tp.tx, y: tp.ty }, tp.size).forEach((i) => hit.add(i));
   return (
     <>
-      <div className="pointer-events-none absolute z-[4] grid" style={gridBoxStyle(g)} aria-hidden="true">
-        {Array.from({ length: map.cols * map.rows }, (_, i) => (
-          <div key={i} className={hit.has(i) ? 'bg-fuchsia-500/35 outline outline-1 outline-fuchsia-600/50' : ''} data-shared-tpl={hit.has(i) ? '' : undefined} />
-        ))}
-      </div>
+      <TemplateShapes g={g} paths={map.templates.map((tp) => templatePath(g, tp.shape, { x: tp.ox, y: tp.oy }, { x: tp.tx, y: tp.ty }, tp.size))} className="fill-fuchsia-500/35 stroke-fuchsia-600" testId="shared-templates" />
       {map.templates.map((tp) => (
         <div key={tp.id} className="absolute z-[8] -translate-x-1/2 translate-y-1" style={{ left: `${tp.ox * 100}%`, top: `${tp.oy * 100}%` }}>
           <span className="flex items-center gap-1 whitespace-nowrap rounded bg-fuchsia-900/85 px-1.5 py-0.5 text-[10px] font-semibold text-white shadow">

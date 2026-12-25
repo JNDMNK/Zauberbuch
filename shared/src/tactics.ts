@@ -104,25 +104,42 @@ export function templateOrigin(g: MapGrid, shape: TemplateShape, x: number, y: n
   return { x: g.gridX0 + p.x * g.cell, y: (g.gridY0 + p.y * g.cell) / g.aspect };
 }
 
+const HALF_CONE = Math.atan(0.5);
+
+/** Ursprung, Länge und Richtung einer Schablone in Rasterkoordinaten */
+function templateFrame(g: MapGrid, origin: P, target: P, sizeM: number) {
+  const o = toCell(g, origin.x, origin.y);
+  const tg = toCell(g, target.x, target.y);
+  const len = Math.hypot(tg.x - o.x, tg.y - o.y);
+  const [dx, dy] = len < 1e-6 ? [1, 0] : [(tg.x - o.x) / len, (tg.y - o.y) / len];
+  return { o, L: sizeM / METERS_PER_CELL, dx, dy, sx: tg.x >= o.x ? 1 : -1, sy: tg.y >= o.y ? 1 : -1 };
+}
+
+/** Umriss einer Schablone als SVG-Pfad in Rasterkoordinaten (1 = ein Feld) – dieselbe Fläche, nach der `templateCells` rechnet */
+export function templatePath(g: MapGrid, shape: TemplateShape, origin: P, target: P, sizeM: number): string {
+  const { o, L, dx, dy, sx, sy } = templateFrame(g, origin, target, sizeM);
+  const at = (x: number, y: number) => `${+x.toFixed(3)} ${+y.toFixed(3)}`;
+  if (shape === 'sphere') return `M${at(o.x - L, o.y)}A${L} ${L} 0 1 1 ${at(o.x + L, o.y)}A${L} ${L} 0 1 1 ${at(o.x - L, o.y)}Z`;
+  if (shape === 'cube') return `M${at(o.x, o.y)}L${at(o.x + sx * L, o.y)}L${at(o.x + sx * L, o.y + sy * L)}L${at(o.x, o.y + sy * L)}Z`;
+  if (shape === 'cone') {
+    const a = Math.atan2(dy, dx);
+    const end = (w: number) => at(o.x + Math.cos(w) * L, o.y + Math.sin(w) * L);
+    return `M${at(o.x, o.y)}L${end(a - HALF_CONE)}A${L} ${L} 0 0 1 ${end(a + HALF_CONE)}Z`;
+  }
+  // Linie: beginnt an der hinteren Kante des eigenen Felds, 1,5 m breit
+  const corner = (along: number, side: number) => at(o.x + dx * along - dy * side, o.y + dy * along + dx * side);
+  return `M${corner(-0.5, -0.5)}L${corner(L - 0.5, -0.5)}L${corner(L - 0.5, 0.5)}L${corner(-0.5, 0.5)}Z`;
+}
+
 /**
  * Felder, die eine Schablone trifft (Feldmitte liegt in der Fläche). Kugel: Radius um den Ursprung; Kegel: Länge,
  * Breite am Ende = Länge (halber Öffnungswinkel ≈ 26,6°); Linie: Länge × 1,5 m; Würfel: Kantenlänge vom Ursprung
  * in Richtung des Zielpunkts. origin/target in Bildkoordinaten.
  */
 export function templateCells(g: MapGrid, shape: TemplateShape, origin: P, target: P, sizeM: number): Set<number> {
-  const o = toCell(g, origin.x, origin.y);
-  const tg = toCell(g, target.x, target.y);
-  const L = sizeM / METERS_PER_CELL;
-  let dx = tg.x - o.x;
-  let dy = tg.y - o.y;
-  const len = Math.hypot(dx, dy);
-  if (len < 1e-6) ((dx = 1), (dy = 0));
-  else ((dx /= len), (dy /= len));
+  const { o, L, dx, dy, sx, sy } = templateFrame(g, origin, target, sizeM);
   const out = new Set<number>();
   const eps = 1e-6;
-  const halfCone = Math.atan(0.5);
-  const sx = tg.x >= o.x ? 1 : -1;
-  const sy = tg.y >= o.y ? 1 : -1;
   for (let j = 0; j < g.rows; j++)
     for (let i = 0; i < g.cols; i++) {
       const cx = i + 0.5 - o.x;
@@ -130,7 +147,7 @@ export function templateCells(g: MapGrid, shape: TemplateShape, origin: P, targe
       const d = Math.hypot(cx, cy);
       let hit = false;
       if (shape === 'sphere') hit = d <= L + eps;
-      else if (shape === 'cone') hit = d > eps && d <= L + eps && Math.acos(Math.max(-1, Math.min(1, (cx * dx + cy * dy) / d))) <= halfCone + 0.02;
+      else if (shape === 'cone') hit = d > eps && d <= L + eps && Math.acos(Math.max(-1, Math.min(1, (cx * dx + cy * dy) / d))) <= HALF_CONE + 0.02;
       else if (shape === 'line') {
         const along = cx * dx + cy * dy;
         const perp = Math.abs(-cx * dy + cy * dx);

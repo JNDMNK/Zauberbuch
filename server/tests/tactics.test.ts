@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { gridOf, reachableCells, speedMeters, templateCells, templateOrigin, tokenDistanceM, type MapWall } from '@zauberbuch/shared';
+import { gridOf, reachableCells, speedMeters, templateCells, templateOrigin, templatePath, tokenDistanceM, type MapWall } from '@zauberbuch/shared';
 
 // 20 × 20 Felder, Bild quadratisch
 const g = gridOf({ cols: 20, rows: 20 });
@@ -72,6 +72,18 @@ describe('Schablonen', () => {
     expect([...line].sort((a, b) => a - b)).toEqual([10, 11, 12, 13, 14, 15].map((i) => idx(i, 10)));
     const cube = templateCells(g, 'cube', o, { x: 0, y: 0 }, 3); // 2 × 2 nach links oben
     expect([...cube].sort((a, b) => a - b)).toEqual([idx(8, 8), idx(9, 8), idx(8, 9), idx(9, 9)]);
+  });
+});
+
+describe('Umriss der Schablonen', () => {
+  it('Kreis, Kegel, Balken und Quadrat in Rasterkoordinaten', () => {
+    const o = { x: 0.5, y: 0.5 };
+    const right = { x: 1, y: 0.5 };
+    expect(templatePath(g, 'sphere', o, o, 6)).toBe('M6 10A4 4 0 1 1 14 10A4 4 0 1 1 6 10Z');
+    expect(templatePath(g, 'cube', o, { x: 0, y: 0 }, 3)).toBe('M10 10L8 10L8 8L10 8Z');
+    expect(templatePath(g, 'line', at(10, 10), { x: 1, y: 10.5 / 20 }, 9)).toBe('M10 10L16 10L16 11L10 11Z');
+    // Kegel: Spitze im Ursprung, beide Kanten so lang wie die Reichweite
+    expect(templatePath(g, 'cone', o, right, 4.5)).toBe('M10 10L12.683 8.658A3 3 0 0 1 12.683 11.342Z');
   });
 });
 
