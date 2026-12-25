@@ -10,6 +10,9 @@ test('Tisch-Anzeige: Karte ganz im Nebel wird erklärt und lässt sich mit einem
   const { character } = await call(page.request, 'POST', '/api/characters', { name: 'Frodo', storyId: story.id });
   const { url } = await call(page.request, 'POST', `/api/dm-notes/stories/${story.id}/images`, { image: await mapImage(page) });
   const { map } = await call<{ map: StoryMapDto }>(page.request, 'POST', `/api/maps/stories/${story.id}`, { name: 'Moria', imageUrl: url, cols: 15, rows: 10 });
+  // neue Karten starten mit automatischem Nebel; zuerst der Nebel von Hand
+  expect(map.autoFog).toBe(true);
+  await call(page.request, 'PUT', `/api/maps/${map.id}`, { autoFog: false });
   const { path } = await call(page.request, 'POST', `/api/display/stories/${story.id}/token`);
   const tv = await (await browser.newContext({ viewport: { width: 1280, height: 720 } })).newPage();
   await tv.goto(path);

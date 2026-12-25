@@ -37,7 +37,7 @@ test('Flüssigkeiten bewegen sich, alles andere steht still', async ({ page, bro
   await shot(page, 'dm');
 
   // Spieler: nur das aufgedeckte Wasser bewegt sich, die Lava im Nebel verrät sich nicht
-  await call(page.request, 'PUT', `/api/maps/${map.id}`, { shown: true, fogEnabled: true, fog: encodeFog(Array.from({ length: 160 }, (_, n) => n % 16 < 8)) });
+  await call(page.request, 'PUT', `/api/maps/${map.id}`, { shown: true, fogEnabled: true, autoFog: false, fog: encodeFog(Array.from({ length: 160 }, (_, n) => n % 16 < 8)) });
   const p = await loggedIn(browser, player, password);
   await p.goto(`/board/${story.id}?tab=maps&map=${map.id}`);
   await expect(p.getByTestId('liquid-layer')).toHaveAttribute('data-running', '1');

@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import sharp from 'sharp';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma';
+import { logger } from '../lib/logger';
 import { applyMapAmbience, mapAmbienceChanged } from '../lib/ambience';
 import { requestTrapSave } from './rollRequests';
 import { requestedWidth, sizedImage } from '../lib/imageSizes';
@@ -296,13 +297,25 @@ async function visibilityOf(m: StoryMap, who: 'party' | Set<string>): Promise<Si
 }
 
 /** Automatischer Nebel: was die Gruppe gerade sieht, gilt als erkundet (wird im Nebel aufgedeckt) */
-async function updateExplored(m: StoryMap): Promise<StoryMap> {
+export async function updateExplored(m: StoryMap): Promise<StoryMap> {
   if (!m.autoFog || !m.fogEnabled) return m;
   const vis = await visibilityOf(m, 'party');
   const cells = decodeFog(m.fog, m.cols * m.rows);
   const detail = decodeFogDetail(m.fogDetail);
   if (!addExplored(gridOf(m), cells, detail, vis.area, vis.cells)) return m;
   return prisma.storyMap.update({ where: { id: m.id }, data: { fog: encodeFog(cells), fogDetail: encodeFogDetail(detail) } });
+}
+
+/** Beim Start: was die Gruppe von ihrem Platz aus sieht, gilt als erkundet, auch wenn der automatische Nebel erst durch das Update anging */
+export async function exploreAllMaps(): Promise<void> {
+  for (const { id } of await prisma.storyMap.findMany({ where: { autoFog: true, fogEnabled: true, tokens: { contains: '"characterId":"' } }, select: { id: true } })) {
+    try {
+      const m = await prisma.storyMap.findUnique({ where: { id } });
+      if (m) await updateExplored(m);
+    } catch (err) {
+      logger.error(`Erkundeter Bereich der Karte ${id} nicht aktualisiert`, err);
+    }
+  }
 }
 
 /** DTO für den Anfragenden (Spieler mit automatischem Nebel: eigene Sicht) */
@@ -457,7 +470,7 @@ mapsRouter.post('/stories/:storyId', async (req, res) => {
   const storyId = String(req.params.storyId);
   await access(req, storyId, true);
   const input = validate(mapCreateSchema, req.body);
-  const m = await prisma.storyMap.create({ data: { storyId, ...input, aspect: input.aspect ?? 0, indoor: true } });
+  const m = await prisma.storyMap.create({ data: { storyId, ...input, aspect: input.aspect ?? 0, indoor: true, autoFog: true } });
   publishToStory(storyId, { type: 'maps', storyId });
   res.status(201).json({ map: await toDto(m, true, undefined, null, req.user!.id) });
 });
@@ -487,7 +500,7 @@ mapsRouter.post('/stories/:storyId/built', async (req, res) => {
   await requireImage(storyId, imageUrl);
   const d = fromPlan(plan);
   const links = d.links && (await withTarget(storyId, null, d.links));
-  const m = await prisma.storyMap.create({ data: { storyId, name, imageUrl, ...d.base, ...(links && { links: linksJson(links) }), indoor: true, walls: JSON.stringify(d.walls), lights: JSON.stringify(d.lights), terrain: d.terrain } });
+  const m = await prisma.storyMap.create({ data: { storyId, name, imageUrl, ...d.base, ...(links && { links: linksJson(links) }), indoor: true, autoFog: true, walls: JSON.stringify(d.walls), lights: JSON.stringify(d.lights), terrain: d.terrain } });
   if (links?.length) await connectBack(m, plan, links);
   publishToStory(storyId, { type: 'maps', storyId });
   res.status(201).json({ map: await toDto(m, true, undefined, null, req.user!.id) });
@@ -779,8 +792,9 @@ mapsRouter.put('/:id/grid', async (req, res) => {
     where: { id: m.id },
     data: { cols: g.cols, rows: g.rows, gridX0: g.gridX0, gridY0: g.gridY0, cell: g.cell, aspect: g.aspect, fog: '', fogDetail: '', tokens: JSON.stringify(tokens) },
   });
+  const explored = await updateExplored(updated);
   publishToStory(m.storyId, { type: 'maps', storyId: m.storyId });
-  res.json({ map: await toDto(updated, true, await ownCharacterIds(req.user!.id), null, req.user!.id) });
+  res.json({ map: await toDto(explored, true, await ownCharacterIds(req.user!.id), null, req.user!.id) });
 });
 
 /** Figur bewegen: DM jede, Spieler nur die ihres eigenen Charakters (auf freigegebenen Karten) */

@@ -35,7 +35,7 @@ test('Karte mit Nebel: Spieler sieht verdeckte Figuren erst nach dem Aufdecken',
   const { story, player, password } = await storyWithPlayer(page, unique('Mine'));
   const { url } = await call(page.request, 'POST', `/api/dm-notes/stories/${story.id}/images`, { image: await mapImage(page) });
   const map = (await call(page.request, 'POST', `/api/maps/stories/${story.id}`, { name: 'Mine', imageUrl: url, cols: 15, rows: 10 })).map;
-  await call(page.request, 'PUT', `/api/maps/${map.id}`, { shown: true, fogEnabled: true, fog: '', tokens: [{ id: 'g', x: 0.5, y: 0.5, label: 'Goblin', size: 1 }] });
+  await call(page.request, 'PUT', `/api/maps/${map.id}`, { shown: true, fogEnabled: true, autoFog: false, fog: '', tokens: [{ id: 'g', x: 0.5, y: 0.5, label: 'Goblin', size: 1 }] });
 
   const pp = await loggedIn(browser, player, password);
   const seen = async () => (await call<{ maps: { id: string; imageUrl: string; tokens: { label: string }[] }[] }>(pp.request, 'GET', `/api/maps/stories/${story.id}`)).maps.find((m) => m.id === map.id)!;

@@ -967,13 +967,16 @@ als Knopf: ein Klick öffnet/schließt sie, **Umschalt+Klick** schließt ab bzw.
 Bereich und öffnen unverschlossene selbst. Eine automatische Erkennung von Mauern gibt es bewusst nicht – gedruckte
 Karten sind dafür zu unterschiedlich (Texturen, Schatten, Möbel).
 
-**Sicht, Licht und automatischer Nebel:** Mit **„Automatischer Nebel“** (bei aktivem Nebel) deckt die App selbst auf,
+**Sicht, Licht und automatischer Nebel:** Mit **„Automatischer Nebel“** (überall von Anfang an eingeschaltet, im Zahnrad
+je Karte abschaltbar) deckt die App selbst auf,
 was die Figuren der Spielercharaktere sehen: Sichtlinie vom Mittelpunkt der Figur, Mauern und geschlossene Türen
 blockieren, Fenster und offene Türen nicht. Der Sichtbereich hat **gerade Kanten**: Durch ein Fenster oder eine Tür
 fällt die Sicht als Kegel, Säulen und Statuen werfen einen Schatten, Dunkelsicht ist ein Kreis. Ob eine fremde Figur zu
 sehen ist, entscheidet die Mitte ihres Felds. Streicht der DM mit dem Pinsel über ein angeschnittenes Feld, ist es ganz
 offen bzw. verdeckt. Bereiche, die vor dieser Version erkundet wurden, bleiben in ganzen Feldern offen. Einmal Gesehenes bleibt **erkundet** – Spieler sehen es weiter, aber
-**abgedunkelt**, und fremde Figuren darin nur, solange sie gerade sichtbar sind. Jeder Spieler erhält die Sicht seiner
+**abgedunkelt**, und fremde Figuren darin nur, solange sie gerade sichtbar sind. Beim Update auf die Version mit dieser
+Voreinstellung wurde der automatische Nebel auch auf allen vorhandenen Karten eingeschaltet; Aufgedecktes blieb erhalten,
+und Karten ohne Nebel des Krieges bleiben ganz sichtbar. Jeder Spieler erhält die Sicht seiner
 eigenen Figuren (das Bild wird pro Spieler eingebrannt). **Licht** der Karte: *hell* (Sicht unbegrenzt), *dämmrig* und
 *dunkel* – im Dunkeln sieht eine Figur nur, was in ihrer **Dunkelsicht** liegt oder von einer **Lichtquelle**
 beleuchtet wird (Figur bearbeiten: Kerze 1,5 m, Fackel/Licht 6 m, Laterne 9 m hell plus gleich weit dämmrig). Die
@@ -1112,7 +1115,7 @@ Initiative), ohne Karte ist es ein Knopf oben; im Dialog geht es zurück zum
 **Wartebild** (Name der Geschichte). Der TV wechselt sofort (Live-Verbindung, verbindet sich nach WLAN-Aussetzern
 selbst neu und fragt zusätzlich jede Minute nach) und hält den Bildschirm wach, wo der Browser das kann.
 
-**Bleibt die Karte schwarz?** Neue Karten beginnen mit eingeschaltetem **Nebel des Krieges**; „Für Spieler freigegeben“
+**Bleibt die Karte schwarz?** Neue Karten beginnen mit eingeschaltetem **automatischen Nebel**; „Für Spieler freigegeben“
 deckt noch nichts auf. Solange nichts aufgedeckt ist, steht auf dem TV „Noch liegt alles im Nebel …“, und der DM sieht
 über der freigegebenen Karte einen Hinweis mit „Alles aufdecken“ und „Nebel ausschalten“. Figuren decken ihre
 Sicht nur beim **automatischen Nebel** auf; stehen schon welche da, bietet der Hinweis an, ihn einzuschalten. Umgekehrt
