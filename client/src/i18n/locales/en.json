@@ -548,6 +548,8 @@
     "trash_restore_failed": "The entry could not be restored.",
     "trash_not_found": "This entry is no longer in the trash.",
     "map_plan_too_big": "The map has too many walls or lights. Remove some and save again.",
+    "hazard_done": "This damage suggestion has already been dealt with.",
+    "hazard_busy": "The suggestions changed at the same time. Please try again.",
     "map_built_grid": "Built maps have a fixed grid.",
     "map_objects_full": "The collection of own objects is full. Delete an old object first.",
     "container_changed": "The contents have changed meanwhile and were reloaded. Please check and save again.",
@@ -3052,6 +3054,24 @@
       "dialogHint": "When a token enters the area you get a notice; characters can get the saving throw prompt right away.",
       "triggered": "Trap “{{name}}” triggered by {{token}}"
     },
+    "hazard": {
+      "title": "Suggested damage",
+      "enter": {
+        "lava": "{{name}} enters lava",
+        "acid": "{{name}} enters acid"
+      },
+      "turn": {
+        "lava": "{{name}} starts their turn in lava",
+        "acid": "{{name}} starts their turn in acid"
+      },
+      "resistant": "resistant, halved to {{n}}",
+      "vulnerable": "vulnerable, doubled to {{n}}",
+      "amount": "Damage for {{name}}",
+      "apply": "Apply",
+      "half": "Halve",
+      "dismiss": "Dismiss",
+      "applied": "{{name}}: {{n}} damage applied"
+    },
     "mapNote": {
       "note": "Room note",
       "hint": "Click the map to place a note (only visible to you) – e.g. read-aloud text and what is in the room.",
@@ -3737,7 +3757,14 @@
       "seeThrough": "You can see through it but not pass.",
       "floorStyle": "Floor type",
       "roomPart": "Choose floor or wall",
-      "hardFloor": "Difficult terrain: every step counts double."
+      "hardFloor": "Difficult terrain: every step counts double.",
+      "hazardFloor": "Anyone who enters or starts their turn here triggers a damage suggestion for you. Movement costs double.",
+      "hazardDamage": {
+        "lava": "Lava damage",
+        "acid": "Acid damage",
+        "off": "Dice or a number, 0 turns it off",
+        "invalid": "Please enter dice like 4d10 or a number"
+      }
     },
     "container": {
       "container": "Container",

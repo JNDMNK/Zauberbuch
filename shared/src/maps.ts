@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { MapHazard } from './hazards';
 import type { SightArea } from './sightArea';
 import type { MapPlan } from './mapPlan';
 import type { Relief } from './relief';
@@ -270,6 +271,8 @@ export interface StoryMapDto {
   /** Fallen und Raumnotizen – nur für den DM */
   traps: MapTrap[];
   notes: MapNote[];
+  /** offene Schadensvorschläge durch Lava und Säure – nur für den DM */
+  hazards: MapHazard[];
   building: string;
   floor: number;
   floorLabel: string;
