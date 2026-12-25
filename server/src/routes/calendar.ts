@@ -8,6 +8,7 @@ import { conflict, forbidden, notFound } from '../lib/errors';
 import { requireAuth } from '../middleware/auth';
 import { storyRole } from '../lib/stories';
 import { publishToStory } from '../lib/events';
+import { partyLongRest, partyRestPreview } from '../lib/partyRest';
 import { calendarChanged, restEnds, type EndedEffect } from '../lib/effects';
 
 /** Kampagnenkalender je Geschichte: Mitglieder lesen, DMs stellen Datum, Monate und Ereignisse ein */
@@ -85,15 +86,30 @@ calendarRouter.put('/stories/:storyId/date', async (req, res) => {
   res.json({ ...(await dto(storyId, true)), endedEffects });
 });
 
-/** Zeit vergehen lassen (Stunden, auch negativ zum Korrigieren), auf Wunsch als Rast der Gruppe */
+/** Vorschau für die lange Rast der Gruppe */
+calendarRouter.get('/stories/:storyId/rest', async (req, res) => {
+  const storyId = String(req.params.storyId);
+  await access(req, storyId, true);
+  res.json(await partyRestPreview(storyId));
+});
+
+/**
+ * Zeit vergehen lassen (Stunden, auch negativ zum Korrigieren), auf Wunsch als Rast der Gruppe. Lange Rast mit
+ * characterIds: diese Charaktere rasten, ihre Bögen werden aufgefüllt; ohne enden nur die Effekte aller.
+ */
 calendarRouter.post('/stories/:storyId/advance', async (req, res) => {
   const storyId = String(req.params.storyId);
   await access(req, storyId, true);
-  const { hours, rest } = validate(z.object({ hours: z.number().int().min(-24 * 3650).max(24 * 3650), rest: z.enum(['short', 'long']).optional() }), req.body);
+  const { hours, rest, characterIds } = validate(
+    z.object({ hours: z.number().int().min(-24 * 3650).max(24 * 3650), rest: z.enum(['short', 'long']).optional(), characterIds: z.array(z.string()).max(200).optional() }).refine((x) => !x.characterIds || x.rest === 'long', { path: ['characterIds'] }),
+    req.body,
+  );
+  // zuerst die Bögen: schlägt das fehl, ist auch keine Zeit vergangen
+  if (characterIds) await partyLongRest(storyId, characterIds, req.user!);
   const { config, now } = await loadCalendar(storyId);
   const endedEffects = await saveCalendar(storyId, config, addHours(config, now, hours), req.user!.id, true);
   // Rast der ganzen Gruppe: beendet auch Effekte, die nur bis zur Rast halten
-  if (rest) endedEffects.push(...(await restEnds({ storyId, character: { storyId } }, rest, req.user!.id)));
+  if (rest) endedEffects.push(...(await restEnds(characterIds ? { characterId: { in: characterIds } } : { storyId, character: { storyId } }, rest, req.user!.id)));
   res.json({ ...(await dto(storyId, true)), endedEffects });
 });
 

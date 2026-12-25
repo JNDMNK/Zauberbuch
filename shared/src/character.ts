@@ -505,7 +505,7 @@ export interface CharacterNoteDto {
 
 export interface CharacterVersionDto {
   id: string;
-  kind: 'auto' | 'manual' | 'restore';
+  kind: 'auto' | 'manual' | 'restore' | 'rest';
   label: string;
   createdBy: string | null;
   createdAt: string;

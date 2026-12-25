@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BedDouble, ChevronLeft, ChevronRight, Clock, Eye, EyeOff, Hourglass, Pencil, Plus, Repeat, Settings, Trash2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Clock, Eye, EyeOff, Hourglass, Pencil, Plus, Repeat, Settings, Trash2 } from 'lucide-react';
 import {
   CALENDAR_PRESETS,
   dayNumber,
@@ -20,6 +20,7 @@ import { errorMessage } from '../../lib/errors';
 import { useToast } from '../../context/ToastContext';
 import { useLiveEvent } from '../../hooks/useLiveEvents';
 import { Modal } from '../Modal';
+import { PartyRestButton } from './PartyRest';
 import { Markdown } from '../Markdown';
 import { Alert, PageSpinner, Spinner } from '../ui';
 
@@ -72,13 +73,14 @@ export function CalendarPanel({ storyId, readOnly }: { storyId: string; readOnly
     .sort((a, b) => a.at - b.at)
     .slice(0, 8);
   // Nach Zeitsprung oder neuem Datum zeigt die Monatsansicht den aktuellen Monat
+  const show = (next: CalendarDto) => (setCal(next), setView({ year: next.now.year, month: next.now.month }));
   const follow = async (fn: () => Promise<CalendarDto>) => {
     let next: CalendarDto | null = null;
     const ok = await run(async () => (next = await fn()));
-    if (ok && next) setView({ year: (next as CalendarDto).now.year, month: (next as CalendarDto).now.month });
+    if (ok && next) show(next);
     return ok;
   };
-  const advance = (hours: number, rest?: 'long') => follow(() => api.advanceCalendar(storyId, hours, rest));
+  const advance = (hours: number) => follow(() => api.advanceCalendar(storyId, hours));
   const goToday = () => setView({ year: cal.now.year, month: cal.now.month });
   const shift = (d: number) => setView((v) => {
     if (!v) return v;
@@ -121,10 +123,7 @@ export function CalendarPanel({ storyId, readOnly }: { storyId: string; readOnly
               <button type="button" className="btn-secondary !py-1 text-sm" disabled={busy} onClick={() => void advance(1)}>
                 <Clock className="h-4 w-4" />+1 {t('calendar.hourShort')}
               </button>
-              <button type="button" className="btn-secondary !py-1 text-sm" disabled={busy} onClick={() => void advance(8, 'long')} title={t('calendar.longRestHint')}>
-                <BedDouble className="h-4 w-4" />
-                {t('calendar.longRest')}
-              </button>
+              <PartyRestButton storyId={storyId} disabled={busy} onDone={show} />
               <button type="button" className="btn-secondary !py-1 text-sm" disabled={busy} onClick={() => void advance(24)}>
                 +1 {t('calendar.day')}
               </button>

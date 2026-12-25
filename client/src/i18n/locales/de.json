@@ -1193,6 +1193,7 @@
       "series_cancelled": "Abgesagt: {{title}} („{{story}}“) am {{when}}",
       "series_restored": "Findet doch statt: {{title}} („{{story}}“) am {{when}}",
       "effect_ended": "{{character}}: {{effects}} ist abgelaufen",
+      "party_rest": "{{dm}} lässt die Gruppe lange rasten: „{{character}}“ ist erholt, Trefferpunkte und Zauberplätze sind wieder voll.",
       "container_opened": "„{{name}}“ ist offen. Schau hinein und nimm dir, was du brauchst.",
       "letter_given": "Post für {{character}}: „{{title}}“"
     },
@@ -2245,6 +2246,19 @@
     "deleted": "Sicherung gelöscht",
     "restored": "Wiederhergestellt. Sicherheitskopie: {{safety}} – die Seite wird neu geladen."
   },
+  "partyRest": {
+    "button": "Lange Rast für alle",
+    "hint": "Bögen auffüllen und 8 Stunden vergehen lassen",
+    "title": "Lange Rast für die Gruppe",
+    "text": "Alle angekreuzten Charaktere erhalten Trefferpunkte, Zauberplätze, Ressourcen und die Hälfte ihrer Trefferwürfel zurück. Effekte bis zur Rast enden, und im Kalender vergehen 8 Stunden.",
+    "fight": "Gerade läuft der Kampf „{{name}}“.",
+    "empty": "In dieser Geschichte gibt es noch keine Charaktere. Es vergehen nur 8 Stunden.",
+    "dead": "Drei gescheiterte Todesrettungswürfe",
+    "fresh": "Schon ausgeruht",
+    "submit": "Rasten",
+    "done_one": "Lange Rast beendet, {{count}} Bogen aufgefüllt",
+    "done_other": "Lange Rast beendet, {{count}} Bögen aufgefüllt"
+  },
   "rest": {
     "short": "Kurze Rast",
     "long": "Lange Rast",
@@ -2701,7 +2715,8 @@
     "kinds": {
       "auto": "automatisch",
       "manual": "von Hand",
-      "restore": "vor Wiederherstellung"
+      "restore": "vor Wiederherstellung",
+      "rest": "vor Gruppen-Rast"
     },
     "summary": "Stufe {{level}} · {{hp}} TP · {{xp}} EP · {{items}} Gegenstände · {{spells}} Zauber",
     "compare": "Vergleichen",
@@ -2764,8 +2779,6 @@
     "hourShort": "Std.",
     "day": "Tag",
     "week": "Woche",
-    "longRest": "Lange Rast (+8 Std.)",
-    "longRestHint": "8 Stunden vergehen lassen",
     "backHint": "Einen Tag zurück (Korrektur)",
     "setDate": "Datum setzen",
     "settings": "Kalender einstellen",

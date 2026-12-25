@@ -767,7 +767,7 @@ model CharacterVersion {
   id          String    @id @default(cuid())
   characterId String
   character   Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
-  /// auto | manual | restore
+  /// auto | manual | restore | rest (vor einer Rast der Gruppe)
   kind        String    @default("auto")
   label       String    @default("")
   data        String

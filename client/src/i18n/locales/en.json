@@ -1193,6 +1193,7 @@
       "series_cancelled": "Cancelled: {{title}} (“{{story}}”) on {{when}}",
       "series_restored": "Back on: {{title}} (“{{story}}”) on {{when}}",
       "effect_ended": "{{character}}: {{effects}} has ended",
+      "party_rest": "{{dm}} gives the party a long rest: “{{character}}” has recovered, hit points and spell slots are full again.",
       "container_opened": "“{{name}}” is open. Look inside and take what you need.",
       "letter_given": "Mail for {{character}}: “{{title}}”"
     },
@@ -2245,6 +2246,19 @@
     "deleted": "Backup deleted",
     "restored": "Restored. Safety copy: {{safety}} – the page will reload."
   },
+  "partyRest": {
+    "button": "Long rest for all",
+    "hint": "Refill the sheets and let 8 hours pass",
+    "title": "Long rest for the party",
+    "text": "All ticked characters regain hit points, spell slots, resources and half of their Hit Dice. Effects lasting until a rest end, and 8 hours pass in the calendar.",
+    "fight": "The combat “{{name}}” is still running.",
+    "empty": "This story has no characters yet. Only 8 hours will pass.",
+    "dead": "Three failed death saves",
+    "fresh": "Already rested",
+    "submit": "Rest",
+    "done_one": "Long rest finished, {{count}} sheet refilled",
+    "done_other": "Long rest finished, {{count}} sheets refilled"
+  },
   "rest": {
     "short": "Short rest",
     "long": "Long rest",
@@ -2701,7 +2715,8 @@
     "kinds": {
       "auto": "automatic",
       "manual": "manual",
-      "restore": "before restore"
+      "restore": "before restore",
+      "rest": "before party rest"
     },
     "summary": "Level {{level}} · {{hp}} HP · {{xp}} XP · {{items}} items · {{spells}} spells",
     "compare": "Compare",
@@ -2764,8 +2779,6 @@
     "hourShort": "h",
     "day": "day",
     "week": "week",
-    "longRest": "Long rest (+8 h)",
-    "longRestHint": "Let 8 hours pass",
     "backHint": "One day back (correction)",
     "setDate": "Set date",
     "settings": "Calendar settings",

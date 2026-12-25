@@ -26,6 +26,7 @@ function useApplyRest() {
     set(['combat'], r.sheet.combat);
     set(['resources'], r.sheet.resources);
     set(['spellcasting', 'slots'], r.sheet.spellcasting.slots);
+    set(['spellcasting', 'concentration'], r.sheet.spellcasting.concentration);
     const parts = [
       r.hpGained > 0 ? t('rest.summary.hp', { n: r.hpGained }) : '',
       r.hitDiceSpent ? t('rest.summary.hdSpent', { count: r.hitDiceSpent }) : '',
