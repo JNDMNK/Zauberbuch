@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Bomb, Flame, FlameKindling, Lock, Pin, Signpost, StickyNote, Trash2, X } from 'lucide-react';
-import { MAP_COLORS, gridOf, templatePath, type MapGrid, type MapPinDto, type MapLight, type MapLink, type MapNote, type MapTrap, type StoryMapDto } from '@zauberbuch/shared';
+import { MAP_COLORS, METERS_PER_CELL, gridOf, lightPolygons, sightPath, toCell, templatePath, type MapGrid, type MapPinDto, type MapLight, type MapLink, type MapNote, type MapTrap, type StoryMapDto } from '@zauberbuch/shared';
 import { Modal } from '../Modal';
 import { gridBoxStyle } from './gridStyle';
 import { withWidth } from '../../lib/imageSize';
@@ -216,28 +216,44 @@ export function TerrainOverlay({ map, cells }: { map: StoryMapDto; cells: boolea
 /** feste Lichtquellen: DM sieht Symbole (Klick = an/aus) und den Lichtschein */
 export function LightsLayer({ map, editing, onToggle, onRemove }: { map: StoryMapDto; editing: boolean; onToggle: (l: MapLight) => void; onRemove: (l: MapLight) => void }) {
   const { t } = useTranslation();
-  const g = gridOf(map);
+  const uid = useId();
+  // Schein (hell + dämmrig), endet an Mauern und geschlossenen Türen
+  const { g, glow } = useMemo(() => {
+    const g = gridOf(map);
+    const on = map.lights.filter((l) => l.on && l.bright > 0).map((l) => ({ id: l.id, x: l.x, y: l.y, radius: (l.bright * 2) / METERS_PER_CELL }));
+    const shapes = lightPolygons(g, map.walls, on);
+    return { g, glow: on.map((l, n) => ({ ...l, c: toCell(g, l.x, l.y), d: sightPath([shapes[n]]) })) };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [map.lights, map.walls, map.cols, map.rows, map.gridX0, map.gridY0, map.cell, map.aspect]);
   return (
     <>
-      {map.lights.map((l) => {
-        const r = ((l.bright * 2) / 1.5) * g.cell; // Radius (hell + dämmrig) in Bildbreiten
-        return (
-          <div key={l.id}>
-            {l.on && <span className="pointer-events-none absolute z-[2] -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ left: `${l.x * 100}%`, top: `${l.y * 100}%`, width: `${r * 200}%`, aspectRatio: '1', background: 'radial-gradient(circle, rgba(255,196,64,0.32) 0%, rgba(255,170,40,0.16) 50%, transparent 72%)' }} aria-hidden="true" />}
-            <button
-              type="button"
-              className={`absolute z-[7] flex h-6 w-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white shadow ${l.on ? 'bg-amber-500 text-white' : 'bg-neutral-600 text-neutral-200'}`}
-              style={{ left: `${l.x * 100}%`, top: `${l.y * 100}%` }}
-              onPointerDown={(e) => e.stopPropagation()}
-              onClick={() => (editing ? onRemove(l) : onToggle(l))}
-              aria-label={`${t('maps.light.light')}: ${l.label || t('maps.light.light')} (${l.on ? t('maps.light.on') : t('maps.light.off')})`}
-              title={editing ? t('maps.light.removeHint') : t('maps.light.toggleHint')}
-            >
-              {l.on ? <Flame className="h-3.5 w-3.5" /> : <FlameKindling className="h-3.5 w-3.5" />}
-            </button>
-          </div>
-        );
-      })}
+      <svg className="pointer-events-none absolute z-[2]" style={gridBoxStyle(g)} viewBox={`0 0 ${g.cols} ${g.rows}`} preserveAspectRatio="none" aria-hidden="true" data-testid="light-glow">
+        {glow.map((l, n) => (
+          <g key={l.id}>
+            <radialGradient id={`${uid}${n}`} gradientUnits="userSpaceOnUse" cx={l.c.x} cy={l.c.y} r={l.radius}>
+              <stop offset="0" stopColor="rgb(255,196,64)" stopOpacity={0.36} />
+              <stop offset="0.5" stopColor="rgb(255,170,40)" stopOpacity={0.2} />
+              <stop offset="1" stopColor="rgb(255,170,40)" stopOpacity={0} />
+            </radialGradient>
+            <path d={l.d} fill={`url(#${uid}${n})`} />
+          </g>
+        ))}
+      </svg>
+      {map.lights.map((l) => (
+        <div key={l.id}>
+          <button
+            type="button"
+            className={`absolute z-[7] flex h-6 w-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white shadow ${l.on ? 'bg-amber-500 text-white' : 'bg-neutral-600 text-neutral-200'}`}
+            style={{ left: `${l.x * 100}%`, top: `${l.y * 100}%` }}
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={() => (editing ? onRemove(l) : onToggle(l))}
+            aria-label={`${t('maps.light.light')}: ${l.label || t('maps.light.light')} (${l.on ? t('maps.light.on') : t('maps.light.off')})`}
+            title={editing ? t('maps.light.removeHint') : t('maps.light.toggleHint')}
+          >
+            {l.on ? <Flame className="h-3.5 w-3.5" /> : <FlameKindling className="h-3.5 w-3.5" />}
+          </button>
+        </div>
+      ))}
     </>
   );
 }

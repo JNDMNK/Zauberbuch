@@ -156,6 +156,13 @@ export function computeSightArea(g: MapGrid, walls: MapWall[], lighting: Lightin
   return area;
 }
 
+/** Wohin der Schein einzelner Lichter fällt: je Licht ein Vieleck, begrenzt durch Reichweite (in Feldern) und Mauern */
+export function lightPolygons(g: MapGrid, walls: MapWall[], lights: { x: number; y: number; radius: number }[]): SightPolygon[] {
+  if (!lights.length) return [];
+  const bl = blockers(g, walls);
+  return lights.map((l) => polygon(g, bl, toCell(g, l.x, l.y), l.radius));
+}
+
 /** Vielecke als ein SVG-Pfad (auch für Path2D); überlappende Vielecke gelten zusammen als eine Fläche */
 export const sightPath = (polys: SightPolygon[], fx: (x: number) => number = (x) => x, fy: (y: number) => number = (y) => y): string =>
   polys.map((p) => `M${p.map(([x, y]) => `${+fx(x).toFixed(3)} ${+fy(y).toFixed(3)}`).join('L')}Z`).join('');

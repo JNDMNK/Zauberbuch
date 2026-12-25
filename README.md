@@ -959,7 +959,9 @@ Bereich.
 
 **Feste Lichtquellen:** Mit **„Licht“** (Taste L) setzt der DM Kerzen, Fackeln, Laternen oder Lagerfeuer (helles Licht
 plus gleich weit dämmriges). Sie zählen bei Dunkelheit für die Sicht der Gruppe; ein Klick schaltet sie an oder aus
-(auch im Kampf), mit dem Licht-Werkzeug entfernt ein Klick sie.
+(auch im Kampf), mit dem Licht-Werkzeug entfernt ein Klick sie. Mauern und geschlossene Türen halten das Licht auf,
+auch im gelben Schein, den der DM sieht; durch Fenster, offene Türen, niedrige Mauern, Ruinen, Zäune, Gitter und
+Energiewände fällt es hindurch.
 
 **Charakterbild auf der Figur:** Hat ein Charakter im Bogen ein Bild (Hintergrund → Charakterbild), zeigt seine Figur
 auf der Karte dieses Bild als rundes Vorschaubild statt des Namenskürzels – auch auf der Tisch-Anzeige. Rahmen und

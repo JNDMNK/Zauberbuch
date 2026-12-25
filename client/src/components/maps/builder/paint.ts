@@ -1,4 +1,4 @@
-import { floorAt, floorAtPoint, halfCell, isThingType, sizeOf, thingInfo, ownIdOf, type Floor, type MapPlan, type OwnThing, type Thing, type WallStyle } from '@zauberbuch/shared';
+import { THINGS, derivePlan, floorAt, floorAtPoint, halfCell, isThingType, lightPolygons, planGrid, sightPath, sizeOf, thingInfo, ownIdOf, type Floor, type MapPlan, type OwnThing, type Thing, type WallStyle } from '@zauberbuch/shared';
 import { S, canvas, rng, type Ctx } from './sketch';
 import { DRAW } from './things';
 import { SOFT, isWet, tile } from './tiles';
@@ -112,6 +112,9 @@ function spriteFor(p: Owned, type: string): HTMLCanvasElement | null {
   return cv;
 }
 
+/** trägt das Objekt einen gemalten Lichtschein? */
+const shines = (p: Owned, type: string) => !!thingInfo(p, type).light || !!defOf(p, type)?.parts.some((x) => x.thing && 'light' in THINGS[x.thing]);
+
 /** ganze Karte zeichnen; px = Pixel je Feld */
 export function renderPlan(p: MapPlan, px: number, target?: HTMLCanvasElement, grid = false): HTMLCanvasElement {
   const cv = target ?? canvas(1, 1);
@@ -132,10 +135,26 @@ export function renderPlan(p: MapPlan, px: number, target?: HTMLCanvasElement, g
       }
     c.stroke();
   }
-  for (const t of p.things) if (thingInfo(p, t.type).flat) drawThing(c, p, t, k);
+  // gemalter Schein endet an Mauern: Leuchtendes nur dort zeichnen, wohin sein Licht fällt (und im eigenen Feld)
+  const g = planGrid(p);
+  const lamps = p.things.filter((t) => shines(p, t.type));
+  const centre = (t: Thing) => { const s = sizeOf(p, t); return { x: (t.i + s.w / 2) / p.cols, y: (t.j + s.h / 2) / p.rows, radius: 1.5 + Math.max(s.w, s.h) / 2 }; };
+  const shapes = lamps.length ? lightPolygons(g, derivePlan(p).walls, lamps.map(centre)) : [];
+  const falls = new Map(lamps.map((t, n) => [t, shapes[n]]));
+  const place = (t: Thing) => {
+    const shape = falls.get(t);
+    if (!shape) return drawThing(c, p, t, k);
+    const s = sizeOf(p, t), clip = new Path2D(sightPath([shape], (x) => x * S, (y) => y * S));
+    clip.rect(t.i * S, t.j * S, s.w * S, s.h * S);
+    c.save();
+    c.clip(clip);
+    drawThing(c, p, t, k);
+    c.restore();
+  };
+  for (const t of p.things) if (thingInfo(p, t.type).flat) place(t);
   walls(c, p, k);
   const tall = (t: Thing) => (thingInfo(p, t.type).tall ? 1 : 0);
-  for (const t of [...p.things].sort((a, b) => tall(a) - tall(b))) if (!thingInfo(p, t.type).flat) drawThing(c, p, t, k);
+  for (const t of [...p.things].sort((a, b) => tall(a) - tall(b))) if (!thingInfo(p, t.type).flat) place(t);
   c.setTransform(1, 0, 0, 1, 0, 0);
   return cv;
 }
