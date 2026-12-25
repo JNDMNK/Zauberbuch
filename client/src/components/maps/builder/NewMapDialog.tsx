@@ -7,7 +7,7 @@ import { Swatch } from './controls';
 import { renderPlan } from './paint';
 
 const SIZES = [['small', 16, 12], ['medium', 24, 17], ['large', 36, 26], ['huge', 50, 36]] as const;
-const GROUNDS: Floor[] = ['.', 'g', 'e', 'a', 'n', 's'];
+const GROUNDS: Floor[] = ['.', 'g', 'e', 'a', 'n', 's', 'h', 'u', 'o'];
 
 /** „Neue Karte“: Bild hochladen wie bisher oder im Editor selbst bauen (leer oder von einem Beispiel aus) */
 export function NewMapDialog({ onClose, onUpload, onBuild }: { onClose: () => void; onUpload: () => void; onBuild: (name: string, plan: MapPlan) => void }) {

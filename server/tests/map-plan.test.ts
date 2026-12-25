@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { addRoom, addThing, addWall, changeThing, planContainers, setOwn, swapOwn, ownThingSchema, tidyPlan, computeVisibility, decodeFog, derivePlan, edgeNear, emptyPlan, encodeFog, floorAtPoint, lineNear, mapPlanSchema, paintAt, paintFloor, planGrid, reachableCells, removeLine, samplePlans, setEdges, toggleHole, type MapPlan, type MapWall } from '@zauberbuch/shared';
+import { FLOORS, WALL_STYLE_KEYS, seeThrough, styleOf, addRoom, addThing, addWall, changeThing, planContainers, setOwn, swapOwn, ownThingSchema, tidyPlan, computeVisibility, decodeFog, derivePlan, edgeNear, emptyPlan, encodeFog, floorAtPoint, lineNear, mapPlanSchema, paintAt, paintFloor, planGrid, reachableCells, removeLine, samplePlans, setEdges, toggleHole, type MapPlan, type MapWall } from '@zauberbuch/shared';
 import { CSRF, createUser, prisma, resetDb } from './helpers';
 
 const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
@@ -19,6 +19,44 @@ describe('Bauplan', () => {
     expect(derivePlan(p).walls.filter((w) => w.kind === 'door')).toHaveLength(1);
     expect(see(p, 2.5, 2.5)(6, 2)).toBe(false);
     expect(see(p, 2.5, 2.5, (w) => w.kind === 'door')(6, 2)).toBe(true);
+  });
+
+  it('Mauerarten: jede Art versperrt den Weg, durchsichtige lassen die Sicht frei', () => {
+    for (const style of WALL_STYLE_KEYS)
+      for (const b of [{ x: 5, y: 10 }, { x: 8, y: 10 }]) {
+        const p = addWall(emptyPlan(10, 10, 's'), { x: 5, y: 0 }, b, style);
+        expect(mapPlanSchema.parse(JSON.parse(JSON.stringify(p)))).toEqual(p);
+        expect(see(p, 1.5, 5.5)(8, 5), style).toBe(seeThrough(style));
+        const reach = reachableCells(planGrid(p), derivePlan(p).walls, { x: 0.15, y: 0.55 }, 60);
+        expect([reach.has(52), reach.has(58)], style).toEqual([true, false]);
+      }
+  });
+
+  it('Mauerart bleibt bei Türen, lässt sich ändern und verschwindet mit der Mauer', () => {
+    let p = addRoom(emptyPlan(12, 8), 1, 1, 4, 4, 'b', false, 'brick');
+    p = addRoom(p, 5, 1, 3, 4, 'w', false, 'hedge');
+    expect([styleOf(p, 'v5,2'), styleOf(p, 'v8,2')]).toEqual(['brick', 'hedge']);
+    p = setEdges(p, ['v5,2'], 'secret');
+    expect(styleOf(p, 'v5,2')).toBe('brick');
+    p = addWall(p, { x: 8, y: 1 }, { x: 8, y: 5 }, 'bars');
+    expect(styleOf(p, 'v8,2')).toBe('bars');
+    expect(derivePlan(p).walls.filter((w) => w.kind === 'window')).toHaveLength(1);
+    p = addWall(p, { x: 8, y: 1 }, { x: 8, y: 5 });
+    expect(p.styles['v8,2']).toBeUndefined();
+    p = setEdges(p, ['v5,2'], null);
+    expect(p.styles['v5,2']).toBeUndefined();
+    p = addWall(addWall(p, { x: 1, y: 1 }, { x: 3, y: 4 }), { x: 3, y: 4 }, { x: 1, y: 1 }, 'cave');
+    expect(p.lines.map((l) => l.style)).toEqual(['cave']);
+  });
+
+  it('Karten ohne Mauerarten bleiben gültig und aus Stein, alle Böden sind speicherbar', () => {
+    const { styles: _s, ...old } = addWall(samplePlans.tavern(), { x: 0, y: 0 }, { x: 2, y: 1 });
+    const p = mapPlanSchema.parse({ ...old, lines: old.lines.map(({ style: _x, ...l }) => l) });
+    expect(p.styles).toEqual({});
+    expect(p.lines.every((l) => l.style === 'stone')).toBe(true);
+    const all = Object.keys(FLOORS).join('');
+    expect(mapPlanSchema.parse({ ...emptyPlan(all.length, 5), floor: all.repeat(5) }).floor).toHaveLength(all.length * 5);
+    expect(mapPlanSchema.safeParse({ ...emptyPlan(5, 5), floor: '!'.repeat(25) }).success).toBe(false);
   });
 
   it('schräge Mauer versperrt Sicht und Weg, auch wenn sie genau durch Feldmitten läuft', () => {

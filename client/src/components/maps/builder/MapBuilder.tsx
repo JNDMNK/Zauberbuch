@@ -2,14 +2,14 @@ import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, BrickWall, Check, DoorClosed, DoorOpen, Eraser, Hand, Lightbulb, Maximize, Minus, Moon, Paintbrush, Pencil, Play, Plus, Redo2, RotateCw, Sofa, SquareDashed, Sun, Trash2, Undo2 } from 'lucide-react';
-import { FLOORS, addThing, addWall, addRoom, changeThing, addExplored, computeSightArea, computeVisibility, derivePlan, edgeNear, floorAt, lineLength, lineNear, onLine, ownIdOf, ownType, paintAt, paintFloor, parseEdge, planGrid, removeLine, removeThing, setEdges, setOwn, sizeOf, swapOwn, thingAt, thingInfo, tidyPlan, toggleHole, type EdgeKind, type Floor, type MapPlan, type MapWall, type OwnThing, type OwnThingDto, type FogDetail } from '@zauberbuch/shared';
+import { FLOORS, WALL_STYLE_KEYS, seeThrough, addThing, addWall, addRoom, changeThing, addExplored, computeSightArea, computeVisibility, derivePlan, edgeNear, floorAt, lineLength, lineNear, onLine, ownIdOf, ownType, paintAt, paintFloor, parseEdge, planGrid, removeLine, removeThing, setEdges, setOwn, sizeOf, swapOwn, thingAt, thingInfo, tidyPlan, toggleHole, type EdgeKind, type Floor, type MapPlan, type MapWall, type WallStyle, type OwnThing, type OwnThingDto, type FogDetail } from '@zauberbuch/shared';
 import { cutSight, paintVeil } from '../SightFog';
 import { errorMessage } from '../../../lib/errors';
 import { useToast } from '../../../context/ToastContext';
 import { ConfirmDialog } from '../../ConfirmDialog';
 import { Modal } from '../../Modal';
 import { Spinner } from '../../ui';
-import { floorSwatch, planImage, renderPlan } from './paint';
+import { floorSwatch, planImage, renderPlan, wallSwatch } from './paint';
 import { S } from './sketch';
 import { Chips, Swatch, ThingPalette, Tile, Tiles, useThingName } from './controls';
 import { ObjectBuilder, blankObject } from './ObjectBuilder';
@@ -23,7 +23,7 @@ type View = { k: number; x: number; y: number };
 type Gesture =
   | { kind: 'room'; a: Pt; b: Pt }
   | { kind: 'floor'; base: MapPlan; last: Pt }
-  | { kind: 'wall'; a: Pt; b: Pt }
+  | { kind: 'wall'; a: Pt; b: Pt; from: Pt }
   | { kind: 'erase'; base: MapPlan; what: 'thing' | 'edge' | 'floor' | null }
   | { kind: 'move'; base: MapPlan; id: string; dx: number; dy: number }
   | { kind: 'pan'; sx: number; sy: number; v: View }
@@ -47,6 +47,8 @@ export function MapBuilder({ storyId, initial, name, onClose, onSave }: { storyI
   const [brush, setBrush] = useState(1);
   const [bevel, setBevel] = useState(false);
   const [edge, setEdge] = useState<EdgeKind>('wall');
+  const [style, setStyle] = useState<WallStyle>('stone');
+  const [roomPart, setRoomPart] = useState<'floor' | 'wall'>('floor');
   const [thing, setThing] = useState<string>('table');
   const [rot, setRot] = useState(0);
   const [sel, setSel] = useState<string | null>(null);
@@ -391,11 +393,11 @@ export function MapBuilder({ storyId, initial, name, onClose, onSave }: { storyI
     if (tool === 'room') setGesture({ kind: 'room', a: clampCell(p), b: clampCell(p) });
     else if (tool === 'floor') (setGesture({ kind: 'floor', base, last: p }), setLive(dab(base, p, floor)));
     else if (tool === 'edge') {
-      if (edge === 'wall') setGesture({ kind: 'wall', a: clampNode(p), b: clampNode(p) });
+      if (edge === 'wall') setGesture({ kind: 'wall', a: clampNode(p), b: clampNode(p), from: p });
       else {
         const w = wallSpot(base, p);
         if (w?.line) commit(toggleHole(base, w.line, w.at, edge));
-        else if (w?.key) commit(setEdges(base, [w.key], base.edges[w.key] === edge ? 'wall' : edge));
+        else if (w?.key) commit(setEdges(base, [w.key], base.edges[w.key] === edge ? 'wall' : edge, base.edges[w.key] ? undefined : style));
       }
     } else if (tool === 'erase') {
       const [n, what] = eraseAt(base, p, null);
@@ -458,9 +460,11 @@ export function MapBuilder({ storyId, initial, name, onClose, onSave }: { storyI
     if (e.type === 'pointercancel') return setLive(null), setGesture(null);
     if (gesture.kind === 'room') {
       const r = rectOf(gesture.a, gesture.b);
-      commit(addRoom(hist.now, r.i, r.j, r.w, r.h, floor, bevel));
+      commit(addRoom(hist.now, r.i, r.j, r.w, r.h, floor, bevel, style));
     } else if (gesture.kind === 'wall') {
-      commit(addWall(hist.now, gesture.a, straighten(gesture.a, gesture.b)));
+      const b = straighten(gesture.a, gesture.b);
+      // nur getippt: die Mauer an dieser Stelle bekommt die gewählte Art
+      commit(gesture.a.x === b.x && gesture.a.y === b.y ? restyleAt(hist.now, gesture.from, style) : addWall(hist.now, gesture.a, b, style));
     } else if (live) commit(live);
     setLive(null);
     setGesture(null);
@@ -492,11 +496,27 @@ export function MapBuilder({ storyId, initial, name, onClose, onSave }: { storyI
       ))}
     </Tiles>
   );
+  // Besonderheit der gewählten Boden- oder Mauerart steht anstelle der Bedienhilfe, das spart am Handy Platz
+  const onFloor = tool === 'floor' || (tool === 'room' && roomPart === 'floor');
+  const onWall = (tool === 'edge' && edge === 'wall') || (tool === 'room' && roomPart === 'wall');
+  const hint = onFloor && 'hard' in FLOORS[floor] ? 'hardFloor' : onWall && seeThrough(style) ? 'seeThrough' : `hints.${tool}`;
+  const wallsRow = (
+      <Tiles label={t('maps.builder.wallStyle')}>
+        {WALL_STYLE_KEYS.map((k) => (
+          <Tile key={k} on={style === k} onClick={() => setStyle(k)} name={t(`maps.builder.wallStyles.${k}`)}>
+            <Swatch w={44} h={44} draw={(c) => wallSwatch(k, c)} />
+          </Tile>
+        ))}
+      </Tiles>
+  );
   const options: ReactNode =
     tool === 'room' ? (
       <>
-        <Chips label={t('maps.builder.corners')} items={[[false, t('maps.builder.square')], [true, t('maps.builder.bevel')]]} value={bevel} onPick={setBevel} />
-        {floorsRow}
+        <div className="-mx-2 flex shrink-0 gap-4 overflow-x-auto px-2 lg:mx-0 lg:flex-col lg:gap-2 lg:px-0">
+          <Chips label={t('maps.builder.roomPart')} items={[['floor', t('maps.builder.floorStyle')], ['wall', t('maps.builder.wallStyle')]]} value={roomPart} onPick={setRoomPart} />
+          <Chips label={t('maps.builder.corners')} items={[[false, t('maps.builder.square')], [true, t('maps.builder.bevel')]]} value={bevel} onPick={setBevel} />
+        </div>
+        {roomPart === 'floor' ? floorsRow : wallsRow}
       </>
     ) : tool === 'floor' ? (
       <>
@@ -504,7 +524,10 @@ export function MapBuilder({ storyId, initial, name, onClose, onSave }: { storyI
         {floorsRow}
       </>
     ) : tool === 'edge' ? (
-      <Chips label={t('maps.wallMode')} items={EDGES.map((k) => [k, t(`maps.wallModes.${k}`)] as const)} value={edge} onPick={setEdge} />
+      <>
+        <Chips label={t('maps.wallMode')} items={EDGES.map((k) => [k, t(`maps.wallModes.${k}`)] as const)} value={edge} onPick={setEdge} />
+        {edge === 'wall' && wallsRow}
+      </>
     ) : tool === 'thing' ? (
       <>
         <ThingPalette
@@ -581,8 +604,8 @@ export function MapBuilder({ storyId, initial, name, onClose, onSave }: { storyI
                 </button>
               ))}
             </div>
-            <div className="flex min-h-0 flex-col gap-2 px-2 pt-2 lg:flex-1 lg:overflow-y-auto lg:border-t lg:border-parchment-400/60 lg:p-3 lg:dark:border-night-700">
-              <p className={`text-sm leading-snug lg:mb-1 ${tool === 'thing' ? 'hidden lg:block' : ''}`}>{t(`maps.builder.hints.${tool}`)}</p>
+            <div className="flex min-h-0 flex-col gap-2 overflow-y-auto px-2 pt-2 lg:flex-1 lg:border-t lg:border-parchment-400/60 lg:p-3 lg:dark:border-night-700">
+              <p className={`text-sm leading-snug lg:mb-1 ${tool === 'thing' ? 'hidden lg:block' : ''}`}>{t(`maps.builder.${hint}`)}</p>
               {options}
             </div>
           </aside>
@@ -643,6 +666,11 @@ export function MapBuilder({ storyId, initial, name, onClose, onSave }: { storyI
 const rectOf = (a: Pt, b: Pt) => ({ i: Math.min(a.x, b.x), j: Math.min(a.y, b.y), w: Math.abs(a.x - b.x) + 1, h: Math.abs(a.y - b.y) + 1 });
 
 /** Stelle für Tür oder Fenster: eine schräge Mauer in Reichweite, sonst die nächste Feldkante */
+function restyleAt(p: MapPlan, q: Pt, style: WallStyle): MapPlan {
+  const w = wallSpot(p, q);
+  if (w?.line) return { ...p, lines: p.lines.map((l) => (l === w.line ? { ...l, style } : l)) };
+  return w?.key && p.edges[w.key] ? setEdges(p, [w.key], p.edges[w.key], style) : p;
+}
 function wallSpot(p: MapPlan, q: Pt): { line?: MapPlan['lines'][number]; at: number; key?: string } | null {
   const slant = lineNear(p, q.x, q.y, 0.35);
   const straight = edgeNear(p, q.x, q.y, 0.2, true);

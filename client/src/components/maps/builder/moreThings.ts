@@ -1,58 +1,23 @@
-import { circle, flame, glow, leaves, pick, rng, rr, wood, type Ctx } from './sketch';
+import { INK, TAU, at, box, circle, disc, flame, glow, leaves, line, metal, oval, paint, pick, poly, ring, rng, rr, wood, type Ctx, type P } from './sketch';
 
-type P = readonly [number, number];
-const INK = '#2c221a';
-const TAU = Math.PI * 2;
-/** Fläche mit Kontur; danach ist der Pfad noch gesetzt */
-const paint = (c: Ctx, col: string | CanvasGradient, ink: string | null = INK, lw = 2.2) => {
-  c.fillStyle = col;
-  c.fill();
-  if (!ink) return;
-  c.strokeStyle = ink;
-  c.lineWidth = lw;
-  c.stroke();
-};
-const disc = (c: Ctx, x: number, y: number, r: number, col: string | CanvasGradient, ink: string | null = INK, lw = 2.2) => (circle(c, x, y, r), paint(c, col, ink, lw));
-const box = (c: Ctx, x: number, y: number, w: number, h: number, r: number, col: string | CanvasGradient, ink: string | null = INK, lw = 2.2) => (rr(c, x, y, w, h, r), paint(c, col, ink, lw));
-const poly = (c: Ctx, pts: readonly P[], col: string | CanvasGradient, ink: string | null = INK, lw = 2.2) => {
-  c.beginPath();
-  pts.forEach(([x, y], n) => (n ? c.lineTo(x, y) : c.moveTo(x, y)));
-  c.closePath();
-  paint(c, col, ink, lw);
-};
-const line = (c: Ctx, w: number, col: string, ...segs: (readonly [number, number, number, number])[]) => {
-  c.lineWidth = w;
-  c.strokeStyle = col;
-  c.beginPath();
-  for (const [a, b, d, e] of segs) (c.moveTo(a, b), c.lineTo(d, e));
-  c.stroke();
-};
-const oval = (c: Ctx, x: number, y: number, rx: number, ry: number, col: string, ink: string | null = INK, a = 0, lw = 2.2) => (c.beginPath(), c.ellipse(x, y, rx, ry, a, 0, TAU), paint(c, col, ink, lw));
-const at = (c: Ctx, x: number, y: number, draw: () => void, a = 0, k = 1) => (c.save(), c.translate(x, y), c.rotate(a), c.scale(k, k), draw(), c.restore());
-const metal = (c: Ctx, r: number, light = '#b9bec4', dark = '#50565e') => {
-  const g = c.createRadialGradient(-r * 0.35, -r * 0.35, r * 0.1, 0, 0, r);
-  g.addColorStop(0, light), g.addColorStop(1, dark);
-  return g;
-};
-const ring = (n: number, r: number, off = 0): P[] => Array.from({ length: n }, (_, k) => [Math.cos((k / n) * TAU + off) * r, Math.sin((k / n) * TAU + off) * r] as const);
-const barrel = (c: Ctx) => {
+export const barrel = (c: Ctx) => {
   disc(c, 0, 0, 21, '#8a5a2e', '#33302e', 4.5);
   line(c, 1.6, 'rgba(50,26,8,.6)', [-11, -15, -11, 15], [-4, -18, -4, 18], [4, -18, 4, 18], [11, -15, 11, 15]);
 };
-const crate = (c: Ctx, s = 23) => {
+export const crate = (c: Ctx, s = 23) => {
   wood(c, -s, -s, s * 2, s * 2, 2, '#a9793f');
   line(c, 5, '#6b431d', [5 - s, 5 - s, s - 5, s - 5], [s - 5, 5 - s, 5 - s, s - 5]);
   c.strokeRect(4 - s, 4 - s, s * 2 - 8, s * 2 - 8);
 };
-const bottle = (c: Ctx, x: number, y: number, col: string, r = 6) => (disc(c, x, y, r, col, INK, 1.5), disc(c, x, y, r * 0.42, '#d8c49a', INK, 1), oval(c, x - r * 0.4, y - r * 0.5, r * 0.25, r * 0.18, 'rgba(255,255,255,.75)', null));
-const skull = (c: Ctx, x: number, y: number, k = 1) =>
+export const bottle = (c: Ctx, x: number, y: number, col: string, r = 6) => (disc(c, x, y, r, col, INK, 1.5), disc(c, x, y, r * 0.42, '#d8c49a', INK, 1), oval(c, x - r * 0.4, y - r * 0.5, r * 0.25, r * 0.18, 'rgba(255,255,255,.75)', null));
+export const skull = (c: Ctx, x: number, y: number, k = 1) =>
   at(c, x, y, () => {
     box(c, -5, 4, 10, 8, 2, '#d8cdb2', '#5d5240', 1.6);
     disc(c, 0, 0, 9, '#ece3cd', '#5d5240', 1.6);
     disc(c, -3.4, 1, 2.3, '#33291c', null);
     disc(c, 3.4, 1, 2.3, '#33291c', null);
   }, 0, k);
-const cloth = (c: Ctx, x: number, y: number, w: number, h: number, col: string) => {
+export const cloth = (c: Ctx, x: number, y: number, w: number, h: number, col: string) => {
   box(c, x, y, w, h, 6, col);
   line(c, 1.5, 'rgba(0,0,0,.16)', [x + w * 0.3, y + 5, x + w * 0.24, y + h - 5], [x + w * 0.66, y + 5, x + w * 0.72, y + h - 5]);
 };
