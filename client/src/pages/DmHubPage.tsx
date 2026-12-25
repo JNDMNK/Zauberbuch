@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate, NavLink, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeftRight, BookMarked, CalendarDays, Coins, Contact, Flag, Hourglass, LayoutDashboard, ListChecks, ListOrdered, Map as MapIcon, MoreHorizontal, NotebookPen, PanelLeftClose, PanelLeftOpen, Presentation, Route, Settings2, Store, Swords, Trash2, Tv } from 'lucide-react';
+import { ArrowLeftRight, BookMarked, CalendarDays, Coins, Contact, Flag, Hourglass, LayoutDashboard, ListChecks, ListOrdered, Mail, Map as MapIcon, MoreHorizontal, NotebookPen, PanelLeftClose, PanelLeftOpen, Presentation, Route, Settings2, Store, Swords, Trash2, Tv } from 'lucide-react';
 import { useFollowStory } from '../hooks/useFollowStory';
 import { reloadMyStories, useActiveStory } from '../hooks/useActiveStory';
 import { useCombatActive } from '../hooks/useCombatActive';
@@ -21,6 +21,7 @@ import { FactionsPanel } from '../components/story/FactionsPanel';
 import { RelationsPanel } from '../components/story/RelationsPanel';
 import { QuestsPanel } from '../components/quests/QuestsPanel';
 import { HandoutsPanel } from '../components/handouts/HandoutsPanel';
+import { LettersPanel } from '../components/letters/LettersPanel';
 import { TravelPanel } from '../components/travel/TravelPanel';
 import { PartyPanel } from '../components/party/PartyPanel';
 import { ShopsPanel } from '../components/party/ShopsPanel';
@@ -36,7 +37,7 @@ import { BestiaryPage } from './BestiaryPage';
 type Icon = typeof Swords;
 const GROUPS = [
   { key: 'evening', items: [['overview', LayoutDashboard], ['plan', ListOrdered], ['combat', Swords]] },
-  { key: 'world', items: [['maps', MapIcon], ['npcs', Contact], ['quests', ListChecks], ['handouts', Presentation], ['travel', Route]] },
+  { key: 'world', items: [['maps', MapIcon], ['npcs', Contact], ['quests', ListChecks], ['handouts', Presentation], ['letters', Mail], ['travel', Route]] },
   { key: 'party', items: [['party', Coins], ['shops', Store]] },
   { key: 'prep', items: [['notes', NotebookPen], ['monsters', BookMarked], ['dates', CalendarDays]] },
 ] as const satisfies readonly { key: string; items: readonly (readonly [string, Icon])[] }[];
@@ -192,6 +193,7 @@ export function DmHubPage() {
           )}
           {section === 'quests' && <QuestsPanel storyId={sid} milestone={story.advancement === 'milestone'} readOnly={false} />}
           {section === 'handouts' && <HandoutsPanel storyId={sid} readOnly={false} />}
+          {section === 'letters' && <LettersPanel storyId={sid} />}
           {section === 'travel' && <TravelPanel storyId={sid} readOnly={false} />}
           {section === 'party' && <PartyPanel storyId={sid} readOnly={false} />}
           {section === 'shops' && <ShopsPanel storyId={sid} readOnly={false} />}

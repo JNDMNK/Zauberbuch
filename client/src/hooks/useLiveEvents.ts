@@ -23,6 +23,10 @@ export type LiveEvent =
   | { type: 'calendar'; storyId: string }
   | { type: 'maps'; storyId: string }
   | { type: 'containers'; storyId: string; mapId: string; containerId: string; open?: boolean }
+  /** nur DM: Brief geändert, mitgenommen oder übergeben */
+  | { type: 'letters'; storyId: string }
+  /** Brief an einen Charakter übergeben (öffnet sich groß) */
+  | { type: 'letter_given'; storyId: string; letterId: string; from: string }
   | { type: 'npcs'; storyId: string }
   | { type: 'relations'; storyId: string }
   | { type: 'quests'; storyId: string }

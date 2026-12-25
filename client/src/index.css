@@ -521,3 +521,11 @@
     animation: none !important;
   }
 }
+
+/* Briefe und Zettel: dunkle Schrift auf hellem Papier, unabhängig vom Farbschema */
+.letter-paper .prose-spell :is(strong, a, .npc-link, th, code) {
+  @apply bg-transparent text-ink;
+}
+.letter-paper .prose-spell :is(th, td) {
+  @apply border-amber-900/50;
+}

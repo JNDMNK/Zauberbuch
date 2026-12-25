@@ -1,5 +1,5 @@
 import { Router, type Request } from 'express';
-import type { Quest, QuestBoard, QuestResponse } from '@prisma/client';
+import type { Quest, QuestBoard, QuestResponse, StoryMap } from '@prisma/client';
 import {
   questBoardInputSchema,
   questBoardUpdateSchema,
@@ -9,6 +9,7 @@ import {
   questRewardSchema,
   characterSheetSchema,
   questUpdateSchema,
+  type LetterKind,
   type MapBoardViewDto,
   type QuestBoardDto,
   type QuestDto,
@@ -22,7 +23,7 @@ import { storyRole } from '../lib/stories';
 import { publishToStory, publishToUsers } from '../lib/events';
 import { notifyUsers } from '../lib/notifications';
 import { distributeLoot } from './party';
-import { openMapBoard, readsBoard } from './maps';
+import { lettersOnBoard, openMapBoard, readsBoard } from './maps';
 
 /**
  * Quests: DMs pflegen Aufträge (auch als Entwurf) und bieten sie an – über ein schwarzes Brett (sichtbar, solange es
@@ -444,9 +445,18 @@ questsRouter.get('/maps/:mapId/boards/:thingId', async (req, res) => {
   if (!b) throw notFound();
   const myChars = await viewerContext(req.user!.id);
   const quests = (await prisma.quest.findMany({ where: { boardId: b.id, storyId: story.id, draft: false, status: { in: ['open', 'active'] } }, include, orderBy: { createdAt: 'asc' } })).filter((q) => !q.offerCharacterId || myChars.has(q.offerCharacterId));
-  const out: MapBoardViewDto = { board: boardDto(b), quests: await toDtos(quests, false, req.user!.id, story.id) };
+  const out: MapBoardViewDto = { board: boardDto(b), quests: await toDtos(quests, false, req.user!.id, story.id), letters: await boardLetters(m, String(req.params.thingId)) };
   res.json(out);
 });
+
+async function boardLetters(m: StoryMap, thingId: string): Promise<MapBoardViewDto['letters']> {
+  const at = lettersOnBoard(m, thingId);
+  const byId = new Map((await prisma.letter.findMany({ where: { storyId: m.storyId, id: { in: at.map((l) => l.letterId) } } })).map((l) => [l.id, l]));
+  return at.flatMap(({ id, letterId }) => {
+    const l = byId.get(letterId);
+    return l ? [{ id, title: l.title, kind: l.kind as LetterKind, sender: l.sender }] : [];
+  });
+}
 
 /** Für die Tisch-Anzeige: Zettel eines Bretts (nur, was Spieler am offenen Brett sehen würden) */
 export async function displayBoard(boardId: string, storyId: string) {

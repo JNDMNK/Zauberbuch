@@ -819,7 +819,7 @@ in der Kampfhilfe schwebt die Leiste über der Karte (auf dem Handy steht sie da
 Werkzeuge und Menüs nur Symbole (Beschriftung als Tooltip), damit nichts über den Rand ragt. Die **Namen der Figuren**
 stehen auf dem Handy nur bei der eigenen Figur, der Figur am Zug und dem gewählten Ziel; jede andere zeigt ihren Namen
 (samt Abstand) für 3 Sekunden, wenn man sie antippt – so überlappen die Schilder auf kleinen Karten nicht. **Tastenkürzel:** V Ansehen · P Ping · M Messen · T Schablone · S Sichtlinie;
-DM: A Aufdecken · H Verdecken · N Markierung, in der Vorbereitung zusätzlich F Figur · W Mauern · B Behälter · R Raster.
+DM: A Aufdecken · H Verdecken · N Markierung, in der Vorbereitung zusätzlich F Figur · W Mauern · Q Brief · B Behälter · R Raster.
 
 **Neue Karte:** Im **DM-Bereich → Karten** legt **„Neue Karte“** fest, woher die Karte kommt: **„Karte hochladen“** nimmt
 ein fertiges Bild (Dungeon-, Stadt- oder Weltkarte), **„Selbst bauen“** öffnet den Karten-Editor, **„Dungeon auswürfeln“**
@@ -860,8 +860,9 @@ erzeugt eine fertige Karte zum Weiterbauen.
   der schwarzen Bretter auswählen, die unter Quests angelegt sind, und festlegen, ob **Spieler es selbst öffnen dürfen**.
   Kopien auf derselben Karte behalten die Verknüpfung, Raumvorlagen nicht. Eigene Objekte werden im Baukasten mit „Schwarzes
   Brett“ dazu.
-- **Fallen, Notizen:** Fallen und Raumnotizen schon beim Bauen setzen, verschieben und bearbeiten. Es sind dieselben wie in
-  der Kartenansicht: Was dort eingetragen wurde, erscheint auch im Editor, und umgekehrt.
+- **Fallen, Notizen, Briefe:** Fallen, Raumnotizen und [Briefe](#briefe-und-zettel) schon beim Bauen setzen, verschieben und bearbeiten. Es sind
+  dieselben wie in der Kartenansicht: Was dort eingetragen wurde, erscheint auch im Editor, und umgekehrt. Ein Brief auf
+  einem Tisch oder Brett wandert mit, wenn das Objekt verschoben wird. Kopien behalten Briefe, Raumvorlagen nicht.
 - **Bereich:** Rahmen um ein Stück Karte ziehen, dann **verschieben** (einfach ziehen), **kopieren, drehen, löschen** oder
   **als Vorlage speichern**. Mit kommt alles, was ganz im Rahmen liegt: Böden, Höhen, Mauern samt Rand, Türen, Objekte,
   Fallen und Notizen. Hebel bleiben mit allem verbunden, was mitkommt. Eine Kopie schwebt, bis „Einsetzen“ sie festmacht (Pfeiltasten schieben sie feldweise, R dreht, Esc bricht ab).
@@ -1238,7 +1239,7 @@ Wer die gewählte Geschichte leitet, hat im Hauptmenü **„DM“** (`/dm`) stat
 Master an einem Ort, links in einer festen Leiste (einklappbar; am Handy über den Knopf „Alle Bereiche“):
 
 - **Spielabend:** Überblick ([DM-Bildschirm](#dm-bildschirm)), Ablauf, Kampf
-- **Welt:** Karten, NPCs & Fraktionen, Quests, Handouts, Reisen
+- **Welt:** Karten, NPCs & Fraktionen, Quests, Handouts, Briefe & Zettel, Reisen
 - **Gruppe:** Kasse & Beute, Läden
 - **Vorbereitung:** Kampagnenbuch, Monster, Termine & Kalender
 
@@ -1383,7 +1384,7 @@ Nur der DM sieht den Check. Rot heißt, der Schritt lässt sich so nicht starten
 ### Geschichte exportieren/importieren
 
 DM-Bereich → **Mehr → „Export/Import“**: Die vorbereiteten Inhalte – Kampagnenbuch mit
-Bildern, Karten (ohne Figuren der Runde), Kalender, Handouts, NPCs, Quests mit schwarzen Brettern, Fraktionen und
+Bildern, Karten (ohne Figuren der Runde), Kalender, Handouts, Briefe und Zettel, NPCs, Quests mit schwarzen Brettern, Fraktionen und
 Sitzungspläne – als `.zauberbuch.json` herunterladen. Beim **Import** werden die Inhalte einer solchen Datei zu der
 gewählten Geschichte hinzugefügt; alle Einträge bekommen neue Kennungen, Verweise untereinander (Bildadressen in
 Texten, Folge-Quests, Bretter, Ruf, Kartenübergänge, Schritte im Ablauf) werden umgeschrieben. So lässt sich ein
@@ -1406,6 +1407,25 @@ angezeigt, der übrige Text darunter, geheime Stellen werden wie bei jeder Freig
 Im Handout-Fenster lässt sich das Bild **zoomen** (Plus/Minus bis 400 %, Doppeltipp, zwei Finger auf dem Handy) und
 vergrößert mit dem Finger verschieben. Mit **„Merken“** legt sich jeder Spieler Handouts zurecht – unter Handouts
 zeigt der Filter **„Gemerkt“** nur diese (für jeden einzeln, auf allen Geräten).
+### Briefe und Zettel
+
+Unter **DM-Bereich → Briefe & Zettel** schreibt der DM Briefe und Zettel mit Überschrift, Text (Markdown), Bild und
+Absender. Sie kommen auf zwei Wegen zu den Spielern:
+
+- **Auf der Karte:** Im Karten-Editor („Fallen, Notizen, Briefe“) oder in der Kartenansicht (Werkzeug **„Brief oder
+  Zettel“**, Taste Q, auch auf hochgeladenen Karten) auf einen Tisch, ein schwarzes Brett oder eine andere Stelle legen.
+  Spieler sehen im aufgedeckten Bereich nur, dass dort etwas liegt. Lesen und mitnehmen können sie es, wenn ihre Figur
+  höchstens 2 Felder entfernt steht und keine Mauer dazwischen ist. Hängt es an einem verknüpften Brett, das Spieler
+  öffnen dürfen, steht es dort zwischen den Quest-Zetteln.
+- **Übergeben:** Mit **„Übergeben“** landet der Brief direkt bei einem oder mehreren Charakteren, auf Wunsch „überbracht
+  von“ einem NPC. Beim Spieler geht er sofort auf, dazu kommt eine Benachrichtigung. Die anderen erfahren nichts davon.
+
+Ein mitgenommener Brief verschwindet von der Karte. Mit dem Häkchen **„Bleibt hängen“** bleibt er für die anderen da, und
+jeder Charakter kann sich eine Abschrift nehmen. Im **Inventar** steht er als Gegenstand mit einem Umschlag-Knopf, der ihn
+wieder öffnet. Er lässt sich wie jeder Gegenstand weitergeben oder in die Gruppenkasse legen, dort kann ihn die ganze
+Gruppe lesen. Der DM sieht, auf welchen Karten ein Brief liegt und wer ihn hat. Ändert er den Text, gilt das auch für
+schon verteilte Exemplare; löscht er ihn, ist er nirgends mehr lesbar.
+
 ### DM-Notizen (Kampagnenbuch)
 
 Dungeon Master einer Geschichte (und der Admin, sofern er dort nicht Spieler ist) sehen auf der Infotafel den
@@ -2321,6 +2341,9 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `GET`/`POST /api/shops/stories/:storyId` · `PATCH`/`DELETE /api/shops/:id` · `POST /api/shops/:id/items` · `PATCH`/`DELETE /api/shops/items/:id` · `POST /api/shops/items/:id/buy` · `POST /api/shops/:id/sell` | Mitglied (Verwalten: DM) | Läden: Laden `{ name, description, open, priceFactor, buyback }`, Waren `{ items: [{ name, priceCp, stock, weight, ref }] }`, kaufen `{ characterId, qty, payFrom: character \| party }`, verkaufen `{ characterId, index, qty }` |
 | `GET`/`POST /api/travel/stories/:storyId` · `PATCH`/`DELETE /api/travel/:id` · `POST`/`DELETE /api/travel/:id/day` | Mitglied (Verwalten: DM) | Reise-Modus: Reise `{ name, from, to, distance (km), pace, terrain, difficult, encounterChance, rations, showWeather, public }`, Reisetag `{ note? }` (Wetter, Begegnung, Rationen, Kalender), letzten Tag zurücknehmen |
 | `GET`/`POST /api/handouts/stories/:storyId` · `GET /api/handouts/:id` · `POST …/show` · `DELETE /api/handouts/:id` | Mitglied (anlegen/zeigen/löschen: DM) | Handouts: `{ title, body?, imageUrl? (/api/dm-notes/images/…), recipientIds? }` – leere Empfängerliste = alle |
+| `GET`/`POST /api/letters/stories/:storyId` · `PUT`/`DELETE /api/letters/:id` · `POST /api/letters/:id/give` | DM | Briefe und Zettel: `{ title, body?, imageUrl?, kind?: letter\|note, sender?, stays?, note? }`; übergeben mit `{ characterIds, from? }` |
+| `GET /api/letters/:id` | DM; wer ihn im Inventar oder in der Gruppenkasse hat | Brief wieder öffnen |
+| `GET /api/letters/maps/:mapId/:markId` · `POST …/take` | DM; Spieler, wenn die eigene Figur höchstens 2 Felder entfernt steht | Brief auf der Karte lesen, mitnehmen mit `{ characterId }` |
 | `GET /api/push/key` · `POST /api/push/subscribe` · `POST /api/push/unsubscribe` · `POST /api/push/test` | Angemeldet | Push: öffentlicher VAPID-Schlüssel und Zahl der eigenen Geräte, Abo `{ endpoint, keys: { p256dh, auth } }` an-/abmelden, Testnachricht an eigene Geräte |
 | `GET`/`POST /api/dice/stories/:storyId` | Mitglied der Geschichte | Würfe der Gruppe (letzte 50, verdeckte nur für DMs/Würfelnde) bzw. auf dem Server würfeln (`{ pool, modifier?, mode?, label?, characterName?, visibility }`) |
 | `GET /api/dice/stories/:storyId/stats?range=session\|all` | Mitglied der Geschichte | Würfelstatistik öffentlicher Würfe je Spieler/Charakter (`rows` mit Anzahl, W20, Ø W20, natürlichen 20/1) plus `lucky`/`unlucky`; `session` = letzte 12 Stunden |
@@ -2431,7 +2454,7 @@ Browsern durch: Kampf (Schaden, Zugwechsel mit Ansage beim Spieler), Karte mit N
 nach dem Aufdecken an), Charakterbogen (automatisch speichern, nach Neuladen erhalten), Einladung per E-Mail (der
 Testserver schreibt Mails mit `SMTP_HOST=json` und `MAIL_OUTBOX_DIR` als `mails.jsonl`, der Test öffnet den Link und
 setzt das Passwort) sowie Laden und Reise. `e2e/gamenight.spec.ts` spielt einen ganzen Spielabend vom Start bis
-zum Sitzungsbericht. `e2e/sight.spec.ts` prüft die geraden Sichtkanten durch ein Fenster, `e2e/daylight.spec.ts` das Tageslicht in Räumen, `e2e/tools.spec.ts` Sichtlinie, Rückgängig, Meilensteine, Monster-Baukasten,
+zum Sitzungsbericht. `e2e/sight.spec.ts` prüft die geraden Sichtkanten durch ein Fenster, `e2e/daylight.spec.ts` das Tageslicht in Räumen, `e2e/letters.spec.ts` Briefe vom Editor bis ins Inventar, `e2e/tools.spec.ts` Sichtlinie, Rückgängig, Meilensteine, Monster-Baukasten,
 Vorbereitungs-Check und Papierkorb. `e2e/mobile.spec.ts` prüft auf Handybreite, dass nichts seitlich übersteht,
 kein Titel neben Knöpfe gequetscht wird und Aufklappmenüs im Bild bleiben. Außerdem
 müssen Leiste, Kopfzeile, Fenster und Chat die sicheren Ränder des iPhones einhalten. In GitHub Actions läuft der Job „Browser-Tests“ bei jedem Push; das Image

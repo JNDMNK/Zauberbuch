@@ -561,7 +561,10 @@
     "container_limit": "Auf dieser Karte sind schon zu viele Behälter.",
     "container_thing_gone": "Dieses Objekt steht nicht mehr auf der Karte.",
     "container_fixed": "Dieser Behälter gehört zu einem Objekt der Karte. Verschiebe ihn im Karten-Editor.",
-    "map_rooms_full": "Die Sammlung der Raumvorlagen ist voll. Lösche zuerst eine alte Vorlage."
+    "map_rooms_full": "Die Sammlung der Raumvorlagen ist voll. Lösche zuerst eine alte Vorlage.",
+    "letter_too_far": "Deine Figur darf höchstens 2 Felder von dem Brief entfernt stehen.",
+    "letter_have": "Dieser Charakter hat den Brief schon.",
+    "letter_empty": "Schreibe einen Text oder wähle ein Bild."
   },
   "damageType": {
     "acid": "Säure",
@@ -1190,7 +1193,8 @@
       "series_cancelled": "Abgesagt: {{title}} („{{story}}“) am {{when}}",
       "series_restored": "Findet doch statt: {{title}} („{{story}}“) am {{when}}",
       "effect_ended": "{{character}}: {{effects}} ist abgelaufen",
-      "container_opened": "„{{name}}“ ist offen. Schau hinein und nimm dir, was du brauchst."
+      "container_opened": "„{{name}}“ ist offen. Schau hinein und nimm dir, was du brauchst.",
+      "letter_given": "Post für {{character}}: „{{title}}“"
     },
     "open": "Öffnen"
   },
@@ -2840,7 +2844,8 @@
       "note": "Raumnotiz",
       "pin": "Notiz-Nadel",
       "sight": "Sichtlinie",
-      "container": "Behälter"
+      "container": "Behälter",
+      "letter": "Brief oder Zettel"
     },
     "brush": "Pinsel",
     "revealAll": "Alles aufdecken",
@@ -2992,7 +2997,7 @@
     "editTools": "Bearbeiten",
     "settings": "Karten-Einstellungen",
     "show": "Zeigen",
-    "shortcutsHint": "Tastenkürzel: V Ansehen · P Ping · M Messen · T Schablone; DM: A Aufdecken · H Verdecken · N Markierung (in der Vorbereitung zusätzlich F Figur · W Mauern · U Übergang · G Gelände · L Licht · B Behälter · R Raster).",
+    "shortcutsHint": "Tastenkürzel: V Ansehen · P Ping · M Messen · T Schablone; DM: A Aufdecken · H Verdecken · N Markierung (in der Vorbereitung zusätzlich F Figur · W Mauern · U Übergang · G Gelände · L Licht · Q Brief · B Behälter · R Raster).",
     "link": {
       "link": "Übergang",
       "add": "Übergang anlegen",
@@ -3228,7 +3233,7 @@
         "height": "Höhe",
         "edge": "Mauer",
         "thing": "Objekte",
-        "mark": "Fallen, Notizen",
+        "mark": "Fallen, Notizen, Briefe",
         "erase": "Radierer",
         "pan": "Bewegen",
         "select": "Bereich"
@@ -3239,15 +3244,16 @@
         "height": "Wähle eine Stufe und male sie auf die Felder. Wer höher steht, sieht hinunter, aber von unten sieht niemand hinauf.",
         "edge": "Ziehe von Punkt zu Punkt, gerade oder schräg. Ein Tipp auf eine Mauer ändert ihre Art. Türen und Fenster setzt du ebenfalls mit einem Tipp.",
         "thing": "Tippe auf ein freies Feld zum Aufstellen. Ein Tipp auf ein Objekt wählt es aus, Ziehen verschiebt es.",
-        "erase": "Entfernt, was du zuerst triffst: Falle, Notiz, Objekt, Mauer, Aufgang oder Boden samt Höhe.",
+        "erase": "Entfernt, was du zuerst triffst: Falle, Notiz, Brief, Objekt, Mauer, Aufgang oder Boden samt Höhe.",
         "pan": "Verschiebe die Karte. Zwei Finger verschieben und zoomen immer.",
         "select": "Ziehe einen Rahmen um ein Stück der Karte oder setze eine Vorlage ein."
       },
       "markHints": {
         "trap": "Tippe auf ein Feld, um dort eine Falle zu legen. Ein Tipp auf eine Falle bearbeitet sie, Ziehen verschiebt sie. Nur du siehst sie.",
-        "note": "Tippe auf eine Stelle, um dort eine Raumnotiz zu setzen. Ein Tipp auf eine Notiz bearbeitet sie, Ziehen verschiebt sie. Nur du siehst sie."
+        "note": "Tippe auf eine Stelle, um dort eine Raumnotiz zu setzen. Ein Tipp auf eine Notiz bearbeitet sie, Ziehen verschiebt sie. Nur du siehst sie.",
+        "letter": "Tippe auf einen Tisch, ein schwarzes Brett oder eine andere Stelle, um dort einen Brief oder Zettel hinzulegen. Ein Tipp darauf bearbeitet ihn, Ziehen verschiebt ihn. Spieler lesen ihn aus der Nähe."
       },
-      "markKind": "Falle oder Notiz",
+      "markKind": "Falle, Notiz oder Brief",
       "marksFull": "Mehr passen nicht auf eine Karte.",
       "heightMode": "Höhe oder Aufgang",
       "level": "Höhenstufe",
@@ -3307,7 +3313,9 @@
         "traps_one": "{{count}} Falle",
         "traps_other": "{{count}} Fallen",
         "notes_one": "{{count}} Raumnotiz",
-        "notes_other": "{{count}} Raumnotizen"
+        "notes_other": "{{count}} Raumnotizen",
+        "letters_one": "{{count}} Brief oder Zettel",
+        "letters_other": "{{count}} Briefe und Zettel"
       },
       "leaveTitle": "Änderungen verwerfen?",
       "leaveText": "Du hast die Karte noch nicht gespeichert.",
@@ -4694,7 +4702,7 @@
     "button": "Export/Import",
     "hint": "Inhalte der Geschichte sichern oder aus einer Datei übernehmen",
     "title": "Geschichte exportieren/importieren",
-    "intro": "Gesichert werden die vorbereiteten Inhalte: Kampagnenbuch mit Bildern, Karten, Kalender, Handouts, NPCs, Quests mit schwarzen Brettern, Fraktionen und Sitzungspläne. Charaktere, Chat, Würfe, Kämpfe, Gruppenkasse und Mitglieder bleiben draußen.",
+    "intro": "Gesichert werden die vorbereiteten Inhalte: Kampagnenbuch mit Bildern, Karten, Kalender, Handouts, Briefe, NPCs, Quests mit schwarzen Brettern, Fraktionen und Sitzungspläne. Charaktere, Chat, Würfe, Kämpfe, Gruppenkasse und Mitglieder bleiben draußen.",
     "exportTitle": "Exportieren",
     "export": "Als Datei herunterladen",
     "importTitle": "Importieren",
@@ -4715,7 +4723,8 @@
       "factions": "Fraktionen",
       "events": "Ereignisse",
       "plans": "Pläne",
-      "images": "Bilder"
+      "images": "Bilder",
+      "letters": "Briefe"
     }
   },
   "rolls": {
@@ -5656,7 +5665,68 @@
       "shops": "Läden",
       "notes": "Kampagnenbuch",
       "monsters": "Monster",
-      "dates": "Termine & Kalender"
+      "dates": "Termine & Kalender",
+      "letters": "Briefe & Zettel"
+    }
+  },
+  "letters": {
+    "kind": "Art",
+    "letterOrNote": "Brief oder Zettel",
+    "hint": "Schreibe Briefe und Zettel, lege sie auf Karten oder übergib sie Charakteren. Wer einen hat, kann ihn im Inventar immer wieder öffnen.",
+    "empty": "Noch keine Briefe oder Zettel.",
+    "new": "Neuer Brief oder Zettel",
+    "edit": "Brief oder Zettel bearbeiten",
+    "title": "Überschrift",
+    "titlePlaceholder": "z. B. Versiegelter Brief",
+    "sender": "Absender",
+    "senderPlaceholder": "NPC wählen oder frei eintragen",
+    "body": "Text",
+    "stays": "Bleibt hängen",
+    "staysText": "Beim Mitnehmen verschwindet er nicht von der Karte. Jeder Charakter kann sich eine Abschrift nehmen, gut für Aushänge.",
+    "staysBadge": "bleibt hängen",
+    "staysHint": "Der Aushang bleibt für die anderen hängen.",
+    "staysHere": "Bleibt hier hängen, auch wenn ein Spieler eine Abschrift nimmt.",
+    "vanishes": "Verschwindet von der Karte, sobald ein Spieler ihn mitnimmt.",
+    "note": "Nur für dich",
+    "notePlaceholder": "z. B. was es damit auf sich hat",
+    "noteLine": "Nur für dich: {{note}}",
+    "editHint": "Änderungen gelten auch für Exemplare, die schon auf Karten liegen oder in Inventaren stecken.",
+    "read": "Lesen",
+    "take": "Mitnehmen",
+    "copy": "Abschrift nehmen",
+    "leave": "Liegen lassen",
+    "for": "Für",
+    "taken": "„{{title}}“ ist jetzt im Inventar von {{name}}. Dort kannst du ihn wieder öffnen.",
+    "haveAlready": "{{names}} hat ihn schon im Inventar.",
+    "gone": "Dieser Brief ist nicht mehr da.",
+    "give": "Übergeben",
+    "giveTitle": "„{{title}}“ übergeben",
+    "giveTo": "An",
+    "from": "Überbracht von",
+    "fromPlaceholder": "NPC, optional",
+    "hasIt": "hat ihn schon",
+    "giveHint": "Er landet im Inventar und öffnet sich sofort beim Spieler. Die anderen erfahren nichts davon.",
+    "given": "„{{title}}“ übergeben an {{names}}",
+    "noCharacters": "In dieser Geschichte gibt es noch keine Charaktere.",
+    "place": "Brief oder Zettel hinlegen",
+    "saveAndPlace": "Speichern und hinlegen",
+    "other": "Anderen wählen",
+    "pick": "Vorhandene Briefe und Zettel",
+    "remove": "Von der Karte nehmen",
+    "onMaps": "Auf Karte: {{names}}",
+    "heldBy": "Im Besitz von {{names}}",
+    "nowhere": "Noch nicht verteilt",
+    "deleteTitle": "Brief löschen?",
+    "deleteText": "„{{title}}“ wird endgültig gelöscht.",
+    "deleteUsed": "Er verschwindet auch von den Karten, und wer ihn im Inventar hat, kann ihn nicht mehr lesen.",
+    "mapHint": "Klick auf die Karte legt dort einen Brief oder Zettel hin. Spieler lesen ihn, wenn ihre Figur höchstens 2 Felder entfernt steht.",
+    "kinds": {
+      "letter": "Brief",
+      "note": "Zettel"
+    },
+    "broughtBy": {
+      "letter": "{{name}} übergibt dir einen Brief.",
+      "note": "{{name}} steckt dir einen Zettel zu."
     }
   }
 }

@@ -170,14 +170,14 @@ shopsRouter.post('/items/:id/buy', async (req, res) => {
   }
   // Ware ausliefern
   if (c && sheet) {
-    const same = sheet.inventory.find((x) => x.name === item.name && (x.ref ?? null) === item.ref);
+    const same = sheet.inventory.find((x) => x.name === item.name && !x.letterId && (x.ref ?? null) === item.ref);
     if (same) same.qty = Math.min(100000, same.qty + input.qty);
     else {
       if (sheet.inventory.length >= 300) throw badRequest('inventory_full', 'Inventory is full');
       sheet.inventory.push({ name: item.name, qty: input.qty, weight: item.weight, ref: item.ref });
     }
   } else {
-    const same = await prisma.partyItem.findFirst({ where: { storyId: shop.storyId, name: item.name, ref: item.ref } });
+    const same = await prisma.partyItem.findFirst({ where: { storyId: shop.storyId, name: item.name, ref: item.ref, letterId: null } });
     if (same) await prisma.partyItem.update({ where: { id: same.id }, data: { qty: Math.min(100000, same.qty + input.qty) } });
     else await prisma.partyItem.create({ data: { storyId: shop.storyId, name: item.name, qty: input.qty, weight: item.weight, ref: item.ref } });
   }

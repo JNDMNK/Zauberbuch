@@ -67,7 +67,7 @@ async function audience(storyId: string, recipientIds: string[], senderId: strin
 }
 
 /** Bilder im Handout (Titelbild und Bilder im Text) für Mitglieder freigeben */
-async function publishImages(storyId: string, imageUrl: string | null, body: string) {
+export async function publishImages(storyId: string, imageUrl: string | null, body: string) {
   const ids = [imageUrl ?? '', body].flatMap((s) => [...s.matchAll(/\/api\/dm-notes\/images\/([a-z0-9]+)/g)].map((m) => m[1]));
   if (ids.length) await prisma.dmNoteImage.updateMany({ where: { id: { in: ids }, storyId }, data: { public: true } });
 }

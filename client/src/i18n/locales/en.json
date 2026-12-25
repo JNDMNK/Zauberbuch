@@ -561,7 +561,10 @@
     "container_limit": "There are too many containers on this map.",
     "container_thing_gone": "This object is no longer on the map.",
     "container_fixed": "This container belongs to an object of the map. Move it in the map editor.",
-    "map_rooms_full": "The collection of room templates is full. Delete an old template first."
+    "map_rooms_full": "The collection of room templates is full. Delete an old template first.",
+    "letter_too_far": "Your token must be at most 2 cells away from the letter.",
+    "letter_have": "This character already has the letter.",
+    "letter_empty": "Write some text or choose an image."
   },
   "damageType": {
     "acid": "Acid",
@@ -1190,7 +1193,8 @@
       "series_cancelled": "Cancelled: {{title}} (“{{story}}”) on {{when}}",
       "series_restored": "Back on: {{title}} (“{{story}}”) on {{when}}",
       "effect_ended": "{{character}}: {{effects}} has ended",
-      "container_opened": "“{{name}}” is open. Look inside and take what you need."
+      "container_opened": "“{{name}}” is open. Look inside and take what you need.",
+      "letter_given": "Mail for {{character}}: “{{title}}”"
     },
     "open": "Open"
   },
@@ -2840,7 +2844,8 @@
       "note": "Room note",
       "pin": "Note pin",
       "sight": "Line of sight",
-      "container": "Container"
+      "container": "Container",
+      "letter": "Letter or note"
     },
     "brush": "Brush",
     "revealAll": "Reveal all",
@@ -2992,7 +2997,7 @@
     "editTools": "Edit",
     "settings": "Map settings",
     "show": "Show",
-    "shortcutsHint": "Shortcuts: V View · P Ping · M Measure · T Template; DM: A Reveal · H Hide · N Marker (when preparing also F Token · W Walls · U Transition · G Terrain · L Light · B Container · R Grid).",
+    "shortcutsHint": "Shortcuts: V View · P Ping · M Measure · T Template; DM: A Reveal · H Hide · N Marker (when preparing also F Token · W Walls · U Transition · G Terrain · L Light · Q Letter · B Container · R Grid).",
     "link": {
       "link": "Transition",
       "add": "Add transition",
@@ -3228,7 +3233,7 @@
         "height": "Height",
         "edge": "Wall",
         "thing": "Objects",
-        "mark": "Traps, notes",
+        "mark": "Traps, notes, letters",
         "erase": "Eraser",
         "pan": "Move",
         "select": "Area"
@@ -3239,15 +3244,16 @@
         "height": "Pick a level and paint it onto the squares. Whoever stands higher can look down, but nobody can see up from below.",
         "edge": "Drag from point to point, straight or diagonal. Tap a wall to change its type, or to add a door or window.",
         "thing": "Tap a free square to place an object. Tap an object to select it, drag to move it.",
-        "erase": "Removes whatever you hit first: trap, note, object, wall, way up, or floor with its height.",
+        "erase": "Removes whatever you hit first: trap, note, letter, object, wall, way up, or floor with its height.",
         "pan": "Move the map. Two fingers always move and zoom.",
         "select": "Drag a frame around part of the map, or place a template."
       },
       "markHints": {
         "trap": "Tap a square to set a trap there. Tap a trap to edit it, drag to move it. Only you can see it.",
-        "note": "Tap a spot to place a room note. Tap a note to edit it, drag to move it. Only you can see it."
+        "note": "Tap a spot to place a room note. Tap a note to edit it, drag to move it. Only you can see it.",
+        "letter": "Tap a table, a notice board or any other spot to place a letter or note there. Tap it to edit, drag to move it. Players can read it from close by."
       },
-      "markKind": "Trap or note",
+      "markKind": "Trap, note or letter",
       "marksFull": "A map cannot hold any more.",
       "heightMode": "Height or way up",
       "level": "Height level",
@@ -3307,7 +3313,9 @@
         "traps_one": "{{count}} trap",
         "traps_other": "{{count}} traps",
         "notes_one": "{{count}} room note",
-        "notes_other": "{{count}} room notes"
+        "notes_other": "{{count}} room notes",
+        "letters_one": "{{count}} letter or note",
+        "letters_other": "{{count}} letters and notes"
       },
       "leaveTitle": "Discard changes?",
       "leaveText": "You have not saved the map yet.",
@@ -4694,7 +4702,7 @@
     "button": "Export/Import",
     "hint": "Back up the story content or take it over from a file",
     "title": "Export/import story",
-    "intro": "Exports the prepared content: campaign book with images, maps, calendar, handouts, NPCs, quests with notice boards, factions and session plans. Characters, chat, rolls, fights, party stash and members are left out.",
+    "intro": "Exports the prepared content: campaign book with images, maps, calendar, handouts, letters, NPCs, quests with notice boards, factions and session plans. Characters, chat, rolls, fights, party stash and members are left out.",
     "exportTitle": "Export",
     "export": "Download as file",
     "importTitle": "Import",
@@ -4715,7 +4723,8 @@
       "factions": "Factions",
       "events": "Events",
       "plans": "Plans",
-      "images": "Images"
+      "images": "Images",
+      "letters": "Letters"
     }
   },
   "rolls": {
@@ -5656,7 +5665,68 @@
       "shops": "Shops",
       "notes": "Campaign book",
       "monsters": "Monsters",
-      "dates": "Dates & calendar"
+      "dates": "Dates & calendar",
+      "letters": "Letters & notes"
+    }
+  },
+  "letters": {
+    "kind": "Kind",
+    "letterOrNote": "Letter or note",
+    "hint": "Write letters and notes, place them on maps or hand them to characters. Whoever has one can open it again from the inventory at any time.",
+    "empty": "No letters or notes yet.",
+    "new": "New letter or note",
+    "edit": "Edit letter or note",
+    "title": "Title",
+    "titlePlaceholder": "e.g. Sealed letter",
+    "sender": "Sender",
+    "senderPlaceholder": "Pick an NPC or type a name",
+    "body": "Text",
+    "stays": "Stays in place",
+    "staysText": "It does not vanish from the map when taken. Each character can take a copy, good for public notices.",
+    "staysBadge": "stays in place",
+    "staysHint": "The notice stays in place for the others.",
+    "staysHere": "Stays here even when a player takes a copy.",
+    "vanishes": "Vanishes from the map as soon as a player takes it.",
+    "note": "Only for you",
+    "notePlaceholder": "e.g. what it is really about",
+    "noteLine": "Only for you: {{note}}",
+    "editHint": "Changes also apply to copies already on maps or in inventories.",
+    "read": "Read",
+    "take": "Take",
+    "copy": "Take a copy",
+    "leave": "Leave it",
+    "for": "For",
+    "taken": "“{{title}}” is now in {{name}}’s inventory. You can open it again there.",
+    "haveAlready": "{{names}} already has it in the inventory.",
+    "gone": "This letter is no longer here.",
+    "give": "Hand over",
+    "giveTitle": "Hand over “{{title}}”",
+    "giveTo": "To",
+    "from": "Delivered by",
+    "fromPlaceholder": "NPC, optional",
+    "hasIt": "already has it",
+    "giveHint": "It goes into the inventory and opens for the player right away. The others are not told.",
+    "given": "“{{title}}” handed to {{names}}",
+    "noCharacters": "This story has no characters yet.",
+    "place": "Place a letter or note",
+    "saveAndPlace": "Save and place",
+    "other": "Choose another",
+    "pick": "Existing letters and notes",
+    "remove": "Take off the map",
+    "onMaps": "On map: {{names}}",
+    "heldBy": "Held by {{names}}",
+    "nowhere": "Not handed out yet",
+    "deleteTitle": "Delete letter?",
+    "deleteText": "“{{title}}” will be deleted permanently.",
+    "deleteUsed": "It also vanishes from maps, and whoever has it in their inventory can no longer read it.",
+    "mapHint": "Click the map to place a letter or note. Players can read it when their token is at most 2 cells away.",
+    "kinds": {
+      "letter": "Letter",
+      "note": "Note"
+    },
+    "broughtBy": {
+      "letter": "{{name}} hands you a letter.",
+      "note": "{{name}} slips you a note."
     }
   }
 }

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { LetterKind } from './letters';
 import { patchSchema } from './patch';
 import { lootSchema } from './party';
 
@@ -72,6 +73,8 @@ export interface QuestBoardDto {
 export interface MapBoardViewDto {
   board: QuestBoardDto;
   quests: QuestDto[];
+  /** Briefe und Zettel, die der DM an dieses Brett gehängt hat (id = Stelle auf der Karte) */
+  letters: { id: string; title: string; kind: LetterKind; sender: string }[];
 }
 
 export interface QuestResponseDto {
