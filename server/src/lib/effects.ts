@@ -72,7 +72,7 @@ export async function calendarChanged(storyId: string, before: CalendarState & {
 }
 
 /** Rast: beendet Effekte bis zur kurzen bzw. langen Rast (lange Rast beendet beide) */
-export async function restEnds(where: { characterId: string } | { character: { storyId: string }; storyId: string }, kind: 'short' | 'long', by: string | null): Promise<EndedEffect[]> {
+export async function restEnds(where: { characterId: string | { in: string[] } } | { character: { storyId: string }; storyId: string }, kind: 'short' | 'long', by: string | null): Promise<EndedEffect[]> {
   const list = await prisma.activeEffect.findMany({ where: { ...where, endedAt: null, rest: { in: kind === 'long' ? ['short', 'long'] : ['short'] } }, include });
   return end(list, 'rest', by);
 }

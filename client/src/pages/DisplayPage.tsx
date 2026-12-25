@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Maximize, Minimize, Skull } from 'lucide-react';
-import { compareByInitiative, type CombatantDto, type DisplayDto, type DisplayRollDto } from '@zauberbuch/shared';
+import { Maximize, Minimize, Pin, Skull } from 'lucide-react';
+import { compareByInitiative, type CombatantDto, type DisplayDto, type DisplayRollDto, type LetterDto } from '@zauberbuch/shared';
 import { emitLiveEvent, type LiveEvent } from '../hooks/useLiveEvents';
 import { useAuth } from '../context/AuthContext';
 import { MapViewer, type TokenCombatInfo } from '../components/maps/MapViewer';
 import { CorkBoard, QuestNote, noteTilt } from '../components/quests/QuestBits';
+import { LetterIcon } from '../components/letters/LetterView';
 import { AmbiencePlayer, WeatherLayer } from '../components/display/Ambience';
 import { Markdown } from '../components/Markdown';
 import { DiceTumble } from '../components/display/DiceTumble';
@@ -183,7 +184,10 @@ export function DisplayPage() {
             {data.state.kind === 'board' && data.board && (
               <div className="mx-auto h-full max-w-[1800px] overflow-auto">
                 <CorkBoard board={data.board} large>
-                  {data.board.quests.length === 0 ? (
+                  {data.board.letters.map((l) => (
+                    <TvLetter key={l.id} letter={l} />
+                  ))}
+                  {data.board.quests.length === 0 && data.board.letters.length > 0 ? null : data.board.quests.length === 0 ? (
                     <li className="col-span-full rounded bg-[#f6ecd2]/80 p-6 text-center text-2xl italic text-ink">{t('display.boardEmpty')}</li>
                   ) : (
                     data.board.quests.map((q) => <QuestNote key={q.id} quest={q} rotate={noteTilt(q.id)} large />)
@@ -247,6 +251,26 @@ export function DisplayPage() {
         {full ? t('display.exitFullscreen') : t('display.fullscreen')}
       </button>
     </div>
+  );
+}
+
+/** Brief oder Zettel am schwarzen Brett: gleich lesbar, lange Texte gekürzt */
+function TvLetter({ letter }: { letter: LetterDto }) {
+  return (
+    <li className={`letter-paper relative rounded-sm p-4 pt-6 text-ink shadow-[2px_4px_10px_rgba(0,0,0,0.35)] ${letter.kind === 'note' ? 'bg-[#f8e9a8]' : 'bg-[#f6ecd2]'}`} style={{ transform: `rotate(${noteTilt(letter.id)}deg)` }} data-testid="tv-letter">
+      <Pin className="absolute left-1/2 top-1 h-4 w-4 -translate-x-1/2 fill-red-700 text-red-900" aria-hidden="true" />
+      <h4 className="flex items-start gap-3 font-display text-3xl font-bold leading-tight">
+        <LetterIcon kind={letter.kind} className="mt-1 h-7 w-7 shrink-0" />
+        <span className="min-w-0 break-words">{letter.title}</span>
+      </h4>
+      {letter.imageUrl && <img src={letter.imageUrl} alt="" className="mx-auto mt-3 max-h-[35vh] rounded-sm" />}
+      {letter.body.trim() && (
+        <div className="mt-3 line-clamp-[12] break-words text-xl">
+          <Markdown className="[&_p]:whitespace-pre-line">{letter.body}</Markdown>
+        </div>
+      )}
+      {letter.sender && <p className="mt-3 text-right text-xl italic">{letter.sender}</p>}
+    </li>
   );
 }
 

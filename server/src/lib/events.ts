@@ -36,8 +36,8 @@ export type LiveEvent =
   | { type: 'map_ping'; storyId: string; mapId: string; x: number; y: number; by: string; userId: string }
   /** Karte bei den Spielern groß öffnen */
   | { type: 'map_show'; storyId: string; mapId: string; by: string }
-  /** Bogen wurde vom Server geändert (z. B. Gruppenkasse) – offene Bögen laden neu */
-  | { type: 'character'; characterId: string }
+  /** Bogen wurde vom Server geändert (z. B. Gruppenkasse) – offene Bögen laden neu; rest = lange Rast der Gruppe */
+  | { type: 'character'; characterId: string; rest?: boolean }
   /** Meilenstein freigegeben: der Stufenaufstieg öffnet sich beim Besitzer */
   | { type: 'level_up'; storyId: string; characterId: string }
   /** Tisch-Anzeige: anderer Inhalt oder neuer Link */

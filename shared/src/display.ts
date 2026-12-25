@@ -2,6 +2,7 @@ import { z } from 'zod';
 import type { EncounterDto } from './combat';
 import type { StoryMapDto } from './maps';
 import type { DiceStatsDto } from './dice';
+import type { LetterDto } from './letters';
 
 /**
  * Tisch-Anzeige: ein Bildschirm am Spieltisch (z. B. TV), der über einen geheimen Link ohne Anmeldung zeigt, was der
@@ -100,5 +101,5 @@ export interface DisplayDto {
   recap: { title: string; body: string; date: string } | null;
   /** Würfelstatistik des Spielabends */
   diceStats: DiceStatsDto | null;
-  board: { id: string; name: string; description: string; open: boolean; quests: { id: string; title: string; description: string; giver: string; reward: string; participants: string[] }[] } | null;
+  board: { id: string; name: string; description: string; open: boolean; quests: { id: string; title: string; description: string; giver: string; reward: string; participants: string[] }[]; /** Briefe, die auf der Karte an diesem Brett hängen (Bildadresse über den Anzeige-Link) */ letters: LetterDto[] } | null;
 }
