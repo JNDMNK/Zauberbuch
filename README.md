@@ -820,10 +820,11 @@ stehen auf dem Handy nur bei der eigenen Figur, der Figur am Zug und dem gewähl
 DM: A Aufdecken · H Verdecken · N Markierung, in der Vorbereitung zusätzlich F Figur · W Mauern · B Behälter · R Raster.
 
 **Neue Karte:** Im **DM-Bereich → Karten** legt **„Neue Karte“** fest, woher die Karte kommt: **„Karte hochladen“** nimmt
-ein fertiges Bild (Dungeon-, Stadt- oder Weltkarte), **„Selbst bauen“** öffnet den Karten-Editor.
+ein fertiges Bild (Dungeon-, Stadt- oder Weltkarte), **„Selbst bauen“** öffnet den Karten-Editor, **„Dungeon auswürfeln“**
+erzeugt eine fertige Karte zum Weiterbauen.
 
 **Karten-Editor:** Start mit leerer Karte (16 × 12 bis 50 × 36 Felder, Untergrund wählbar) oder einem Beispiel
-(Taverne, Gruft, Felsenpass). Werkzeuge (Tasten 1 bis 8):
+(Taverne, Gruft, Felsenpass). Werkzeuge (Tasten 1 bis 9):
 
 - **Raum:** Rechteck aufziehen, Boden und Mauern entstehen zusammen, wahlweise mit **schrägen Ecken**. Räume nebeneinander
   teilen sich die Mauer. „Bodenart“ und „Mauerart“ schalten die Auswahl um.
@@ -849,7 +850,21 @@ ein fertiges Bild (Dungeon-, Stadt- oder Weltkarte), **„Selbst bauen“** öff
   im Baukasten mit „Hebel oder Schalter“ dazu, etwa ein Bücherregal vor einer Geheimtür.
 - **Fallen, Notizen:** Fallen und Raumnotizen schon beim Bauen setzen, verschieben und bearbeiten. Es sind dieselben wie in
   der Kartenansicht: Was dort eingetragen wurde, erscheint auch im Editor, und umgekehrt.
+- **Bereich:** Rahmen um ein Stück Karte ziehen, dann **verschieben** (einfach ziehen), **kopieren, drehen, löschen** oder
+  **als Vorlage speichern**. Mit kommt alles, was ganz im Rahmen liegt: Böden, Höhen, Mauern samt Rand, Türen, Objekte,
+  Fallen und Notizen. Hebel bleiben mit allem verbunden, was mitkommt. Eine Kopie schwebt, bis „Einsetzen“ sie festmacht (Pfeiltasten schieben sie feldweise, R dreht, Esc bricht ab).
+  Leerer Fels im Stück überdeckt nichts, Türen in einer gemeinsamen Mauer bleiben. Wo etwas wegkommt, wird der Boden wie
+  die Umgebung. Beim Verschieben behalten Truhen ihren Inhalt, Kopien sind leer. **Strg/⌘ + C** und **V** gehen auch.
+- **Raumvorlagen** (im Werkzeug „Bereich“): eigene Räume und fünf mitgelieferte (Schankraum, Küche, Schlafzimmer,
+  Altarraum, Grabkammer) auf jeder Karte einsetzen. Die Sammlung teilen sich alle Dungeon Master; umbenennen und löschen
+  geht, während die Vorlage schwebt. Karten behalten, was schon eingesetzt ist.
 - **Radierer** und **Bewegen**; zwei Finger oder das Mausrad zoomen immer. **Strg/⌘ + Z** macht rückgängig.
+
+**Dungeon auswürfeln:** Name, Größe und Stil wählen (**Verlies, Gruft, Kanalisation, Höhle**), „Neu würfeln“, bis die
+Vorschau gefällt, dann „Im Editor öffnen“. Räume, Gänge, Türen, Licht und Einrichtung sind gesetzt, dazu ein Eingang und
+möglichst weit davon eine Schatzkammer, manchmal hinter einer Geheimtür. Jeder Raum ist erreichbar. Mit **„Raumvorlagen
+einbauen“** kommen eigene Vorlagen dazu (flache, zusammenhängende Räume bis zur halben Kartengröße, höchstens 14 × 14).
+Gespeichert wird erst mit „Fertig“.
 
 **„Ausprobieren“** zeigt vor dem Speichern, was eine Figur sieht, hell oder dunkel. Beim Speichern entstehen das
 Kartenbild und daraus **Mauern, Türen, Fenster, Lichtquellen und schwieriges Gelände** (Geröll, morsche Dielen, Eis, Sumpf, Wasser, Säure, Lava, Abgrund); Säulen,
@@ -2234,6 +2249,7 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `PUT /api/auth/me/avatar` · `GET /api/avatars/:userId?v=` | angemeldet | Eigenes Profilbild setzen (`{ avatar: Data-URL \| null }`, PNG/JPEG/WebP, im Browser auf 256 px zugeschnitten) bzw. abrufen |
 | `GET`/`POST /api/polls/stories/:storyId` · `PUT /api/polls/:id/votes` · `POST …/decide` · `POST …/status` · `DELETE /api/polls/:id` | Mitglied (anlegen/festlegen/löschen: DM) | Terminabstimmung: `{ title, note?, options: [ISO] }`, Stimmen `{ votes: { optionId: yes\|maybe\|no\|null } }`, festlegen `{ optionId }`, Status `{ status: open\|cancelled }` |
 | `GET`/`POST /api/map-objects?storyId=` · `PUT`/`DELETE /api/map-objects/:id?storyId=` | DM der angegebenen Geschichte | eigene Objekte für den Karten-Editor, gemeinsam für alle DMs (`{ name, w, h, light?, blocks?, flat?, container?, parts }`) |
+| `GET`/`POST /api/map-rooms?storyId=` · `PUT`/`DELETE /api/map-rooms/:id?storyId=` | DM der angegebenen Geschichte | Raumvorlagen für den Karten-Editor, gemeinsam für alle DMs (`{ name, plan }`, plan = Bauplan des Ausschnitts; `PUT` ändert nur den Namen) |
 | `GET`/`POST /api/npcs/stories/:storyId` · `PUT`/`DELETE /api/npcs/:id` · `PUT /api/npcs/:id/note` | Mitglied | NPC-Verzeichnis: `{ name, role?, location?, attitude?, description?, imageUrl?, revealed? }`. DM: Einträge für alle (sichtbar wenn `revealed`); Spieler: private eigene Einträge (ohne Bild/Freigabe). Notiz `{ body }` privat je Mitglied. DM-Notizen: `POST /api/dm-notes/:id/share` mit `{ to: "npc" }`; `GET /api/npcs/:id/mentions` listet Beiträge/DM-Notizen mit `@[Name]` |
 | `PATCH /api/combat/encounters/:id` `{ mapId }` | DM | Karte verknüpfen (`null` = lösen); Figuren der Teilnehmer werden auf der Karte aufgestellt bzw. abgeglichen |
 | `POST /api/combat/encounters/:id/loot` | DM | Beute verteilen `{ coins: { pp, gp, ep, sp, cp }, coinsTarget: party\|split\|<Charakter-ID>, splitAmong?, items: [{ name, qty, target, magicItemId?, catalogId? }] }` |

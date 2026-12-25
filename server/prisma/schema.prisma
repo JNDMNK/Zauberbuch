@@ -1710,3 +1710,14 @@ model MapObject {
 
   @@index([name])
 }
+
+/// Raumvorlagen des Karten-Editors, gemeinsam für alle Dungeon Master; data = Bauplan des Ausschnitts (JSON)
+model MapRoom {
+  id        String   @id @default(cuid())
+  name      String
+  data      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([name])
+}

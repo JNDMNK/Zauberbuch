@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, Bomb, BrickWall, Check, DoorClosed, DoorOpen, Eraser, Fence, Hand, Joystick, Lightbulb, Maximize, Minus, Moon, Mountain, Paintbrush, Pencil, Play, Plus, Redo2, RotateCw, Sofa, SquareDashed, Sun, Trash2, Undo2 } from 'lucide-react';
-import { FLOORS, MAX_HEIGHT, RAMP_KINDS, cliffNear, levelOf, leverTargets, planLevers, planRelief, pullLever, setLever, toggleTarget, type MapNote, type MapTrap, setHeight, setRamp, type RampKind, WALL_STYLE_KEYS, seeThrough, addThing, addWall, addRoom, changeThing, addExplored, computeDaylight, roomShade, computeSightArea, computeVisibility, derivePlan, edgeNear, floorAt, lineLength, lineNear, onLine, ownIdOf, ownType, paintAt, paintFloor, parseEdge, planGrid, removeLine, removeThing, setEdges, setOwn, sizeOf, splitMarks, swapOwn, thingAt, thingInfo, tidyPlan, toggleHole, type EdgeKind, type Floor, type MapPlan, type MapSky, type MapWall, type WallStyle, type OwnThing, type OwnThingDto, type FogDetail, hazardDice, hazardOfFloor, setHazardDice } from '@zauberbuch/shared';
+import { ArrowLeft, Bomb, BrickWall, Check, Copy, DoorClosed, DoorOpen, Eraser, Fence, Hand, Joystick, Lightbulb, Maximize, Minus, Moon, Mountain, Paintbrush, Pencil, Play, Plus, Redo2, RotateCw, Sofa, SquareDashed, Sun, Trash2, Undo2 } from 'lucide-react';
+import { PIECE_MAX_LINES, PIECE_MAX_NOTES, PIECE_MAX_THINGS, PIECE_MAX_TRAPS, clampPiece, clearPiece, cutPiece, movePiece, pastePiece, pieceFits, rotatePiece, type PlanRect, type RoomTemplateDto, FLOORS, MAX_HEIGHT, RAMP_KINDS, cliffNear, levelOf, leverTargets, planLevers, planRelief, pullLever, setLever, toggleTarget, type MapNote, type MapTrap, setHeight, setRamp, type RampKind, WALL_STYLE_KEYS, seeThrough, addThing, addWall, addRoom, changeThing, addExplored, computeDaylight, roomShade, computeSightArea, computeVisibility, derivePlan, edgeNear, floorAt, lineLength, lineNear, onLine, ownIdOf, ownType, paintAt, paintFloor, parseEdge, planGrid, removeLine, removeThing, setEdges, setOwn, sizeOf, splitMarks, swapOwn, thingAt, thingInfo, tidyPlan, toggleHole, type EdgeKind, type Floor, type MapPlan, type MapSky, type MapWall, type WallStyle, type OwnThing, type OwnThingDto, type FogDetail, hazardDice, hazardOfFloor, setHazardDice } from '@zauberbuch/shared';
 import { NoteDialog, NotesLayer, TrapDialog, TrapsLayer } from '../MapLayers';
 import { cutSight, paintShade, paintVeil } from '../SightFog';
 import { errorMessage } from '../../../lib/errors';
@@ -16,12 +16,16 @@ import { S } from './sketch';
 import { Chips, Swatch, ThingPalette, Tile, Tiles, useThingName } from './controls';
 import { LeverPanel } from './LeverPanel';
 import { ObjectBuilder, blankObject } from './ObjectBuilder';
+import { AreaPanel } from './AreaPanel';
 import { api } from '../../../lib/api';
 
-type Tool = 'room' | 'floor' | 'height' | 'edge' | 'thing' | 'mark' | 'erase' | 'pan';
-const TOOLS: [Tool, typeof Hand][] = [['room', SquareDashed], ['floor', Paintbrush], ['height', Mountain], ['edge', BrickWall], ['thing', Sofa], ['mark', Bomb], ['erase', Eraser], ['pan', Hand]];
+type Tool = 'room' | 'floor' | 'height' | 'edge' | 'thing' | 'mark' | 'erase' | 'pan' | 'select';
+const TOOLS: [Tool, typeof Hand][] = [['room', SquareDashed], ['floor', Paintbrush], ['height', Mountain], ['edge', BrickWall], ['thing', Sofa], ['mark', Bomb], ['erase', Eraser], ['pan', Hand], ['select', Copy]];
 const EDGES: EdgeKind[] = ['wall', 'door', 'gate', 'secret', 'window'];
 type Pt = { x: number; y: number };
+/** schwebendes Kartenstück: liegt schon sichtbar auf der Karte (base), ist aber noch nicht eingesetzt; from = verschobener Bereich, sonst eine Kopie */
+type Float = PlanAt & { piece: MapPlan; base: MapPlan; from: PlanRect | null; room: string | null };
+type PlanAt = { i: number; j: number };
 type View = { k: number; x: number; y: number };
 type Erased = 'mark' | 'thing' | 'edge' | 'ramp' | 'floor' | null;
 type Gesture =
@@ -33,7 +37,9 @@ type Gesture =
   | { kind: 'mark'; base: MapPlan; id: string; from: Pt; dx: number; dy: number }
   | { kind: 'move'; base: MapPlan; id: string; dx: number; dy: number }
   | { kind: 'pan'; sx: number; sy: number; v: View }
-  | { kind: 'hero' };
+  | { kind: 'hero' }
+  | { kind: 'area'; a: Pt; b: Pt }
+  | { kind: 'carry'; dx: number; dy: number; /** gewählter Bereich: beim Loslassen gleich einsetzen */ drop: boolean };
 
 /** lange, fast gerade Züge meinen eine gerade Mauer (ein Feld daneben ist am Handy schnell passiert) */
 const straighten = (a: Pt, b: Pt): Pt => {
@@ -47,7 +53,10 @@ export function MapBuilder({ storyId, initial, name, indoor, skies, onClose, onS
   const toast = useToast();
   const [hist, setHist] = useState<{ past: MapPlan[]; now: MapPlan; next: MapPlan[] }>({ past: [], now: initial, next: [] });
   const [live, setLive] = useState<MapPlan | null>(null);
-  const plan = live ?? hist.now;
+  const [area, setArea] = useState<PlanRect | null>(null);
+  const [float, setFloat] = useState<Float | null>(null);
+  const floated = useMemo(() => float && (float.from ? movePiece(float.base, float.from, float) : pastePiece(float.base, float.piece, float.i, float.j)), [float]);
+  const plan = live ?? floated ?? hist.now;
   const [tool, setTool] = useState<Tool>('room');
   const [floor, setFloor] = useState<Floor>('s');
   const [brush, setBrush] = useState(1);
@@ -102,9 +111,10 @@ export function MapBuilder({ storyId, initial, name, indoor, skies, onClose, onS
   const [hover, setHover] = useState<Pt | null>(null);
 
   const commit = useCallback((p: MapPlan) => setHist((h) => (p === h.now ? h : { past: [...h.past.slice(-79), h.now], now: p, next: [] })), []);
-  const undo = () => (setSel(null), setHist((h) => (h.past.length ? { past: h.past.slice(0, -1), now: h.past[h.past.length - 1], next: [h.now, ...h.next] } : h)));
-  const redo = () => (setSel(null), setHist((h) => (h.next.length ? { past: [...h.past, h.now], now: h.next[0], next: h.next.slice(1) } : h)));
-  const dirty = hist.now !== initial;
+  // ein schwebendes Stück ist noch kein Schritt, Rückgängig nimmt es einfach weg
+  const undo = () => float ? setFloat(null) : (setSel(null), setArea(null), setHist((h) => (h.past.length ? { past: h.past.slice(0, -1), now: h.past[h.past.length - 1], next: [h.now, ...h.next] } : h)));
+  const redo = () => (setSel(null), setArea(null), setFloat(null), setHist((h) => (h.next.length ? { past: [...h.past, h.now], now: h.next[0], next: h.next.slice(1) } : h)));
+  const dirty = hist.now !== initial || !!float;
   useEffect(() => {
     if (!dirty) return;
     const warn = (e: BeforeUnloadEvent) => e.preventDefault();
@@ -146,6 +156,81 @@ export function MapBuilder({ storyId, initial, name, indoor, skies, onClose, onS
     const id = ownIdOf(type);
     if (id) setObject({ id, def: own[id] });
     else setObject({ id: null, def: blankObject(thingName(type), type) });
+  };
+
+  // ---- Bereich: auswählen, verschieben, kopieren, Raumvorlagen
+  const [rooms, setRooms] = useState<RoomTemplateDto[] | null>(null);
+  const clip = useRef<MapPlan | null>(null);
+  useEffect(() => {
+    if (tool !== 'select' || rooms) return;
+    let on = true;
+    api.mapRooms(storyId).then((r) => on && setRooms(r.rooms)).catch((err) => on && toast.error(errorMessage(t, err)));
+    return () => void (on = false);
+  }, [storyId, tool, rooms]);
+  const pickTool = (k: Tool) => (setTool(k), setSel(null), setHover(null), setArea(null), setFloat(null));
+  /** schwebendes Stück einsetzen; falsch, wenn die Karte dafür zu voll ist */
+  const settle = () => {
+    if (!float || !floated) return true;
+    if (floated.things.length > PIECE_MAX_THINGS || floated.lines.length > PIECE_MAX_LINES || (floated.traps?.length ?? 0) > PIECE_MAX_TRAPS || (floated.notes?.length ?? 0) > PIECE_MAX_NOTES) {
+      toast.error(t('maps.builder.area.tooMuch'));
+      return false;
+    }
+    commit(floated);
+    setArea({ i: float.i, j: float.j, w: float.piece.cols, h: float.piece.rows });
+    setFloat(null);
+    return true;
+  };
+  const lift = (piece: MapPlan, at: PlanAt, room: string | null = null) => {
+    if (!pieceFits(hist.now, piece)) return void toast.error(t('maps.builder.area.tooBig'));
+    setArea(null);
+    setFloat({ piece, base: hist.now, from: null, room, ...clampPiece(hist.now, piece, at) });
+  };
+  /** in die Mitte des sichtbaren Ausschnitts */
+  const liftCentre = (piece: MapPlan, room: string | null = null) => {
+    const c = view ? { x: (size.w / 2 - view.x) / view.k, y: (size.h / 2 - view.y) / view.k } : { x: 0, y: 0 };
+    lift(piece, { i: Math.round(c.x - piece.cols / 2), j: Math.round(c.y - piece.rows / 2) }, room);
+  };
+  const copyArea = () => {
+    if (!area) return;
+    clip.current = cutPiece(hist.now, area);
+    lift(clip.current, { i: area.i + 1, j: area.j + 1 });
+  };
+  const rotateArea = () => {
+    const from = float ?? (area && { piece: cutPiece(hist.now, area), i: area.i, j: area.j });
+    if (!from) return;
+    const piece = rotatePiece(from.piece);
+    if (!pieceFits(hist.now, piece)) return void toast.error(t('maps.builder.area.tooBig'));
+    // um die Mitte drehen
+    const at = clampPiece(hist.now, piece, { i: from.i + Math.floor((from.piece.cols - piece.cols) / 2), j: from.j + Math.floor((from.piece.rows - piece.rows) / 2) });
+    if (float) return setFloat({ ...float, piece, ...at });
+    commit(movePiece(hist.now, area!, at, true));
+    setArea({ ...at, w: piece.cols, h: piece.rows });
+  };
+  const deleteArea = () => (area && commit(clearPiece(hist.now, area)), setArea(null));
+  const roomCall = async (go: () => Promise<void>) => {
+    try {
+      await go();
+      return true;
+    } catch (err) {
+      toast.error(errorMessage(t, err));
+      return false;
+    }
+  };
+  const putRoom = (r: RoomTemplateDto) => setRooms((l) => [...(l ?? []).filter((x) => x.id !== r.id), r].sort((a, b) => a.name.localeCompare(b.name)));
+  const saveRoom = (roomName: string) =>
+    roomCall(async () => {
+      const { room } = await api.createMapRoom(storyId, { name: roomName, plan: cutPiece(hist.now, area!) });
+      putRoom(room);
+      toast.success(t('maps.builder.area.saved', { name: room.name }));
+      setArea(null);
+    });
+  const renameRoom = (r: RoomTemplateDto, roomName: string) => roomCall(async () => putRoom((await api.renameMapRoom(storyId, r.id, roomName)).room));
+  const deleteRoom = async (r: RoomTemplateDto) => {
+    await roomCall(async () => {
+      await api.deleteMapRoom(storyId, r.id);
+      setRooms((l) => l?.filter((x) => x.id !== r.id) ?? null);
+      setFloat(null);
+    });
   };
 
   // ---- Größe und Ausschnitt
@@ -292,9 +377,9 @@ export function MapBuilder({ storyId, initial, name, indoor, skies, onClose, onS
           c.textAlign = 'left';
         }
         const hot = '#ffd65a';
-        const frame = (x: number, y: number, w: number, h: number) => {
+        const frame = (x: number, y: number, w: number, h: number, fill = true) => {
           c.fillStyle = 'rgba(255,214,90,.22)';
-          c.fillRect(x, y, w, h);
+          if (fill) c.fillRect(x, y, w, h);
           c.strokeStyle = '#1b130b';
           c.lineWidth = 4.5 * px;
           c.strokeRect(x, y, w, h);
@@ -309,9 +394,11 @@ export function MapBuilder({ storyId, initial, name, indoor, skies, onClose, onS
             c.beginPath(), c.moveTo(a.x, a.y), c.lineTo(b.x, b.y), c.stroke();
           }
         };
-        if (gesture?.kind === 'room') {
+        const chosen = gesture?.kind === 'area' ? rectOf(gesture.a, gesture.b) : float ? { i: float.i, j: float.j, w: float.piece.cols, h: float.piece.rows } : area;
+        if (tool === 'select' && chosen) frame(chosen.i, chosen.j, chosen.w, chosen.h, gesture?.kind === 'area');
+        if (gesture?.kind === 'room' || gesture?.kind === 'area') {
           const r = rectOf(gesture.a, gesture.b);
-          frame(r.i, r.j, r.w, r.h);
+          if (gesture.kind === 'room') frame(r.i, r.j, r.w, r.h);
           const s = `${r.w} × ${r.h} · ${(r.w * 1.5).toLocaleString(i18n.language)} × ${(r.h * 1.5).toLocaleString(i18n.language)} m`;
           c.font = `600 ${15 * px}px Georgia, serif`;
           const w = c.measureText(s).width + 14 * px, y = r.j * view.k + view.y > 32 ? r.j - 28 * px : r.j + 6 * px;
@@ -321,7 +408,7 @@ export function MapBuilder({ storyId, initial, name, indoor, skies, onClose, onS
           c.fillText(s, r.i + 7 * px, y + 16.5 * px);
         } else if (gesture?.kind === 'wall') line(gesture.a, straighten(gesture.a, gesture.b));
         else if (!gesture && hover) {
-          if (tool === 'room') frame(Math.floor(hover.x), Math.floor(hover.y), 1, 1);
+          if (tool === 'room' || (tool === 'select' && !chosen)) frame(Math.floor(hover.x), Math.floor(hover.y), 1, 1);
           else if (tool === 'height' && rise !== 'paint') {
             const k = cliffNear(plan, hover.x, hover.y);
             const e = k && parseEdge(k);
@@ -399,7 +486,7 @@ export function MapBuilder({ storyId, initial, name, indoor, skies, onClose, onS
       }
     });
     return () => cancelAnimationFrame(id);
-  }, [plan, view, size, gesture, hover, tool, brush, rise, edge, thing, own, rot, sel, lever, targets, wiring, play, visible, seen, hero, walls, i18n.language]);
+  }, [plan, view, size, gesture, hover, tool, brush, rise, edge, thing, own, rot, sel, lever, targets, wiring, play, visible, seen, hero, walls, area, float, i18n.language]);
 
   // ---- Zeiger
   const local = (e: { clientX: number; clientY: number }): Pt => {
@@ -451,6 +538,7 @@ export function MapBuilder({ storyId, initial, name, indoor, skies, onClose, onS
       const [a, b] = [...pointers.current.values()];
       pinch.current = { d: Math.hypot(a.x - b.x, a.y - b.y), m: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, v: view };
       setLive(null);
+      if (gesture?.kind === 'carry' && gesture.drop) setFloat(null);
       setGesture(null);
       return;
     }
@@ -481,6 +569,16 @@ export function MapBuilder({ storyId, initial, name, indoor, skies, onClose, onS
         if (w?.line) commit(toggleHole(base, w.line, w.at, edge));
         else if (w?.key) commit(setEdges(base, [w.key], base.edges[w.key] === edge ? 'wall' : edge, base.edges[w.key] ? undefined : style));
       }
+    } else if (tool === 'select') {
+      const c = clampCell(p);
+      const within = (r: PlanRect) => c.x >= r.i && c.y >= r.j && c.x < r.i + r.w && c.y < r.j + r.h;
+      if (float) {
+        // daneben getippt: das Stück kommt dorthin
+        const at = within({ i: float.i, j: float.j, w: float.piece.cols, h: float.piece.rows }) ? float : { ...float, ...clampPiece(base, float.piece, { i: c.x - Math.floor(float.piece.cols / 2), j: c.y - Math.floor(float.piece.rows / 2) }) };
+        setFloat(at);
+        setGesture({ kind: 'carry', dx: p.x - at.i, dy: p.y - at.j, drop: false });
+      } else if (area && within(area)) setGesture({ kind: 'carry', dx: p.x - area.i, dy: p.y - area.j, drop: true });
+      else (setArea(null), setGesture({ kind: 'area', a: c, b: c }));
     } else if (tool === 'erase') {
       const [n, what] = eraseAt(base, p, null);
       setLive(n);
@@ -524,7 +622,13 @@ export function MapBuilder({ storyId, initial, name, indoor, skies, onClose, onS
     else if (gesture.kind === 'hero') {
       const c = clampCell(p);
       if (c.x + 0.5 !== hero.x || c.y + 0.5 !== hero.y) setHero({ x: c.x + 0.5, y: c.y + 0.5 });
-    } else if (gesture.kind === 'room') setGesture({ ...gesture, b: clampCell(p) });
+    } else if (gesture.kind === 'room' || gesture.kind === 'area') setGesture({ ...gesture, b: clampCell(p) });
+    else if (gesture.kind === 'carry') {
+      // erst wenn wirklich gezogen wird, löst sich der Bereich von der Karte
+      const f = float ?? { piece: cutPiece(hist.now, area!), base: hist.now, from: area!, room: null, i: area!.i, j: area!.j };
+      const at = clampPiece(hist.now, f.piece, { i: Math.round(p.x - gesture.dx), j: Math.round(p.y - gesture.dy) });
+      if (at.i !== f.i || at.j !== f.j) setFloat({ ...f, ...at });
+    }
     else if (gesture.kind === 'wall') setGesture({ ...gesture, b: clampNode(p) });
     else if (gesture.kind === 'ramp') {
       const k = cliffNear(live ?? gesture.base, p.x, p.y);
@@ -555,8 +659,14 @@ export function MapBuilder({ storyId, initial, name, indoor, skies, onClose, onS
       return;
     }
     if (!gesture) return;
-    if (e.type === 'pointercancel') return setLive(null), setGesture(null);
-    if (gesture.kind === 'room') {
+    if (e.type === 'pointercancel') {
+      if (gesture.kind === 'carry' && gesture.drop) setFloat(null);
+      return setLive(null), setGesture(null);
+    }
+    if (gesture.kind === 'area') setArea(rectOf(gesture.a, gesture.b));
+    else if (gesture.kind === 'carry') {
+      if (gesture.drop) settle();
+    } else if (gesture.kind === 'room') {
       const r = rectOf(gesture.a, gesture.b);
       commit(addRoom(hist.now, r.i, r.j, r.w, r.h, floor, bevel, style));
     } else if (gesture.kind === 'wall') {
@@ -575,15 +685,24 @@ export function MapBuilder({ storyId, initial, name, indoor, skies, onClose, onS
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if ((e.target as HTMLElement).closest('input,select,textarea') || done || leave || object || trapEdit || noteEdit) return;
+      if ((e.target as HTMLElement).closest('input,select,textarea,[role=dialog],[role=alertdialog]') || done || leave || object || trapEdit || noteEdit) return;
       const mod = e.ctrlKey || e.metaKey;
       if (mod && e.key.toLowerCase() === 'z') (e.preventDefault(), e.shiftKey ? redo() : undo());
       else if (mod && e.key.toLowerCase() === 'y') (e.preventDefault(), redo());
+      else if (mod && !play && e.key.toLowerCase() === 'c' && area) clip.current = cutPiece(hist.now, area);
+      else if (mod && !play && e.key.toLowerCase() === 'v' && clip.current) (e.preventDefault(), pickTool('select'), liftCentre(clip.current));
       else if (mod || play) return;
+      else if (tool === 'select' && e.key.toLowerCase() === 'r') rotateArea();
+      else if ((e.key === 'Delete' || e.key === 'Backspace') && area) deleteArea();
+      else if (float && e.key.startsWith('Arrow')) {
+        e.preventDefault();
+        const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key] ?? [0, 0];
+        setFloat({ ...float, ...clampPiece(hist.now, float.piece, { i: float.i + d[0], j: float.j + d[1] }) });
+      }
       else if (e.key.toLowerCase() === 'r') picked ? commit(changeThing(hist.now, picked.id, { rot: (picked.rot + 1) % 4 })) : setRot((r) => (r + 1) % 4);
       else if ((e.key === 'Delete' || e.key === 'Backspace') && picked) (commit(removeThing(hist.now, picked.id)), setSel(null));
-      else if (e.key === 'Escape') wiring ? setWire(null) : setSel(null);
-      else if (/^[1-8]$/.test(e.key)) (setTool(TOOLS[Number(e.key) - 1][0]), setSel(null));
+      else if (e.key === 'Escape') wiring ? setWire(null) : (setSel(null), float ? setFloat(null) : setArea(null));
+      else if (TOOLS[Number(e.key) - 1]) pickTool(TOOLS[Number(e.key) - 1][0]);
     };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
@@ -602,7 +721,7 @@ export function MapBuilder({ storyId, initial, name, indoor, skies, onClose, onS
   // Besonderheit der gewählten Boden- oder Mauerart steht anstelle der Bedienhilfe, das spart am Handy Platz
   const onFloor = tool === 'floor' || (tool === 'room' && roomPart === 'floor');
   const onWall = (tool === 'edge' && edge === 'wall') || (tool === 'room' && roomPart === 'wall');
-  const hint = onFloor && hazardOfFloor(floor) ? 'hazardFloor' : onFloor && 'hard' in FLOORS[floor] ? 'hardFloor' : onWall && seeThrough(style) ? 'seeThrough' : tool === 'height' && rise !== 'paint' ? `rampHints.${rise}` : tool === 'mark' ? `markHints.${mark}` : `hints.${tool}`;
+  const hint = onFloor && hazardOfFloor(floor) ? 'hazardFloor' : onFloor && 'hard' in FLOORS[floor] ? 'hardFloor' : onWall && seeThrough(style) ? 'seeThrough' : tool === 'height' && rise !== 'paint' ? `rampHints.${rise}` : tool === 'mark' ? `markHints.${mark}` : tool === 'select' && (float || area) ? `area.${float ? 'floatHint' : 'areaHint'}` : `hints.${tool}`;
   const hazard = onFloor ? hazardOfFloor(floor) : null;
   const hazardRow = hazard && <HazardDamage key={`${hazard}:${hazardDice(hist.now, hazard)}`} kind={hazard} value={hazardDice(hist.now, hazard)} onSet={(d) => commit(setHazardDice(hist.now, hazard, d))} />;
   const wallsRow = (
@@ -673,6 +792,21 @@ export function MapBuilder({ storyId, initial, name, indoor, skies, onClose, onS
           }
         />}
       </>
+    ) : tool === 'select' ? (
+      <AreaPanel
+        mode={float && !(gesture?.kind === 'carry' && gesture.drop) ? 'float' : area ? 'area' : 'idle'}
+        rooms={rooms ?? []}
+        current={rooms?.find((r) => r.id === float?.room) ?? null}
+        onCopy={copyArea}
+        onRotate={rotateArea}
+        onDelete={deleteArea}
+        onPlace={settle}
+        onCancel={() => (setFloat(null), setArea(null))}
+        onPick={(piece, id) => liftCentre(piece, id)}
+        onSaveRoom={saveRoom}
+        onRename={renameRoom}
+        onDeleteRoom={deleteRoom}
+      />
     ) : null;
 
   return createPortal(
@@ -689,17 +823,17 @@ export function MapBuilder({ storyId, initial, name, indoor, skies, onClose, onS
           </button>
         ) : (
           <>
-            <button type="button" className="btn-icon h-11 w-11 shrink-0 disabled:opacity-35" onClick={undo} disabled={!hist.past.length} aria-label={t('maps.builder.undo')} title={t('maps.builder.undo')}>
+            <button type="button" className="btn-icon h-11 w-11 shrink-0 disabled:opacity-35" onClick={undo} disabled={!hist.past.length && !float} aria-label={t('maps.builder.undo')} title={t('maps.builder.undo')}>
               <Undo2 className="h-5 w-5" />
             </button>
             <button type="button" className="btn-icon h-11 w-11 shrink-0 disabled:opacity-35" onClick={redo} disabled={!hist.next.length} aria-label={t('maps.builder.redo')} title={t('maps.builder.redo')}>
               <Redo2 className="h-5 w-5" />
             </button>
-            <button type="button" className="btn-secondary min-h-11 !px-3" onClick={startPlay} aria-label={t('maps.builder.try')}>
+            <button type="button" className="btn-secondary min-h-11 !px-3" onClick={() => settle() && startPlay()} aria-label={t('maps.builder.try')}>
               <Play className="h-4 w-4" />
               <span className="hidden sm:inline">{t('maps.builder.try')}</span>
             </button>
-            <button type="button" className="btn-primary min-h-11 !px-3" onClick={() => (setSel(null), setDone(true))}>
+            <button type="button" className="btn-primary min-h-11 !px-3" onClick={() => (setSel(null), settle() && setDone(true))}>
               <Check className="h-4 w-4" />
               {t('maps.builder.done')}
             </button>
@@ -718,7 +852,7 @@ export function MapBuilder({ storyId, initial, name, indoor, skies, onClose, onS
           <aside className="flex max-h-[46%] shrink-0 flex-col-reverse border-t border-parchment-400/60 dark:border-night-700 lg:max-h-none lg:w-80 lg:flex-col lg:border-r lg:border-t-0">
             <div role="radiogroup" aria-label={t('maps.tool')} className="flex shrink-0 gap-0.5 overflow-x-auto p-1.5 lg:grid lg:grid-cols-4 lg:gap-1 lg:p-2">
               {TOOLS.map(([k, I]) => (
-                <button key={k} type="button" role="radio" aria-checked={tool === k} onClick={() => (setTool(k), setSel(null), setHover(null))} className={`flex min-h-[3.25rem] min-w-[3.2rem] flex-1 flex-col items-center justify-center gap-0.5 rounded-lg py-1 text-[11px] font-semibold leading-tight sm:text-[13px] ${tool === k ? 'bg-parchment-800 text-parchment-50 dark:bg-parchment-300 dark:text-ink' : 'hover:bg-parchment-200/80 dark:hover:bg-night-700'}`}>
+                <button key={k} type="button" role="radio" aria-checked={tool === k} onClick={() => pickTool(k)} className={`flex min-h-[3.25rem] min-w-[3.2rem] flex-1 flex-col items-center justify-center gap-0.5 rounded-lg py-1 text-[11px] font-semibold leading-tight sm:text-[13px] ${tool === k ? 'bg-parchment-800 text-parchment-50 dark:bg-parchment-300 dark:text-ink' : 'hover:bg-parchment-200/80 dark:hover:bg-night-700'}`}>
                   <I className="h-5 w-5" />
                   {t(`maps.builder.tools.${k}`)}
                 </button>
@@ -733,7 +867,7 @@ export function MapBuilder({ storyId, initial, name, indoor, skies, onClose, onS
         <div className="relative min-h-0 flex-1 bg-[#15110f]">
           <div
             ref={box}
-            className={`absolute inset-0 touch-none select-none overflow-hidden ${tool === 'pan' || play ? 'cursor-grab' : 'cursor-crosshair'}`}
+            className={`absolute inset-0 touch-none select-none overflow-hidden ${tool === 'pan' || play || (tool === 'select' && float) ? 'cursor-grab' : 'cursor-crosshair'}`}
             onPointerDown={down}
             onPointerMove={move}
             onPointerUp={up}
