@@ -264,7 +264,7 @@ export function CompanionsTab() {
         <div className="space-y-3">
           {sheet.companions.length === 0 && <p className="text-sm text-parchment-700 dark:text-parchment-400">{t('companions.empty')}</p>}
           {sheet.companions.map((c, i) => (
-            <CompanionCard key={i} index={i} c={c} />
+            <CompanionCard key={c.rid ?? i} index={i} c={c} />
           ))}
           {!readOnly && sheet.companions.length < 10 && (
             <div className="flex flex-wrap items-center gap-2 print:hidden">

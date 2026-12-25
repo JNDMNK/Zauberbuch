@@ -1,6 +1,7 @@
 export * from './enums';
 export * from './schemas';
 export * from './types';
+export * from './merge';
 export * from './character';
 export * from './board';
 export * from './combat';

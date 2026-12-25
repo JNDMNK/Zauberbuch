@@ -32,7 +32,8 @@ export type LiveEvent =
   | { type: 'quests'; storyId: string }
   | { type: 'map_ping'; storyId: string; mapId: string; x: number; y: number; by: string; userId: string }
   | { type: 'map_show'; storyId: string; mapId: string; by: string }
-  | { type: 'character'; characterId: string; rest?: boolean }
+  | { type: 'character'; characterId: string; updatedAt?: string }
+  | { type: 'character_notes'; characterId: string }
   /** Meilenstein freigegeben: der Stufenaufstieg öffnet sich beim Besitzer */
   | { type: 'level_up'; storyId: string; characterId: string }
   | { type: 'display'; storyId: string }

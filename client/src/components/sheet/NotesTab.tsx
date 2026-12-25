@@ -4,6 +4,7 @@ import { Eye, EyeOff, NotebookPen, Pencil, Pin, PinOff, Plus, Save, Search, Tras
 import { NOTE_CATEGORIES, type CharacterNoteDto, type CharacterNoteInput, type NoteCategory } from '@zauberbuch/shared';
 import { api } from '../../lib/api';
 import { errorMessage } from '../../lib/errors';
+import { useLiveEvent } from '../../hooks/useLiveEvents';
 import { useToast } from '../../context/ToastContext';
 import { Alert, PageSpinner, Spinner } from '../ui';
 import { Modal } from '../Modal';
@@ -48,6 +49,8 @@ export function NotesTab({ characterId }: { characterId: string }) {
       .catch(setError);
   }, [characterId]);
   useEffect(load, [load]);
+  // Mitbearbeiter hat eine Notiz geändert
+  useLiveEvent((e) => e.type === 'character_notes' && e.characterId === characterId, load);
 
   const sort = (list: CharacterNoteDto[]) => [...list].sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.updatedAt.localeCompare(a.updatedAt));
   const needle = q.trim().toLocaleLowerCase('de');
@@ -56,14 +59,15 @@ export function NotesTab({ characterId }: { characterId: string }) {
     [notes, category, needle],
   );
 
-  const save = async (id: string | null, input: Required<CharacterNoteInput>) => {
-    const r = id ? await api.updateCharacterNote(characterId, id, input) : await api.createCharacterNote(characterId, input);
+  const save = async (from: CharacterNoteDto | null, input: Required<CharacterNoteInput>) => {
+    const base = from && { title: from.title, body: from.body, category: from.category, pinned: from.pinned, sharedWithDm: from.sharedWithDm };
+    const r = from && base ? await api.updateCharacterNote(characterId, from.id, { ...input, base }) : await api.createCharacterNote(characterId, input);
     setNotes((l) => sort([...(l ?? []).filter((n) => n.id !== r.note.id), r.note]));
     toast.success(t('notes.saved'));
   };
   const togglePin = async (n: CharacterNoteDto) => {
     try {
-      await save(n.id, { title: n.title, body: n.body, category: n.category, pinned: !n.pinned, sharedWithDm: n.sharedWithDm });
+      await save(n, { title: n.title, body: n.body, category: n.category, pinned: !n.pinned, sharedWithDm: n.sharedWithDm });
     } catch (err) {
       toast.error(errorMessage(t, err));
     }
@@ -193,7 +197,7 @@ export function NotesTab({ characterId }: { characterId: string }) {
       )}
 
       {editing && (
-        <NoteForm note={editing === 'new' ? null : editing} onClose={() => setEditing(null)} onSave={async (input) => (await save(editing === 'new' ? null : editing.id, input), setEditing(null))} />
+        <NoteForm note={editing === 'new' ? null : editing} onClose={() => setEditing(null)} onSave={async (input) => (await save(editing === 'new' ? null : editing, input), setEditing(null))} />
       )}
       <ConfirmDialog
         open={!!toDelete}

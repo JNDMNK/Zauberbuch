@@ -6,9 +6,9 @@ import { useTranslation } from 'react-i18next';
 import { AlertTriangle, ArrowLeft, Check, CloudOff, Eye, History, MessageCircle, Printer } from 'lucide-react';
 import { useChat } from '../components/chat/Chat';
 import { printPage, useLiveEventRaw } from '../hooks/useLiveEvents';
-import { DEFAULT_LANGUAGES, DEFAULT_LIFESTYLES, DEFAULT_TOOLS, characterSheetSchema, type CharacterDto, type CharacterItemsDto, type CharacterSheet, type CatalogItemDto } from '@zauberbuch/shared';
+import { DEFAULT_LANGUAGES, DEFAULT_LIFESTYLES, DEFAULT_TOOLS, applySheetPatch, characterSheetSchema, deepEqual, fillRowIds, mergeSheets, sheetPatch, type CharacterDto, type CharacterItemsDto, type CharacterSheet, type CatalogItemDto } from '@zauberbuch/shared';
 import { api, ApiError, saveCharacterKeepalive } from '../lib/api';
-import { getPendingSheet, isNetworkError, storePendingSheet, syncPendingSheets } from '../lib/offlineSheets';
+import { getPendingSheet, isNetworkError, pendingPatch, storePendingSheet, syncPendingSheets } from '../lib/offlineSheets';
 import { errorMessage } from '../lib/errors';
 import { Alert, PageSpinner, Spinner } from '../components/ui';
 import { SheetContext, setIn, type Path, type SheetCtx } from '../components/sheet/SheetContext';
@@ -26,6 +26,9 @@ const TABS = ['main', 'features', 'background', 'spells', 'items', 'companions']
 type Tab = (typeof TABS)[number] | 'notes' | 'settings';
 type SaveState = 'saved' | 'dirty' | 'saving' | 'error' | 'offline';
 
+/** Kennung für neue Zeilen; zufällig, damit zwei gleichzeitig angelegte nicht verwechselt werden */
+const newRowId = () => Math.random().toString(36).slice(2, 12);
+
 export function CharacterSheetPage() {
   const { id } = useParams();
   const { t } = useTranslation();
@@ -38,14 +41,60 @@ export function CharacterSheetPage() {
   const [sheet, setSheet] = useState<CharacterSheet | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [saveState, setSaveState] = useState<SaveState>('saved');
-  const pending = useRef<CharacterSheet | null>(null);
   const [versionsOpen, setVersionsOpen] = useState(false);
   const timer = useRef<number | undefined>(undefined);
-  /** Server-Stand (updatedAt), auf dem die Änderungen beruhen – für Offline-Abgleich */
-  const baseRef = useRef<string | null>(null);
-  useEffect(() => {
-    if (character && !baseRef.current) baseRef.current = character.updatedAt;
-  }, [character]);
+  /** angezeigter Stand (sofort, auch zwischen zwei Renderdurchläufen) */
+  const local = useRef<CharacterSheet | null>(null);
+  /** letzter bekannter Stand des Servers und sein Zeitpunkt: Unterschiede dazu sind eigene, ungespeicherte Änderungen */
+  const base = useRef<CharacterSheet | null>(null);
+  const baseAt = useRef<string | null>(null);
+  /** eigene Änderungen noch nicht gespeichert */
+  const dirty = useRef(false);
+  /** Speichern oder Offline-Abgleich läuft; solange wird nichts nachgeladen */
+  const busy = useRef(false);
+  const refreshWanted = useRef(false);
+
+  const show = useCallback((s: CharacterSheet) => {
+    local.current = s;
+    setSheet(s);
+  }, []);
+
+  /** Stand des Servers übernehmen; eigene Änderungen seit `since` (gesendeter bzw. letzter bekannter Stand) bleiben */
+  const adopt = useCallback(
+    (c: CharacterDto, since: CharacterSheet | null = base.current) => {
+      const server = characterSheetSchema.parse(c.data);
+      const next = since && local.current ? mergeSheets(since, local.current, server) : server;
+      base.current = server;
+      baseAt.current = c.updatedAt;
+      dirty.current = !deepEqual(next, server);
+      show(next);
+      if (dirty.current) {
+        setSaveState((x) => (x === 'error' ? x : 'dirty'));
+        // ein schon geplantes Speichern nicht verschieben, sonst käme es nie dran, während andere laufend ändern
+        timer.current ??= window.setTimeout(() => void flushRef.current(), 800);
+      }
+    },
+    [show],
+  );
+
+  const refresh = useCallback(() => {
+    if (!id || !base.current) return;
+    if (busy.current) return void (refreshWanted.current = true);
+    api.character(id).then(({ character: c }) => {
+      setCharacter((prev) => (prev ? { ...prev, milestoneLevel: c.milestoneLevel, advancement: c.advancement } : prev));
+      // inzwischen läuft ein Speichern: danach noch einmal
+      if (busy.current) return void (refreshWanted.current = true);
+      if (getPendingSheet(id) || (baseAt.current && c.updatedAt < baseAt.current)) return;
+      adopt(c);
+    }, () => undefined);
+  }, [id, adopt]);
+  const release = useCallback(() => {
+    busy.current = false;
+    if (refreshWanted.current) {
+      refreshWanted.current = false;
+      refresh();
+    }
+  }, [refresh]);
 
   useEffect(() => {
     if (!id) return;
@@ -53,10 +102,14 @@ export function CharacterSheetPage() {
       .character(id)
       .then(({ character: c }) => {
         setCharacter(c);
-        // Offline geänderter Stand auf diesem Gerät ist neuer als der geladene
-        const local = getPendingSheet(id);
-        setSheet(local ? local.data : characterSheetSchema.parse(c.data));
-        if (local) {
+        const server = characterSheetSchema.parse(c.data);
+        base.current = server;
+        baseAt.current = c.updatedAt;
+        // Offline geänderter Stand auf diesem Gerät: seine Änderungen gelten zusätzlich
+        const stored = getPendingSheet(id);
+        const patch = stored && pendingPatch(stored);
+        show(patch ? applySheetPatch(server, patch) : stored ? stored.data : server);
+        if (stored) {
           setSaveState('offline');
           if (navigator.onLine) void syncNow();
         }
@@ -67,83 +120,90 @@ export function CharacterSheetPage() {
 
   /** Offline gespeicherte Änderungen hochladen */
   const syncNow = useCallback(async () => {
-    if (!id || !getPendingSheet(id)) return;
+    if (!id || busy.current || !getPendingSheet(id)) return;
+    busy.current = true;
     setSaveState('saving');
-    await syncPendingSheets();
-    if (getPendingSheet(id)) return void setSaveState('offline');
-    setSaveState(pending.current ? 'dirty' : 'saved');
-    api.character(id).then(({ character: c }) => {
+    try {
+      // was bis hier angezeigt wird, liegt im Offline-Stand
+      if (dirty.current && local.current) {
+        storePendingSheet(id, { data: local.current, base: base.current, name: local.current.identity.name, baseUpdatedAt: baseAt.current });
+        dirty.current = false;
+      }
+      const sent = local.current;
+      await syncPendingSheets();
+      if (getPendingSheet(id)) return setSaveState('offline');
+      const { character: c } = await api.character(id);
       setCharacter(c);
-      if (!pending.current) setSheet(characterSheetSchema.parse(c.data));
-    }, () => undefined);
-  }, [id]);
+      setSaveState('saved');
+      adopt(c, sent);
+    } catch {
+      // hochgeladen, aber nicht neu geladen: holt das nächste Signal nach
+      refreshWanted.current = true;
+      setSaveState('saved');
+    } finally {
+      release();
+    }
+  }, [id, adopt, release]);
   useEffect(() => {
     const on = () => void syncNow();
     window.addEventListener('online', on);
     return () => window.removeEventListener('online', on);
   }, [syncNow]);
 
-  // Vom Server geändert (Gruppenkasse, EP vom DM): Münzen, Inventar und EP neu laden, eigene ungespeicherte Änderungen bleiben
+  // Andere haben den Bogen geändert (Mitbearbeiter, DM im Kampf, Gruppenkasse …) oder die Verbindung war weg
   useLiveEventRaw((e) => {
+    if (e.type === 'resync') return refresh();
     if ((e.type !== 'character' && e.type !== 'level_up') || e.characterId !== id) return;
-    const levelUp = e.type === 'level_up';
-    const rest = e.type === 'character' && e.rest;
-    api.character(e.characterId).then(({ character: c }) => {
-      setCharacter((prev) => (prev ? { ...prev, milestoneLevel: c.milestoneLevel, advancement: c.advancement } : prev));
-      if (levelUp) {
-        // Stufe vom DM: der Aufstieg öffnet sich direkt
-        setSearchParams((p) => (p.set('levelup', '1'), p), { replace: true });
-        return;
-      }
-      const server = characterSheetSchema.parse(c.data);
-      const merge = (s: CharacterSheet): CharacterSheet => ({
-        ...s,
-        coins: server.coins,
-        inventory: server.inventory,
-        inspiration: server.inspiration,
-        identity: { ...s.identity, xp: server.identity.xp },
-        // Todesrettungswürfe aus der Kampfhilfe (bei natürlicher 20 auch 1 TP)
-        combat: { ...s.combat, deathSuccesses: server.combat.deathSuccesses, deathFailures: server.combat.deathFailures, hpCurrent: server.combat.hpCurrent > 0 && s.combat.hpCurrent <= 0 ? server.combat.hpCurrent : s.combat.hpCurrent, ...(rest && { hpCurrent: server.combat.hpCurrent, hpTemp: server.combat.hpTemp, hitDiceCurrent: server.combat.hitDiceCurrent }) },
-        // lange Rast der Gruppe
-        ...(rest && { resources: server.resources, spellcasting: { ...s.spellcasting, slots: server.spellcasting.slots, concentration: server.spellcasting.concentration } }),
-      });
-      if (pending.current) pending.current = merge(pending.current);
-      setSheet((prev) => (prev ? merge(prev) : server));
-    }, () => undefined);
+    // Stufe vom DM: der Aufstieg öffnet sich direkt
+    if (e.type === 'level_up') setSearchParams((p) => (p.set('levelup', '1'), p), { replace: true });
+    // eigenes Speichern: dieser Stand ist schon bekannt
+    else if (e.updatedAt && baseAt.current && e.updatedAt <= baseAt.current) return;
+    refresh();
   });
 
   const flush = useCallback(async () => {
     window.clearTimeout(timer.current);
-    const data = pending.current;
-    if (!id || !data) return;
-    pending.current = null;
+    timer.current = undefined;
+    const data = local.current;
+    // läuft schon ein Speichern, geht es danach weiter
+    if (!id || !data || !base.current || !dirty.current || busy.current) return;
+    const patch = sheetPatch(base.current, data);
+    dirty.current = false;
+    if (!patch) return setSaveState('saved');
+    busy.current = true;
     setSaveState('saving');
     try {
       if (getPendingSheet(id)) throw new ApiError(0, 'network', 'pending offline changes');
-      const r = await api.saveCharacter(id, data);
-      baseRef.current = r.character.updatedAt;
-      setSaveState(pending.current ? 'dirty' : 'saved');
+      const r = await api.patchCharacter(id, patch);
+      setCharacter((prev) => (prev ? { ...prev, milestoneLevel: r.character.milestoneLevel } : prev));
+      setSaveState('saved');
+      adopt(r.character, data);
     } catch (err) {
       if (isNetworkError(err)) {
         // ohne Netz: auf dem Gerät ablegen, später hochladen
-        storePendingSheet(id, { data: pending.current ?? data, name: data.identity.name, baseUpdatedAt: baseRef.current });
-        pending.current = null;
+        storePendingSheet(id, { data: local.current ?? data, base: base.current, name: data.identity.name, baseUpdatedAt: baseAt.current });
+        dirty.current = false;
         setSaveState('offline');
-        return;
+      } else {
+        dirty.current = true;
+        setSaveState('error');
       }
-      pending.current = pending.current ?? data;
-      setSaveState('error');
+    } finally {
+      release();
     }
-  }, [id]);
+  }, [id, adopt, release]);
+  const flushRef = useRef(flush);
+  flushRef.current = flush;
 
   // Beim Verlassen der Seite / Schließen des Tabs ungespeicherte Änderungen sichern
   useEffect(() => {
     const onHide = () => {
-      if (id && pending.current) {
-        if (!navigator.onLine || getPendingSheet(id)) storePendingSheet(id, { data: pending.current, name: pending.current.identity.name, baseUpdatedAt: baseRef.current });
-        else saveCharacterKeepalive(id, pending.current);
-        pending.current = null;
-      }
+      const data = local.current;
+      const patch = dirty.current && data && base.current && sheetPatch(base.current, data);
+      if (!id || !data || !patch) return;
+      if (!navigator.onLine || getPendingSheet(id)) storePendingSheet(id, { data, base: base.current, name: data.identity.name, baseUpdatedAt: baseAt.current });
+      else saveCharacterKeepalive(id, patch);
+      dirty.current = false;
     };
     window.addEventListener('pagehide', onHide);
     return () => {
@@ -179,18 +239,16 @@ export function CharacterSheetPage() {
 
   const set = useCallback(
     (path: Path, value: unknown) => {
-      if (!canEdit) return;
-      setSheet((prev) => {
-        if (!prev) return prev;
-        const next = setIn(prev, path, value);
-        pending.current = next;
-        return next;
-      });
+      if (!canEdit || !local.current) return;
+      const next = setIn(local.current, path, value);
+      fillRowIds(next, newRowId);
+      dirty.current = true;
+      show(next);
       setSaveState('dirty');
       window.clearTimeout(timer.current);
-      timer.current = window.setTimeout(() => void flush(), 800);
+      timer.current = window.setTimeout(() => void flushRef.current(), 800);
     },
-    [canEdit, flush],
+    [canEdit, show],
   );
 
   const lifestyles = character?.lifestyles;
@@ -229,10 +287,10 @@ export function CharacterSheetPage() {
       inspire: async (value: boolean, reason: string) => {
         if (!characterId) return;
         const r = await api.setInspiration(characterId, value, reason);
-        setSheet((s) => (s ? { ...s, inspiration: r.character.data.inspiration } : s));
+        adopt(r.character);
       },
     }),
-    [character?.advancement, character?.milestoneLevel, character?.isStoryDm, characterId],
+    [character?.advancement, character?.milestoneLevel, character?.isStoryDm, characterId, adopt],
   );
   useEffect(() => {
     if (!character) return;
@@ -295,10 +353,9 @@ export function CharacterSheetPage() {
           onRestored={(c) => {
             // ungespeicherte Änderungen verwerfen, wiederhergestellten Stand übernehmen
             window.clearTimeout(timer.current);
-            pending.current = null;
             setCharacter(c);
-            setSheet(characterSheetSchema.parse(c.data));
             setSaveState('saved');
+            adopt(c, null);
             setVersionsOpen(false);
           }}
         />

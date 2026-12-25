@@ -20,10 +20,11 @@ import { asLocale } from '../../lib/spellText';
 export function InventoryTable({ listKey }: { listKey: 'inventory' | 'extraEquipment' }) {
   const { t, i18n } = useTranslation();
   const { sheet, set, readOnly, catalog, storyId, characterId } = useSheet();
-  const [giving, setGiving] = useState<number | null>(null);
+  const [givingId, setGivingId] = useState<string | null>(null);
   const canGive = listKey === 'inventory' && !readOnly && !!storyId && !!characterId;
   const formatDamage = useFormatDamage();
   const items: SheetItem[] = sheet[listKey];
+  const giving = givingId === null ? -1 : items.findIndex((x) => x.rid === givingId);
   const listId = `catalog-${listKey}`;
   const [openRef, setOpenRef] = useState<string | null>(null);
   const openItem = catalog.find((c) => c.id === openRef) ?? null;
@@ -38,8 +39,8 @@ export function InventoryTable({ listKey }: { listKey: 'inventory' | 'extraEquip
       <Modal open={!!openItem} title={openItem ? t(`catalog.categoriesOne.${openItem.category}`) : ''} onClose={() => setOpenRef(null)} size="max-w-md">
         {openItem && <CatalogCard item={openItem} />}
       </Modal>
-      {giving !== null && items[giving] && characterId && (
-        <GiveItemDialog characterId={characterId} index={giving} item={items[giving]} onClose={() => setGiving(null)} onDone={(inv) => (set(['inventory'], inv), setGiving(null))} />
+      {items[giving] && characterId && (
+        <GiveItemDialog characterId={characterId} index={giving} item={items[giving]} onClose={() => setGivingId(null)} onDone={(inv) => (set(['inventory'], inv), setGivingId(null))} />
       )}
       <table className="sheet-table">
         <thead>
@@ -52,7 +53,7 @@ export function InventoryTable({ listKey }: { listKey: 'inventory' | 'extraEquip
         </thead>
         <tbody>
           {items.map((it, i) => (
-            <tr key={i}>
+            <tr key={it.rid ?? i}>
               <td>
                 <ItemNameField listKey={listKey} index={i} item={it} listId={listId} onOpen={setOpenRef} />
               </td>
@@ -65,7 +66,7 @@ export function InventoryTable({ listKey }: { listKey: 'inventory' | 'extraEquip
               {!readOnly && (
                 <td className="whitespace-nowrap print:hidden">
                   {canGive && it.name.trim() && (
-                    <button type="button" className="btn-icon h-8 w-8" onClick={() => setGiving(i)} aria-label={`${t('give.button')}: ${it.name}`} title={t('give.button')}>
+                    <button type="button" className="btn-icon h-8 w-8" onClick={() => setGivingId(it.rid ?? null)} aria-label={`${t('give.button')}: ${it.name}`} title={t('give.button')}>
                       <Gift className="h-4 w-4" />
                     </button>
                   )}

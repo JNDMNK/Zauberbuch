@@ -493,6 +493,16 @@ zugeordneten Geschichte:
   Charakterbogen unter **„Mit mir geteilt“**. Löschen, Duplizieren und die Einstellungen bleiben beim Besitzer
   (sowie DM und Admin).
 
+**Gleichzeitig bearbeiten:** Besitzer und Mitbearbeiter können den Bogen zugleich offen haben. Änderungen erscheinen
+nach etwa einer Sekunde bei allen, ohne Neuladen; dasselbe gilt für Schaden, Rast, Beute und EP vom DM. Gespeichert
+werden nur die eigenen Änderungen, der Server führt sie mit denen der anderen zusammen:
+
+- Verschiedene Felder, Gegenstände, Zauber, Angriffe usw. kommen sich nicht in die Quere.
+- In langen Texten (Hintergrund, Merkmale, Notizen) bleiben Änderungen an verschiedenen Stellen erhalten.
+- Ändern zwei im selben Moment genau denselben Wert, gilt der zuletzt gespeicherte.
+- Löscht einer eine Zeile, die ein anderer gerade geändert hat, bleibt sie stehen.
+- Offline geänderte Bögen übertragen beim Hochladen ebenfalls nur die eigenen Änderungen.
+
 Beim Export/Import der Charakterbögen werden Geschichte (über den Namen) und Mitbearbeiter (über die
 Benutzernamen) mitgenommen.
 
@@ -1881,9 +1891,9 @@ Zauberbuch ist eine **installierbare Web-App**. Unter **Konto → App & Benachri
   Verbindung lesbar; ein Hinweisbalken zeigt den Offline-Zustand an.
 - **Charakterbogen offline bearbeiten:** Änderungen ohne Netz werden auf dem Gerät gespeichert („Offline gespeichert“)
   und bleiben auch nach einem Neuladen erhalten. Sobald wieder Verbindung besteht, lädt die App sie automatisch hoch –
-  auch wenn der Bogen gerade nicht offen ist – und meldet das. Hat der Server den Bogen inzwischen geändert (EP,
-  Inspiration, Münzen oder Inventar vom DM bzw. aus der Gruppenkasse), bleiben diese Werte vom Server erhalten, alles
-  andere kommt vom Gerät. Den Bogen muss man dafür einmal online geöffnet haben.
+  auch wenn der Bogen gerade nicht offen ist – und meldet das. Haben andere den Bogen inzwischen
+  geändert (Mitbearbeiter, DM, Gruppenkasse), bleibt das erhalten; hochgeladen werden nur die eigenen Änderungen.
+  Den Bogen muss man dafür einmal online geöffnet haben.
 - **Schnelles Laden:** Beim Start lädt die App nur die Zauberliste und das Nötigste (rund 280 KB komprimiert statt
   vorher 450 KB). Weitere Seiten kommen bei Bedarf; Charakterbögen, Infotafel, Wiki und Kampfhilfe werden nach dem
   Anmelden im Hintergrund vorgeladen (damit sie auch offline verfügbar sind). Bibliotheken liegen in eigenen Dateien
@@ -2287,7 +2297,7 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `GET /api/characters/:id` | Besitzer, DM/Admin | Bogen inkl. `data` und `canEdit` |
 | `PUT /api/characters/:id/inspiration` | DM der Geschichte | Inspiration geben/entziehen `{ inspiration, reason? }` |
 | `GET`/`POST /api/characters/:id/versions` · `GET …/versions/:vid` · `POST …/versions/:vid/restore` · `DELETE …/versions/:vid` | Besitzer/Mitbearbeiter | Versionen: Liste, von Hand sichern `{ label? }`, ansehen, wiederherstellen (sichert vorher), löschen |
-| `PUT /api/characters/:id` | Besitzer | `{ data }` – kompletten Bogen speichern (wird validiert/bereinigt) |
+| `PUT /api/characters/:id` | Besitzer/Mitbearbeiter | `{ data, base }` – nur geänderte Abschnitte, `base` = dieselben Abschnitte vor der Änderung; der Server führt sie mit dem aktuellen Stand zusammen. Nur `{ data }`: ersetzt den kompletten Bogen (wird validiert/bereinigt) |
 | `POST /api/characters/:id/duplicate` | Besitzer | Kopie anlegen |
 | `DELETE /api/characters/:id` | Besitzer | Charakter löschen |
 | `GET /api/characters/all` | DM/Admin | Alle Charaktere mit Besitzer |

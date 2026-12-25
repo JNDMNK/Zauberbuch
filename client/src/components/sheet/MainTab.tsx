@@ -335,7 +335,7 @@ function Attacks() {
           </thead>
           <tbody>
             {attacks.map((a, i) => (
-              <AttackRow key={i} index={i} attack={a} />
+              <AttackRow key={a.rid ?? i} index={i} attack={a} />
             ))}
           </tbody>
         </table>

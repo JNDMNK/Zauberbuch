@@ -84,7 +84,7 @@ describe('Briefe am Spieltisch', () => {
     expect((await open(frodo, secret.id)).status).toBe(404); // noch nicht mitgenommen
     expect((await take(frodo, 'a', sc.id)).status).toBe(403);
     expect((await take(frodo, 'a', fc.id)).status).toBe(200);
-    expect(await bag(frodo, fc.id)).toEqual([{ name: 'Gandalfs Brief', qty: 1, weight: 0, ref: null, letterId: secret.id }]);
+    expect(await bag(frodo, fc.id)).toMatchObject([{ name: 'Gandalfs Brief', qty: 1, weight: 0, ref: null, letterId: secret.id }]);
     expect((await seen(frodo)).letters.map((l: { id: string }) => l.id)).toEqual(['b']);
     expect((await take(frodo, 'a', fc.id)).status).toBe(404);
     expect((await open(frodo, secret.id)).body.letter.body).toContain('Bruchtal');
