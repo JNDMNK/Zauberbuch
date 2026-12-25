@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Bomb, Flame, FlameKindling, Joystick, Lock, Pin, Signpost, StickyNote, Trash2, X } from 'lucide-react';
 import { MAP_COLORS, METERS_PER_CELL, bindLinks, gridOf, onPassage, planPassages, lightPolygons, reliefOf, sightPath, toCell, templatePath, type MapGrid, type MapLeverDto, type MapPinDto, type MapLight, type MapLink, type MapNote, type MapTrap, type StoryMapDto } from '@zauberbuch/shared';
 import { Modal } from '../Modal';
+import { MapPopover } from './MapPopover';
 import { gridBoxStyle } from './gridStyle';
 import { withWidth } from '../../lib/imageSize';
 
@@ -74,7 +75,7 @@ export function LinksLayer({
           </button>
           {l.label && <span className="pointer-events-none absolute left-1/2 top-full mt-0.5 -translate-x-1/2 whitespace-nowrap rounded bg-indigo-950/80 px-1 text-[10px] font-semibold text-white">{l.label}</span>}
           {open === l.id && (
-            <div className="parchment absolute left-1/2 top-full z-30 mt-5 w-64 -translate-x-1/2 space-y-1 p-2 text-sm shadow-xl" onPointerDown={(e) => e.stopPropagation()}>
+            <MapPopover label={`${t('maps.link.link')}: ${l.label || l.targetName}`} gap={l.label ? 20 : 6} className="w-64 space-y-1" onClose={() => setOpen(null)}>
               <p className="flex items-center justify-between gap-2 font-semibold">
                 <span>→ {l.targetName}</span>
                 <button type="button" className="btn-icon h-6 w-6" onClick={() => setOpen(null)} aria-label={t('common.close')}>
@@ -98,7 +99,7 @@ export function LinksLayer({
                 </button>
               )}
               {manage && <p className="text-xs text-parchment-700 dark:text-parchment-400">{t('maps.link.travelHint')}</p>}
-            </div>
+            </MapPopover>
           )}
         </div>
         );

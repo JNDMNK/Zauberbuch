@@ -54,3 +54,37 @@ export async function mapImage(page: Page) {
     return c.toDataURL('image/png');
   });
 }
+
+/** Karte mit Übergängen und Markierungen dicht an allen Rändern, dazu Notiz und Falle */
+export async function mapWithEdges(page: Page, storyId: string) {
+  const { url } = await call(page.request, 'POST', `/api/dm-notes/stories/${storyId}/images`, { image: await mapImage(page) });
+  const make = async (name: string) => (await call(page.request, 'POST', `/api/maps/stories/${storyId}`, { name, imageUrl: url, cols: 15, rows: 10 })).map;
+  const crypt = await make('Gruft');
+  const map = await make('Schenke');
+  const spots = [0.03, 0.5, 0.97].flatMap((x) => [0.04, 0.5, 0.96].map((y) => ({ x, y })));
+  await call(page.request, 'PUT', `/api/maps/${map.id}`, {
+    links: spots.map((s, i) => ({ id: `l${i}`, ...s, label: i % 2 ? `Treppe ${i}` : `T${i}`, targetMapId: crypt.id, tx: 0.5, ty: 0.5 })),
+    markers: spots.filter((p) => p.y !== 0.5).map((p, i) => ({ id: `m${i}`, x: p.x, y: p.y < 0.5 ? 0.33 : 0.8, label: `Punkt ${i}`, note: 'Hier knarzt die Diele.', color: 'red', visible: true })),
+    traps: [{ id: 't', x: 0.25, y: 0.5, label: 'Grube', note: '', radius: 0, ability: null, dc: null, armed: true, once: false }],
+    notes: [{ id: 'n', x: 0.75, y: 0.5, title: 'Kamin', text: 'Asche' }],
+  });
+  return map as { id: string };
+}
+
+/** jedes Fenster an einem Symbol der Karte öffnen: ganz im Bild und von nichts verdeckt */
+export async function expectPopoversVisible(page: Page) {
+  const pop = page.getByTestId('map-popover');
+  for (const name of [/^Übergang: T/, /^Punkt \d/])
+    for (const symbol of await page.getByRole('button', { name }).all()) {
+      await symbol.click();
+      await expect(pop).toBeVisible();
+      const hidden = await pop.evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        const pts = [0.02, 0.5, 0.98].flatMap((fx) => [0.04, 0.5, 0.96].map((fy) => [r.left + r.width * fx, r.top + r.height * fy]));
+        return pts.filter(([x, y]) => !el.contains(document.elementFromPoint(x, y))).map(([x, y]) => `${Math.round(x)},${Math.round(y)}`);
+      });
+      expect(hidden, `${await symbol.getAttribute('aria-label')}: verdeckte Stellen`).toEqual([]);
+      await page.keyboard.press('Escape');
+      await expect(pop).toHaveCount(0);
+    }
+}

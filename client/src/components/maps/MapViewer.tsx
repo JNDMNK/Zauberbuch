@@ -13,6 +13,7 @@ import { screenWidth, withWidth } from '../../lib/imageSize';
 import { gridBoxStyle } from './gridStyle';
 import { DmFog, RoomShade } from './SightFog';
 import { HazardBox } from './HazardBox';
+import { MapPopover } from './MapPopover';
 import { LiquidLayer } from './LiquidLayer';
 import { CONDITION_ICONS } from './conditionIcons';
 import { LeversLayer, LightsLayer, LinkDialog, LinksLayer, NoteDialog, NotesLayer, PinDialog, PinsLayer, type PinDraft, SharedTemplates, TemplateShapes, TerrainOverlay, TrapDialog, TrapsLayer } from './MapLayers';
@@ -1062,7 +1063,7 @@ export function MapViewer({
             {controls}
           </div>
         )}
-      <div ref={scroller} className={display ? '' : `overflow-auto rounded-lg border border-parchment-400/60 bg-black/5 dark:border-night-700 ${tall ? 'sm:pt-14' : ''}`} style={display ? undefined : { maxHeight: maxH }}>
+      <div ref={scroller} data-map-scroll="" className={display ? '' : `overflow-auto rounded-lg border border-parchment-400/60 bg-black/5 dark:border-night-700 ${tall ? 'sm:pt-14' : ''}`} style={display ? undefined : { maxHeight: maxH }}>
         <div
           ref={stage}
           className={`relative select-none ${display || fit || zoom < 1 ? 'mx-auto' : ''}`}
@@ -1238,7 +1239,7 @@ export function MapViewer({
                   <span className={`h-4 w-4 rounded-full border-2 border-white shadow ${PIN_CLS[m.color]} ${!m.visible ? 'opacity-60 ring-2 ring-dashed ring-white' : ''}`} />
                 </button>
                 {openPin === m.id && (
-                  <div className="parchment absolute left-1/2 top-full z-10 mt-1 w-56 -translate-x-1/2 p-2 text-sm shadow-xl">
+                  <MapPopover label={m.label || t('maps.marker')} className="w-56" onClose={() => setOpenPin(null)}>
                     <p className="font-semibold">{m.label || t('maps.marker')}</p>
                     {manage && m.note && <p className="mt-1 whitespace-pre-wrap text-xs">{m.note}</p>}
                     {manage && (
@@ -1255,7 +1256,7 @@ export function MapViewer({
                         </button>
                       </div>
                     )}
-                  </div>
+                  </MapPopover>
                 )}
               </div>
             );
