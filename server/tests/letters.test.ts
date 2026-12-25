@@ -113,6 +113,32 @@ describe('Briefe am Spieltisch', () => {
     expect((await seen(frodo)).letters).toHaveLength(2);
   });
 
+  it('Tisch-Anzeige: am gezeigten Brett hängen auch die Briefe, mit Bild und nur solange es gezeigt wird', async () => {
+    const { dm, frodo, fc, story, map, url, poster, plan, place, take } = await setup();
+    const boardId = plan.things.find((t) => t.board)!.board!.id;
+    const path = `/api/display/t/${(await dm.agent.post(`/api/display/stories/${story.id}/token`).set(CSRF)).body.path.split('/').pop()}`;
+    const show = (state: object) => dm.agent.put(`/api/display/stories/${story.id}/state`).set(CSRF).send(state);
+    const tv = async () => (await request(app).get(path)).body.board.letters;
+    await dm.agent.put(`/api/letters/${poster.id}`).set(CSRF).send({ title: 'Steckbrief', body: 'Gesucht ![x](/api/dm-notes/images/abc)', kind: 'note', imageUrl: url, note: 'geheim' });
+    // ohne Karte: nur von freigegebenen Karten
+    await show({ kind: 'board', id: boardId });
+    expect(await tv()).toEqual([]);
+    // von der Karte aus: auch im Nebel und wenn Spieler das Brett nicht selbst öffnen dürfen; der Brief auf dem Tisch nicht
+    await show({ kind: 'board', id: boardId, back: { kind: 'map', id: map.id } });
+    const [l, ...rest] = await tv();
+    expect(rest).toEqual([]);
+    expect(l).toEqual({ id: poster.id, title: 'Steckbrief', body: 'Gesucht ', kind: 'note', sender: '', imageUrl: expect.stringContaining(`${path}/letters/${poster.id}/image`) });
+    expect((await request(app).get(l.imageUrl)).status).toBe(200);
+    await show({ kind: 'idle' });
+    expect((await request(app).get(l.imageUrl)).status).toBe(404);
+    // mitgenommen (hier ohne „bleibt hängen“): weg
+    await place([8, 5], [10, 3]);
+    await show({ kind: 'board', id: boardId });
+    expect(await tv()).toHaveLength(1);
+    expect((await take(frodo, 'b', fc.id)).status).toBe(200);
+    expect(await tv()).toEqual([]);
+  });
+
   it('Nebel verbirgt Briefe, die Tisch-Anzeige zeigt nur das Symbol', async () => {
     const { dm, story, frodo, map, place, read, seen } = await setup();
     await place([3, 3], [6, 2], { fogEnabled: true });
