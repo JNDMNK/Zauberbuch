@@ -532,6 +532,8 @@
     "npc_not_found": "NPC not found.",
     "loot_no_characters": "No characters to split among.",
     "door_locked": "The door is locked.",
+    "door_lever": "This door cannot be moved by hand, it is worked by a mechanism.",
+    "lever_too_far": "Your token must stand right next to the lever.",
     "game_night_running": "A game night is already running.",
     "plan_combat_missing": "There is no fight or template (any more) for this step.",
     "plan_step_starting": "The fight is already starting.",
@@ -2895,6 +2897,7 @@
     "wallModes": {
       "wall": "Wall",
       "door": "Door",
+      "gate": "Portcullis",
       "window": "Window",
       "room": "Room (rectangle)",
       "erase": "Erase",
@@ -2911,6 +2914,7 @@
       "sky": "Click a walled area that has no roof (e.g. a courtyard). Click again to put the roof back."
     },
     "door": "Door",
+    "gate": "Portcullis",
     "doorOpen": "open",
     "doorClosed": "closed",
     "doorLocked": "locked",
@@ -3052,6 +3056,29 @@
       "dialogHint": "When a token enters the area you get a notice; characters can get the saving throw prompt right away.",
       "triggered": "Trap “{{name}}” triggered by {{token}}"
     },
+    "lever": {
+      "lever": "Lever",
+      "pull": "Pull lever",
+      "pulled": "Lever pulled",
+      "pulledBy": "{{token}} pulls: {{name}}",
+      "unlinked": "This lever does nothing yet.",
+      "moves": "Works {{list}}.",
+      "wire": "Link",
+      "wireDone": "Finish linking",
+      "wireHint": "Tap doors, portcullises, secret doors and lights. Tap again to unlink.",
+      "players": "Players may pull it",
+      "playersHint": "Their token must stand right next to it. If unchecked, only you can pull it and players see no button.",
+      "count": {
+        "gate_one": "{{count}} portcullis",
+        "gate_other": "{{count}} portcullises",
+        "door_one": "{{count}} door",
+        "door_other": "{{count}} doors",
+        "secret_one": "{{count}} secret door",
+        "secret_other": "{{count}} secret doors",
+        "light_one": "{{count}} light",
+        "light_other": "{{count}} lights"
+      }
+    },
     "mapNote": {
       "note": "Room note",
       "hint": "Click the map to place a note (only visible to you) – e.g. read-aloud text and what is in the room.",
@@ -3150,6 +3177,7 @@
         "height": "Height",
         "edge": "Wall",
         "thing": "Objects",
+        "mark": "Traps, notes",
         "erase": "Eraser",
         "pan": "Move"
       },
@@ -3159,9 +3187,15 @@
         "height": "Pick a level and paint it onto the squares. Whoever stands higher can look down, but nobody can see up from below.",
         "edge": "Drag from point to point, straight or diagonal. Tap a wall to change its type, or to add a door or window.",
         "thing": "Tap a free square to place an object. Tap an object to select it, drag to move it.",
-        "erase": "Removes whatever you hit first: object, wall, way up, or floor including its height.",
+        "erase": "Removes whatever you hit first: trap, note, object, wall, way up, or floor with its height.",
         "pan": "Move the map. Two fingers always move and zoom."
       },
+      "markHints": {
+        "trap": "Tap a square to set a trap there. Tap a trap to edit it, drag to move it. Only you can see it.",
+        "note": "Tap a spot to place a room note. Tap a note to edit it, drag to move it. Only you can see it."
+      },
+      "markKind": "Trap or note",
+      "marksFull": "A map cannot hold any more.",
       "heightMode": "Height or way up",
       "level": "Height level",
       "levelGround": "0 (ground)",
@@ -3187,7 +3221,7 @@
       "done": "Done",
       "try": "Try it out",
       "tryTitle": "Test play",
-      "tryHint": "Drag the blue figure through the map. It only sees what walls, doors and cliffs allow. Tap a door to open it.",
+      "tryHint": "Drag the blue token across the map. It only sees what walls, doors and cliffs allow. Tap a door or a linked lever.",
       "brightness": "Brightness",
       "bright": "Bright",
       "dark": "Dark",
@@ -3208,7 +3242,15 @@
         "levels_one": "{{count}} height level",
         "levels_other": "{{count}} height levels",
         "ramps_one": "{{count}} way up",
-        "ramps_other": "{{count}} ways up"
+        "ramps_other": "{{count}} ways up",
+        "gates_one": "{{count}} portcullis",
+        "gates_other": "{{count}} portcullises",
+        "levers_one": "{{count}} linked lever",
+        "levers_other": "{{count}} linked levers",
+        "traps_one": "{{count}} trap",
+        "traps_other": "{{count}} traps",
+        "notes_one": "{{count}} room note",
+        "notes_other": "{{count}} room notes"
       },
       "leaveTitle": "Discard changes?",
       "leaveText": "You have not saved the map yet.",
@@ -3698,6 +3740,8 @@
         "flatHint": "Other objects and walls are drawn on top of it.",
         "container": "Container",
         "containerHint": "Can hold items.",
+        "lever": "Lever or switch",
+        "leverHint": "Works doors, portcullises and lights, for example a bookcase with a secret door.",
         "turn": "Rotate by 45°",
         "copy": "Duplicate",
         "front": "Bring forward",

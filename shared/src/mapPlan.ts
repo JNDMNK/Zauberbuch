@@ -1,5 +1,7 @@
 import { z } from 'zod';
-import { encodeFog, type MapGrid, type MapLight, type MapWall } from './maps';
+import { blocksSight, encodeFog, mapNoteSchema, mapTrapSchema, type MapGrid, type MapLight, type MapLeverDto, type MapNote, type MapToken, type MapTrap, type MapWall } from './maps';
+import { blockerIndex, lineOfSight } from './vision';
+import { tokenAnchor } from './tactics';
 import { MAX_HEIGHT, RAMP_KINDS, reliefOf, type RampKind, type Relief } from './relief';
 import { THINGS, isThingType, ownIdOf, ownThingSchema, ownType, type OwnThing, type ThingInfo } from './mapThings';
 
@@ -49,7 +51,8 @@ export type Floor = keyof typeof FLOORS;
 export const LIQUIDS = ['o', 'O', 'l', 'f'] as const satisfies readonly Floor[];
 const isLiquid = (f: string) => (LIQUIDS as readonly string[]).includes(f);
 
-export type EdgeKind = 'wall' | 'door' | 'secret' | 'window';
+/** gate = Gittertor: wie eine Tür, aber man sieht hindurch */
+export type EdgeKind = 'wall' | 'door' | 'gate' | 'secret' | 'window';
 
 /** Mauerarten; see = versperrt den Weg, aber nicht die Sicht; roof = trägt trotzdem ein Dach (Raum dahinter ist drinnen) */
 export const WALL_STYLES = {
@@ -80,6 +83,8 @@ const floorChars = Object.keys(FLOORS).join('');
 
 export const PLAN_MAX = 60;
 const pos = z.number().int().min(0).max(PLAN_MAX);
+/** targets = Kennungen aus derivePlan (Türen, Gittertore, Lichter), die jedes Umlegen umschaltet; players = Spieler dürfen ihn umlegen */
+const leverSchema = z.object({ targets: z.array(z.string().regex(/^plan-[a-z0-9.,-]{1,34}$/)).max(40), players: z.boolean() });
 const thingSchema = z.object({
   id: z.string().regex(/^[a-z0-9]{1,20}$/),
   /** eingebautes Objekt oder „own-<id>“ */
@@ -89,6 +94,8 @@ const thingSchema = z.object({
   j: pos,
   /** Vierteldrehungen im Uhrzeigersinn */
   rot: z.number().int().min(0).max(3),
+  /** nur bei Hebeln; fehlt = noch nicht verbunden, reine Dekoration */
+  lever: leverSchema.optional(),
 });
 export type Thing = z.output<typeof thingSchema>;
 
@@ -98,10 +105,14 @@ const lineSchema = z.object({
   y1: pos,
   x2: pos,
   y2: pos,
-  holes: z.array(z.object({ at: z.number().min(0).max(100), kind: z.enum(['door', 'secret', 'window']) })).max(60),
+  holes: z.array(z.object({ at: z.number().min(0).max(100), kind: z.enum(['door', 'gate', 'secret', 'window']) })).max(60),
   style: z.enum(WALL_STYLE_KEYS).default('stone'),
 });
 export type PlanLine = z.output<typeof lineSchema>;
+/** Fallen und Notizen im Editor: wie auf der Karte, aber x und y in Feldern */
+const field = z.number().min(0).max(PLAN_MAX);
+const planTrapSchema = mapTrapSchema.extend({ x: field, y: field });
+const planNoteSchema = mapNoteSchema.extend({ x: field, y: field });
 /** schräg geteiltes Feld: b = Boden auf der zweiten Seite der Linie (die erste steht in floor) */
 const cutSchema = z.object({ x1: pos, y1: pos, x2: pos, y2: pos, b: z.string().regex(new RegExp(`^[${floorChars}]$`)) });
 
@@ -113,7 +124,7 @@ export const mapPlanSchema = z
     /** ein Zeichen je Feld, zeilenweise */
     floor: z.string().regex(new RegExp(`^[${floorChars}]+$`)),
     /** „h3,4“ = obere, „v3,4“ = linke Kante des Feldes 3,4 */
-    edges: z.record(z.string().regex(/^[hv]\d{1,2},\d{1,2}$/), z.enum(['wall', 'door', 'secret', 'window'])),
+    edges: z.record(z.string().regex(/^[hv]\d{1,2},\d{1,2}$/), z.enum(['wall', 'door', 'gate', 'secret', 'window'])),
     /** Mauerart je Kante, fehlt sie: Stein */
     styles: z.record(z.string().regex(/^[hv]\d{1,2},\d{1,2}$/), z.enum(WALL_STYLE_KEYS)).default({}),
     lines: z.array(lineSchema).max(300).default([]),
@@ -125,6 +136,12 @@ export const mapPlanSchema = z
     things: z.array(thingSchema).max(500),
     /** eigene Objekte, die auf dieser Karte stehen */
     own: z.record(z.string().regex(/^[a-z0-9]{1,40}$/), ownThingSchema).default({}),
+    /**
+     * Fallen und Raumnotizen stehen nur im Editor und beim Speichern im Bauplan. Gespeichert werden sie in
+     * StoryMap.traps und notes, weil der DM sie auch auf der Karte ändert. Fehlt das Feld, bleiben sie dort, wie sie sind.
+     */
+    traps: z.array(planTrapSchema).max(100).optional(),
+    notes: z.array(planNoteSchema).max(200).optional(),
   })
   .refine((p) => p.things.every((t) => (ownIdOf(t.type) ? Object.hasOwn(p.own, ownIdOf(t.type)!) : isThingType(t.type))), { message: 'Unknown object' })
   .refine((p) => p.floor.length === p.cols * p.rows, { message: 'Floor does not match size' })
@@ -405,10 +422,12 @@ export function swapOwn(p: MapPlan, from: string, to: string, def: OwnThing): Ma
   const n = setOwn(p, to, def);
   return tidyPlan({ ...n, things: n.things.map((t) => (t.type === ownType(from) ? clampThing(n, { ...t, type: ownType(to) }) : t)) });
 }
-/** Kopien eigener Objekte entfernen, die nirgends mehr stehen */
+/** Kopien eigener Objekte entfernen, die nirgends mehr stehen, und Hebel von Türen und Lichtern lösen, die es nicht mehr gibt */
 export function tidyPlan(p: MapPlan): MapPlan {
   const used = new Set(p.things.map((t) => t.type));
-  return { ...p, own: Object.fromEntries(Object.entries(p.own).filter(([id]) => used.has(ownType(id)))) };
+  const alive = new Set(p.things.some((t) => t.lever) ? leverTargets(p).map((x) => x.id) : []);
+  const things = p.things.map((t) => (t.lever ? { ...t, lever: thingInfo(p, t.type).lever ? { ...t.lever, targets: t.lever.targets.filter((x) => alive.has(x)) } : undefined } : t));
+  return { ...p, things, own: Object.fromEntries(Object.entries(p.own).filter(([id]) => used.has(ownType(id)))) };
 }
 
 /** Objekte, in die Gegenstände passen; id bleibt beim Verschieben und Weiterbauen gleich, x und y = Mitte als Anteil 0–1 */
@@ -427,6 +446,78 @@ export const planContainers = (p: MapPlan): PlanContainer[] =>
     const s = sizeOf(p, t);
     return { id: t.id, type: t.type, name: p.own[ownIdOf(t.type) ?? '']?.name ?? '', x: (t.i + s.w / 2) / p.cols, y: (t.j + s.h / 2) / p.rows, ...s };
   });
+
+// ---------------------------------------------------------------- Hebel
+
+export interface LeverTarget {
+  /** Kennung der Mauer bzw. Lichtquelle auf der Karte */
+  id: string;
+  kind: 'door' | 'gate' | 'secret' | 'light';
+  /** Mitte in Feldern */
+  x: number;
+  y: number;
+}
+/** alles, was ein Hebel auf dieser Karte schalten kann */
+export function leverTargets(p: MapPlan): LeverTarget[] {
+  const d = derivePlan(p);
+  return [
+    ...d.walls.filter((w) => w.kind === 'door').map((w) => ({ id: w.id, kind: w.secret ? ('secret' as const) : w.gate ? ('gate' as const) : ('door' as const), x: ((w.x1 + w.x2) / 2) * p.cols, y: ((w.y1 + w.y2) / 2) * p.rows })),
+    ...d.lights.map((l) => ({ id: l.id, kind: 'light' as const, x: l.x * p.cols, y: l.y * p.rows })),
+  ];
+}
+export const setLever = (p: MapPlan, id: string, lever: Partial<NonNullable<Thing['lever']>>): MapPlan => ({ ...p, things: p.things.map((t) => (t.id === id ? { ...t, lever: { targets: [], players: true, ...t.lever, ...lever } } : t)) });
+/** Ziel mit einem Hebel verbinden oder wieder lösen */
+export function toggleTarget(p: MapPlan, id: string, target: string): MapPlan {
+  const now = p.things.find((t) => t.id === id)?.lever?.targets ?? [];
+  return now.includes(target) ? setLever(p, id, { targets: now.filter((x) => x !== target) }) : now.length < 40 ? setLever(p, id, { targets: [...now, target] }) : p;
+}
+export const planLevers = (p: MapPlan): MapLeverDto[] =>
+  p.things.flatMap((t) => {
+    if (!t.lever || !thingInfo(p, t.type).lever) return [];
+    const s = sizeOf(p, t);
+    return [{ id: t.id, type: t.type, name: p.own[ownIdOf(t.type) ?? '']?.name ?? '', x: (t.i + s.w / 2) / p.cols, y: (t.j + s.h / 2) / p.rows, ...s, ...t.lever }];
+  });
+/** Hebel umlegen: jede verbundene Tür und jedes Licht wechselt den Zustand */
+export function pullLever(targets: string[], walls: MapWall[], lights: MapLight[]): { walls: MapWall[]; lights: MapLight[] } {
+  const hit = new Set(targets);
+  return { walls: walls.map((w) => (w.kind === 'door' && hit.has(w.id) ? { ...w, open: !w.open } : w)), lights: lights.map((l) => (hit.has(l.id) ? { ...l, on: !l.on } : l)) };
+}
+/** Kommt eine Figur an den Hebel? Sie steht auf seinem Feld oder direkt daneben, ohne Mauer oder geschlossene Tür dazwischen */
+export function canReach(g: MapGrid, walls: MapWall[], token: Pick<MapToken, 'x' | 'y' | 'size'>, lever: Pick<MapLeverDto, 'id' | 'x' | 'y' | 'w' | 'h'>): boolean {
+  // versperrt der Hebel selbst den Weg (z. B. eine Statue), zählen seine eigenen Seiten nicht
+  const idx = blockerIndex(g, walls.filter((w) => blocksSight(w) && !(w.id.startsWith(`plan-${lever.id}-`))));
+  const a = tokenAnchor(g, token), n = token.size ?? 1;
+  const i0 = Math.round(lever.x * g.cols - lever.w / 2), j0 = Math.round(lever.y * g.rows - lever.h / 2);
+  for (let j = a.j; j < a.j + n; j++)
+    for (let i = a.i; i < a.i + n; i++)
+      for (let q = Math.max(j0, j - 1); q <= Math.min(j0 + lever.h - 1, j + 1); q++)
+        for (let k = Math.max(i0, i - 1); k <= Math.min(i0 + lever.w - 1, i + 1); k++) if ((k === i && q === j) || lineOfSight(idx, { x: i + 0.5, y: j + 0.5 }, { x: k + 0.5, y: q + 0.5 })) return true;
+  return false;
+}
+
+// ---------------------------------------------------------------- Fallen und Raumnotizen im Editor
+
+export type PlanMarks = { traps: MapTrap[]; notes: MapNote[] };
+const scaled = <T extends { x: number; y: number }>(l: T[], x: number, y: number, max: number) => l.map((m) => ({ ...m, x: Math.min(max, m.x * x), y: Math.min(max, m.y * y) }));
+/** Bauplan zum Bearbeiten öffnen: mit den Fallen und Notizen, die auf der Karte stehen */
+export const withMarks = (p: MapPlan, m: PlanMarks): MapPlan => ({ ...p, traps: scaled(m.traps, p.cols, p.rows, PLAN_MAX), notes: scaled(m.notes, p.cols, p.rows, PLAN_MAX) });
+/** Gegenstück beim Speichern: Bauplan ohne Fallen und Notizen, diese wieder in Anteilen des Bildes */
+export function splitMarks({ traps, notes, ...plan }: MapPlan): { plan: MapPlan } & Partial<PlanMarks> {
+  return { plan, ...(traps && { traps: scaled(traps, 1 / plan.cols, 1 / plan.rows, 1) }), ...(notes && { notes: scaled(notes, 1 / plan.cols, 1 / plan.rows, 1) }) };
+}
+/** Was sich auf der Karte geändert hat, während der Editor offen war (z. B. eine ausgelöste Falle), bleibt erhalten */
+export function mergeMarks<T extends { id: string }>(before: T[], mine: T[], live: T[]): T[] {
+  const old = new Map(before.map((x) => [x.id, x])), there = new Map(live.map((x) => [x.id, x])), own = new Set(mine.map((x) => x.id));
+  const kept = mine.flatMap((m) => {
+    const b = old.get(m.id), l = there.get(m.id);
+    if (!b) return [m];
+    const changed = (Object.keys(m) as (keyof T)[]).filter((k) => m[k] !== b[k]);
+    // auf der Karte gelöscht: nur behalten, wenn sie hier bearbeitet wurde
+    if (!l) return changed.length ? [m] : [];
+    return [{ ...l, ...Object.fromEntries(changed.map((k) => [k, m[k]])) }];
+  });
+  return [...kept, ...live.filter((x) => !old.has(x.id) && !own.has(x.id))];
+}
 
 export const parseEdge = (k: string) => {
   const [i, j] = k.slice(1).split(',').map(Number);
@@ -460,7 +551,7 @@ export const planGrid = (p: MapPlan): MapGrid => ({ cols: p.cols, rows: p.rows, 
  * Schräge Mauer in Stücken. Schrägen laufen oft genau durch Feldmitten; dort stünde eine Figur „auf“ der Mauer und sähe
  * nach beiden Seiten. Deshalb rückt die Linie zwischen ihren Enden ein kleines Stück von der begehbaren Seite weg.
  */
-function derivedLine(p: MapPlan, l: PlanLine): { id: string; x1: number; y1: number; x2: number; y2: number; kind: MapWall['kind']; secret: boolean }[] {
+function derivedLine(p: MapPlan, l: PlanLine): { id: string; x1: number; y1: number; x2: number; y2: number; kind: MapWall['kind']; secret: boolean; gate: boolean }[] {
   const len = lineLength(l);
   let empty = 0;
   for (const [i, j] of cellsCut(p, l)) {
@@ -477,16 +568,16 @@ function derivedLine(p: MapPlan, l: PlanLine): { id: string; x1: number; y1: num
   };
   const id = `plan-l${l.x1}.${l.y1}.${l.x2}.${l.y2}`;
   const out: ReturnType<typeof derivedLine> = [];
-  const piece = (a: number, b: number, kind: MapWall['kind'], secret: boolean, key: string) => {
+  const piece = (a: number, b: number, kind: MapWall['kind'], secret: boolean, key: string, gate = false) => {
     const s = at(a), e = at(b);
-    if (b - a > 1e-6) out.push({ id: `${id}-${key}`, x1: s.x, y1: s.y, x2: e.x, y2: e.y, kind, secret });
+    if (b - a > 1e-6) out.push({ id: `${id}-${key}`, x1: s.x, y1: s.y, x2: e.x, y2: e.y, kind, secret, gate });
   };
   const solid: MapWall['kind'] = seeThrough(l.style) ? 'window' : 'wall', gr = grille(l.style);
   let from = 0.2;
   piece(0, from, solid, false, `${gr}a`);
   l.holes.forEach((h, n) => {
     piece(from, h.at - 0.5, solid, false, `${gr}w${n}`);
-    piece(h.at - 0.5, h.at + 0.5, h.kind === 'window' ? 'window' : 'door', h.kind === 'secret', `h${Math.round(h.at * 100)}`);
+    piece(h.at - 0.5, h.at + 0.5, h.kind === 'window' ? 'window' : 'door', h.kind === 'secret', `h${Math.round(h.at * 100)}`, h.kind === 'gate');
     from = h.at + 0.5;
   });
   piece(from, len - 0.2, solid, false, `${gr}z`);
@@ -499,16 +590,16 @@ export function derivePlan(p: MapPlan): { walls: MapWall[]; lights: MapLight[]; 
   const X = (x: number) => Math.max(0, Math.min(1, x / p.cols));
   const Y = (y: number) => Math.max(0, Math.min(1, y / p.rows));
   const walls: MapWall[] = [];
-  const push = (id: string, x1: number, y1: number, x2: number, y2: number, kind: MapWall['kind'], secret = false) =>
-    walls.push({ id, x1: X(x1), y1: Y(y1), x2: X(x2), y2: Y(y2), kind, open: false, locked: false, secret });
+  const push = (id: string, x1: number, y1: number, x2: number, y2: number, kind: MapWall['kind'], secret = false, gate = false) =>
+    walls.push({ id, x1: X(x1), y1: Y(y1), x2: X(x2), y2: Y(y2), kind, open: false, locked: false, secret, gate });
   // Gitter, Zäune und niedrige Mauern wirken wie Fenster: Sicht frei, Weg versperrt
   wallRuns(p, ['wall'], (k) => (seeThrough(styleOf(p, k)) ? grille(styleOf(p, k)) || 'w' : '')).forEach((r, n) => push(`plan-${r.group || 'w'}${n}`, r.x1, r.y1, r.x2, r.y2, r.group ? 'window' : 'wall'));
   for (const [k, kind] of Object.entries(p.edges)) {
     if (kind === 'wall') continue;
     const e = parseEdge(k);
-    push(`plan-${k}`, e.i, e.j, e.dir === 'h' ? e.i + 1 : e.i, e.dir === 'h' ? e.j : e.j + 1, kind === 'window' ? 'window' : 'door', kind === 'secret');
+    push(`plan-${k}`, e.i, e.j, e.dir === 'h' ? e.i + 1 : e.i, e.dir === 'h' ? e.j : e.j + 1, kind === 'window' ? 'window' : 'door', kind === 'secret', kind === 'gate');
   }
-  for (const l of p.lines) derivedLine(p, l).forEach((w) => push(w.id, w.x1, w.y1, w.x2, w.y2, w.kind, w.secret));
+  for (const l of p.lines) derivedLine(p, l).forEach((w) => push(w.id, w.x1, w.y1, w.x2, w.y2, w.kind, w.secret, w.gate));
   const lights: MapLight[] = [];
   for (const t of p.things) {
     const info = thingInfo(p, t.type);
@@ -556,7 +647,8 @@ export const samplePlans: Record<'tavern' | 'crypt' | 'pass', () => MapPlan> = {
       put('tree', 0, 1), put('tree', 1, 10), put('tree', 19, 10), put('bush', 19, 7), put('bush', 22, 8), put('well', 20, 12), put('rock', 23, 6), put('barrel', 18, 5), put('tree', 0, 5), put('bush', 7, 13),
     ]),
   crypt: () =>
-    run(emptyPlan(24, 17), [
+    // der Hebel an der Ostwand öffnet die Geheimtür zur Schatzkammer
+    ((p) => toggleTarget(p, p.things.find((t) => t.type === 'lever')!.id, 'plan-h14,4'))(run(emptyPlan(24, 17), [
       room(1, 6, 5, 5, 's'), room(6, 8, 4, 1, 's'), room(10, 4, 8, 9, 's', true), room(12, 1, 4, 3, 'c'), room(18, 8, 2, 1, 's'), room(20, 5, 3, 7, 's'), room(3, 13, 8, 3, 'e'), room(3, 11, 1, 2, 's'),
       edge('door', 'v6,8', 'v10,8', 'v18,8', 'v20,8', 'h3,11', 'h3,13'), edge('secret', 'h14,4'),
       fill(12, 9, 4, 2, 'o'), fill(6, 14, 2, 2, 'r'), fill(9, 13, 1, 1, 'r'),
@@ -564,8 +656,8 @@ export const samplePlans: Record<'tavern' | 'crypt' | 'pass', () => MapPlan> = {
       put('altar', 13, 6), put('candles', 12, 6), put('candles', 15, 6), put('statue', 13, 4), put('torch', 12, 12), put('torch', 15, 12),
       put('chest', 13, 1), put('chest', 14, 1), put('candles', 12, 3),
       put('tomb', 20, 5), put('tomb', 22, 5), put('tomb', 20, 10), put('tomb', 22, 10), put('bones', 21, 7), put('torch', 21, 11),
-      put('bones', 5, 14), put('bones', 9, 15), put('rock', 10, 13),
-    ]),
+      put('bones', 5, 14), put('bones', 9, 15), put('rock', 10, 13), put('lever', 17, 9),
+    ])),
   pass: () =>
     run(emptyPlan(24, 17, 'g'), [
       fill(0, 7, 24, 2, 'e'), fill(17, 0, 2, 7, 'o'), fill(17, 9, 2, 8, 'o'), fill(17, 7, 2, 2, 'w'),

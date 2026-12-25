@@ -39,7 +39,7 @@ function cliffs(g: MapGrid, r: Relief, want: (low: number, high: number, key: st
   };
   const push = (x1: number, y1: number, x2: number, y2: number) => {
     const X = (x: number) => g.gridX0 + x * g.cell, Y = (y: number) => (g.gridY0 + y * g.cell) / g.aspect;
-    out.push({ id: `cliff-${out.length}`, x1: X(x1), y1: Y(y1), x2: X(x2), y2: Y(y2), kind: 'wall', open: false, locked: false, secret: false });
+    out.push({ id: `cliff-${out.length}`, x1: X(x1), y1: Y(y1), x2: X(x2), y2: Y(y2), kind: 'wall', open: false, locked: false, secret: false, gate: false });
   };
   for (let j = 1; j < g.rows; j++)
     for (let i = 0; i < g.cols; i++) {

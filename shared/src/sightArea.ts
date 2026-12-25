@@ -1,5 +1,5 @@
 import type { MapGrid, MapWall } from './maps';
-import { METERS_PER_CELL } from './maps';
+import { METERS_PER_CELL, blocksSight } from './maps';
 import type { Daylight } from './daylight';
 import { perHeight, type Relief } from './relief';
 import { blockerIndex, toCell, type Lighting, type LightSource, type Viewer } from './vision';
@@ -38,7 +38,7 @@ export interface Blockers {
 
 /** Sichtblockierende Strecken samt Ecken; Säulen, Statuen usw. (geschlossene Vierecke) sind ein Körper */
 export function blockers(g: MapGrid, walls: MapWall[]): Blockers {
-  const solid = walls.filter((w) => w.kind === 'wall' || (w.kind === 'door' && !w.open));
+  const solid = walls.filter(blocksSight);
   const { segs: raw, buckets } = blockerIndex(g, solid);
   const byBase = new Map<string, number[]>();
   solid.forEach((w, i) => {
