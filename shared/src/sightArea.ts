@@ -1,5 +1,6 @@
 import type { MapGrid, MapWall } from './maps';
 import { METERS_PER_CELL } from './maps';
+import type { Daylight } from './daylight';
 import { blockerIndex, toCell, type Lighting, type LightSource, type Viewer } from './vision';
 
 /**
@@ -16,17 +17,17 @@ export interface SightArea {
   near: SightPolygon[];
   /** bei Dunkelheit: Sichtlinie ohne Reichweite … */
   far: SightPolygon[];
-  /** … gilt nur im Schein der Lichtquellen */
+  /** … gilt nur im Schein der Lichtquellen und wo Tageslicht hinkommt */
   lit: SightPolygon[];
 }
 
 /** So weit reicht die Sicht in eine Mauer hinein, damit ihre gezeichnete Dicke nicht im Dunkeln liegt */
-const WALL_DEPTH = 0.12;
+export const WALL_DEPTH = 0.12;
 /** Mauern minimal verlängern: Rundungslücken zwischen zwei Stücken sollen kein Licht durchlassen */
 const OVERLAP = 1e-3;
 const ANGLE = 1e-5;
 
-interface Blockers {
+export interface Blockers {
   segs: { a: P; b: P; body: number }[];
   buckets: Map<number, number[]>;
   corners: P[];
@@ -35,7 +36,7 @@ interface Blockers {
 }
 
 /** Sichtblockierende Strecken samt Ecken; Säulen, Statuen usw. (geschlossene Vierecke) sind ein Körper */
-function blockers(g: MapGrid, walls: MapWall[]): Blockers {
+export function blockers(g: MapGrid, walls: MapWall[]): Blockers {
   const solid = walls.filter((w) => w.kind === 'wall' || (w.kind === 'door' && !w.open));
   const { segs: raw, buckets } = blockerIndex(g, solid);
   const byBase = new Map<string, number[]>();
@@ -73,7 +74,7 @@ function blockers(g: MapGrid, walls: MapWall[]): Blockers {
 }
 
 /** Wie weit reicht der Blick von `o` in Richtung (dx, dy)? */
-function reach(bl: Blockers, o: P, dx: number, dy: number, max: number): number {
+export function reach(bl: Blockers, o: P, dx: number, dy: number, max: number): number {
   bl.round++;
   let first = Infinity, body = -1, other = Infinity, exit = 0;
   const hits: { t: number; body: number }[] = [];
@@ -136,22 +137,22 @@ function polygon(g: MapGrid, bl: Blockers, from: P, radius: number): SightPolygo
   return out;
 }
 
-/** Sichtbereich einer Gruppe von Betrachtern – dieselben Regeln für Licht und Dunkelsicht wie `computeVisibility` */
-export function computeSightArea(g: MapGrid, walls: MapWall[], lighting: Lighting, viewers: Viewer[], lights: LightSource[]): SightArea {
+/** Sichtbereich einer Gruppe von Betrachtern – dieselben Regeln für Licht, Tageslicht und Dunkelsicht wie `computeVisibility` */
+export function computeSightArea(g: MapGrid, walls: MapWall[], lighting: Lighting, viewers: Viewer[], lights: LightSource[], day: Daylight | null = null): SightArea {
   const area: SightArea = { near: [], far: [], lit: [] };
   if (viewers.length === 0) return area;
   const bl = blockers(g, walls);
   const eyes = viewers.map((v) => ({ p: toCell(g, v.x, v.y), dv: v.darkvision / METERS_PER_CELL }));
-  if (lighting !== 'dark') {
+  if (lighting !== 'dark' && !day) {
     area.near = eyes.map((v) => polygon(g, bl, v.p, Infinity));
     return area;
   }
   // das eigene Feld sieht man immer
   area.near = eyes.map((v) => polygon(g, bl, v.p, Math.max(v.dv + 0.5, 0.75)));
   const lamps = lights.filter((l) => l.bright > 0);
-  if (lamps.length) {
+  if (lamps.length || day) {
     area.far = eyes.map((v) => polygon(g, bl, v.p, Infinity));
-    area.lit = lamps.map((l) => polygon(g, bl, toCell(g, l.x, l.y), (l.bright * 2) / METERS_PER_CELL + 0.5));
+    area.lit = [...lamps.map((l) => polygon(g, bl, toCell(g, l.x, l.y), (l.bright * 2) / METERS_PER_CELL + 0.5)), ...(day?.lit ?? [])];
   }
   return area;
 }

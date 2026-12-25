@@ -2,8 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, BrickWall, Check, DoorClosed, DoorOpen, Eraser, Hand, Lightbulb, Maximize, Minus, Moon, Paintbrush, Pencil, Play, Plus, Redo2, RotateCw, Sofa, SquareDashed, Sun, Trash2, Undo2 } from 'lucide-react';
-import { FLOORS, WALL_STYLE_KEYS, seeThrough, addThing, addWall, addRoom, changeThing, addExplored, computeSightArea, computeVisibility, derivePlan, edgeNear, floorAt, lineLength, lineNear, onLine, ownIdOf, ownType, paintAt, paintFloor, parseEdge, planGrid, removeLine, removeThing, setEdges, setOwn, sizeOf, swapOwn, thingAt, thingInfo, tidyPlan, toggleHole, type EdgeKind, type Floor, type MapPlan, type MapWall, type WallStyle, type OwnThing, type OwnThingDto, type FogDetail } from '@zauberbuch/shared';
-import { cutSight, paintVeil } from '../SightFog';
+import { FLOORS, WALL_STYLE_KEYS, seeThrough, addThing, addWall, addRoom, changeThing, addExplored, computeDaylight, roomShade, computeSightArea, computeVisibility, derivePlan, edgeNear, floorAt, lineLength, lineNear, onLine, ownIdOf, ownType, paintAt, paintFloor, parseEdge, planGrid, removeLine, removeThing, setEdges, setOwn, sizeOf, swapOwn, thingAt, thingInfo, tidyPlan, toggleHole, type EdgeKind, type Floor, type MapPlan, type MapSky, type MapWall, type WallStyle, type OwnThing, type OwnThingDto, type FogDetail } from '@zauberbuch/shared';
+import { cutSight, paintShade, paintVeil } from '../SightFog';
 import { errorMessage } from '../../../lib/errors';
 import { useToast } from '../../../context/ToastContext';
 import { ConfirmDialog } from '../../ConfirmDialog';
@@ -36,7 +36,7 @@ const straighten = (a: Pt, b: Pt): Pt => {
 };
 
 /** Karten-Editor (nur DM), bildschirmfüllend. onSave bekommt den Bauplan und das daraus gezeichnete Bild. */
-export function MapBuilder({ storyId, initial, name, onClose, onSave }: { storyId: string; initial: MapPlan; name: string; onClose: () => void; onSave: (plan: MapPlan, image: string) => Promise<void> }) {
+export function MapBuilder({ storyId, initial, name, indoor, skies, onClose, onSave }: { storyId: string; initial: MapPlan; name: string; /** Räume sind überdacht, Innenhöfe ausgenommen (gilt fürs Probespiel) */ indoor: boolean; skies: MapSky[]; onClose: () => void; onSave: (plan: MapPlan, image: string) => Promise<void> }) {
   const { t, i18n } = useTranslation();
   const toast = useToast();
   const [hist, setHist] = useState<{ past: MapPlan[]; now: MapPlan; next: MapPlan[] }>({ past: [], now: initial, next: [] });
@@ -75,7 +75,7 @@ export function MapBuilder({ storyId, initial, name, onClose, onSave }: { storyI
   const [open, setOpen] = useState<Set<string>>(new Set());
   const [dark, setDark] = useState(false);
   const [seen, setSeen] = useState<{ cells: boolean[]; detail: FogDetail }>({ cells: [], detail: new Map() });
-  const veil = useRef<{ fog: HTMLCanvasElement; layer: HTMLCanvasElement } | null>(null);
+  const veil = useRef<{ fog: HTMLCanvasElement; layer: HTMLCanvasElement; shade: HTMLCanvasElement } | null>(null);
 
   const box = useRef<HTMLDivElement>(null);
   const screen = useRef<HTMLCanvasElement>(null);
@@ -177,9 +177,10 @@ export function MapBuilder({ storyId, initial, name, onClose, onSave }: { storyI
   const walls = useMemo<MapWall[]>(() => made.walls.map((w) => (open.has(w.id) ? { ...w, open: true } : w)), [made, open]);
   const visible = useMemo(() => {
     if (!play) return null;
-    const args: Parameters<typeof computeVisibility> = [planGrid(plan), walls, dark ? 'dark' : 'bright', [{ x: hero.x / plan.cols, y: hero.y / plan.rows, darkvision: 0 }], made.lights];
-    return { cells: computeVisibility(...args), area: computeSightArea(...args) };
-  }, [play, plan, walls, dark, hero, made]);
+    const day = indoor && !dark ? computeDaylight(planGrid(plan), walls, 'bright', skies) : null;
+    const args: Parameters<typeof computeVisibility> = [planGrid(plan), walls, dark ? 'dark' : 'bright', [{ x: hero.x / plan.cols, y: hero.y / plan.rows, darkvision: 0 }], made.lights, day];
+    return { shade: day ? roomShade(planGrid(plan), walls, day, made.lights) : [], cells: computeVisibility(...args), area: computeSightArea(...args) };
+  }, [play, plan, walls, dark, hero, made, indoor, skies]);
   useEffect(() => {
     if (visible)
       setSeen((s) => {
@@ -314,8 +315,9 @@ export function MapBuilder({ storyId, initial, name, onClose, onSave }: { storyI
           c.setLineDash([]);
         }
         // Nebel wie auf der fertigen Karte: Erkundetes abgedunkelt, der Sichtbereich mit geraden Kanten frei
-        veil.current ??= { fog: document.createElement('canvas'), layer: document.createElement('canvas') };
-        const { fog, layer } = veil.current;
+        veil.current ??= { fog: document.createElement('canvas'), layer: document.createElement('canvas'), shade: document.createElement('canvas') };
+        const { fog, layer, shade } = veil.current;
+        paintShade(c, visible.shade, shade);
         paintVeil(fog, planGrid(plan), seen.cells, seen.detail, 1, 0.62);
         layer.width = cv.width;
         layer.height = cv.height;

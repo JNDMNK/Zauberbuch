@@ -1,5 +1,6 @@
 import type { MapGrid, MapWall } from './maps';
 import { METERS_PER_CELL } from './maps';
+import type { Daylight } from './daylight';
 import { blockerIndex, lineOfSight, toCell, type Lighting, type LightSource } from './vision';
 import { tokenAnchor, tokenDistanceM } from './tactics';
 
@@ -113,12 +114,12 @@ export function coverBetween(g: MapGrid, walls: MapWall[], from: SightToken, to:
   return { cover: best.cover, reason: best.reason, creatures: best.creatures };
 }
 
-/** Helligkeit am Ort einer Figur: Kartenlicht, dazu Lichtquellen (hell bis r, dämmrig bis 2r) mit freier Linie */
-export function lightAt(g: MapGrid, walls: MapWall[], lighting: Lighting, lights: LightSource[], p: P): Lighting {
-  if (lighting === 'bright') return 'bright';
-  const idx = blockerIndex(g, walls);
+/** Helligkeit am Ort einer Figur: Kartenlicht bzw. Tageslicht im Raum, dazu Lichtquellen (hell bis r, dämmrig bis 2r) mit freier Linie */
+export function lightAt(g: MapGrid, walls: MapWall[], lighting: Lighting, lights: LightSource[], p: P, day: Daylight | null = null): Lighting {
   const c = toCell(g, p.x, p.y);
-  let level: Lighting = lighting;
+  let level: Lighting = day ? day.at(c) : lighting;
+  if (level === 'bright') return 'bright';
+  const idx = blockerIndex(g, walls);
   for (const l of lights) {
     if (l.bright <= 0) continue;
     const s = toCell(g, l.x, l.y);

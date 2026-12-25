@@ -2898,7 +2898,8 @@
       "window": "Window",
       "room": "Room (rectangle)",
       "erase": "Erase",
-      "secret": "Secret door"
+      "secret": "Secret door",
+      "sky": "Courtyard"
     },
     "wallHints": {
       "wall": "Click to set points of a wall (polyline); double-click, right-click or Esc ends it.",
@@ -2906,7 +2907,8 @@
       "window": "Two clicks: start and end of the window (blocks movement, not sight).",
       "room": "Drag a box – four walls around a room.",
       "erase": "Click a line to delete it.",
-      "secret": "Draw like a door – players see a wall until you open it (then it is discovered)."
+      "secret": "Draw like a door – players see a wall until you open it (then it is discovered).",
+      "sky": "Click a walled area that has no roof (e.g. a courtyard). Click again to put the roof back."
     },
     "door": "Door",
     "doorOpen": "open",
@@ -2920,6 +2922,11 @@
       "bright": "bright",
       "dim": "dim",
       "dark": "dark"
+    },
+    "indoor": "Rooms have a roof",
+    "indoorHint": "Daylight only enters closed rooms through windows and open doors. Rooms without an opening are dark.",
+    "sky": {
+      "outside": "This is already open sky. The area is not fully enclosed by walls."
     },
     "partyPreview": "Party's view",
     "tokenLight": "Light source",

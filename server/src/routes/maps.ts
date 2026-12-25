@@ -1,6 +1,6 @@
 import { Router, type Request } from 'express';
 import type { StoryMap } from '@prisma/client';
-import { characterSheetSchema, computeVisibility, computeSightArea, addExplored, encodeFogDetail, decodeFogDetail, exploredMask, sightPath, FOG_SUB, type SightArea, lightAt, sightBetween, type SightDto, gridDistance, cellAt, tokenDistanceM, tokenCells, mapTrapSchema, mapNoteSchema, type MapTrap, type MapNote, METERS_PER_CELL, darkvisionFromText, encodeFog, type Lighting, cellIndexAt, cellRect, computeGrid, decodeFog, gridOf, mapGridSchema, mapWallSchema, doorToggleSchema, snapToGrid, type MapWall, type MapGrid, mapCreateSchema, mapMarkerSchema, mapPingSchema, mapTokenMoveSchema, mapTokenSchema, mapUpdateSchema, mapLinkSchema, mapLightSchema, mapTemplateShareSchema, mapPinInputSchema, type MapPinDto, mapTravelSchema, type MapLink, type MapLight, type MapTemplateDto, type MapMarker, type MapToken, type StoryMapDto, type MapPlan, PLAN_MAX_LIGHTS, PLAN_MAX_WALLS, derivePlan, isPlanPart, planLiquids, mapPlanSaveSchema, mapPlanSchema } from '@zauberbuch/shared';
+import { characterSheetSchema, computeVisibility, computeSightArea, addExplored, encodeFogDetail, decodeFogDetail, exploredMask, sightPath, FOG_SUB, type SightArea, computeDaylight, roomShade, shadeSvg, type Daylight, type LightSource, type MapSky, mapSkySchema, lightAt, sightBetween, type SightDto, gridDistance, cellAt, tokenDistanceM, tokenCells, mapTrapSchema, mapNoteSchema, type MapTrap, type MapNote, METERS_PER_CELL, darkvisionFromText, encodeFog, type Lighting, cellIndexAt, cellRect, computeGrid, decodeFog, gridOf, mapGridSchema, mapWallSchema, doorToggleSchema, snapToGrid, type MapWall, type MapGrid, mapCreateSchema, mapMarkerSchema, mapPingSchema, mapTokenMoveSchema, mapTokenSchema, mapUpdateSchema, mapLinkSchema, mapLightSchema, mapTemplateShareSchema, mapPinInputSchema, type MapPinDto, mapTravelSchema, type MapLink, type MapLight, type MapTemplateDto, type MapMarker, type MapToken, type StoryMapDto, type MapPlan, PLAN_MAX_LIGHTS, PLAN_MAX_WALLS, derivePlan, isPlanPart, planLiquids, mapPlanSaveSchema, mapPlanSchema } from '@zauberbuch/shared';
 import { createHash } from 'node:crypto';
 import sharp from 'sharp';
 import { z } from 'zod';
@@ -69,6 +69,7 @@ const jsonList = <S extends z.ZodType>(raw: string, schema: S): z.output<S>[] =>
 };
 const linksOf = (m: StoryMap): MapLink[] => jsonList(m.links, mapLinkSchema);
 const lightsOf = (m: StoryMap): MapLight[] => jsonList(m.lights, mapLightSchema);
+const skiesOf = (m: StoryMap): MapSky[] => jsonList(m.skies, mapSkySchema);
 const trapsOf = (m: StoryMap): MapTrap[] => jsonList(m.traps, mapTrapSchema);
 const notesOf = (m: StoryMap): MapNote[] => jsonList(m.notes, mapNoteSchema);
 const planOf = (m: StoryMap): MapPlan | null => {
@@ -197,6 +198,11 @@ interface Sight {
   area: SightArea;
 }
 
+/** Tageslicht in Räumen, falls die Karte überdachte Räume hat (immer mit allen Mauern, auch unentdeckten) */
+const daylightOf = (m: StoryMap): Daylight | null => (m.indoor ? computeDaylight(gridOf(m), wallsOf(m), (m.lighting as Lighting) || 'bright', skiesOf(m)) : null);
+/** brennende Lichtquellen: getragene und feste */
+const lampsOf = (m: StoryMap): LightSource[] => [...tokensOf(m).filter((t) => (t.light ?? 0) > 0).map((t) => ({ x: t.x, y: t.y, bright: t.light })), ...lightsOf(m).filter((l) => l.on).map((l) => ({ x: l.x, y: l.y, bright: l.bright }))];
+
 /** Sicht: who = 'party' (alle Charakterfiguren) oder die eigenen Charaktere eines Spielers */
 async function visibilityOf(m: StoryMap, who: 'party' | Set<string>): Promise<Sight> {
   const tokens = tokensOf(m);
@@ -207,7 +213,8 @@ async function visibilityOf(m: StoryMap, who: 'party' | Set<string>): Promise<Si
     wallsOf(m),
     (m.lighting as Lighting) || 'bright',
     viewers.map((t) => ({ x: t.x, y: t.y, darkvision: Math.max(dv.get(t.characterId!) ?? 0, t.darkvision ?? 0) })),
-    [...tokens.filter((t) => (t.light ?? 0) > 0).map((t) => ({ x: t.x, y: t.y, bright: t.light })), ...lightsOf(m).filter((l) => l.on).map((l) => ({ x: l.x, y: l.y, bright: l.bright }))],
+    lampsOf(m),
+    daylightOf(m),
   ];
   return { cells: computeVisibility(...args), area: computeSightArea(...args) };
 }
@@ -307,6 +314,8 @@ const baseDto = (m: StoryMap, dm: boolean, own: Set<string> = new Set(), vis: Si
   walls: dm ? wallsOf(m) : playerWalls(m),
   autoFog: m.autoFog,
   lighting: (m.lighting as Lighting) || 'bright',
+  indoor: dm && m.indoor,
+  skies: dm ? skiesOf(m) : [],
   visible: vis ? encodeFog(vis.cells) : '',
   // Spieler: steckt schon im Bild
   sight: null,
@@ -353,7 +362,7 @@ mapsRouter.post('/stories/:storyId', async (req, res) => {
   const storyId = String(req.params.storyId);
   await access(req, storyId, true);
   const input = validate(mapCreateSchema, req.body);
-  const m = await prisma.storyMap.create({ data: { storyId, ...input, aspect: input.aspect ?? 0 } });
+  const m = await prisma.storyMap.create({ data: { storyId, ...input, aspect: input.aspect ?? 0, indoor: true } });
   publishToStory(storyId, { type: 'maps', storyId });
   res.status(201).json({ map: await toDto(m, true, undefined, null, req.user!.id) });
 });
@@ -379,7 +388,7 @@ mapsRouter.post('/stories/:storyId/built', async (req, res) => {
   const { plan, imageUrl } = validate(mapPlanSaveSchema, req.body);
   await requireImage(storyId, imageUrl);
   const d = fromPlan(plan);
-  const m = await prisma.storyMap.create({ data: { storyId, name, imageUrl, ...d.base, walls: JSON.stringify(d.walls), lights: JSON.stringify(d.lights), terrain: d.terrain } });
+  const m = await prisma.storyMap.create({ data: { storyId, name, imageUrl, ...d.base, indoor: true, walls: JSON.stringify(d.walls), lights: JSON.stringify(d.lights), terrain: d.terrain } });
   publishToStory(storyId, { type: 'maps', storyId });
   res.status(201).json({ map: await toDto(m, true, undefined, null, req.user!.id) });
 });
@@ -443,6 +452,8 @@ mapsRouter.put('/:id', async (req, res) => {
       ...(input.walls !== undefined ? { walls: JSON.stringify(input.walls) } : {}),
       ...(input.autoFog !== undefined ? { autoFog: input.autoFog } : {}),
       ...(input.lighting !== undefined ? { lighting: input.lighting } : {}),
+      ...(input.indoor !== undefined ? { indoor: input.indoor } : {}),
+      ...(input.skies !== undefined ? { skies: JSON.stringify(input.skies) } : {}),
       ...(input.links !== undefined ? { links: JSON.stringify(input.links) } : {}),
       ...(input.lights !== undefined ? { lights: JSON.stringify(input.lights) } : {}),
       ...(input.traps !== undefined ? { traps: JSON.stringify(input.traps) } : {}),
@@ -549,15 +560,30 @@ async function bakeSight(image: Buffer, g: MapGrid, fog: string, area: SightArea
   return burnIn(image, Buffer.from(svg));
 }
 
-/** Spielerbild mit eingebranntem Nebel (vis = aktuelle Sicht bei automatischem Nebel) */
+/** Schatten in dämmrigen und dunklen Räumen einbrennen; bei automatischem Nebel nur, wo gerade hingesehen wird (sonst verriete Erinnertes, dass anderswo eine Tür aufging) */
+async function bakeShade(image: Buffer, m: StoryMap, area: SightArea | null): Promise<Buffer | null> {
+  const day = daylightOf(m);
+  if (!day) return null;
+  const { width: w = 0, height: h = 0 } = await sharp(image).metadata();
+  const g = gridOf(m);
+  const fx = (x: number) => (g.gridX0 + x * g.cell) * w;
+  const fy = (y: number) => ((g.gridY0 + y * g.cell) / g.aspect) * h;
+  const shade = shadeSvg(roomShade(g, wallsOf(m), day, lampsOf(m)), 'shade', fx, fy);
+  const seen = area && `<clipPath id="lit"><path d="${sightPath(area.lit, fx, fy)}"/></clipPath><mask id="seen" maskUnits="userSpaceOnUse" x="0" y="0" width="${w}" height="${h}"><path fill="#fff" d="${sightPath(area.near, fx, fy)}"/><path fill="#fff" clip-path="url(#lit)" d="${sightPath(area.far, fx, fy)}"/></mask>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">${seen ? `<defs>${seen}</defs><g mask="url(#seen)">${shade}</g>` : shade}</svg>`;
+  return sharp(image).composite([{ input: Buffer.from(svg), top: 0, left: 0 }]).png({ compressionLevel: 1 }).toBuffer();
+}
+
+/** Spielerbild mit eingebranntem Nebel und Schatten (vis = aktuelle Sicht bei automatischem Nebel) */
 async function playerImage(m: StoryMap, vis: Sight | null): Promise<{ type: string; data: Buffer } | null> {
   const original = await originalImage(m);
   if (!original) return null;
-  if (!m.fogEnabled) return original;
   const key = `${m.id}:${m.updatedAt.getTime()}:${playerKey(m, vis)}`;
   let baked = cache.get(key);
   if (!baked) {
-    baked = await bakeFog(original.data, gridOf(m), m.fog, vis?.area, m.fogDetail);
+    const lit = await bakeShade(original.data, m, vis?.area ?? null);
+    if (!m.fogEnabled && !lit) return original;
+    baked = m.fogEnabled ? await bakeFog(lit ?? original.data, gridOf(m), m.fog, vis?.area, m.fogDetail) : lit!;
     for (const k of cache.keys()) if (k.startsWith(`${m.id}:`) && !k.startsWith(`${m.id}:${m.updatedAt.getTime()}:`)) cache.delete(k);
     cache.set(key, baked);
     while (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value!);
@@ -735,10 +761,10 @@ mapsRouter.get('/:id/sight', async (req, res) => {
   const g = gridOf(m);
   const walls = dm ? wallsOf(m) : playerWalls(m);
   const lighting = (m.lighting as Lighting) || 'bright';
-  const lights = [...tokensOf(m).filter((t) => (t.light ?? 0) > 0).map((t) => ({ x: t.x, y: t.y, bright: t.light })), ...lightsOf(m).filter((l) => l.on).map((l) => ({ x: l.x, y: l.y, bright: l.bright }))];
+  const lights = lampsOf(m), day = daylightOf(m);
   const dv = await darkvisionOf([from, to].flatMap((t) => (t.characterId ? [t.characterId] : [])));
   const darkvision = (t: typeof from) => (dm || t.characterId ? Math.max(t.characterId ? (dv.get(t.characterId) ?? 0) : 0, t.darkvision ?? 0) : null);
-  const look = (a: typeof from, b: typeof from) => sightBetween(g, walls, a, b, others, lightAt(g, walls, lighting, lights, b), darkvision(a));
+  const look = (a: typeof from, b: typeof from) => sightBetween(g, walls, a, b, others, lightAt(g, walls, lighting, lights, b, day), darkvision(a));
   const sight: SightDto = { fromId: from.id, toId: to.id, distanceM: tokenDistanceM(g, from, to), forth: look(from, to), back: look(to, from) };
   res.json({ sight });
 });

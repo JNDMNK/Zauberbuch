@@ -50,7 +50,7 @@ const isLiquid = (f: string) => (LIQUIDS as readonly string[]).includes(f);
 
 export type EdgeKind = 'wall' | 'door' | 'secret' | 'window';
 
-/** Mauerarten; see = versperrt den Weg, aber nicht die Sicht */
+/** Mauerarten; see = versperrt den Weg, aber nicht die Sicht; roof = trägt trotzdem ein Dach (Raum dahinter ist drinnen) */
 export const WALL_STYLES = {
   stone: {},
   darkstone: {},
@@ -67,12 +67,14 @@ export const WALL_STYLES = {
   low: { see: true },
   ruin: { see: true },
   fence: { see: true },
-  bars: { see: true },
-  magic: { see: true },
-} as const satisfies Record<string, { see?: boolean }>;
+  bars: { see: true, roof: true },
+  magic: { see: true, roof: true },
+} as const satisfies Record<string, { see?: boolean; roof?: boolean }>;
 export type WallStyle = keyof typeof WALL_STYLES;
 export const WALL_STYLE_KEYS = Object.keys(WALL_STYLES) as [WallStyle, ...WallStyle[]];
 export const seeThrough = (s: WallStyle) => 'see' in WALL_STYLES[s];
+/** Gitter und Energiewand: Kennung mit g, daran erkennt daylight.ts, dass sie anders als ein Zaun einen Raum abschließen */
+const grille = (s: WallStyle) => (seeThrough(s) && 'roof' in WALL_STYLES[s] ? 'g' : '');
 const floorChars = Object.keys(FLOORS).join('');
 
 export const PLAN_MAX = 60;
@@ -440,16 +442,16 @@ function derivedLine(p: MapPlan, l: PlanLine): { id: string; x1: number; y1: num
     const s = at(a), e = at(b);
     if (b - a > 1e-6) out.push({ id: `${id}-${key}`, x1: s.x, y1: s.y, x2: e.x, y2: e.y, kind, secret });
   };
-  const solid: MapWall['kind'] = seeThrough(l.style) ? 'window' : 'wall';
+  const solid: MapWall['kind'] = seeThrough(l.style) ? 'window' : 'wall', gr = grille(l.style);
   let from = 0.2;
-  piece(0, from, solid, false, 'a');
+  piece(0, from, solid, false, `${gr}a`);
   l.holes.forEach((h, n) => {
-    piece(from, h.at - 0.5, solid, false, `w${n}`);
+    piece(from, h.at - 0.5, solid, false, `${gr}w${n}`);
     piece(h.at - 0.5, h.at + 0.5, h.kind === 'window' ? 'window' : 'door', h.kind === 'secret', `h${Math.round(h.at * 100)}`);
     from = h.at + 0.5;
   });
-  piece(from, len - 0.2, solid, false, 'z');
-  piece(len - 0.2, len, solid, false, 'e');
+  piece(from, len - 0.2, solid, false, `${gr}z`);
+  piece(len - 0.2, len, solid, false, `${gr}e`);
   return out;
 }
 
@@ -461,7 +463,7 @@ export function derivePlan(p: MapPlan): { walls: MapWall[]; lights: MapLight[]; 
   const push = (id: string, x1: number, y1: number, x2: number, y2: number, kind: MapWall['kind'], secret = false) =>
     walls.push({ id, x1: X(x1), y1: Y(y1), x2: X(x2), y2: Y(y2), kind, open: false, locked: false, secret });
   // Gitter, Zäune und niedrige Mauern wirken wie Fenster: Sicht frei, Weg versperrt
-  wallRuns(p, ['wall'], (k) => seeThrough(styleOf(p, k))).forEach((r, n) => push(`plan-w${n}`, r.x1, r.y1, r.x2, r.y2, r.group ? 'window' : 'wall'));
+  wallRuns(p, ['wall'], (k) => (seeThrough(styleOf(p, k)) ? grille(styleOf(p, k)) || 'w' : '')).forEach((r, n) => push(`plan-${r.group || 'w'}${n}`, r.x1, r.y1, r.x2, r.y2, r.group ? 'window' : 'wall'));
   for (const [k, kind] of Object.entries(p.edges)) {
     if (kind === 'wall') continue;
     const e = parseEdge(k);

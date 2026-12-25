@@ -33,7 +33,7 @@ export function MapsPanel({ storyId, readOnly }: { storyId: string; readOnly: bo
   const [floorEdit, setFloorEdit] = useState<StoryMapDto | null>(null);
   const [creating, setCreating] = useState(false);
   /** offener Editor: neue Karte (id null) oder der Bauplan einer vorhandenen */
-  const [builder, setBuilder] = useState<{ id: string | null; name: string; plan: MapPlan } | null>(null);
+  const [builder, setBuilder] = useState<{ id: string | null; name: string; plan: MapPlan; indoor: boolean; skies: StoryMapDto['skies'] } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const load = useCallback(() => {
     api.maps(storyId).then((r) => (setMaps(r.maps), setCanManage(r.canManage), setCharacters(r.characters ?? [])), setError);
@@ -82,7 +82,7 @@ export function MapsPanel({ storyId, readOnly }: { storyId: string; readOnly: bo
   if (builder)
     return (
       <Suspense fallback={<PageSpinner />}>
-        <MapBuilder storyId={storyId} initial={builder.plan} name={builder.name} onClose={() => setBuilder(null)} onSave={saveBuilt} />
+        <MapBuilder storyId={storyId} initial={builder.plan} name={builder.name} indoor={builder.indoor} skies={builder.skies} onClose={() => setBuilder(null)} onSave={saveBuilt} />
       </Suspense>
     );
   const open = maps.find((m) => m.id === openId);
@@ -127,7 +127,7 @@ export function MapsPanel({ storyId, readOnly }: { storyId: string; readOnly: bo
             </button>
           )}
           {manage && open.plan && (
-            <button type="button" className="btn-ghost !px-2 text-sm" onClick={() => setBuilder({ id: open.id, name: open.name, plan: open.plan! })}>
+            <button type="button" className="btn-ghost !px-2 text-sm" onClick={() => setBuilder({ id: open.id, name: open.name, plan: open.plan!, indoor: open.indoor, skies: open.skies })}>
               <Hammer className="h-4 w-4" />
               {t('maps.builder.edit')}
             </button>
@@ -224,7 +224,7 @@ export function MapsPanel({ storyId, readOnly }: { storyId: string; readOnly: bo
             <NewMapDialog
               onClose={() => setCreating(false)}
               onUpload={() => (setCreating(false), fileRef.current?.click())}
-              onBuild={(name, plan) => (setCreating(false), setBuilder({ id: null, name, plan }))}
+              onBuild={(name, plan) => (setCreating(false), setBuilder({ id: null, name, plan, indoor: true, skies: [] }))}
             />
           </Suspense>
         )}

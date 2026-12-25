@@ -2898,7 +2898,8 @@
       "window": "Fenster",
       "room": "Raum (Rechteck)",
       "erase": "Löschen",
-      "secret": "Geheimtür"
+      "secret": "Geheimtür",
+      "sky": "Innenhof"
     },
     "wallHints": {
       "wall": "Klicken setzt Punkte einer Mauer (Linienzug); Doppelklick, Rechtsklick oder Esc beendet.",
@@ -2906,7 +2907,8 @@
       "window": "Zwei Klicks: Anfang und Ende des Fensters (blockiert Bewegung, nicht Sicht).",
       "room": "Rahmen ziehen – vier Mauern um einen Raum.",
       "erase": "Auf eine Linie klicken, um sie zu löschen.",
-      "secret": "Wie eine Tür zeichnen – Spieler sehen eine Wand, bis du sie öffnest (dann ist sie entdeckt)."
+      "secret": "Wie eine Tür zeichnen – Spieler sehen eine Wand, bis du sie öffnest (dann ist sie entdeckt).",
+      "sky": "In einen ummauerten Bereich klicken, der kein Dach hat (z. B. ein Innenhof). Noch einmal klicken setzt das Dach wieder drauf."
     },
     "door": "Tür",
     "doorOpen": "offen",
@@ -2920,6 +2922,11 @@
       "bright": "hell",
       "dim": "dämmrig",
       "dark": "dunkel"
+    },
+    "indoor": "Räume sind überdacht",
+    "indoorHint": "Tageslicht fällt nur durch Fenster und offene Türen in geschlossene Räume. Ohne Öffnung sind sie dunkel.",
+    "sky": {
+      "outside": "Hier ist schon freier Himmel. Der Bereich ist nicht rundum von Mauern umschlossen."
     },
     "partyPreview": "Sicht der Gruppe",
     "tokenLight": "Lichtquelle",

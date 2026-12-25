@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Bomb, Package, StickyNote, BrickWall, Brush, CircleUser, DoorClosed, DoorOpen, Eraser, Grid3x3, Lock, Ruler, Eye, EyeOff, Hand, MapPin, Minus, ScanEye, Plus, Presentation, Pencil, Radio, Signpost, Mountain, Flame, Pin, Users, Scan, Settings2, Shapes, Trash2, X } from 'lucide-react';
+import { Bomb, Package, StickyNote, Sun, BrickWall, Brush, CircleUser, DoorClosed, DoorOpen, Eraser, Grid3x3, Lock, Ruler, Eye, EyeOff, Hand, MapPin, Minus, ScanEye, Plus, Presentation, Pencil, Radio, Signpost, Mountain, Flame, Pin, Users, Scan, Settings2, Shapes, Trash2, X } from 'lucide-react';
 import { useLiveEventRaw } from '../../hooks/useLiveEvents';
-import { MAP_COLORS, METERS_PER_CELL, gridDistance, cellAt, cellIndexAt, decodeFog, encodeFog, gridOf, snapToGrid, reachableCells, templateCells, templateOrigin, templatePath, tokenCells, tokenDistanceM, TEMPLATE_SHAPES, TEMPLATE_DEFAULT_SIZE, spellArea, spellRangeMeters, type TemplateShape, type MapGrid, type MapMarker, type MapToken, type MapWall, type MapLink, type MapTrap, type MapNote, type DisplayState, type Condition, type StoryMapDto } from '@zauberbuch/shared';
+import { MAP_COLORS, METERS_PER_CELL, gridDistance, cellAt, cellIndexAt, findRooms, toCell, decodeFog, encodeFog, gridOf, snapToGrid, reachableCells, templateCells, templateOrigin, templatePath, tokenCells, tokenDistanceM, TEMPLATE_SHAPES, TEMPLATE_DEFAULT_SIZE, spellArea, spellRangeMeters, type TemplateShape, type MapGrid, type MapMarker, type MapToken, type MapWall, type MapLink, type MapTrap, type MapNote, type DisplayState, type Condition, type StoryMapDto } from '@zauberbuch/shared';
 import { api } from '../../lib/api';
 import { errorMessage } from '../../lib/errors';
 import { useToast } from '../../context/ToastContext';
@@ -11,7 +11,7 @@ import { ShowOnDisplayButton } from '../display/DisplayControls';
 import { DropdownMenu as MapMenu, MENU_ITEM } from '../DropdownMenu';
 import { screenWidth, withWidth } from '../../lib/imageSize';
 import { gridBoxStyle } from './gridStyle';
-import { DmFog } from './SightFog';
+import { DmFog, RoomShade } from './SightFog';
 import { LiquidLayer } from './LiquidLayer';
 import { CONDITION_ICONS } from './conditionIcons';
 import { LightsLayer, LinkDialog, LinksLayer, NoteDialog, NotesLayer, PinDialog, PinsLayer, type PinDraft, SharedTemplates, TemplateShapes, TerrainOverlay, TrapDialog, TrapsLayer } from './MapLayers';
@@ -34,7 +34,7 @@ const ZOOM_STEPS = [0.25, 0.5, 0.75, 1, 1.5, 2, 2.5, 3, 3.5, 4];
 type Tool = 'container' | 'view' | 'reveal' | 'hide' | 'marker' | 'token' | 'ping' | 'grid' | 'measure' | 'walls' | 'template' | 'link' | 'terrain' | 'light' | 'trap' | 'note' | 'pin' | 'sight';
 const LIGHT_SIZES = [1.5, 6, 9, 12];
 const TEMPLATE_SIZES = [1.5, 3, 4.5, 6, 9, 12, 18, 30];
-type WallMode = 'wall' | 'door' | 'secret' | 'window' | 'room' | 'erase';
+type WallMode = 'wall' | 'door' | 'secret' | 'window' | 'room' | 'erase' | 'sky';
 type Pt = { x: number; y: number };
 /** Kampfinfos je Teilnehmer (verknüpfter Kampf) */
 export interface TokenCombatInfo {
@@ -436,6 +436,14 @@ export function MapViewer({
       toast.error(errorMessage(t, err));
     }
   };
+  /** Innenhof: dem Raum unter dem Punkt das Dach nehmen oder wiedergeben */
+  const toggleSky = (p: Pt) => {
+    const rooms = findRooms(g, map.walls);
+    const room = rooms.at(toCell(g, p.x, p.y));
+    if (room === 0) return toast.show(t('maps.sky.outside'));
+    const rest = map.skies.filter((s) => rooms.at(toCell(g, s.x, s.y)) !== room);
+    void save({ skies: rest.length < map.skies.length ? rest : [...rest, p] });
+  };
   const scheduleFogSave = () => {
     window.clearTimeout(saveTimer.current);
     saveTimer.current = window.setTimeout(() => {
@@ -472,6 +480,7 @@ export function MapViewer({
     if (tool === 'walls' && manage) {
       const raw = relPos(e.clientX, e.clientY);
       if (wallMode === 'erase') return eraseNear(raw);
+      if (wallMode === 'sky') return toggleSky(raw);
       const p = clamp01(snapPoint(raw, e.altKey));
       if (wallMode === 'room') {
         e.currentTarget.setPointerCapture(e.pointerId);
@@ -763,6 +772,13 @@ export function MapViewer({
                   ))}
                 </select>
               </label>
+              <label className="flex items-start gap-2" title={t('maps.indoorHint')}>
+                <input type="checkbox" className="mt-1" checked={map.indoor} onChange={(e) => void save({ indoor: e.target.checked })} />
+                <span>
+                  {t('maps.indoor')}
+                  <span className="block text-xs text-parchment-700 dark:text-parchment-400">{t('maps.indoorHint')}</span>
+                </span>
+              </label>
               {storyId && <MapAmbienceControls storyId={storyId} map={map} onSave={(patch) => void save(patch)} />}
               {fogOn && <p className="text-xs text-parchment-700 dark:text-parchment-400">{t('maps.dmFogHint')}</p>}
               <hr className="border-parchment-400/50 dark:border-night-700" />
@@ -813,7 +829,7 @@ export function MapViewer({
   const subRow =
     tool === 'walls' && manage ? (
       <div className="flex flex-wrap items-center gap-1" role="radiogroup" aria-label={t('maps.wallMode')}>
-        {(['wall', 'door', 'secret', 'window', 'room', 'erase'] as const).map((m) => (
+        {(['wall', 'door', 'secret', 'window', 'room', 'erase', ...(map.indoor ? (['sky'] as const) : [])] as const).map((m) => (
           <button key={m} type="button" aria-pressed={wallMode === m} onClick={() => (setWallMode(m), setWallStart(null))} className={`rounded-full border px-2 py-0.5 text-xs ${wallMode === m ? 'border-parchment-800 bg-parchment-800 text-parchment-50 dark:border-parchment-300 dark:bg-parchment-300 dark:text-ink' : 'border-parchment-500/60 dark:border-night-700'}`}>
             {t(`maps.wallModes.${m}`)}
           </button>
@@ -1048,6 +1064,7 @@ export function MapViewer({
           {hiLoaded && hiLoaded !== hiUrl && <img src={hiLoaded} alt="" aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full" draggable={false} />}
           <img src={hiUrl} alt="" aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full transition-opacity duration-300" style={{ opacity: hiLoaded === hiUrl ? 1 : 0 }} draggable={false} onLoad={() => setHiLoaded(hiUrl)} data-testid="map-image-hi" />
           {map.liquids && hiLoaded && <LiquidLayer liquids={map.liquids} cols={map.cols} rows={map.rows} src={hiLoaded} />}
+          {manage && map.indoor && <RoomShade map={map} />}
           {/* Nebel: deckend für Spieler, halbdurchsichtig für den DM */}
           {fogOn && manage && <DmFog g={g} cells={cells} detail={map.fogDetail} painted={painted.current} sight={partyPreview ? map.sight : null} />}
           {fogOn && !manage && <FogOverlay map={map} />}
@@ -1176,6 +1193,12 @@ export function MapViewer({
           {manage && !display && <LightsLayer map={map} editing={tool === 'light'} onToggle={(l) => void save({ lights: map.lights.map((x) => (x.id === l.id ? { ...x, on: !x.on } : x)) })} onRemove={(l) => void save({ lights: map.lights.filter((x) => x.id !== l.id) })} />}
           {!display && <PinsLayer map={map} onOpen={setPinEdit} />}
           {!display && <LinksLayer map={map} manage={manage} editing={manage && tool === 'link'} inCombat={!!encounterId} onEdit={setLinkEdit} onTravel={(l, c) => void travel(l, c)} onOpenMap={onOpenMap} onMove={(l, x, y) => void moveLink(l, x, y)} />}
+          {manage && map.indoor && tool === 'walls' &&
+            map.skies.map((s, n) => (
+              <span key={n} className="pointer-events-none absolute z-[6] flex h-6 w-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white bg-sky-600 text-white shadow" style={{ left: `${s.x * 100}%`, top: `${s.y * 100}%` }} title={t('maps.wallModes.sky')} data-testid="sky-mark">
+                <Sun className="h-3.5 w-3.5" />
+              </span>
+            ))}
           <WallsLayer walls={map.walls} manage={manage} editing={tool === 'walls'} preview={tool === 'walls' && wallStart && wallHover ? { a: wallStart, b: wallHover, kind: wallMode } : null} room={roomRect} onDoor={tool === 'view' || !manage ? toggleDoor : undefined} />
           {tool === 'sight' && sightPick?.to && <SightLineLayer map={map} pick={sightPick} sight={sight} />}
           {measure && (measure.a.x !== measure.b.x || measure.a.y !== measure.b.y) && <MeasureLine g={g} a={measure.a} b={measure.b} />}
@@ -1594,7 +1617,7 @@ function WallsLayer({ walls, manage, editing, preview, room, onDoor }: { walls: 
           .map((w) => (
             <line key={w.id} x1={w.x1 * 1000} y1={w.y1 * 1000} x2={w.x2 * 1000} y2={w.y2 * 1000} stroke={stroke(w)} strokeOpacity={editing || w.kind === 'door' ? 0.95 : 0.55} strokeWidth={w.kind === 'door' ? 6 : editing ? 4 : 3} strokeDasharray={w.kind === 'window' ? '6 4' : w.kind === 'door' && w.open ? '3 5' : w.secret ? '10 4' : undefined} strokeLinecap="round" vectorEffect="non-scaling-stroke" />
           ))}
-        {preview && preview.kind !== 'erase' && preview.kind !== 'room' && <line x1={preview.a.x * 1000} y1={preview.a.y * 1000} x2={preview.b.x * 1000} y2={preview.b.y * 1000} stroke={stroke({ kind: preview.kind === 'secret' ? 'door' : preview.kind, open: false, secret: preview.kind === 'secret' })} strokeWidth="3" strokeDasharray="4 4" vectorEffect="non-scaling-stroke" />}
+        {preview && preview.kind !== 'erase' && preview.kind !== 'room' && preview.kind !== 'sky' && <line x1={preview.a.x * 1000} y1={preview.a.y * 1000} x2={preview.b.x * 1000} y2={preview.b.y * 1000} stroke={stroke({ kind: preview.kind === 'secret' ? 'door' : preview.kind, open: false, secret: preview.kind === 'secret' })} strokeWidth="3" strokeDasharray="4 4" vectorEffect="non-scaling-stroke" />}
         {room && <rect x={Math.min(room.a.x, room.b.x) * 1000} y={Math.min(room.a.y, room.b.y) * 1000} width={Math.abs(room.b.x - room.a.x) * 1000} height={Math.abs(room.b.y - room.a.y) * 1000} fill="rgba(220,38,38,0.08)" stroke="#dc2626" strokeWidth="3" strokeDasharray="4 4" vectorEffect="non-scaling-stroke" />}
       </svg>
       {onDoor &&
