@@ -6,6 +6,7 @@ import { configureSqlite, prisma } from './lib/prisma';
 import { purgeDeletedBoardPosts } from './routes/board';
 import { seedCatalog } from './routes/catalog';
 import { backfillBackgroundFields, backfillSubclassSources, seedWiki } from './routes/wiki';
+import { exploreAllMaps } from './routes/maps';
 import { purgeTrash } from './lib/trash';
 import { purgeNotifications } from './lib/notifications';
 import { closeAllClients } from './lib/events';
@@ -28,6 +29,7 @@ async function main() {
   await backfillSubclassSources();
   await backfillBackgroundFields();
   await backfillEnglish();
+  await exploreAllMaps();
   startAutoBackups(exportAll);
   startPollReminders();
   initPush();

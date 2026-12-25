@@ -77,6 +77,7 @@ describe('Karten', () => {
     expect((await dm.agent.get(base)).body.characters).toEqual([{ id: ch.id, name: 'Frodo' }]);
     await dm.agent.put(`/api/maps/${map.id}`).set(CSRF).send({
       shown: true,
+      autoFog: false,
       fog: encodeFog(Array.from({ length: 80 }, (_, i) => i < 10)),
       tokens: [
         { id: 't1', x: 0.05, y: 0.05, label: 'Frodo', color: 'blue', characterId: ch.id },

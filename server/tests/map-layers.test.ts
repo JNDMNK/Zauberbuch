@@ -28,6 +28,7 @@ describe('Kartenebenen, Schablonen, Gelände, Lichter', () => {
     await dm.agent.put(`/api/maps/${hall.id}`).set(CSRF).send({
       shown: true,
       fogEnabled: true,
+      autoFog: false,
       fog: encodeFog(Array.from({ length: 100 }, (_, i) => i < 50)),
       links: [
         { id: 'treppe', ...at(2, 2), label: 'Treppe', targetMapId: cellar.id, ...{ tx: 0.85, ty: 0.85 } },

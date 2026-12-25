@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { cellAt, cellRect, gridOf, mapTokenSchema, monsterStatsSchema, sizeToCells, snapToGrid, type MapGrid, type MapToken } from '@zauberbuch/shared';
 import { prisma } from './prisma';
 import { publishToStory } from './events';
+import { updateExplored } from '../routes/maps';
 
 const parseTokens = (raw: string): MapToken[] => {
   try {
@@ -81,7 +82,8 @@ export async function syncEncounterTokens(encounterId: string) {
     const pos = freeSpot(g, taken, size);
     kept.push({ id: `c${c.id}`, ...pos, label: (name || '—').slice(0, 40), color: c.kind === 'character' ? 'blue' : c.kind === 'ally' ? 'green' : 'red', characterId: c.kind === 'character' ? c.characterId : null, visible: true, size, combatantId: c.id, light: 0, darkvision: 0 });
   }
-  await prisma.storyMap.update({ where: { id: e.map.id }, data: { tokens: JSON.stringify(kept) } });
+  // automatischer Nebel: was die neuen Figuren sehen, ist gleich erkundet
+  await updateExplored(await prisma.storyMap.update({ where: { id: e.map.id }, data: { tokens: JSON.stringify(kept) } }));
   publishToStory(e.storyId, { type: 'maps', storyId: e.storyId });
 }
 
