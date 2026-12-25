@@ -1,8 +1,10 @@
+import { Writable } from 'node:stream';
 import request from 'supertest';
 import type { SpellInput } from '@zauberbuch/shared';
 import { createApp } from '../src/app';
 import { ensureAdmin, seedExamples } from '../src/bootstrap';
 import { prisma } from '../src/lib/prisma';
+import { writeBackup } from '../src/lib/backupFile';
 
 export const app = createApp({ accessLog: false });
 
@@ -61,6 +63,13 @@ export async function createUser(username: string, role: 'user' | 'dungeonmaster
   if (res.status !== 201) throw new Error(`Create user failed: ${res.status} ${JSON.stringify(res.body)}`);
   const agent = await loginAs(username, password);
   return { agent, user: res.body.user as { id: string } };
+}
+
+/** Gesamtsicherung als Objekt (nur für kleine Testdatenbanken) */
+export async function exportAll(): Promise<{ tables: Record<string, Record<string, unknown>[]> } & Record<string, unknown>> {
+  const parts: Buffer[] = [];
+  await writeBackup(new Writable({ write: (chunk, _enc, done) => (parts.push(Buffer.from(chunk)), done()) }));
+  return JSON.parse(Buffer.concat(parts).toString('utf8'));
 }
 
 export function makeSpell(overrides: Partial<SpellInput> = {}): SpellInput {

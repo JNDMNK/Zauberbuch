@@ -1,8 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { characterSheetSchema, type TrashItemDto } from '@zauberbuch/shared';
-import { exportAll } from '../src/routes/backup';
 import { purgeTrash } from '../src/lib/trash';
-import { CSRF, createUser, loginAs, prisma, resetDb } from './helpers';
+import { CSRF, createUser, exportAll, loginAs, prisma, resetDb } from './helpers';
 
 const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
 

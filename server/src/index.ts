@@ -12,7 +12,6 @@ import { purgeNotifications } from './lib/notifications';
 import { closeAllClients } from './lib/events';
 import { backfillEnglish } from './lib/englishSeed';
 import { startAutoBackups } from './lib/autoBackup';
-import { exportAll } from './routes/backup';
 import { startPollReminders } from './routes/polls';
 import { loadMailSettings } from './lib/mailer';
 import { initPush } from './lib/push';
@@ -30,7 +29,7 @@ async function main() {
   await backfillBackgroundFields();
   await backfillEnglish();
   await exploreAllMaps();
-  startAutoBackups(exportAll);
+  startAutoBackups();
   startPollReminders();
   initPush();
   await loadMailSettings();
