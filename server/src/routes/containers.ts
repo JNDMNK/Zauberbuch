@@ -8,6 +8,7 @@ import { requireAuth } from '../middleware/auth';
 import { storyRole } from '../lib/stories';
 import { publishToStory, publishToUsers } from '../lib/events';
 import { notifyUsers } from '../lib/notifications';
+import { inTurn } from '../lib/inTurn';
 import { distributeLoot } from './party';
 
 /**
@@ -77,20 +78,6 @@ function changed(c: Row, chars: Char[], ids: Iterable<string>) {
   const set = new Set(ids);
   publishToStory(c.map.storyId, event, 'dm');
   publishToUsers(usersOf(chars.filter((x) => set.has(x.id))), event);
-}
-
-// Entnehmen, Speichern und Öffnen je Behälter nacheinander: zwei Spieler bekommen nie denselben Gegenstand, und zwei
-// schnelle Klicks überschreiben sich nicht gegenseitig im Bogen (daher je Geschichte)
-const queues = new Map<string, Promise<unknown>>();
-async function inTurn<T>(storyId: string, fn: () => Promise<T>): Promise<T> {
-  const run = (queues.get(storyId) ?? Promise.resolve()).then(fn, fn);
-  const tail = run.catch(() => undefined);
-  queues.set(storyId, tail);
-  try {
-    return await run;
-  } finally {
-    if (queues.get(storyId) === tail) queues.delete(storyId);
-  }
 }
 
 containersRouter.get('/maps/:mapId', async (req, res) => {

@@ -1,6 +1,6 @@
 import { Router, type Request } from 'express';
 import type { StoryMap } from '@prisma/client';
-import { MAX_LINKS, arrivesAt, bindLinks, planPassages, type PlacedLink, characterSheetSchema, computeVisibility, computeSightArea, addExplored, encodeFogDetail, decodeFogDetail, exploredMask, sightPath, FOG_SUB, type SightArea, computeDaylight, roomShade, shadeSvg, type Daylight, type LightSource, type MapSky, mapSkySchema, lightAt, sightBetween, type SightDto, gridDistance, cellAt, tokenDistanceM, tokenCells, mapTrapSchema, mapNoteSchema, type MapTrap, type MapNote, METERS_PER_CELL, darkvisionFromText, encodeFog, type Lighting, cellIndexAt, cellRect, computeGrid, decodeFog, gridOf, mapGridSchema, mapWallSchema, doorToggleSchema, snapToGrid, type MapWall, type MapGrid, mapCreateSchema, mapMarkerSchema, mapPingSchema, mapTokenMoveSchema, mapTokenSchema, mapUpdateSchema, mapLinkSchema, mapLightSchema, mapTemplateShareSchema, mapPinInputSchema, type MapPinDto, mapTravelSchema, type MapLink, type MapLight, type MapTemplateDto, type MapMarker, type MapToken, type StoryMapDto, type MapPlan, PLAN_MAX_LIGHTS, PLAN_MAX_WALLS, derivePlan, isPlanPart, parseEdge, planLiquids, planRelief, planLevers, splitMarks, pullLever, canReach, type MapLeverDto, type MapBoardDto, BOARD_REACH, planBoards, type Relief, mapPlanSaveSchema, mapPlanSchema, type CombatNotice, hazardApplySchema } from '@zauberbuch/shared';
+import { MAX_LINKS, arrivesAt, bindLinks, planPassages, type PlacedLink, characterSheetSchema, computeVisibility, computeSightArea, addExplored, encodeFogDetail, decodeFogDetail, exploredMask, sightPath, FOG_SUB, type SightArea, computeDaylight, roomShade, shadeSvg, type Daylight, type LightSource, type MapSky, mapSkySchema, lightAt, sightBetween, type SightDto, gridDistance, cellAt, tokenDistanceM, tokenCells, letterBoard, letterSpot, LETTER_REACH, mapLetterSchema, type LetterKind, type MapLetter, type MapLetterDto, mapTrapSchema, mapNoteSchema, type MapTrap, type MapNote, METERS_PER_CELL, darkvisionFromText, encodeFog, type Lighting, cellIndexAt, cellRect, computeGrid, decodeFog, gridOf, mapGridSchema, mapWallSchema, doorToggleSchema, snapToGrid, type MapWall, type MapGrid, mapCreateSchema, mapMarkerSchema, mapPingSchema, mapTokenMoveSchema, mapTokenSchema, mapUpdateSchema, mapLinkSchema, mapLightSchema, mapTemplateShareSchema, mapPinInputSchema, type MapPinDto, mapTravelSchema, type MapLink, type MapLight, type MapTemplateDto, type MapMarker, type MapToken, type StoryMapDto, type MapPlan, PLAN_MAX_LIGHTS, PLAN_MAX_WALLS, derivePlan, isPlanPart, parseEdge, planLiquids, planRelief, planLevers, splitMarks, pullLever, canReach, type MapLeverDto, type MapBoardDto, BOARD_REACH, planBoards, type Relief, mapPlanSaveSchema, mapPlanSchema, type CombatNotice, hazardApplySchema } from '@zauberbuch/shared';
 import { createHash } from 'node:crypto';
 import sharp from 'sharp';
 import { z } from 'zod';
@@ -76,6 +76,7 @@ const lightsOf = (m: StoryMap): MapLight[] => jsonList(m.lights, mapLightSchema)
 const skiesOf = (m: StoryMap): MapSky[] => jsonList(m.skies, mapSkySchema);
 const trapsOf = (m: StoryMap): MapTrap[] => jsonList(m.traps, mapTrapSchema);
 const notesOf = (m: StoryMap): MapNote[] => jsonList(m.notes, mapNoteSchema);
+export const lettersOf = (m: Pick<StoryMap, 'letters'>): MapLetter[] => jsonList(m.letters, mapLetterSchema);
 const planOf = (m: StoryMap): MapPlan | null => {
   if (!m.plan) return null;
   try {
@@ -158,6 +159,25 @@ export async function openMapBoard(m: StoryMap, thingId: string, userId: string,
   if (!dm && !standsAtBoard(m, await ownCharacterIds(userId), b)) throw forbidden('board_too_far', 'No own token near the board');
   return b.boardId;
 }
+/** Briefe und Zettel; Spieler: nur im aufgedeckten Bereich. Überschrift und Art ergänzt withLetterTitles */
+function mapLetters(m: StoryMap, dm: boolean): MapLetterDto[] {
+  const all = lettersOf(m);
+  if (!all.length) return [];
+  const cells = decodeFog(m.fog, m.cols * m.rows), boards = boardsOf(m, dm);
+  return all.filter((l) => dm || !m.fogEnabled || revealedAt(m, cells, l.x, l.y)).map((l) => ({ ...l, title: '', kind: 'letter', board: letterBoard(m, boards, l) }));
+}
+/** Brief auf einer Karte öffnen: Stelle und die eigenen Charaktere, deren Figur nah genug steht (Spieler brauchen mindestens eine) */
+export async function openMapLetter(m: StoryMap, id: string, userId: string, dm: boolean): Promise<{ letterId: string; near: string[] }> {
+  const l = dm || m.shown ? mapLetters(m, dm).find((x) => x.id === id) : undefined;
+  if (!l) throw notFound();
+  const own = await ownCharacterIds(userId), g = gridOf(m), walls = wallsOf(m), spot = letterSpot(g, l);
+  const board = boardsOf(m, false).find((b) => b.id === l.board);
+  const near = tokensOf(m).filter((t) => t.characterId && own.has(t.characterId) && (canReach(g, walls, t, spot, LETTER_REACH) || (board && canReach(g, walls, t, board, BOARD_REACH)))).map((t) => t.characterId!);
+  if (!dm && !near.length) throw forbidden('letter_too_far', 'No own token near the letter');
+  return { letterId: l.letterId, near: [...new Set(near)] };
+}
+/** Briefe an einem Brett, das der Betrachter gerade lesen darf */
+export const lettersOnBoard = (m: StoryMap, thingId: string) => mapLetters(m, false).filter((l) => l.board === thingId);
 /** Steht der Spieler auf irgendeiner freigegebenen Karte vor diesem Brett? */
 export async function readsBoard(storyId: string, boardId: string, userId: string): Promise<boolean> {
   const maps = await prisma.storyMap.findMany({ where: { storyId, shown: true, plan: { contains: `"board":{"id":"${boardId}"` } } });
@@ -367,7 +387,14 @@ async function withBoardNames(dto: StoryMapDto, storyId: string): Promise<StoryM
   return { ...dto, boards: dto.boards.filter((b) => names.has(b.boardId)).map((b) => ({ ...b, name: names.get(b.boardId)! })) };
 }
 
-const toDto = async (m: StoryMap, dm: boolean, own: Set<string> = new Set(), vis: Sight | null = null, userId = '') => withBoardNames(await withLinkNames(await withPortraits(baseDto(m, dm, own, vis, userId), '/api/maps'), m.storyId, dm), m.storyId);
+/** Überschrift und Art der Briefe; gelöschte fallen weg. Spieler erfahren nur, dass dort etwas liegt */
+async function withLetterTitles(dto: StoryMapDto, storyId: string, dm: boolean): Promise<StoryMapDto> {
+  if (!dto.letters.length) return dto;
+  const byId = new Map((await prisma.letter.findMany({ where: { storyId, id: { in: dto.letters.map((l) => l.letterId) } }, select: { id: true, title: true, kind: true } })).map((l) => [l.id, l]));
+  return { ...dto, letters: dto.letters.filter((l) => byId.has(l.letterId)).map((l) => ({ ...l, kind: byId.get(l.letterId)!.kind as LetterKind, ...(dm ? { title: byId.get(l.letterId)!.title } : { letterId: '' }) })) };
+}
+
+const toDto = async (m: StoryMap, dm: boolean, own: Set<string> = new Set(), vis: Sight | null = null, userId = '') => withLetterTitles(await withBoardNames(await withLinkNames(await withPortraits(baseDto(m, dm, own, vis, userId), '/api/maps'), m.storyId, dm), m.storyId), m.storyId, dm);
 
 const baseDto = (m: StoryMap, dm: boolean, own: Set<string> = new Set(), vis: Sight | null = null, userId = ''): StoryMapDto => ({
   id: m.id,
@@ -403,6 +430,7 @@ const baseDto = (m: StoryMap, dm: boolean, own: Set<string> = new Set(), vis: Si
   lights: dm ? lightsOf(m) : [],
   traps: dm ? trapsOf(m) : [],
   notes: dm ? notesOf(m) : [],
+  letters: mapLetters(m, dm),
   levers: dm ? leversOf(m) : playerLevers(m),
   boards: boardsOf(m, dm),
   hazards: dm ? hazardsOf(m).filter((h) => tokensOf(m).some((t) => t.id === h.tokenId)) : [],
@@ -451,11 +479,11 @@ mapsRouter.post('/stories/:storyId', async (req, res) => {
 
 /** Mauern, Türen, Lichter und Gelände aus dem Bauplan; das Raster steht damit genau fest */
 function fromPlan(edited: MapPlan) {
-  const { plan, traps, notes, links } = splitMarks(edited);
+  const { plan, traps, notes, letters, links } = splitMarks(edited);
   const d = derivePlan(plan);
   if (d.walls.length > PLAN_MAX_WALLS || d.lights.length > PLAN_MAX_LIGHTS) throw badRequest('map_plan_too_big', 'Map plan has too many walls or lights');
-  // Fallen und Notizen fehlen bei Seiten, die noch mit der vorigen Fassung offen sind: dann bleiben sie unverändert
-  const marks = { ...(traps && { traps: JSON.stringify(traps) }), ...(notes && { notes: JSON.stringify(notes) }) };
+  // Fallen, Notizen und Briefe fehlen bei Seiten, die noch mit der vorigen Fassung offen sind: dann bleiben sie unverändert
+  const marks = { ...(traps && { traps: JSON.stringify(traps) }), ...(notes && { notes: JSON.stringify(notes) }), ...(letters && { letters: JSON.stringify(letters) }) };
   return { ...d, links, base: { ...marks, plan: JSON.stringify(plan), cols: plan.cols, rows: plan.rows, gridX0: 0, gridY0: 0, cell: 1 / plan.cols, aspect: plan.rows / plan.cols } };
 }
 const imageIdOf = (url: string) => /\/api\/dm-notes\/images\/([a-z0-9]+)/.exec(url)?.[1] ?? '';
@@ -589,6 +617,7 @@ mapsRouter.put('/:id', async (req, res) => {
       ...(input.lights !== undefined ? { lights: JSON.stringify(input.lights) } : {}),
       ...(input.traps !== undefined ? { traps: JSON.stringify(input.traps) } : {}),
       ...(input.notes !== undefined ? { notes: JSON.stringify(input.notes) } : {}),
+      ...(input.letters !== undefined ? { letters: JSON.stringify(input.letters) } : {}),
       ...(input.terrain !== undefined ? { terrain: input.terrain } : {}),
       ...(input.building !== undefined ? { building: input.building } : {}),
       ...(input.floor !== undefined ? { floor: input.floor } : {}),
@@ -728,7 +757,7 @@ async function playerImage(m: StoryMap, vis: Sight | null): Promise<{ type: stri
 /** Karte für die Tisch-Anzeige: wie für Spieler, Sicht aller Spielerfiguren; Bild über den Anzeige-Link */
 export async function displayMapDto(m: StoryMap, base: string): Promise<StoryMapDto> {
   const vis = m.autoFog && m.fogEnabled ? await visibilityOf(m, 'party') : null;
-  const dto = await withLinkNames(await withPortraits(baseDto(m, false, new Set(), vis), base), m.storyId, false);
+  const dto = await withLetterTitles(await withLinkNames(await withPortraits(baseDto(m, false, new Set(), vis), base), m.storyId, false), m.storyId, false);
   return { ...dto, boards: [], imageUrl: `${base}/maps/${m.id}/image${dto.imageUrl.slice(dto.imageUrl.indexOf('?'))}` };
 }
 

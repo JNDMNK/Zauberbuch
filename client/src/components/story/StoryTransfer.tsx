@@ -81,7 +81,7 @@ export function StoryTransferDialog({ storyId, readOnly, open, onClose }: { stor
               </button>
               {result && (
                 <p className="rounded-md bg-emerald-50 px-3 py-2 text-emerald-900 dark:bg-emerald-900/30 dark:text-emerald-200" data-testid="import-result">
-                  {(['notes', 'maps', 'handouts', 'npcs', 'quests', 'boards', 'factions', 'events', 'plans', 'images'] as const)
+                  {(['notes', 'maps', 'handouts', 'letters', 'npcs', 'quests', 'boards', 'factions', 'events', 'plans', 'images'] as const)
                     .filter((k) => Number(result[k]) > 0)
                     .map((k) => `${t(`transfer.kinds.${k}`)}: ${Number(result[k])}`)
                     .join(' · ') || t('transfer.nothing')}

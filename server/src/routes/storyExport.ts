@@ -9,7 +9,7 @@ import { publishToStory } from "../lib/events";
 
 /**
  * Geschichte exportieren/importieren: Die vorbereiteten Inhalte des DMs (Kampagnenbuch mit Bildern, Karten, Kalender,
- * Handouts, NPCs, Quests mit Brettern, Fraktionen, Sitzungspläne) als JSON-Datei – zum Sichern, Umziehen oder um ein
+ * Handouts, Briefe, NPCs, Quests mit Brettern, Fraktionen, Sitzungspläne) als JSON-Datei – zum Sichern, Umziehen oder um ein
  * Abenteuer in einer anderen Runde wiederzuverwenden. Spielerbezogenes (Charaktere, Chat, Würfe, Kämpfe, Gruppenkasse,
  * Mitglieder) bleibt draußen. Beim Import bekommen alle Einträge neue Kennungen; Verweise untereinander (auch in Texten,
  * Bildadressen und JSON-Feldern) werden umgeschrieben.
@@ -61,6 +61,7 @@ const SPECS = {
     walls: "s",
     links: "s",
     terrain: "s",
+    letters: "s",
     lights: "s",
     gridX0: "f",
     gridY0: "f",
@@ -83,6 +84,16 @@ const SPECS = {
     kind: "s",
   },
   handouts: { id: "s", title: "s", body: "s", imageUrl: "sn" },
+  letters: {
+    id: "s",
+    title: "s",
+    body: "s",
+    imageUrl: "sn",
+    kind: "s",
+    sender: "s",
+    stays: "b",
+    note: "s",
+  },
   npcs: {
     id: "s",
     name: "s",
@@ -163,6 +174,7 @@ storyExportRouter.get("/stories/:storyId/export", async (req, res) => {
     calendar,
     events,
     handouts,
+    letters,
     npcs,
     boards,
     quests,
@@ -178,6 +190,7 @@ storyExportRouter.get("/stories/:storyId/export", async (req, res) => {
     prisma.storyCalendar.findUnique({ where }),
     prisma.calendarEvent.findMany({ where }),
     prisma.handout.findMany({ where }),
+    prisma.letter.findMany({ where }),
     // Notizen der Spieler zu NPCs und eigene NPCs der Spieler gehören nicht dazu
     prisma.storyNpc.findMany({ where: { ...where, ownerId: null } }),
     prisma.questBoard.findMany({ where }),
@@ -239,6 +252,7 @@ storyExportRouter.get("/stories/:storyId/export", async (req, res) => {
     })),
     events: events.map((r) => pick(r, SPECS.events)),
     handouts: handouts.map((r) => pick(r, SPECS.handouts)),
+    letters: letters.map((r) => pick(r, SPECS.letters)),
     npcs: npcs.map((r) => pick(r, SPECS.npcs)),
     boards: boards.map((r) => pick(r, SPECS.boards)),
     // Angebote an einzelne Charaktere gelten nur in dieser Runde
@@ -269,6 +283,7 @@ const LIMITS: Record<Table, number> = {
   maps: 500,
   events: 5000,
   handouts: 2000,
+  letters: 2000,
   npcs: 5000,
   boards: 200,
   quests: 5000,
@@ -394,6 +409,13 @@ async function importInto(storyId: string, body: unknown) {
   clean.handouts = clean.handouts
     .filter((r) => has(r, "title"))
     .map((r) => ({ ...r, imageUrl: imageOk(r.imageUrl) ? r.imageUrl : null }));
+  clean.letters = clean.letters
+    .filter((r) => has(r, "title"))
+    .map((r) => ({
+      ...r,
+      kind: r.kind === "note" ? "note" : "letter",
+      imageUrl: imageOk(r.imageUrl) ? r.imageUrl : null,
+    }));
   clean.npcs = clean.npcs
     .filter((r) => has(r, "name"))
     .map((r) => ({
@@ -455,6 +477,7 @@ async function importInto(storyId: string, body: unknown) {
     maps: "storyMap",
     events: "calendarEvent",
     handouts: "handout",
+    letters: "letter",
     npcs: "storyNpc",
     boards: "questBoard",
     quests: "quest",
@@ -495,6 +518,7 @@ async function importInto(storyId: string, body: unknown) {
   ] as const)
     publishToStory(storyId, { type, storyId });
   publishToStory(storyId, { type: "plans", storyId }, "dm");
+  publishToStory(storyId, { type: "letters", storyId }, "dm");
   return {
     ...Object.fromEntries(TABLES.map((t) => [t, clean[t].length])),
     calendar: !!calendar,

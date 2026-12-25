@@ -3,6 +3,7 @@ import type { MapHazard } from './hazards';
 import type { SightArea } from './sightArea';
 import type { MapPlan } from './mapPlan';
 import type { Relief } from './relief';
+import type { LetterKind } from './letters';
 
 /**
  * Karten je Geschichte: Bild (aus den DM-Notizen hochgeladen), Markierungen und Nebel des Krieges als Raster
@@ -140,6 +141,23 @@ export const mapNoteSchema = z.object({
 });
 export type MapNote = z.infer<typeof mapNoteSchema>;
 
+/** Brief oder Zettel, der auf der Karte liegt oder hängt; der Text steht im Brief selbst (letters.ts) */
+export const mapLetterSchema = z.object({
+  id: z.string().min(1).max(40),
+  x: unit,
+  y: unit,
+  letterId: z.string().min(1).max(64),
+});
+export type MapLetter = z.infer<typeof mapLetterSchema>;
+export const MAX_MAP_LETTERS = 100;
+export interface MapLetterDto extends MapLetter {
+  /** Überschrift – nur für den DM, sonst leer (ebenso letterId) */
+  title: string;
+  kind: LetterKind;
+  /** Kennung des Bretts, an dem er für Spieler hängt; sie lesen ihn dort */
+  board: string | null;
+}
+
 /** Hebel einer selbst gebauten Karte; x und y = Mitte, w × h in Feldern */
 export interface MapLeverDto {
   id: string;
@@ -243,6 +261,7 @@ export const mapUpdateSchema = z
     lights: z.array(mapLightSchema).max(100).optional(),
     traps: z.array(mapTrapSchema).max(100).optional(),
     notes: z.array(mapNoteSchema).max(200).optional(),
+    letters: z.array(mapLetterSchema).max(MAX_MAP_LETTERS).optional(),
     /** schwieriges Gelände: Zellen als Base64-Bitfolge */
     terrain: z.string().max(8000).optional(),
     /** Stockwerke: gleicher Gebäudename = eine Karte mit Ebenen */
@@ -307,6 +326,8 @@ export interface StoryMapDto {
   /** Fallen und Raumnotizen – nur für den DM */
   traps: MapTrap[];
   notes: MapNote[];
+  /** Briefe und Zettel (Spieler: nur im aufgedeckten Bereich, ohne Überschrift) */
+  letters: MapLetterDto[];
   /** verbundene Hebel (Spieler: nur solche, die sie umlegen dürfen, im aufgedeckten Bereich) */
   levers: MapLeverDto[];
   /** verknüpfte schwarze Bretter (Spieler: nur solche, die sie öffnen dürfen, im aufgedeckten Bereich) */

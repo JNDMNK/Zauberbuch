@@ -7,6 +7,7 @@ import { errorMessage } from '../../lib/errors';
 import { useToast } from '../../context/ToastContext';
 import { useLiveEvent } from '../../hooks/useLiveEvents';
 import { Modal } from '../Modal';
+import { OpenLetterButton } from '../letters/LetterView';
 import { ConfirmDialog } from '../ConfirmDialog';
 import { Alert, PageSpinner, Spinner } from '../ui';
 
@@ -222,7 +223,10 @@ function ItemsCard({ st, storyId, editable, busy, run, num }: { st: PartyStateDt
               {st.items.map((i) => (
                 <tr key={i.id}>
                   <td className="py-1.5 pr-2">
-                    <span className="font-semibold">{i.name}</span>
+                    <span className="inline-flex items-center gap-1 font-semibold">
+                      {i.name}
+                      {i.letterId && <OpenLetterButton id={i.letterId} name={i.name} />}
+                    </span>
                     {i.note && <span className="block text-xs text-parchment-700 dark:text-parchment-400">{i.note}</span>}
                   </td>
                   <td className="py-1.5 pr-2 text-right tabular-nums">{i.qty}</td>

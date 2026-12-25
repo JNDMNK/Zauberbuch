@@ -78,7 +78,7 @@ export async function log(storyId: string, userId: string, action: PartyLogDto['
   publishToStory(storyId, { type: 'party', storyId });
 }
 
-const itemDto = (i: PartyItem): PartyItemDto => ({ id: i.id, name: i.name, qty: i.qty, weight: i.weight, note: i.note, ref: i.ref, updatedAt: i.updatedAt.toISOString() });
+const itemDto = (i: PartyItem): PartyItemDto => ({ id: i.id, name: i.name, qty: i.qty, weight: i.weight, note: i.note, ref: i.ref, letterId: i.letterId, updatedAt: i.updatedAt.toISOString() });
 const logDto = (l: PartyLog & { user: Pick<User, 'username'> | null }): PartyLogDto => {
   let data: PartyLogDto['data'] = {};
   try {
@@ -174,9 +174,9 @@ partyRouter.post('/stories/:storyId/items', async (req, res) => {
     else item.qty -= qty;
     await saveSheet(c, sheet);
     // gleicher Gegenstand schon im Lager → Anzahl erhöhen
-    const same = await prisma.partyItem.findFirst({ where: { storyId: story.id, name: item.name, ref: item.ref ?? null, note: '' } });
+    const same = await prisma.partyItem.findFirst({ where: { storyId: story.id, name: item.name, ref: item.ref ?? null, letterId: item.letterId || null, note: '' } });
     if (same) await prisma.partyItem.update({ where: { id: same.id }, data: { qty: Math.min(100000, same.qty + qty) } });
-    else await prisma.partyItem.create({ data: { storyId: story.id, name: item.name, qty, weight: item.weight, ref: item.ref } });
+    else await prisma.partyItem.create({ data: { storyId: story.id, name: item.name, qty, weight: item.weight, ref: item.ref, letterId: item.letterId || null } });
     await log(story.id, req.user!.id, 'item_deposit', { item: item.name, qty, character: sheet.identity.name || c.name });
   } else {
     await prisma.partyItem.create({ data: { storyId: story.id, name: input.name, qty: input.qty, weight: input.weight, note: input.note, ref: input.ref } });
@@ -208,9 +208,9 @@ partyRouter.post('/items/:id/take', async (req, res) => {
   const c = await editableCharacter(req, item.storyId, characterId);
   const sheet = parseSheet(c.data);
   if (sheet.inventory.length >= 300) throw badRequest('party_inventory_full', 'Inventory is full');
-  const same = sheet.inventory.find((i) => i.name === item.name && (i.ref ?? null) === (item.ref ?? null));
+  const same = sheet.inventory.find((i) => i.name === item.name && (i.ref ?? null) === (item.ref ?? null) && (i.letterId || null) === item.letterId);
   if (same) same.qty = Math.min(100000, same.qty + qty);
-  else sheet.inventory.push({ name: item.name.slice(0, 150), qty, weight: item.weight, ref: item.ref });
+  else sheet.inventory.push({ name: item.name.slice(0, 150), qty, weight: item.weight, ref: item.ref, ...(item.letterId && { letterId: item.letterId }) });
   await saveSheet(c, sheet);
   if (qty >= item.qty) await prisma.partyItem.delete({ where: { id: item.id } });
   else await prisma.partyItem.update({ where: { id: item.id }, data: { qty: item.qty - qty } });
@@ -292,7 +292,7 @@ export async function distributeLoot(
     if (item.target === 'party') {
       const ref = cat ? cat.id : null;
       const itemNote = mag ? `${note} · magisch` : note;
-      const same = await prisma.partyItem.findFirst({ where: { storyId, name: item.name, ref, note: itemNote } });
+      const same = await prisma.partyItem.findFirst({ where: { storyId, name: item.name, ref, letterId: null, note: itemNote } });
       if (same) await prisma.partyItem.update({ where: { id: same.id }, data: { qty: Math.min(100000, same.qty + item.qty) } });
       else await prisma.partyItem.create({ data: { storyId, name: item.name, qty: item.qty, weight: cat?.weight ?? mag?.weight ?? 0, ref, note: itemNote } });
       await log(storyId, by.id, 'item_add', { item: item.name, qty: item.qty, note: itemNote });
@@ -312,7 +312,7 @@ export async function distributeLoot(
     }
     if (rest > 0) {
       const inv = e.sheet.inventory;
-      const same = inv.find((x) => x.name === item.name && (x.ref ?? null) === (cat?.id ?? null));
+      const same = inv.find((x) => x.name === item.name && !x.letterId && (x.ref ?? null) === (cat?.id ?? null));
       if (same) same.qty = Math.min(100000, same.qty + rest);
       else inv.push({ name: item.name, qty: rest, weight: cat?.weight ?? mag?.weight ?? 0, ref: cat?.id ?? null });
     }

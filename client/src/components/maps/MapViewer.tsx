@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Bomb, Package, StickyNote, Sun, BrickWall, Brush, CircleUser, DoorClosed, DoorOpen, Eraser, Fence, Grid3x3, Lock, Ruler, Eye, EyeOff, Hand, MapPin, Minus, ScanEye, Plus, Presentation, Pencil, Radio, Signpost, Mountain, Flame, Pin, Users, Scan, Settings2, Shapes, Trash2, X } from 'lucide-react';
+import { Bomb, Mail, Package, StickyNote, Sun, BrickWall, Brush, CircleUser, DoorClosed, DoorOpen, Eraser, Fence, Grid3x3, Lock, Ruler, Eye, EyeOff, Hand, MapPin, Minus, ScanEye, Plus, Presentation, Pencil, Radio, Signpost, Mountain, Flame, Pin, Users, Scan, Settings2, Shapes, Trash2, X } from 'lucide-react';
 import { useLiveEvent, useLiveEventRaw } from '../../hooks/useLiveEvents';
-import { MAP_COLORS, METERS_PER_CELL, gridDistance, cellAt, cellIndexAt, findRooms, toCell, decodeFog, encodeFog, gridOf, snapToGrid, reachableCells, reliefOf, templateCells, templateOrigin, templatePath, tokenCells, tokenDistanceM, TEMPLATE_SHAPES, TEMPLATE_DEFAULT_SIZE, spellArea, spellRangeMeters, type TemplateShape, type MapGrid, type MapMarker, type MapToken, type MapWall, type MapBoardDto, type MapLeverDto, type MapLink, type MapTrap, type MapNote, type DisplaySettingsDto, type DisplayState, type Condition, type StoryMapDto } from '@zauberbuch/shared';
+import { MAX_MAP_LETTERS, type MapLetter, MAP_COLORS, METERS_PER_CELL, gridDistance, cellAt, cellIndexAt, findRooms, toCell, decodeFog, encodeFog, gridOf, snapToGrid, reachableCells, reliefOf, templateCells, templateOrigin, templatePath, tokenCells, tokenDistanceM, TEMPLATE_SHAPES, TEMPLATE_DEFAULT_SIZE, spellArea, spellRangeMeters, type TemplateShape, type MapGrid, type MapMarker, type MapToken, type MapWall, type MapBoardDto, type MapLeverDto, type MapLink, type MapTrap, type MapNote, type DisplaySettingsDto, type DisplayState, type Condition, type StoryMapDto } from '@zauberbuch/shared';
 import { api } from '../../lib/api';
 import { errorMessage } from '../../lib/errors';
 import { useToast } from '../../context/ToastContext';
@@ -18,6 +18,9 @@ import { LiquidLayer } from './LiquidLayer';
 import { CONDITION_ICONS } from './conditionIcons';
 import { LeversLayer, LightsLayer, LinkDialog, LinksLayer, NoteDialog, NotesLayer, PinDialog, PinsLayer, type PinDraft, SharedTemplates, TemplateShapes, TerrainOverlay, TrapDialog, TrapsLayer } from './MapLayers';
 import { ContainerDialog, ContainersLayer, newContainer, showContainer, useContainers, type EditContainer } from './Containers';
+import { LettersLayer } from '../letters/LettersLayer';
+import { PlaceLetterDialog } from '../letters/LetterForms';
+import { MapLetterDialog } from '../letters/LetterView';
 import { BoardBar, BoardDialog, BoardsLayer } from './Boards';
 import { SightLineLayer, SightPanel, useSight, type SightPick } from './SightLine';
 import { useAuth } from '../../context/AuthContext';
@@ -34,7 +37,7 @@ const PIN_CLS: Record<MapMarker['color'], string> = {
 
 const TALL_PAD = '3.5rem';
 const ZOOM_STEPS = [0.25, 0.5, 0.75, 1, 1.5, 2, 2.5, 3, 3.5, 4];
-type Tool = 'container' | 'view' | 'reveal' | 'hide' | 'marker' | 'token' | 'ping' | 'grid' | 'measure' | 'walls' | 'template' | 'link' | 'terrain' | 'light' | 'trap' | 'note' | 'pin' | 'sight';
+type Tool = 'container' | 'view' | 'reveal' | 'hide' | 'marker' | 'token' | 'ping' | 'grid' | 'measure' | 'walls' | 'template' | 'link' | 'terrain' | 'light' | 'trap' | 'note' | 'letter' | 'pin' | 'sight';
 const LIGHT_SIZES = [1.5, 6, 9, 12];
 const TEMPLATE_SIZES = [1.5, 3, 4.5, 6, 9, 12, 18, 30];
 type WallMode = 'wall' | 'door' | 'secret' | 'window' | 'room' | 'erase' | 'sky';
@@ -388,6 +391,9 @@ export function MapViewer({
   const chests = useContainers(map, manage, !display);
   const [chestEdit, setChestEdit] = useState<EditContainer | null>(null);
   const [noteEdit, setNoteEdit] = useState<MapNote | null>(null);
+  /** DM: Stelle bearbeiten; Spieler: Brief lesen */
+  const [letterEdit, setLetterEdit] = useState<MapLetter | null>(null);
+  const saveLetters = (letters: MapLetter[]) => (void save({ letters: letters.map(({ id, x, y, letterId }) => ({ id, x, y, letterId })) }), setLetterEdit(null));
   const [pinEdit, setPinEdit] = useState<PinDraft | null>(null);
   const savePin = async (p: PinDraft) => {
     const input = { x: p.x, y: p.y, label: p.label.trim(), color: p.color, shared: p.shared };
@@ -534,6 +540,12 @@ export function MapViewer({
     if (manage && tool === 'note') {
       const p = relPos(e.clientX, e.clientY);
       setNoteEdit({ id: `no${Date.now().toString(36)}`, ...p, title: '', text: '' });
+      return;
+    }
+    if (manage && tool === 'letter') {
+      const p = relPos(e.clientX, e.clientY);
+      if (map.letters.length >= MAX_MAP_LETTERS) return void toast.error(t('maps.builder.marksFull'));
+      setLetterEdit({ id: `lt${Date.now().toString(36)}`, ...p, letterId: '' });
       return;
     }
     if (manage && tool === 'container') {
@@ -691,6 +703,7 @@ export function MapViewer({
               ['light', Flame, t('maps.tools.light'), 'L'],
               ['trap', Bomb, t('maps.tools.trap'), 'X'],
               ['note', StickyNote, t('maps.tools.note'), 'O'],
+              ...(storyId ? [['letter', Mail, t('maps.tools.letter'), 'Q'] as const] : []),
               ['container', Package, t('maps.tools.container'), 'B'],
               // selbst gebaute Karten bringen ihr Raster genau mit
               ...(map.plan ? [] : [['grid', Grid3x3, t('maps.tools.grid'), 'R'] as const]),
@@ -981,6 +994,8 @@ export function MapViewer({
       hint(t('maps.trap.hint'))
     ) : tool === 'note' && manage ? (
       hint(t('maps.mapNote.hint'))
+    ) : tool === 'letter' && manage ? (
+      hint(t('letters.mapHint'))
     ) : tool === 'container' && manage ? (
       hint(t('maps.container.hint'))
     ) : tool === 'link' && manage ? (
@@ -1217,6 +1232,7 @@ export function MapViewer({
           {manage && !display && <NotesLayer map={map} editing={tool === 'note'} onEdit={setNoteEdit} />}
           {manage && !display && <LightsLayer map={map} editing={tool === 'light'} onToggle={(l) => void save({ lights: map.lights.map((x) => (x.id === l.id ? { ...x, on: !x.on } : x)) })} onRemove={(l) => void save({ lights: map.lights.filter((x) => x.id !== l.id) })} />}
           {!display && <LeversLayer map={map} active={tool === 'view'} onPull={(l) => void pullLever(l)} />}
+          <LettersLayer map={map} manage={manage} active={!display && (tool === 'view' || (manage && tool === 'letter'))} onOpen={display || (manage && !storyId) ? undefined : setLetterEdit} />
           {!display && <BoardsLayer map={map} manage={manage} active={tool === 'view'} onOpen={openBoard} />}
           {!display && <PinsLayer map={map} onOpen={setPinEdit} />}
           {!display && <LinksLayer map={map} manage={manage} editing={manage && tool === 'link'} inCombat={!!encounterId} onEdit={setLinkEdit} onTravel={(l, c) => void travel(l, c)} onOpenMap={onOpenMap} onMove={(l, x, y) => void moveLink(l, x, y)} />}
@@ -1280,6 +1296,7 @@ export function MapViewer({
       {trapEdit && <TrapDialog trap={trapEdit} onClose={() => setTrapEdit(null)} onSave={(tr) => (void save({ traps: upsert(map.traps, tr) }), setTrapEdit(null))} onDelete={() => (void save({ traps: map.traps.filter((x) => x.id !== trapEdit.id) }), setTrapEdit(null))} />}
       {pinEdit && <PinDialog pin={pinEdit} canDelete={manage} onClose={() => setPinEdit(null)} onSave={(p) => void savePin(p)} onDelete={() => void deletePin(pinEdit)} />}
       {noteEdit && <NoteDialog note={noteEdit} editing={tool === 'note'} onClose={() => setNoteEdit(null)} onSave={(n) => (void save({ notes: upsert(map.notes, n) }), setNoteEdit(null))} onDelete={() => (void save({ notes: map.notes.filter((x) => x.id !== noteEdit.id) }), setNoteEdit(null))} />}
+      {letterEdit && (manage ? storyId && <PlaceLetterDialog storyId={storyId} mark={letterEdit} onClose={() => setLetterEdit(null)} onSave={(letterId) => saveLetters(upsert(map.letters as MapLetter[], { ...letterEdit, letterId }))} onRemove={() => saveLetters(map.letters.filter((x) => x.id !== letterEdit.id))} /> : <MapLetterDialog mapId={map.id} markId={letterEdit.id} onClose={() => setLetterEdit(null)} />)}
       {linkEdit && <LinkDialog map={map} maps={maps} link={linkEdit} onClose={() => setLinkEdit(null)} onSave={(l, back) => void saveLink(l, back)} onDelete={() => (void save({ links: stripLinks(map.links).filter((x) => x.id !== linkEdit.id) }), setLinkEdit(null))} />}
       {marker && <MarkerDialog marker={marker} onClose={() => setMarker(null)} onSave={saveMarker} />}
       {tokenEdit && <TokenDialog token={tokenEdit} isNew={!map.tokens.some((x) => x.id === tokenEdit.id)} characters={characters} onClose={() => setTokenEdit(null)} onSave={saveToken} onDelete={() => removeToken(tokenEdit.id)} />}

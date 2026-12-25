@@ -14,9 +14,9 @@ export const PIECE_MAX_THINGS = 500;
 export const PIECE_MAX_LINES = 300;
 export const PIECE_MAX_TRAPS = 100;
 export const PIECE_MAX_NOTES = 200;
-/** Vorlagen teilen sich alle Dungeon Master, schwarze Bretter gehören dagegen zu einer Geschichte */
-const withoutBoards = (p: MapPlan): MapPlan => ({ ...p, things: p.things.map(({ board: _b, ...t }) => t) });
-export const roomTemplateSchema = z.object({ name: z.string().trim().min(1).max(60), plan: planPieceSchema.transform(withoutBoards) });
+/** Vorlagen teilen sich alle Dungeon Master, schwarze Bretter und Briefe gehören dagegen zu einer Geschichte */
+const withoutStory = ({ letters: _l, ...p }: MapPlan): MapPlan => ({ ...p, things: p.things.map(({ board: _b, ...t }) => t) });
+export const roomTemplateSchema = z.object({ name: z.string().trim().min(1).max(60), plan: planPieceSchema.transform(withoutStory) });
 export const roomRenameSchema = roomTemplateSchema.pick({ name: true });
 export type RoomTemplate = z.output<typeof roomTemplateSchema>;
 export type RoomTemplateDto = RoomTemplate & { id: string };
@@ -43,7 +43,7 @@ const pick = <V>(o: Record<string, V>, f: (k: string, v: V) => boolean) => Objec
 type Mark = { x: number; y: number };
 const markIn = (m: Mark, r: PlanRect) => m.x >= r.i && m.y >= r.j && m.x < r.i + r.w && m.y < r.j + r.h;
 /** Fallen und Notizen gemeinsam ändern; ein fehlendes Feld bleibt weg (die Karte behält dann ihre) */
-const marks = (p: MapPlan, f: <T extends Mark>(l: T[]) => T[]): Partial<MapPlan> => ({ ...(p.traps && { traps: f(p.traps) }), ...(p.notes && { notes: f(p.notes) }) });
+const marks = (p: MapPlan, f: <T extends Mark>(l: T[]) => T[]): Partial<MapPlan> => ({ ...(p.traps && { traps: f(p.traps) }), ...(p.notes && { notes: f(p.notes) }), ...(p.letters && { letters: f(p.letters) }) });
 
 /** Was ein Hebel schaltet, steht als Kennung darin. Wohin eine Kante, eine schräge Mauer oder ein Licht umzieht; null = gehört nicht dazu */
 type Moves = { edge: (k: string) => string | null; seg: (l: Seg) => (Seg & { swap: boolean }) | null; light: (id: string) => string | null };
@@ -234,7 +234,7 @@ export function pastePiece(p: MapPlan, piece: MapPlan, i0: number, j0: number, k
   const ids = new Map(piece.things.map((t) => [t.id, keepIds ? t.id : newThingId()]));
   const to: Moves = { edge: (k) => shiftEdge(k, i0, j0), seg: (l) => ({ ...shiftSeg(l, i0, j0), swap: false }), light: (id) => ids.get(id) ?? null };
   const placed = <T extends Mark & { id: string }>(l: T[] = []) => l.map((m) => ({ ...m, id: keepIds ? m.id : `m${newThingId()}`, x: m.x + i0, y: m.y + j0 }));
-  const traps = placed(piece.traps).map((m) => (keepIds ? m : { ...m, armed: true })), notes = placed(piece.notes);
+  const traps = placed(piece.traps).map((m) => (keepIds ? m : { ...m, armed: true })), notes = placed(piece.notes), letters = placed(piece.letters);
   const joined = heights.join('');
   const next: MapPlan = {
     ...p,
@@ -248,6 +248,7 @@ export function pastePiece(p: MapPlan, piece: MapPlan, i0: number, j0: number, k
     // Fallen und Notizen an der Stelle bleiben, Texte des DMs verschwinden nicht nebenbei
     ...(traps.length ? { traps: [...(p.traps ?? []), ...traps] } : {}),
     ...(notes.length ? { notes: [...(p.notes ?? []), ...notes] } : {}),
+    ...(letters.length ? { letters: [...(p.letters ?? []), ...letters] } : {}),
     // steht dasselbe eigene Objekt schon auf der Karte, gilt dessen Fassung
     own: { ...piece.own, ...p.own },
   };
