@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, Check, ScrollText, Tv } from 'lucide-react';
+import { ArrowLeft, BookOpen, Check, Pin, ScrollText, Tv } from 'lucide-react';
 import { BOARD_REACH, canReach, gridOf, type DisplaySettingsDto, type MapBoardDto, type MapBoardViewDto, type StoryMapDto } from '@zauberbuch/shared';
 import { api, ApiError } from '../../lib/api';
 import { errorMessage } from '../../lib/errors';
 import { useToast } from '../../context/ToastContext';
 import { useLiveEvent } from '../../hooks/useLiveEvents';
 import { Modal } from '../Modal';
+import { LetterIcon, MapLetterDialog } from '../letters/LetterView';
 import { CorkBoard, QuestNote, RespondButtons, noteTilt } from '../quests/QuestBits';
 
 /** Verknüpfte schwarze Bretter auf der Karte; bei Spielern hervorgehoben, sobald ihre Figur nah genug steht */
@@ -43,6 +44,8 @@ export function BoardDialog({ mapId, thingId, onClose }: { mapId: string; thingI
   const { t } = useTranslation();
   const toast = useToast();
   const [view, setView] = useState<MapBoardViewDto | null>(null);
+  /** gerade gelesener Brief am Brett */
+  const [letter, setLetter] = useState<string | null>(null);
   const load = useCallback(
     () =>
       void api.mapBoard(mapId, thingId).then(setView, (err) => {
@@ -55,13 +58,18 @@ export function BoardDialog({ mapId, thingId, onClose }: { mapId: string; thingI
     [mapId, thingId],
   );
   useEffect(load, [load]);
-  useLiveEvent((e) => e.type === 'quests', load);
+  useLiveEvent((e) => e.type === 'quests' || e.type === 'maps', load);
   if (!view) return null;
+  // danach geht es zurück zum Brett
+  if (letter) return <MapLetterDialog mapId={mapId} markId={letter} onClose={() => (setLetter(null), load())} />;
   return (
     <Modal open onClose={onClose} title={t('maps.board.board')} size="max-w-5xl">
       <div className="space-y-3" data-testid="board-dialog">
         <CorkBoard board={view.board}>
-          {view.quests.length === 0 ? (
+          {view.letters.map((l) => (
+            <BoardLetter key={l.id} letter={l} onOpen={() => setLetter(l.id)} />
+          ))}
+          {view.quests.length === 0 && view.letters.length > 0 ? null : view.quests.length === 0 ? (
             <li className="col-span-full rounded bg-[#f6ecd2]/80 p-4 text-center text-sm italic text-ink">{t('maps.board.empty')}</li>
           ) : (
             view.quests.map((q) => (
@@ -86,6 +94,25 @@ export function BoardDialog({ mapId, thingId, onClose }: { mapId: string; thingI
         </div>
       </div>
     </Modal>
+  );
+}
+
+/** Brief oder Zettel am Brett: Überschrift und Absender, ein Klick öffnet ihn */
+function BoardLetter({ letter, onOpen }: { letter: MapBoardViewDto['letters'][number]; onOpen: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <li className={`relative rounded-sm p-4 pt-6 text-ink shadow-[2px_4px_10px_rgba(0,0,0,0.35)] ${letter.kind === 'note' ? 'bg-[#f8e9a8]' : 'bg-[#f6ecd2]'}`} style={{ transform: `rotate(${noteTilt(letter.id)}deg)` }} data-testid="board-letter">
+      <Pin className="absolute left-1/2 top-1 h-4 w-4 -translate-x-1/2 fill-red-700 text-red-900" aria-hidden="true" />
+      <h4 className="flex items-start gap-2 font-display text-lg font-bold leading-tight">
+        <LetterIcon kind={letter.kind} className="mt-0.5 h-5 w-5 shrink-0" />
+        <span className="min-w-0 break-words">{letter.title}</span>
+      </h4>
+      {letter.sender && <p className="mt-1 text-sm italic">{letter.sender}</p>}
+      <button type="button" className="btn-primary mt-3 !px-3 !py-1 text-sm" onClick={onOpen} aria-label={`${t('letters.read')}: ${letter.title}`}>
+        <BookOpen className="h-4 w-4" />
+        {t('letters.read')}
+      </button>
+    </li>
   );
 }
 

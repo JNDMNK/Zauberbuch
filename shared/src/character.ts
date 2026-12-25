@@ -99,6 +99,8 @@ export const itemSchema = z.object({
   weight: num(0, 100000, 0),
   /** Verknüpfung mit einem Eintrag der Gegenstands-Datenbank (Karte öffnen) */
   ref: z.string().max(64).nullable().catch(null).default(null),
+  /** Brief oder Zettel des DMs (Letter.id), lässt sich im Bogen öffnen */
+  letterId: z.string().max(64).catch('').optional(),
 });
 
 export const sheetSpellSchema = z.object({

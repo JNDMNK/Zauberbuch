@@ -56,6 +56,8 @@ export interface PartyItemDto {
   weight: number;
   note: string;
   ref: string | null;
+  /** Brief oder Zettel, den alle Mitglieder lesen können */
+  letterId: string | null;
   updatedAt: string;
 }
 

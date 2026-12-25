@@ -15,7 +15,7 @@ import type { RsvpStatus, SeriesDto, EncounterSuggestion, RandomDifficulty, Terr
   GameNightDto,
   GameNightPrepareDto,
   GameNightStartInput, ChronicleEntryDto, MapLink, MapPlan,
-  OwnThing, OwnThingDto, RoomTemplate, RoomTemplateDto, MapLight, LootInput, DisplaySettingsDto, DisplayState, MapBoardViewDto, QuestBoardDto, QuestOfferInput, QuestDto, QuestInput, MapToken, RemoteBackupDto, RemoteBackupSettingsInput, AuthSessionDto, ServerStatusDto, NpcDto, NpcInput, SessionRecapDto, SessionRecapSessionDto, StoryMapDto, CalendarConfig, CalendarDto, CalendarEventInput, GameDate, CharacterVersionDto, CombatLogDto, PasskeyDto, TotpSetupDto, PartyStateDto, ShopsStateDto, TravelStateDto, CalendarFeedDto, JourneyInput, JourneyDay, ShopInput, ShopItemInput, ShopBuyInput, ShopSellInput, PartyCoinsInput, PartyItemInput, HandoutDto, HandoutInput, CombatNotice, AutoBackupSettings, BackupFileDto, PollAnswer, PollDto, PollInput, DiceRollDto, DiceStatsDto, DiceStatsRange, DmScreenDto, ServerRollInput, CharacterNoteDto, CharacterNoteInput, ChatMessageDto, ChatGroupInput, ChatMessageInput, ChatStoryDto } from '@zauberbuch/shared';
+  OwnThing, OwnThingDto, RoomTemplate, RoomTemplateDto, MapLight, LootInput, DisplaySettingsDto, DisplayState, MapBoardViewDto, QuestBoardDto, QuestOfferInput, QuestDto, QuestInput, MapToken, RemoteBackupDto, RemoteBackupSettingsInput, AuthSessionDto, ServerStatusDto, NpcDto, NpcInput, SessionRecapDto, SessionRecapSessionDto, StoryMapDto, CalendarConfig, CalendarDto, CalendarEventInput, GameDate, CharacterVersionDto, CombatLogDto, PasskeyDto, TotpSetupDto, PartyStateDto, ShopsStateDto, TravelStateDto, CalendarFeedDto, JourneyInput, JourneyDay, ShopInput, ShopItemInput, ShopBuyInput, ShopSellInput, PartyCoinsInput, PartyItemInput, HandoutDto, HandoutInput, MapLetter, LetterAdminDto, LetterDto, LetterInput, MapLetterViewDto, CombatNotice, AutoBackupSettings, BackupFileDto, PollAnswer, PollDto, PollInput, DiceRollDto, DiceStatsDto, DiceStatsRange, DmScreenDto, ServerRollInput, CharacterNoteDto, CharacterNoteInput, ChatMessageDto, ChatGroupInput, ChatMessageInput, ChatStoryDto } from '@zauberbuch/shared';
 import type {
   MapContainerDto,
   ContainerSaveInput,
@@ -507,7 +507,7 @@ export const api = {
   applyHazard: (id: string, hazardId: string, amount: number) => request<{ map: StoryMapDto; notices: CombatNotice[] }>('POST', `/api/maps/${id}/hazards/${hazardId}/apply`, { amount }),
   dismissHazard: (id: string, hazardId: string) => request<{ map: StoryMapDto }>('DELETE', `/api/maps/${id}/hazards/${hazardId}`),
   pingMap: (id: string, x: number, y: number) => request<void>('POST', `/api/maps/${id}/ping`, { x, y }),
-  updateMap: (id: string, input: { name?: string; shown?: boolean; fogEnabled?: boolean; fog?: string; fogPainted?: string; markers?: StoryMapDto['markers']; tokens?: MapToken[]; walls?: StoryMapDto['walls']; autoFog?: boolean; lighting?: StoryMapDto['lighting']; indoor?: boolean; skies?: StoryMapDto['skies']; links?: MapLink[]; lights?: MapLight[]; traps?: StoryMapDto['traps']; notes?: StoryMapDto['notes']; terrain?: string; building?: string; floor?: number; floorLabel?: string; soundId?: string | null; weather?: StoryMapDto['weather'] }) => request<{ map: StoryMapDto }>('PUT', `/api/maps/${id}`, input),
+  updateMap: (id: string, input: { name?: string; shown?: boolean; fogEnabled?: boolean; fog?: string; fogPainted?: string; markers?: StoryMapDto['markers']; tokens?: MapToken[]; walls?: StoryMapDto['walls']; autoFog?: boolean; lighting?: StoryMapDto['lighting']; indoor?: boolean; skies?: StoryMapDto['skies']; links?: MapLink[]; lights?: MapLight[]; traps?: StoryMapDto['traps']; notes?: StoryMapDto['notes']; letters?: MapLetter[]; terrain?: string; building?: string; floor?: number; floorLabel?: string; soundId?: string | null; weather?: StoryMapDto['weather'] }) => request<{ map: StoryMapDto }>('PUT', `/api/maps/${id}`, input),
   travelMap: (id: string, linkId: string, input: { party: boolean; encounterId?: string | null }) => request<{ map: StoryMapDto; moved: number }>('POST', `/api/maps/${id}/links/${linkId}/travel`, input),
   shareTemplate: (id: string, input: { shape: string; size: number; ox: number; oy: number; tx: number; ty: number; label?: string }) => request<{ map: StoryMapDto }>('POST', `/api/maps/${id}/templates`, input),
   addMapPin: (id: string, input: { x: number; y: number; label: string; color: string; shared: boolean }) => request<{ map: StoryMapDto }>('POST', `/api/maps/${id}/pins`, input),
@@ -569,6 +569,14 @@ export const api = {
   calendarFeed: (storyId: string) => request<CalendarFeedDto>('GET', `/api/calendar-feed/stories/${storyId}`),
   createCalendarFeed: (storyId: string) => request<CalendarFeedDto>('POST', `/api/calendar-feed/stories/${storyId}`),
   deleteCalendarFeed: (storyId: string) => request<CalendarFeedDto>('DELETE', `/api/calendar-feed/stories/${storyId}`),
+  letters: (storyId: string) => request<{ letters: LetterAdminDto[]; characters: { id: string; name: string }[] }>('GET', `/api/letters/stories/${storyId}`),
+  createLetter: (storyId: string, input: LetterInput) => request<{ letter: LetterAdminDto }>('POST', `/api/letters/stories/${storyId}`, input),
+  updateLetter: (id: string, input: LetterInput) => request<{ letter: LetterAdminDto }>('PUT', `/api/letters/${id}`, input),
+  deleteLetter: (id: string) => request<void>('DELETE', `/api/letters/${id}`),
+  giveLetter: (id: string, characterIds: string[], from: string) => request<{ letter: LetterAdminDto }>('POST', `/api/letters/${id}/give`, { characterIds, from }),
+  letter: (id: string) => request<{ letter: LetterDto }>('GET', `/api/letters/${id}`),
+  mapLetter: (mapId: string, markId: string) => request<MapLetterViewDto>('GET', `/api/letters/maps/${mapId}/${encodeURIComponent(markId)}`),
+  takeMapLetter: (mapId: string, markId: string, characterId: string) => request<{ letter: LetterDto; stays: boolean }>('POST', `/api/letters/maps/${mapId}/${encodeURIComponent(markId)}/take`, { characterId }),
   handouts: (storyId: string) => request<{ handouts: HandoutDto[]; canManage: boolean }>('GET', `/api/handouts/stories/${storyId}`),
   handout: (id: string) => request<{ handout: HandoutDto }>('GET', `/api/handouts/${id}`),
   createHandout: (storyId: string, input: HandoutInput) => request<{ handout: HandoutDto; shownTo: number }>('POST', `/api/handouts/stories/${storyId}`, input),

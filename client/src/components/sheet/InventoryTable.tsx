@@ -11,6 +11,7 @@ import { useEffect, useState } from 'react';
 import { ExternalLink } from 'lucide-react';
 import { catalogInventoryText, localized, type CatalogItemDto, type DamageType } from '@zauberbuch/shared';
 import { Modal } from '../Modal';
+import { OpenLetterButton } from '../letters/LetterView';
 import { CatalogCard } from '../catalog/CatalogCard';
 import { formatDice } from '../../lib/damage';
 import { asLocale } from '../../lib/spellText';
@@ -131,6 +132,7 @@ function ItemNameField({ listKey, index, item, listId, onOpen }: { listKey: 'inv
       name: catalogInventoryText({ ...c, name: localized(c.name, c.nameEn, i18n.language), description: localized(c.description, c.descriptionEn, i18n.language) }, formatDamage, { ac: t('combat.acShort'), strength: t('catalog.strengthShort') }),
       weight: c.weight,
       ref: c.id,
+      letterId: undefined,
     });
 
   return (
@@ -147,11 +149,12 @@ function ItemNameField({ listKey, index, item, listId, onOpen }: { listKey: 'inv
           const value = e.target.value;
           // Exakter Treffer aus der Vorschlagsliste -> übernehmen
           const match = byName(value);
-          if (match && value.length > item.name.length + 1) apply(match);
+          if (match && !item.letterId && value.length > item.name.length + 1) apply(match);
           else update({ name: value, ref: value.trim() ? item.ref : null });
         }}
       />
-      {exact && !readOnly && (
+      {item.letterId && <OpenLetterButton id={item.letterId} name={item.name} />}
+      {exact && !item.letterId && !readOnly && (
         <button type="button" className="btn-secondary shrink-0 !px-2 !py-0.5 text-xs print:hidden" onClick={() => apply(exact)} title={t('catalog.suggestions')}>
           {t('catalog.take')}
         </button>

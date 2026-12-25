@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { blocksSight, encodeFog, mapLinkSchema, mapNoteSchema, mapTrapSchema, type MapGrid, type MapLight, type MapLeverDto, type MapBoardDto, type MapLink, type MapNote, type MapToken, type MapTrap, type MapWall } from './maps';
+import { blocksSight, encodeFog, MAX_MAP_LETTERS, cellAt, mapLetterSchema, mapLinkSchema, mapNoteSchema, mapTrapSchema, type MapGrid, type MapLight, type MapLeverDto, type MapBoardDto, type MapLetter, type MapLink, type MapNote, type MapToken, type MapTrap, type MapWall } from './maps';
 import { blockerIndex, lineOfSight } from './vision';
 import { tokenAnchor } from './tactics';
 import { MAX_HEIGHT, RAMP_KINDS, reliefOf, type RampKind, type Relief } from './relief';
@@ -120,6 +120,7 @@ export type PlanLine = z.output<typeof lineSchema>;
 const field = z.number().min(0).max(PLAN_MAX);
 const planTrapSchema = mapTrapSchema.extend({ x: field, y: field });
 const planNoteSchema = mapNoteSchema.extend({ x: field, y: field });
+const planLetterSchema = mapLetterSchema.extend({ x: field, y: field });
 /** Übergang im Editor: id = Kennung des Objekts (Treppe, Leiter), das zur Zielkarte führt; back = beim Speichern dort einen Rückweg anlegen */
 const planLinkSchema = mapLinkSchema.omit({ id: true, x: true, y: true }).extend({ id: z.string().regex(/^[a-z0-9]{1,20}$/), back: z.boolean().optional() });
 export type PlanLink = z.output<typeof planLinkSchema>;
@@ -146,11 +147,12 @@ const planShape = z.object({
   /** eigene Objekte, die auf dieser Karte stehen */
   own: z.record(z.string().regex(/^[a-z0-9]{1,40}$/), ownThingSchema).default({}),
   /**
-   * Fallen, Raumnotizen und Übergänge stehen nur im Editor und beim Speichern im Bauplan. Gespeichert werden sie in
-   * StoryMap.traps, notes und links, weil der DM sie auch auf der Karte ändert. Fehlt das Feld, bleiben sie dort, wie sie sind.
+   * Fallen, Raumnotizen, Briefe und Übergänge stehen nur im Editor und beim Speichern im Bauplan. Gespeichert werden sie in
+   * StoryMap.traps, notes, letters und links, weil der DM sie auch auf der Karte ändert. Fehlt das Feld, bleiben sie dort, wie sie sind.
    */
   traps: z.array(planTrapSchema).max(100).optional(),
   notes: z.array(planNoteSchema).max(200).optional(),
+  letters: z.array(planLetterSchema).max(MAX_MAP_LETTERS).optional(),
   links: z.array(planLinkSchema).max(MAX_LINKS).optional(),
   /** abweichender Schaden gefährlicher Böden auf dieser Karte, fehlt er: Vorgabe aus HAZARDS */
   hazards: z.partialRecord(z.enum(HAZARD_KINDS), hazardDiceSchema).default({}),
@@ -542,6 +544,26 @@ export const planBoards = (p: MapPlan): MapBoardDto[] =>
     return [{ id: t.id, boardId: t.board.id, players: t.board.players, name: '', x: (t.i + s.w / 2) / p.cols, y: (t.j + s.h / 2) / p.rows, ...s }];
   });
 
+// ---------------------------------------------------------------- Briefe und Zettel
+
+/** So viele Felder darf eine Figur höchstens entfernt stehen, um einen Brief zu lesen oder mitzunehmen */
+export const LETTER_REACH = 2;
+/** Feld eines Briefs als Ziel für canReach */
+export function letterSpot(g: MapGrid, l: Pick<MapLetter, 'id' | 'x' | 'y'>) {
+  const c = cellAt(g, Math.min(l.x, 1 - 1e-9), Math.min(l.y, 1 - 1e-9)) ?? { i: 0, j: 0 };
+  return { id: l.id, x: (c.i + 0.5) / g.cols, y: (c.j + 0.5) / g.rows, w: 1, h: 1 };
+}
+const onBox = (g: Pick<MapGrid, 'cols' | 'rows'>, b: Pick<MapBoardDto, 'x' | 'y' | 'w' | 'h'>, l: { x: number; y: number }) => Math.abs(l.x - b.x) * g.cols <= b.w / 2 + 1e-6 && Math.abs(l.y - b.y) * g.rows <= b.h / 2 + 1e-6;
+/** Brett, das Spieler öffnen dürfen und an dem dieser Brief hängt */
+export const letterBoard = (g: Pick<MapGrid, 'cols' | 'rows'>, boards: MapBoardDto[], l: { x: number; y: number }): string | null => boards.find((b) => b.players && onBox(g, b, l))?.id ?? null;
+/** Objekt im Editor ziehen: Briefe, die darauf liegen oder daran hängen, kommen mit */
+export function dragThing(p: MapPlan, id: string, at: { i: number; j: number }): MapPlan {
+  const next = changeThing(p, id, at), a = p.things.find((t) => t.id === id), b = next.things.find((t) => t.id === id);
+  if (!a || !b || !p.letters?.length) return next;
+  const s = sizeOf(p, a);
+  return { ...next, letters: p.letters.map((l) => (l.x >= a.i && l.y >= a.j && l.x <= a.i + s.w && l.y <= a.j + s.h ? { ...l, x: l.x + b.i - a.i, y: l.y + b.j - a.j } : l)) };
+}
+
 // ---------------------------------------------------------------- Treppen und Leitern zu anderen Karten
 
 /** Objekt, das auf eine andere Karte führen kann; x und y = Mitte als Anteil 0–1, w und h in Feldern */
@@ -572,21 +594,22 @@ export const setLink = (p: MapPlan, id: string, link: Omit<PlanLink, 'id'> | nul
 
 /** Übergang aus dem Bauplan, fertig für die Karte */
 export type PlacedLink = MapLink & { back?: boolean };
-export type PlanMarks = { traps: MapTrap[]; notes: MapNote[] };
+export type PlanMarks = { traps: MapTrap[]; notes: MapNote[]; letters: MapLetter[] };
 const scaled = <T extends { x: number; y: number }>(l: T[], x: number, y: number, max: number) => l.map((m) => ({ ...m, x: Math.min(max, m.x * x), y: Math.min(max, m.y * y) }));
 /** Bauplan zum Bearbeiten öffnen: mit den Fallen, Notizen und Übergängen, die auf der Karte stehen */
-export const withMarks = (p: MapPlan, m: PlanMarks & { links?: MapLink[] }): MapPlan => ({
+export const withMarks = (p: MapPlan, m: Omit<PlanMarks, 'letters'> & { letters?: MapLetter[]; links?: MapLink[] }): MapPlan => ({
   ...p,
   traps: scaled(m.traps, p.cols, p.rows, PLAN_MAX),
   notes: scaled(m.notes, p.cols, p.rows, PLAN_MAX),
+  letters: scaled((m.letters ?? []).map(({ id, x, y, letterId }) => ({ id, x, y, letterId })), p.cols, p.rows, PLAN_MAX),
   ...(m.links && { links: bindLinks(p, m.links).filter(isPlanPart).map(({ id, targetMapId, tx, ty, label }) => ({ id: id.slice(5), targetMapId, tx, ty, label })) }),
 });
 /** Gegenstück beim Speichern: Bauplan ohne Fallen, Notizen und Übergänge, diese wieder in Anteilen des Bildes */
-export function splitMarks({ traps, notes, links, ...plan }: MapPlan): { plan: MapPlan; links?: PlacedLink[] } & Partial<PlanMarks> {
+export function splitMarks({ traps, notes, letters, links, ...plan }: MapPlan): { plan: MapPlan; links?: PlacedLink[] } & Partial<PlanMarks> {
   const at = new Map(links && planPassages(plan).map((q) => [q.id, q]));
   // Übergänge gelöschter Treppen fallen weg
   const placed = links?.flatMap((l) => (at.has(l.id) ? [{ ...l, id: `plan-${l.id}`, x: at.get(l.id)!.x, y: at.get(l.id)!.y }] : []));
-  return { plan, ...(placed && { links: placed }), ...(traps && { traps: scaled(traps, 1 / plan.cols, 1 / plan.rows, 1) }), ...(notes && { notes: scaled(notes, 1 / plan.cols, 1 / plan.rows, 1) }) };
+  return { plan, ...(placed && { links: placed }), ...(traps && { traps: scaled(traps, 1 / plan.cols, 1 / plan.rows, 1) }), ...(notes && { notes: scaled(notes, 1 / plan.cols, 1 / plan.rows, 1) }), ...(letters && { letters: scaled(letters, 1 / plan.cols, 1 / plan.rows, 1) }) };
 }
 /** Was sich auf der Karte geändert hat, während der Editor offen war (z. B. eine ausgelöste Falle), bleibt erhalten */
 export function mergeMarks<T extends { id: string }>(before: T[], mine: T[], live: T[]): T[] {

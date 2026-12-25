@@ -264,6 +264,7 @@ model Story {
   dmNoteImages    DmNoteImage[]
   chatGroups      ChatGroup[]
   handouts        Handout[]
+  letters         Letter[]
   partyStash      PartyStash?
   partyItems      PartyItem[]
   partyLogs       PartyLog[]
@@ -812,6 +813,8 @@ model StoryMap {
   lights     String      @default("[]")
   traps      String      @default("[]")
   notes      String      @default("[]")
+  /// Briefe und Zettel auf der Karte: JSON [{ id, x, y, letterId }]
+  letters    String      @default("[]")
   /// offene Schadensvorschläge durch Lava und Säure (JSON-Liste, shared/hazards.ts)
   hazards    String      @default("[]")
   /// Notiz-Nadeln der Spieler: JSON [{ id, x, y, label, color, shared, userId, username }]
@@ -965,6 +968,8 @@ model PartyItem {
   note      String   @default("")
   /// Eintrag der Gegenstands-Datenbank (Karte öffnen)
   ref       String?
+  /// Brief oder Zettel (Letter.id), bleibt in der Gruppenkasse lesbar
+  letterId  String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -1005,6 +1010,29 @@ model Handout {
   pins         HandoutPin[]
 
   @@index([storyId, shownAt])
+}
+
+/// Brief oder Zettel: liegt auf Karten (StoryMap.letters) oder steckt als Gegenstand mit letterId im Inventar eines Bogens
+model Letter {
+  id        String   @id @default(cuid())
+  storyId   String
+  story     Story    @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  title     String
+  body      String   @default("")
+  /// Bild aus den DM-Notizen (/api/dm-notes/images/…), wird beim ersten Lesen für Mitglieder freigegeben
+  imageUrl  String?
+  /// letter | note
+  kind      String   @default("letter")
+  /// Absender, wie ihn die Spieler lesen
+  sender    String   @default("")
+  /// bleibt beim Mitnehmen auf der Karte (Aushang)
+  stays     Boolean  @default(false)
+  /// nur für den DM
+  note      String   @default("")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([storyId])
 }
 
 /// Bilder in DM-Notizen (Karten, Handouts …); public = über eine Freigabe für Mitglieder der Geschichte sichtbar

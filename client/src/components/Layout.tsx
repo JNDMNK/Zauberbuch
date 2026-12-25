@@ -7,6 +7,7 @@ import { Header } from './Header';
 import { HandoutPresenter } from './handouts/HandoutPresenter';
 import { MapPresenter } from './maps/MapPresenter';
 import { ContainerPresenter } from './maps/Containers';
+import { LetterPresenter } from './letters/LetterView';
 import { LevelUpPresenter } from './sheet/PartyLevelUp';
 import { QuestPresenter } from './quests/QuestPresenter';
 import { SaveRequestPresenter } from './combat/SaveRequest';
@@ -36,6 +37,7 @@ export function Layout() {
       <HandoutPresenter />
       <MapPresenter />
       <ContainerPresenter />
+      <LetterPresenter />
       <QuestPresenter />
       <SaveRequestPresenter />
       <RollRequestPresenter />
