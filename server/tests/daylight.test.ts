@@ -6,7 +6,7 @@ import { CSRF, createUser, resetDb } from './helpers';
 // 12 × 10 Felder; Haus von (2,2) bis (8,8)
 const g = gridOf({ cols: 12, rows: 10 });
 let n = 0;
-const wall = (x1: number, y1: number, x2: number, y2: number, kind: MapWall['kind'] = 'wall', open = false): MapWall => ({ id: `m${n++}`, x1: x1 / 12, y1: y1 / 10, x2: x2 / 12, y2: y2 / 10, kind, open, locked: false, secret: false });
+const wall = (x1: number, y1: number, x2: number, y2: number, kind: MapWall['kind'] = 'wall', open = false): MapWall => ({ id: `m${n++}`, x1: x1 / 12, y1: y1 / 10, x2: x2 / 12, y2: y2 / 10, kind, open, locked: false, secret: false, gate: false });
 /** Westseite mit Öffnung bei y = 4…5 */
 const house = (gap: MapWall['kind'] = 'wall', open = false) => [wall(2, 2, 8, 2), wall(8, 2, 8, 8), wall(8, 8, 2, 8), wall(2, 8, 2, 5), wall(2, 5, 2, 4, gap, open), wall(2, 4, 2, 2)];
 const at = (i: number, j: number) => ({ x: (i + 0.5) / 12, y: (j + 0.5) / 10 });

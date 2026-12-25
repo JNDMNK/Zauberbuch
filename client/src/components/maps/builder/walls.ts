@@ -253,7 +253,7 @@ export function walls(c: Ctx, p: MapPlan, scale: number) {
   });
   for (const l of p.lines) for (const h of l.holes) holes.push({ kind: h.kind, style: l.style, ...onLine(l, h.at), angle: angleOf(l) });
   for (const { kind, style, x: hx, y: hy, angle } of holes) {
-    if (kind !== 'door' && kind !== 'window') continue;
+    if (kind !== 'door' && kind !== 'window' && kind !== 'gate') continue;
     c.save();
     c.translate(hx * S, hy * S);
     c.rotate(angle);
@@ -269,6 +269,13 @@ export function walls(c: Ctx, p: MapPlan, scale: number) {
       c.fillStyle = '#2d2a28';
       c.fillRect(-S / 2 + 14, -6, 4, 12);
       c.fillRect(S / 2 - 18, -6, 4, 12);
+    } else if (kind === 'gate') {
+      // Fallgitter von oben: zwei Schienen, dazwischen dicke Stäbe
+      shadowed(c, 5 * scale, 2 * scale, 3 * scale, 0.5, () => ((c.fillStyle = '#23262a'), c.fillRect(-S / 2 + 4, -5, S - 8, 10)));
+      c.fillStyle = '#59616a';
+      c.fillRect(-S / 2 + 4, -5, S - 8, 2.5);
+      c.fillRect(-S / 2 + 4, 2.5, S - 8, 2.5);
+      for (let k = 0; k < 5; k++) (disc(c, -S / 2 + 11 + (k * (S - 22)) / 4, 0, 4.2, '#8d97a1', '#15171a'));
     } else {
       c.fillStyle = '#2a211b';
       c.fillRect(-S / 2, -6, S, 12);

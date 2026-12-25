@@ -77,8 +77,13 @@ export const mapWallSchema = z.object({
   locked: z.boolean().default(false),
   /** Geheimtür: für Spieler eine Wand, bis sie geöffnet (entdeckt) wird */
   secret: z.boolean().default(false),
+  /** Gittertor (kind = door): geschlossen versperrt es den Weg, aber nicht die Sicht */
+  gate: z.boolean().default(false),
 });
 export type MapWall = z.output<typeof mapWallSchema>;
+type Barrier = Pick<MapWall, 'kind' | 'open' | 'gate'>;
+export const blocksSight = (w: Barrier) => w.kind === 'wall' || (w.kind === 'door' && !w.open && !w.gate);
+export const blocksStep = (w: Barrier) => w.kind !== 'door' || !w.open;
 export const doorToggleSchema = z.object({ open: z.boolean(), locked: z.boolean().optional() });
 
 export const mapTokenMoveSchema = z.object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) });
@@ -134,6 +139,22 @@ export const mapNoteSchema = z.object({
   text: z.string().trim().max(3000).default(''),
 });
 export type MapNote = z.infer<typeof mapNoteSchema>;
+
+/** Hebel einer selbst gebauten Karte; x und y = Mitte, w × h in Feldern */
+export interface MapLeverDto {
+  id: string;
+  type: string;
+  /** Name eines eigenen Objekts, bei eingebauten leer */
+  name: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  /** Spieler dürfen ihn umlegen, wenn ihre Figur direkt daneben steht */
+  players: boolean;
+  /** Kennungen der geschalteten Türen und Lichter – nur für den DM */
+  targets: string[];
+}
 
 /** für alle sichtbare Zauber-Schablone (Ursprung/Ziel in Bildkoordinaten) */
 export const mapTemplateShareSchema = z.object({
@@ -271,6 +292,8 @@ export interface StoryMapDto {
   /** Fallen und Raumnotizen – nur für den DM */
   traps: MapTrap[];
   notes: MapNote[];
+  /** verbundene Hebel (Spieler: nur solche, die sie umlegen dürfen, im aufgedeckten Bereich) */
+  levers: MapLeverDto[];
   /** offene Schadensvorschläge durch Lava und Säure – nur für den DM */
   hazards: MapHazard[];
   building: string;

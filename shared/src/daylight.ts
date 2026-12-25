@@ -131,7 +131,7 @@ export function computeDaylight(g: MapGrid, walls: MapWall[], lighting: Lighting
 
   // Öffnungen mit dem Raum auf jeder Seite
   const gaps = walls
-    .filter((w) => (w.kind === 'window' && !isLow(w)) || (w.kind === 'door' && w.open))
+    .filter((w) => (w.kind === 'window' && !isLow(w)) || (w.kind === 'door' && (w.open || w.gate)))
     .flatMap((w) => {
       const a = toCell(g, w.x1, w.y1), b = toCell(g, w.x2, w.y2), len = Math.hypot(b.x - a.x, b.y - a.y);
       if (len < 0.05) return [];

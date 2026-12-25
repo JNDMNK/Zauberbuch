@@ -823,7 +823,7 @@ DM: A Aufdecken · H Verdecken · N Markierung, in der Vorbereitung zusätzlich 
 ein fertiges Bild (Dungeon-, Stadt- oder Weltkarte), **„Selbst bauen“** öffnet den Karten-Editor.
 
 **Karten-Editor:** Start mit leerer Karte (16 × 12 bis 50 × 36 Felder, Untergrund wählbar) oder einem Beispiel
-(Taverne, Gruft, Felsenpass). Werkzeuge (Tasten 1 bis 7):
+(Taverne, Gruft, Felsenpass). Werkzeuge (Tasten 1 bis 8):
 
 - **Raum:** Rechteck aufziehen, Boden und Mauern entstehen zusammen, wahlweise mit **schrägen Ecken**. Räume nebeneinander
   teilen sich die Mauer. „Bodenart“ und „Mauerart“ schalten die Auswahl um.
@@ -832,18 +832,23 @@ ein fertiges Bild (Dungeon-, Stadt- oder Weltkarte), **„Selbst bauen“** öff
   aneinandergrenzen, entsteht von selbst eine Felswand. An eine Kliffkante setzt ein Tipp **Rampe, Treppe oder
   Kletterstelle**, Ziehen setzt mehrere nebeneinander, ein zweiter Tipp entfernt sie. Solange das Werkzeug gewählt ist,
   steht auf jedem erhöhten Feld seine Stufe.
-- **Mauer:** von Punkt zu Punkt ziehen, **gerade oder in jedem Winkel schräg**. Türen, Geheimtüren und Fenster kommen per Tipp
+- **Mauer:** von Punkt zu Punkt ziehen, **gerade oder in jedem Winkel schräg**. Türen, Gittertore, Geheimtüren und Fenster kommen per Tipp
   auf eine Mauer, auch auf eine schräge. Noch ein Tipp macht wieder Mauer daraus.
   **17 Mauerarten:** Stein, dunkler Stein, Sandstein, Ziegel, Marmor, Holz, Fachwerk, Palisade, Fels, Hecke, Eis und Knochen
   versperren Weg und Sicht; über **niedrige Mauer, Ruine, Zaun, Gitter und Energiewand** kann man hinwegsehen, aber nicht
-  hindurchgehen. Ein Tipp mit dem Mauer-Werkzeug (oder darüberziehen) ändert die Art einer vorhandenen Mauer.
+  hindurchgehen. Ein **Gittertor** ist eine Tür, durch die man auch geschlossen hindurchsieht. Ein Tipp mit dem Mauer-Werkzeug (oder darüberziehen) ändert die Art einer vorhandenen Mauer.
 - **Objekte:** 192 Möbel, Behälter, Lichter, Verlies-, Handwerks-, Natur- und Außenobjekte aufstellen, drehen (R),
   verschieben, löschen (Entf). Die **Suche** findet auch verwandte Wörter (z. B. „Schatz“), Gruppen grenzen die Auswahl ein.
 - **Eigene Objekte:** „Neu bauen“ öffnet den **Objekt-Baukasten**. Dort setzt du Formen aus 18 Materialien und vorhandene
   Objekte zusammen (ziehen, vergrößern, drehen, Reihenfolge) und legst Größe (bis 6 × 6 Felder), Licht, Hindernis, flach am
-  Boden und Behälter fest. Der Stift nimmt ein eingebautes Objekt als Vorlage oder ändert ein eigenes. Die Sammlung teilen
+  Boden, Behälter und Hebel fest. Der Stift nimmt ein eingebautes Objekt als Vorlage oder ändert ein eigenes. Die Sammlung teilen
   sich alle Dungeon Master. Jede Karte enthält eine Kopie: Ändern wirkt auf die gerade offene Karte, andere Karten und
   gelöschte Objekte bleiben dort, wie sie sind.
+- **Hebel:** einen aufgestellten Hebel antippen, **„Verbinden“** wählen und auf Türen, Gittertore, Geheimtüren und Lichter
+  tippen; Linien zeigen, was er schaltet. Je Hebel legst du fest, ob **Spieler ihn umlegen dürfen**. Eigene Objekte werden
+  im Baukasten mit „Hebel oder Schalter“ dazu, etwa ein Bücherregal vor einer Geheimtür.
+- **Fallen, Notizen:** Fallen und Raumnotizen schon beim Bauen setzen, verschieben und bearbeiten. Es sind dieselben wie in
+  der Kartenansicht: Was dort eingetragen wurde, erscheint auch im Editor, und umgekehrt.
 - **Radierer** und **Bewegen**; zwei Finger oder das Mausrad zoomen immer. **Strg/⌘ + Z** macht rückgängig.
 
 **„Ausprobieren“** zeigt vor dem Speichern, was eine Figur sieht, hell oder dunkel. Beim Speichern entstehen das
@@ -852,6 +857,12 @@ Statuen, Felsen und ähnliche Objekte versperren Sicht und Weg. Danach verhält 
 Bild als Mauer gezeichnet. **„Weiterbauen“** ändert die Karte später: Nebel, Figuren, Fallen, Notizen, offene Türen und
 von Hand ergänzte Mauern bleiben. Größe und Raster sind fest. Alle Böden und Objekte zeichnet die App selbst, es sind
 keine fremden Grafiken enthalten.
+
+**Hebel im Spiel:** Auf der Karte trägt jeder verbundene Hebel einen Knopf. Umlegen schaltet alles um, was daran hängt:
+Offenes schließt, Geschlossenes öffnet, Lichter gehen aus oder an. Der DM legt jeden Hebel um, Spieler nur freigegebene im
+aufgedeckten Bereich, wenn ihre Figur direkt daneben steht (nicht durch eine Mauer); der DM bekommt dann eine Meldung.
+Türen an einem Hebel können Spieler nicht von Hand bewegen. Wohin ein Hebel führt, sehen sie nicht. Nicht verbundene
+Hebel, auch die auf früher gebauten Karten, bleiben Dekoration. Das Beispiel „Gruft“ enthält einen.
 
 **Höhenstufen im Spiel:** Wer höher steht, sieht hinunter und über alles hinweg, was gleich hoch oder niedriger ist. Von
 unten sieht niemand, was oben liegt, weder den Boden noch Figuren, auch nicht an einem Aufgang; ein Berg verdeckt
@@ -2253,6 +2264,7 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `POST /api/maps/:id/templates` · `DELETE /api/maps/:id/templates[/:templateId]` · `POST /api/maps/:id/links/:linkId/travel` | Mitglied (Reise: DM) | Geteilte Schablonen `{ shape, size, ox, oy, tx, ty, label? }` (Spieler entfernen eigene, DM alle); Reise über einen Übergang `{ party, encounterId? }`. Übergänge `links`, Lichter `lights` und Gelände `terrain` (Bitfolge) ändert der DM über `PUT /api/maps/:id` |
 | `POST /api/combat/encounters/:id/save-request` · `…/save-request/roll` · `…/save-request/apply` · `DELETE …/save-request` · `POST /api/combat/combatants/:id/turn-state` | DM (Würfeln: Spieler für eigenen Charakter; Zug-Tracker: auch Besitzer) | Rettungswurf `{ ability, dc, label?, combatantIds }` → `saveRequest` im Kampf; würfeln `{ combatantId }`; anwenden `{ damage, halfOnSuccess }`. Zug-Tracker `{ action?, bonus?, reaction? }`, Bewegung zählt beim Figurenzug. `POST /api/combat/combatants/:id/hp` gilt jetzt auch für Spielercharaktere (DM). Legendäre Aktionen/Resistenzen über `PATCH /api/combat/combatants/:id` |
 | `GET`/`POST /api/maps/stories/:storyId` · `PUT`/`DELETE /api/maps/:id` · `POST /api/maps/:id/present` | Mitglied (ändern: DM) | Karten: anlegen `{ name, imageUrl, cols, rows }` (Bild aus dem DM-Notizen-Upload), ändern `{ name?, shown?, fogEnabled?, fog?, fogPainted?, markers? }` (Nebel als Base64-Bitfeld, `fogPainted` = mit dem Pinsel übermalte Felder, Markierungen `{ id, x, y, label, color, visible, note }`). Spieler erhalten nur freigegebene Karten und sichtbare Markierungen in aufgedeckten Bereichen ohne Notizen; `GET /api/maps/:id/image` liefert Spielern das Bild mit eingebranntem Nebel (JPEG), DMs das Original. Figuren `tokens: [{ id, x, y, label, color, characterId, visible }]` über `PUT /api/maps/:id`; `PUT /api/maps/:id/tokens/:tokenId` `{ x, y }` bewegt (DM oder Besitzer des Charakters); `POST /api/maps/:id/ping` `{ x, y }`; `PUT /api/maps/:id/grid` `{ cell, offsetX, offsetY, aspect }` kalibriert das Raster (Bildbreiten); Mauern `walls: [{ id, x1, y1, x2, y2, kind: wall\|door\|window, open, locked }]` über `PUT /api/maps/:id`, `PUT /api/maps/:id/doors/:wallId` `{ open, locked? }` öffnet Türen (Spieler: nur unverschlossene, sichtbare); `autoFog`, `lighting: bright\|dim\|dark` und Figuren-Felder `light`/`darkvision` (m) über `PUT /api/maps/:id` – die Antwort enthält `visible` (aktuell sichtbare Zellen; Spieler: eigene Figuren, DM: ganze Gruppe); Spieler erhalten `walls` nur im aufgedeckten Bereich. Kampfteilnehmer (`GET /api/combat/encounters/:id`) enthalten `speed` (m; Monster nur für den DM) |
+| `POST /api/maps/:id/levers/:leverId/pull` | DM; Spieler, wenn freigegeben und die eigene Figur daneben steht | Hebel einer selbst gebauten Karte umlegen, liefert die Karte |
 | `GET`/`POST /api/effects/characters/:id` · `POST /api/effects/characters/:id/rest` · `PUT`/`DELETE /api/effects/:id` | Besitzer, Mitbearbeiter, DM der Geschichte | Laufende Effekte `{ name, note?, hours?, rest?: none\|short\|long, hidden? }` (verdeckt: nur DM); Rast `{ kind: short\|long }`; aufdecken `{ hidden }` (DM); beenden |
 | `PUT /api/combat/combatants/:id/plan` | Besitzer des Charakters | Zug vorplanen: `{ plan: { kind, name?, targets?, bonus?, note? } \| null }`; `plan` im Kampf sehen nur Besitzer und DM |
 | `GET /api/calendar/stories/:storyId` · `PUT …/config` · `PUT …/date` · `POST …/advance` · `POST …/events` · `PUT`/`DELETE /api/calendar/events/:id` | Mitglied (ändern: DM) | Kampagnenkalender: Monate/Wochentage `{ months: [{ name, days }], weekdays, yearSuffix }`, Datum `{ year, month, day, hour }`, Zeit vergehen `{ hours, rest? }`, Ereignis `{ title, description?, year, month, day, yearly?, public?, kind? }` |
