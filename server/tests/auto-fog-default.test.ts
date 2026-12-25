@@ -7,7 +7,7 @@ import { exploreAllMaps } from '../src/routes/maps';
 import { CSRF, createUser, resetDb } from './helpers';
 
 const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
-const SQL = fs.readFileSync(path.resolve(import.meta.dirname, '../prisma/migrations/20261225220000_map_auto_fog_on/migration.sql'), 'utf8');
+const SQL = fs.readFileSync(path.resolve(import.meta.dirname, '../prisma/migrations/20261225230000_map_auto_fog_on/migration.sql'), 'utf8');
 const open = (fog: string) => decodeFog(fog, 80).filter(Boolean).length;
 
 describe('Automatischer Nebel als Voreinstellung', () => {
