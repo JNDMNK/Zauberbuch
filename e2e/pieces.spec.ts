@@ -122,3 +122,23 @@ test('Dungeon auswürfeln und im Editor weiterbauen', async ({ page }) => {
   expect([plan.cols, plan.rows]).toEqual([COLS, ROWS]);
   expect(plan.things.some((t) => t.type === 'stairs')).toBe(true);
 });
+
+test('Festung und Gebirge: Vorlagen aus den Gruppen einsetzen, Höhen und Hebel kommen auf der Karte an', async ({ page }) => {
+  await login(page, ADMIN.username, ADMIN.password);
+  const { story } = await storyWithPlayer(page, unique('Burg'));
+  await build(page, story.id, 'Burg');
+  const g = await grid(page);
+  await page.getByRole('radio', { name: 'Bereich' }).click();
+  for (const [group, name, x, y] of [['Festung', 'Torhaus', 6, 4], ['Gebirge', 'Hügel', 18, 12]] as const) {
+    await page.getByRole('radio', { name: group, exact: true }).click();
+    await page.getByRole('button', { name, exact: true }).click();
+    await g.tap(x, y);
+    await page.getByRole('button', { name: 'Einsetzen', exact: true }).click();
+    await page.getByRole('button', { name: 'Auswahl aufheben' }).click();
+  }
+  const plan = await save(page, story.id, 'Burg');
+  expect(plan.things.find((t) => t.type === 'lever')?.lever?.targets).toHaveLength(4);
+  expect(Object.values(plan.edges).filter((k) => k === 'gate')).toHaveLength(4);
+  expect(plan.heights).toContain('2');
+  expect(Object.values(plan.ramps).sort()).toEqual(['climb', 'ramp', 'ramp', 'ramp']);
+});

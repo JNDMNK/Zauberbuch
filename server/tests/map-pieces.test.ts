@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { BUILT_IN_ROOMS, DUNGEON_STYLES, PLAN_MAX_LIGHTS, PLAN_MAX_WALLS, addRoom, addThing, addWall, clampPiece, clearPiece, cutPiece, derivePlan, emptyPlan, floorAt, floorAtPoint, generateDungeon, leverTargets, mapPlanSchema, movePiece, toggleTarget, ownThingSchema, paintAt, paintFloor, pastePiece, planGrid, planPieceSchema, reachableCells, rotatePiece, samplePlans, setEdges, setHeight, setOwn, setRamp, toggleHole, type MapPlan } from '@zauberbuch/shared';
+import { BUILT_IN_ROOMS, DUNGEON_STYLES, PLAN_MAX_LIGHTS, PLAN_MAX_WALLS, addRoom, addThing, addWall, clampPiece, clearPiece, cutPiece, derivePlan, emptyPlan, floorAt, floorAtPoint, generateDungeon, leverTargets, mapPlanSchema, movePiece, toggleTarget, ownThingSchema, paintAt, parseEdge, sizeOf, thingInfo, levelOf, planRelief, stepWalls, paintFloor, pastePiece, planGrid, planPieceSchema, reachableCells, rotatePiece, samplePlans, setEdges, setHeight, setOwn, setRamp, toggleHole, type MapPlan } from '@zauberbuch/shared';
 import { CSRF, createUser, prisma, resetDb } from './helpers';
 
 /** ohne Kennungen, die beim Einsetzen neu vergeben werden */
@@ -107,11 +107,32 @@ describe('Bereich kopieren', () => {
     expect([none.floor, none.edges, none.lines, none.cuts, none.things, none.heights, none.ramps]).toEqual(['.'.repeat(168), {}, [], {}, [], '', {}]);
   });
 
-  it('mitgelieferte Räume sind gültig', () => {
-    for (const make of Object.values(BUILT_IN_ROOMS)) {
-      const r = planPieceSchema.parse(make());
-      expect(r.things.length).toBeGreaterThan(2);
+  it('mitgelieferte Vorlagen sind gültig und begehbar, nichts steht übereinander oder in der Tür', () => {
+    for (const [name, make] of Object.entries(BUILT_IN_ROOMS)) {
+      const p = planPieceSchema.parse(make());
+      expect(p.things.length, name).toBeGreaterThan(2);
+      const used = new Set<string>();
+      const spots = p.things.map((t) => ({ t, s: sizeOf(p, t) }));
+      for (const { t, s } of spots) {
+        const cells = Array.from({ length: s.w * s.h }, (_, n) => `${t.i + (n % s.w)},${t.j + Math.floor(n / s.w)}`);
+        for (const c of cells) expect(floorAt(p, ...(c.split(',').map(Number) as [number, number])), `${name} ${t.type}`).not.toBe('.');
+        expect(new Set(cells.map((c) => levelOf(p, ...(c.split(',').map(Number) as [number, number])))).size, `${name} ${t.type} auf einer Kante`).toBe(1);
+        if (thingInfo(p, t.type).flat) continue;
+        for (const c of cells) {
+          expect(used.has(c), `${name} ${t.type} ${c}`).toBe(false);
+          used.add(c);
+        }
+      }
+      for (const [k, kind] of Object.entries(p.edges)) {
+        if (kind !== 'door' && kind !== 'gate') continue;
+        const e = parseEdge(k);
+        for (const c of [`${e.i},${e.j}`, e.dir === 'h' ? `${e.i},${e.j - 1}` : `${e.i - 1},${e.j}`]) expect(used.has(c), `${name} ${k}`).toBe(false);
+      }
+      expect(unreached(p), name).toBe(0);
     }
+    // die Hebel öffnen die drei Zellen im Kerker und alle Tore von Torhaus und Burg
+    const targets = (k: 'jail' | 'gatehouse' | 'castle') => BUILT_IN_ROOMS[k]().things.find((t) => t.type === 'lever')?.lever?.targets.length;
+    expect([targets('jail'), targets('gatehouse'), targets('castle')]).toEqual([3, 4, 4]);
   });
 });
 
@@ -119,10 +140,13 @@ describe('Bereich kopieren', () => {
 function unreached(p: MapPlan): number {
   const d = derivePlan(p);
   const walls = d.walls.map((w) => (w.kind === 'door' ? { ...w, open: true } : w));
-  const blocked = new Set(p.things.filter((t) => ['pillar', 'statue', 'gargoyle', 'rock', 'stalagmite'].includes(t.type)).map((t) => t.j * p.cols + t.i));
+  const blocked = new Set(p.things.filter((t) => thingInfo(p, t.type).blocks).flatMap((t) => {
+    const s = sizeOf(p, t);
+    return Array.from({ length: s.w * s.h }, (_, n) => (t.j + Math.floor(n / s.w)) * p.cols + t.i + (n % s.w));
+  }));
   const cells = Array.from(p.floor, (f, n) => (f !== '.' && !blocked.has(n) && !p.cuts[`${n % p.cols},${Math.floor(n / p.cols)}`] ? n : -1)).filter((n) => n >= 0);
   const c = cells[0];
-  const seen = reachableCells(planGrid(p), walls, { x: ((c % p.cols) + 0.5) / p.cols, y: (Math.floor(c / p.cols) + 0.5) / p.rows }, 5000);
+  const seen = reachableCells(planGrid(p), stepWalls(planGrid(p), walls, planRelief(p)), { x: ((c % p.cols) + 0.5) / p.cols, y: (Math.floor(c / p.cols) + 0.5) / p.rows }, 5000);
   return cells.filter((n) => !seen.has(n)).length;
 }
 
