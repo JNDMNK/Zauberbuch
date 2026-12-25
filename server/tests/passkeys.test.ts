@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { exportAll, importAll } from '../src/routes/backup';
-import { CSRF, app, createUser, prisma, request, resetDb } from './helpers';
+import { importAll } from '../src/routes/backup';
+import { objectSource } from '../src/lib/backupFile';
+import { CSRF, app, createUser, prisma, request, resetDb, exportAll } from './helpers';
 
 describe('Passkeys', () => {
   beforeEach(async () => {
@@ -40,7 +41,7 @@ describe('Passkeys', () => {
     const row = (backup.tables.Passkey as { id: string; publicKey: string }[])[0];
     expect(row.publicKey).toBe(`hex:${key.toString('hex').toUpperCase()}`);
     await prisma.passkey.deleteMany();
-    await importAll(backup, 'test');
+    await importAll(objectSource(backup), 'test');
     const restored = await prisma.passkey.findUnique({ where: { id: 'cred-2' } });
     expect(Buffer.from(restored!.publicKey).equals(key)).toBe(true);
   });

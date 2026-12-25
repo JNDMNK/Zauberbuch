@@ -1,11 +1,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import express, { Router } from 'express';
+import express, { Router, type Request, type Response } from 'express';
 import { config } from '../config';
-import { badRequest } from '../lib/errors';
+import { badRequest, conflict, notFound } from '../lib/errors';
 import { logger } from '../lib/logger';
 import { prisma } from '../lib/prisma';
-import { columnFromJson, ident, rowToJson, type Column } from '../lib/dbRows';
+import { columnFromJson, ident, type Column } from '../lib/dbRows';
+import { BATCH_BYTES, BATCH_ROWS, backupTables, checkBackup, fileSource, objectSource, tableColumns, writeBackup, type BackupSource } from '../lib/backupFile';
+import { shortError, startJob, waitForJob } from '../lib/backupJobs';
 import { loadMailSettings } from '../lib/mailer';
 import { requireAdmin } from '../middleware/auth';
 import { ensureAdmin } from '../bootstrap';
@@ -15,8 +17,7 @@ import { backfillBackgroundFields, backfillSubclassSources, seedWiki } from './w
 import { autoBackupSettingsSchema, remoteBackupSettingsSchema } from '@zauberbuch/shared';
 import { getRemoteSettings, remoteDto, saveRemoteSettings, testRemote, uploadLatest, withSavedSecrets } from '../lib/remoteBackup';
 import { validate } from '../lib/validate';
-import { notFound } from '../lib/errors';
-import { backupPath, createBackup, getAutoBackupSettings, isBackupFileName, listBackups, pruneBackups, readBackup, setAutoBackupSettings } from '../lib/autoBackup';
+import { backupPath, createBackup, getAutoBackupSettings, isBackupFileName, listBackups, pruneBackups, setAutoBackupSettings, startUpload, uploadPath } from '../lib/autoBackup';
 
 /**
  * Gesamt-Export / -Import (nur Admin): alle Tabellen der Datenbank als eine JSON-Datei – Zauber, Benutzer (inkl.
@@ -25,83 +26,106 @@ import { backupPath, createBackup, getAutoBackupSettings, isBackupFileName, list
  */
 export const backupRouter = Router();
 
-export const BACKUP_FORMAT = 'zauberbuch-backup';
 const largeJson = express.json({ limit: '500mb' });
-const SKIP_TABLES = new Set(['_prisma_migrations']);
+/** Größe eines Upload-Stücks: klein genug für Reverse Proxys, die große Anfragen ablehnen */
+const uploadChunk = express.raw({ type: 'application/octet-stream', limit: '9mb' });
 
-async function tables(): Promise<string[]> {
-  const rows = await prisma.$queryRawUnsafe<{ name: string }[]>("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name");
-  return rows.map((r) => r.name).filter((n) => !SKIP_TABLES.has(n));
+/** Antwort einer lang laufenden Aufgabe: Ergebnis oder, wenn es dauert, 202 mit { job } zum Nachfragen */
+async function sendJob(res: Response, id: string, status = 200) {
+  const r = await waitForJob(id);
+  if (!r) throw notFound('backup_job_not_found', 'Unknown job');
+  if ('job' in r) res.status(202).json(r);
+  else res.status(status).json(r.result);
 }
 
-async function columns(table: string): Promise<Column[]> {
-  return prisma.$queryRawUnsafe<Column[]>(`PRAGMA table_info(${ident(table)})`);
-}
-
-/** Name der zuletzt angewendeten Migration (Stand des Datenbankschemas) */
-async function currentMigration(): Promise<string | null> {
-  try {
-    const rows = await prisma.$queryRawUnsafe<{ migration_name: string }[]>(
-      'SELECT migration_name FROM _prisma_migrations WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL ORDER BY migration_name DESC LIMIT 1',
-    );
-    return rows[0]?.migration_name ?? null;
-  } catch {
-    return null;
-  }
-}
-
-export interface BackupFile {
-  format: string;
-  version: number;
-  appVersion: string;
-  migration: string | null;
-  exportedAt: string;
-  tables: Record<string, unknown[]>;
-}
-
-/** Alle Tabellen als Sicherungsobjekt (für Download und automatische Sicherungen) */
-export async function exportAll(): Promise<BackupFile> {
-  const out: Record<string, unknown[]> = {};
-  for (const table of await tables()) {
-    const cols = await columns(table);
-    if (cols.length === 0) continue;
-    const rows = await prisma.$queryRawUnsafe<{ j: string | null }[]>(`SELECT json_group_array(${rowToJson(cols)}) AS j FROM ${ident(table)}`);
-    out[table] = JSON.parse(rows[0]?.j ?? '[]');
-  }
-  return { format: BACKUP_FORMAT, version: 1, appVersion: config.version, migration: await currentMigration(), exportedAt: new Date().toISOString(), tables: out };
-}
-
-backupRouter.get('/export', requireAdmin, async (req, res) => {
-  const file = await exportAll();
+backupRouter.get('/export', requireAdmin, async (req, res, next) => {
   logger.info(`Gesamt-Export durch ${req.user!.username}`);
-  res.setHeader('Content-Disposition', `attachment; filename="zauberbuch-gesamt-${file.exportedAt.slice(0, 10)}.json"`);
-  res.json(file);
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.setHeader('Content-Disposition', `attachment; filename="zauberbuch-gesamt-${new Date().toISOString().slice(0, 10)}.json"`);
+  try {
+    await writeBackup(res);
+  } catch (err) {
+    // mitten im Download: Verbindung abbrechen, damit der Browser ihn als fehlgeschlagen meldet
+    if (res.headersSent || res.destroyed) {
+      logger.warn(`Gesamt-Export abgebrochen: ${(err as Error).message}`);
+      res.destroy();
+    } else {
+      res.removeHeader('Content-Disposition');
+      next(err);
+    }
+  }
 });
 
+/** Kleine Sicherungen direkt als JSON; die Oberfläche lädt die Datei in Stücken hoch (siehe /uploads) */
 backupRouter.post('/import', requireAdmin, largeJson, async (req, res) => {
   const body = req.body as { backup?: unknown; confirm?: unknown };
   if (body?.confirm !== true) throw badRequest('confirm_required', 'Import must be confirmed');
-  res.json(await importAll(body.backup, req.user!.username));
+  const by = req.user!.username;
+  await sendJob(res, startJob(() => importAll(objectSource(body.backup), by)));
+});
+
+// ---------------------------------------------------------------- Sicherungsdatei hochladen und einspielen
+
+const uploadFile = (req: Request) => {
+  const file = uploadPath(String(req.params.id));
+  if (!file) throw notFound('backup_not_found', 'Upload not found');
+  return file;
+};
+
+backupRouter.post('/uploads', requireAdmin, (_req, res) => {
+  res.status(201).json({ id: startUpload() });
+});
+
+/** Nächstes Stück anhängen; `offset` = bisherige Größe, damit nichts doppelt oder in falscher Reihenfolge landet */
+backupRouter.put('/uploads/:id', requireAdmin, uploadChunk, (req, res) => {
+  const file = uploadFile(req);
+  if (!Buffer.isBuffer(req.body)) throw badRequest('backup_invalid', 'Expected application/octet-stream');
+  if (Number(req.query.offset) !== fs.statSync(file).size) throw conflict('backup_upload_offset', 'Unexpected offset');
+  fs.appendFileSync(file, req.body);
+  res.json({ size: fs.statSync(file).size });
+});
+
+/** Vorschau: ganze Datei prüfen und Datensätze zählen, ohne etwas zu ändern */
+backupRouter.post('/uploads/:id/check', requireAdmin, async (req, res) => {
+  const file = uploadFile(req);
+  await sendJob(res, startJob(() => checkBackup(fileSource(file)), true));
+});
+
+backupRouter.post('/uploads/:id/restore', requireAdmin, async (req, res) => {
+  if ((req.body as { confirm?: unknown })?.confirm !== true) throw badRequest('confirm_required', 'Import must be confirmed');
+  const file = uploadFile(req);
+  const by = req.user!.username;
+  await sendJob(
+    res,
+    startJob(async () => {
+      const result = await importAll(fileSource(file), by);
+      fs.rmSync(file, { force: true });
+      return result;
+    }),
+  );
+});
+
+backupRouter.delete('/uploads/:id', requireAdmin, (req, res) => {
+  fs.rmSync(uploadFile(req), { force: true });
+  res.status(204).end();
 });
 
 /**
- * Sicherung einspielen: ersetzt alle Daten in einer Transaktion; vorher wird eine Sicherheitskopie der Datenbank
- * angelegt. Danach wie beim Start Admin und Grundausstattung sicherstellen.
+ * Nachfragen, ob eine Aufgabe fertig ist. Ohne Admin-Prüfung: Nach einer Wiederherstellung gibt es die Sitzung oft nicht
+ * mehr. Die zufällige Kennung kennt nur, wer die Aufgabe gestartet hat, und das Ergebnis enthält keine Inhalte.
  */
-export async function importAll(raw: unknown, by: string) {
-  const backup = raw as { format?: unknown; version?: unknown; migration?: unknown; tables?: unknown } | undefined;
-  if (!backup || backup.format !== BACKUP_FORMAT || backup.version !== 1 || !backup.tables || typeof backup.tables !== 'object' || Array.isArray(backup.tables)) {
-    throw badRequest('backup_invalid', 'Not a Zauberbuch backup file');
-  }
-  const data = backup.tables as Record<string, unknown>;
-  // Sicherung aus einer neueren Version (Schema mit späteren Migrationen) lässt sich nicht sicher einspielen
-  const current = await currentMigration();
-  if (typeof backup.migration === 'string' && current && backup.migration > current) throw badRequest('backup_newer', 'Backup is from a newer version');
+backupRouter.get('/jobs/:id', async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  await sendJob(res, String(req.params.id));
+});
 
-  const known = await tables();
-  for (const [name, rows] of Object.entries(data)) {
-    if (known.includes(name) && (!Array.isArray(rows) || rows.some((r) => !r || typeof r !== 'object' || Array.isArray(r)))) throw badRequest('backup_invalid', `Invalid rows for ${name}`);
-  }
+/**
+ * Sicherung einspielen: ersetzt alle Daten in einer Transaktion; vorher wird die ganze Datei geprüft und eine
+ * Sicherheitskopie der Datenbank angelegt. Danach wie beim Start Admin und Grundausstattung sicherstellen.
+ */
+export async function importAll(source: BackupSource, by: string) {
+  const summary = await checkBackup(source);
+  const known = await backupTables();
 
   // Sicherheitskopie der aktuellen Datenbank, bevor sie ersetzt wird
   const stamp = new Date().toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15);
@@ -115,34 +139,50 @@ export async function importAll(raw: unknown, by: string) {
     throw badRequest('backup_safety_failed', 'Could not create a safety copy');
   }
 
-  const counts: Record<string, number> = {};
-  const ignored = Object.keys(data).filter((n) => !known.includes(n));
+  const counts: Record<string, number> = Object.fromEntries(known.map((t) => [t, 0]));
+  const ignored = Object.keys(summary.counts).filter((n) => !known.includes(n));
   try {
     await prisma.$transaction(
       async (tx) => {
         // Fremdschlüssel erst am Ende der Transaktion prüfen: Reihenfolge der Tabellen spielt keine Rolle
         await tx.$executeRawUnsafe('PRAGMA defer_foreign_keys = ON');
         for (const table of known) await tx.$executeRawUnsafe(`DELETE FROM ${ident(table)}`);
-        for (const table of known) {
-          const rows = (data[table] ?? []) as Record<string, unknown>[];
-          counts[table] = rows.length;
-          if (rows.length === 0) continue;
+        const info = new Map<string, Column[]>();
+        let batch: string[] = [];
+        let size = 0;
+        let present = new Set<string>();
+        let current = '';
+        const flush = async () => {
+          if (!batch.length) return;
+          if (!info.has(current)) info.set(current, await tableColumns(current, tx));
           // Nur Spalten, die es (noch) gibt; fehlende Spalten älterer Sicherungen erhalten ihren Standardwert
-          const present = new Set(rows.flatMap((r) => Object.keys(r)));
-          const colInfo = (await columns(table)).filter((c) => present.has(c.name));
-          const cols = colInfo.map((c) => c.name);
-          if (cols.length === 0) continue;
-          const select = colInfo.map((c) => columnFromJson(c, 'value')).join(', ');
-          for (let i = 0; i < rows.length; i += 500) {
-            await tx.$executeRawUnsafe(`INSERT INTO ${ident(table)} (${cols.map(ident).join(', ')}) SELECT ${select} FROM json_each(?)`, JSON.stringify(rows.slice(i, i + 500)));
+          const cols = info.get(current)!.filter((c) => present.has(c.name));
+          if (cols.length) {
+            await tx.$executeRawUnsafe(
+              `INSERT INTO ${ident(current)} (${cols.map((c) => ident(c.name)).join(', ')}) SELECT ${cols.map((c) => columnFromJson(c, 'value')).join(', ')} FROM json_each(?)`,
+              `[${batch.join(',')}]`,
+            );
           }
+          counts[current] += batch.length;
+          batch = [];
+          size = 0;
+          present = new Set();
+        };
+        for await (const { table, json } of source.read()) {
+          if (!known.includes(table)) continue;
+          if (table !== current || batch.length >= BATCH_ROWS || size + json.length > BATCH_BYTES) await flush();
+          current = table;
+          batch.push(json);
+          size += json.length;
+          for (const key of Object.keys(JSON.parse(json) as object)) present.add(key);
         }
+        await flush();
       },
-      { timeout: 300_000, maxWait: 20_000 },
+      { timeout: 6 * 3600_000, maxWait: 20_000 },
     );
   } catch (err) {
     logger.error(`Gesamt-Import fehlgeschlagen: ${(err as Error).message}`);
-    throw badRequest('backup_import_failed', (err as Error).message.split('\n').slice(-1)[0].slice(0, 300));
+    throw badRequest('backup_import_failed', shortError(err));
   }
 
   // Wie beim Start: Admin aus der Umgebung sicherstellen, fehlende Grundausstattung ergänzen
@@ -172,9 +212,13 @@ backupRouter.put('/auto/settings', requireAdmin, async (req, res) => {
 
 /** Jetzt sichern (manuell – wird beim Aufräumen nicht gelöscht) */
 backupRouter.post('/auto/run', requireAdmin, async (req, res) => {
-  const file = await createBackup('manual', exportAll);
-  logger.info(`Manuelle Sicherung durch ${req.user!.username}: ${file.name}`);
-  res.status(201).json({ file, files: listBackups() });
+  const by = req.user!.username;
+  const id = startJob(async () => {
+    const file = await createBackup('manual');
+    logger.info(`Manuelle Sicherung durch ${by}: ${file.name}`);
+    return { file, files: listBackups() };
+  });
+  await sendJob(res, id, 201);
 });
 
 // ---------------------------------------------------------------- Externe Sicherung
@@ -232,8 +276,8 @@ backupRouter.delete('/files/:name', requireAdmin, (req, res) => {
 backupRouter.post('/files/:name/restore', requireAdmin, async (req, res) => {
   if ((req.body as { confirm?: unknown })?.confirm !== true) throw badRequest('confirm_required', 'Restore must be confirmed');
   const name = String(req.params.name);
-  backupFile(name);
+  const file = backupFile(name);
   if (!name.endsWith('.json.gz')) throw badRequest('backup_not_restorable', 'Only full backups can be restored');
-  const result = await importAll(await readBackup(name), req.user!.username);
-  res.json({ ...result, files: listBackups() });
+  const by = req.user!.username;
+  await sendJob(res, startJob(async () => ({ ...(await importAll(fileSource(file), by)), files: listBackups() })));
 });

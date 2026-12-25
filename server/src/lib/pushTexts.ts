@@ -4,6 +4,8 @@
  */
 export const PUSH_TEMPLATES: Record<'de' | 'en', Record<string, string>> = {
   "de": {
+    "backup_failed": "Die automatische Sicherung ist fehlgeschlagen: {{error}}",
+    "backup_remote_failed": "Die externe Sicherung ist fehlgeschlagen: {{error}}",
     "admin_player_mode_off": "Admin „{{admin}}“ hat den Spielermodus der Kampfhilfe ausgeschaltet und sieht wieder alle Werte (auch verdeckte Monster).",
     "board_post": "{{author}} hat auf der Infotafel „{{story}}“ geschrieben: {{title}}",
     "admin_story_role_changed": "Admin „{{admin}}“ ist in „{{story}}“ nicht mehr als Spieler eingetragen und sieht dort wieder alle Werte (auch verdeckte Monster).",
@@ -38,6 +40,8 @@ export const PUSH_TEMPLATES: Record<'de' | 'en', Record<string, string>> = {
     "series_restored": "Findet doch statt: {{title}} („{{story}}“) am {{when}}"
   },
   "en": {
+    "backup_failed": "The automatic backup failed: {{error}}",
+    "backup_remote_failed": "The external backup failed: {{error}}",
     "admin_player_mode_off": "Admin “{{admin}}” turned off combat player mode and can see all values again (including hidden monsters).",
     "board_post": "{{author}} posted on the info board “{{story}}”: {{title}}",
     "admin_story_role_changed": "Admin “{{admin}}” is no longer a player in “{{story}}” and can see all values there again (including hidden monsters).",

@@ -1,18 +1,10 @@
-import { useState, type ChangeEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DatabaseBackup, Download, FileUp, ShieldAlert, Upload } from 'lucide-react';
-import { api } from '../../lib/api';
+import { api, uploadBackup, type BackupSummary } from '../../lib/api';
 import { errorMessage } from '../../lib/errors';
 import { Alert, Spinner } from '../../components/ui';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
-
-interface BackupFile {
-  format: string;
-  version: number;
-  appVersion?: string;
-  exportedAt?: string;
-  tables: Record<string, unknown[]>;
-}
 
 /** Wichtige Tabellen mit Namen für die Vorschau (Rest erscheint unter „Weitere Datensätze“) */
 const MAIN_TABLES = ['User', 'Spell', 'Character', 'Story', 'BoardPost', 'Encounter', 'MonsterTemplate', 'BestiaryEntry', 'MagicItem', 'CatalogItem', 'WikiEntry', 'Source', 'DmNote'] as const;
@@ -20,11 +12,21 @@ const MAIN_TABLES = ['User', 'Spell', 'Character', 'Story', 'BoardPost', 'Encoun
 /** Gesamtsicherung: alle Daten als eine Datei exportieren bzw. komplett wiederherstellen (nur Admin) */
 export function FullBackup() {
   const { t, i18n } = useTranslation();
-  const [file, setFile] = useState<{ name: string; backup: BackupFile } | null>(null);
+  const [file, setFile] = useState<{ id: string; name: string; backup: BackupSummary } | null>(null);
+  /** hochgeladene Datei, die noch auf dem Server liegt */
+  const uploaded = useRef<string | null>(null);
+  const [step, setStep] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<{ total: number; safetyCopy: string } | null>(null);
+
+  /** nicht eingespielte Datei auf dem Server wieder löschen */
+  const discard = () => {
+    if (uploaded.current) api.deleteUploadedBackup(uploaded.current).catch(() => undefined);
+    uploaded.current = null;
+  };
+  useEffect(() => discard, []);
 
   const onFile = async (e: ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
@@ -32,39 +34,45 @@ export function FullBackup() {
     setFile(null);
     setError(null);
     setDone(null);
+    discard();
     if (!f) return;
+    setBusy(true);
     try {
-      // heruntergeladene automatische Sicherungen sind gzip-komprimiert (.json.gz)
-      const text = f.name.endsWith('.gz') && typeof DecompressionStream !== 'undefined' ? await new Response(f.stream().pipeThrough(new DecompressionStream('gzip'))).text() : await f.text();
-      const parsed = JSON.parse(text) as BackupFile;
-      if (parsed?.format !== 'zauberbuch-backup' || !parsed.tables || typeof parsed.tables !== 'object') {
-        setError(t('backup.notABackup'));
-        return;
-      }
-      setFile({ name: f.name, backup: parsed });
+      const id = await uploadBackup(f, (percent) => setStep(t('backup.uploading', { percent })));
+      uploaded.current = id;
+      setStep(t('backup.checking'));
+      setFile({ id, name: f.name, backup: await api.checkUploadedBackup(id) });
     } catch (err) {
-      setError(t('admin.invalidJson', { message: (err as Error).message }));
+      discard();
+      setError(errorMessage(t, err));
+    } finally {
+      setBusy(false);
+      setStep(null);
     }
   };
 
   const run = async () => {
     if (!file) return;
     setBusy(true);
+    setConfirm(false);
+    setStep(t('backup.restoring'));
     try {
-      const r = await api.importBackup(file.backup);
-      setConfirm(false);
+      // ab jetzt gehört die Datei der Wiederherstellung: auch beim Verlassen der Seite nicht löschen
+      uploaded.current = null;
+      const r = await api.restoreUploadedBackup(file.id);
       setFile(null);
       setDone({ total: Object.values(r.counts).reduce((a, b) => a + b, 0), safetyCopy: r.safetyCopy });
     } catch (err) {
-      setConfirm(false);
+      uploaded.current = file.id;
       setError(errorMessage(t, err));
     } finally {
       setBusy(false);
+      setStep(null);
     }
   };
 
-  const count = (name: string) => (Array.isArray(file?.backup.tables[name]) ? file!.backup.tables[name].length : 0);
-  const total = file ? Object.values(file.backup.tables).reduce((a, rows) => a + (Array.isArray(rows) ? rows.length : 0), 0) : 0;
+  const count = (name: string) => file?.backup.counts[name] ?? 0;
+  const total = file ? Object.values(file.backup.counts).reduce((a, n) => a + n, 0) : 0;
   const mainTotal = MAIN_TABLES.reduce((a, n) => a + count(n), 0);
 
   return (
@@ -88,11 +96,17 @@ export function FullBackup() {
       <section className="parchment p-6 xl:col-span-2">
         <h3 className="text-lg font-bold">{t('admin.import')}</h3>
         <p className="mt-2 text-sm">{t('backup.importText')}</p>
-        <label className="btn-secondary mt-4 cursor-pointer">
+        <label className={`btn-secondary mt-4 ${busy ? 'pointer-events-none opacity-60' : 'cursor-pointer'}`}>
           <FileUp className="h-4 w-4" />
           {t('backup.chooseFile')}
-          <input type="file" accept="application/json,.json,.gz,application/gzip" className="sr-only" onChange={onFile} />
+          <input type="file" accept="application/json,.json,.gz,application/gzip" className="sr-only" disabled={busy} onChange={onFile} />
         </label>
+        {step && (
+          <p className="mt-4 flex items-center gap-2 text-sm" role="status">
+            <Spinner className="h-4 w-4" />
+            {step}
+          </p>
+        )}
         {error && (
           <div className="mt-4">
             <Alert>{error}</Alert>

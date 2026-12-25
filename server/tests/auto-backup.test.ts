@@ -4,7 +4,6 @@ import { CSRF, createUser, loginAs, resetDb } from './helpers';
 import { prisma } from '../src/lib/prisma';
 import { config } from '../src/config';
 import { createBackup, listBackups } from '../src/lib/autoBackup';
-import { exportAll } from '../src/routes/backup';
 
 describe('Automatische Sicherungen', () => {
   beforeEach(async () => {
@@ -61,8 +60,8 @@ describe('Automatische Sicherungen', () => {
 
   it('Aufbewahrung: nur automatische Sicherungen über der Grenze werden gelöscht', async () => {
     await prisma.appSetting.create({ data: { key: 'autoBackup', value: JSON.stringify({ enabled: true, intervalHours: 24, keep: 2 }) } });
-    const manual = await createBackup('manual', exportAll);
-    for (let i = 0; i < 3; i++) await createBackup('auto', exportAll);
+    const manual = await createBackup('manual');
+    for (let i = 0; i < 3; i++) await createBackup('auto');
     const list = listBackups().filter((b) => b.name.startsWith('zauberbuch-'));
     expect(list.filter((b) => b.kind === 'auto')).toHaveLength(2);
     expect(list.some((b) => b.name === manual.name)).toBe(true);
