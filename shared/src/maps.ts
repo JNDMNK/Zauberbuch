@@ -247,6 +247,8 @@ export interface StoryMapDto {
   templates: MapTemplateDto[];
   /** schwieriges Gelände (Spieler: nur im aufgedeckten Bereich) */
   terrain: string;
+  /** selbst gebaute Karten: Flüssigkeit je Feld für die Bewegung (planLiquids; Spieler: nur erkundete Felder), sonst leer */
+  liquids: string;
   /** feste Lichtquellen – nur für den DM */
   lights: MapLight[];
   /** Notiz-Nadeln der Spieler (eigene + geteilte) */

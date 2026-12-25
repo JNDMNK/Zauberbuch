@@ -44,6 +44,10 @@ export const FLOORS = {
 } as const satisfies Record<string, { key: string; hard?: boolean }>;
 export type Floor = keyof typeof FLOORS;
 
+/** Böden, die sich auf der Karte bewegen */
+export const LIQUIDS = ['o', 'O', 'l', 'f'] as const satisfies readonly Floor[];
+const isLiquid = (f: string) => (LIQUIDS as readonly string[]).includes(f);
+
 export type EdgeKind = 'wall' | 'door' | 'secret' | 'window';
 
 /** Mauerarten; see = versperrt den Weg, aber nicht die Sicht */
@@ -168,6 +172,17 @@ export const floorAt = (p: MapPlan, i: number, j: number): Floor => (i < 0 || j 
 export function floorAtPoint(p: MapPlan, x: number, y: number): Floor {
   const i = Math.floor(x), j = Math.floor(y), cut = p.cuts[`${i},${j}`];
   return cut && !firstSide(cut, x, y) ? (cut.b as Floor) : floorAt(p, i, j);
+}
+
+/** Flüssigkeit je Feld (ein Zeichen, sonst „.“), nur für Felder, die show zulässt; leer = keine. In schräg geteilten Feldern zählt die größere flüssige Seite */
+export function planLiquids(p: MapPlan, show: (n: number) => boolean = () => true): string {
+  const out = Array.from(p.floor, (f, n) => {
+    if (!show(n)) return '.';
+    const i = n % p.cols, j = Math.floor(n / p.cols), cut = p.cuts[`${i},${j}`];
+    if (!cut || !isLiquid(cut.b)) return isLiquid(f) ? f : '.';
+    return isLiquid(f) && area(halfCell(i, j, cut, true)) >= 0.5 ? f : cut.b;
+  }).join('');
+  return /[^.]/.test(out) ? out : '';
 }
 
 type Owned = Pick<MapPlan, 'own'>;

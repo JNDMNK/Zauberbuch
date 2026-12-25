@@ -849,6 +849,11 @@ Bild als Mauer gezeichnet. **„Weiterbauen“** ändert die Karte später: Nebe
 von Hand ergänzte Mauern bleiben. Größe und Raster sind fest. Alle Böden und Objekte zeichnet die App selbst, es sind
 keine fremden Grafiken enthalten.
 
+**Bewegtes Wasser:** Auf selbst gebauten Karten bewegen sich **Wasser, tiefes Wasser, Lava und Säure**, beim DM, bei den
+Spielern und auf der Tisch-Anzeige. Das gilt auch für früher gebaute Karten, neu speichern ist nicht nötig. Boote, Mauern und Ufer stehen still,
+im Nebel bewegt sich nichts. Ist am Gerät „Bewegung reduzieren“ eingestellt (oder kann der Browser kein WebGL 2), bleibt
+das Bild stehen. Auf hochgeladenen Kartenbildern weiß die App nicht, wo Wasser ist, dort gibt es keine Bewegung.
+
 Über jede Karte liegt ein
 Raster als **Nebel des Krieges**: Mit dem Pinsel **„Aufdecken“** (1, 3 × 3 oder 5 × 5 Felder) zieht der DM über die
 Bereiche, die die Gruppe entdeckt hat, mit **„Verdecken“** nimmt er sie zurück; **„Alles aufdecken/verdecken“** geht in
