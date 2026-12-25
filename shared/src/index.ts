@@ -29,6 +29,7 @@ export * from './mapPlan';
 export * from './npcs';
 export * from './quests';
 export * from './vision';
+export * from './sightArea';
 export * from './tactics';
 export * from './cover';
 export * from './display';

@@ -11,6 +11,7 @@ import { ShowOnDisplayButton } from '../display/DisplayControls';
 import { DropdownMenu as MapMenu, MENU_ITEM } from '../DropdownMenu';
 import { screenWidth, withWidth } from '../../lib/imageSize';
 import { gridBoxStyle } from './gridStyle';
+import { DmFog } from './SightFog';
 import { CONDITION_ICONS } from './conditionIcons';
 import { LightsLayer, LinkDialog, LinksLayer, NoteDialog, NotesLayer, PinDialog, PinsLayer, type PinDraft, SharedTemplates, TerrainOverlay, TrapDialog, TrapsLayer } from './MapLayers';
 import { ContainerDialog, ContainersLayer, newContainer, showContainer, useContainers, type EditContainer } from './Containers';
@@ -110,7 +111,6 @@ export function MapViewer({
   const g = useMemo(() => gridOf(map), [map.cols, map.rows, map.gridX0, map.gridY0, map.cell, map.aspect]);
   /** echtes Seitenverhältnis des Bildes (für die Kalibrierung) */
   const [imgAspect, setImgAspect] = useState(map.aspect);
-  const visibleCells = map.visible ? decodeFog(map.visible, count) : null;
   const [partyPreview, setPartyPreview] = useState(false);
   const [showGrid, setShowGrid] = useState(() => {
     try {
@@ -420,6 +420,8 @@ export function MapViewer({
   };
   const saveTimer = useRef<number | undefined>(undefined);
   const latest = useRef(cells);
+  /** seit dem letzten Speichern mit dem Pinsel übermalte Felder */
+  const painted = useRef(new Set<number>());
   latest.current = cells;
   // Änderungen von außen (live), solange nicht gerade gemalt wird
   useEffect(() => {
@@ -437,7 +439,9 @@ export function MapViewer({
     window.clearTimeout(saveTimer.current);
     saveTimer.current = window.setTimeout(() => {
       saveTimer.current = undefined;
-      void save({ fog: encodeFog(latest.current) });
+      void save({ fog: encodeFog(latest.current), fogPainted: encodeFog(Array.from({ length: count }, (_, i) => painted.current.has(i))) }).then(() => {
+        if (saveTimer.current === undefined && !painting.current) painted.current = new Set();
+      });
     }, 500);
   };
   const paint = (e: RPointerEvent<HTMLDivElement>) => {
@@ -447,18 +451,15 @@ export function MapViewer({
     const cx = c.i;
     const cy = c.j;
     const value = tool === 'reveal';
+    const touched: number[] = [];
+    for (let y = Math.max(0, cy - brush + 1); y <= Math.min(map.rows - 1, cy + brush - 1); y++)
+      for (let x = Math.max(0, cx - brush + 1); x <= Math.min(map.cols - 1, cx + brush - 1); x++) touched.push(y * map.cols + x);
+    if (touched.every((i) => painted.current.has(i) && latest.current[i] === value)) return;
+    painted.current = new Set([...painted.current, ...touched]);
     setCells((prev) => {
-      let changed = false;
       const next = [...prev];
-      for (let dy = -(brush - 1); dy <= brush - 1; dy++)
-        for (let dx = -(brush - 1); dx <= brush - 1; dx++) {
-          const x = cx + dx;
-          const y = cy + dy;
-          if (x < 0 || y < 0 || x >= map.cols || y >= map.rows) continue;
-          const i = y * map.cols + x;
-          if (next[i] !== value) ((next[i] = value), (changed = true));
-        }
-      return changed ? next : prev;
+      for (const i of touched) next[i] = value;
+      return next;
     });
     scheduleFogSave();
   };
@@ -1024,13 +1025,8 @@ export function MapViewer({
           {hiLoaded && hiLoaded !== hiUrl && <img src={hiLoaded} alt="" aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full" draggable={false} />}
           <img src={hiUrl} alt="" aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full transition-opacity duration-300" style={{ opacity: hiLoaded === hiUrl ? 1 : 0 }} draggable={false} onLoad={() => setHiLoaded(hiUrl)} data-testid="map-image-hi" />
           {/* Nebel: deckend für Spieler, halbdurchsichtig für den DM */}
-          {fogOn && (
-            <div className="pointer-events-none absolute grid" style={gridBoxStyle(g)} aria-hidden="true">
-              {cells.map((open, i) => (
-                <div key={i} className={!open ? (manage ? 'bg-black/55' : 'bg-[#0b0806]') : visibleCells && !visibleCells[i] && (!manage || partyPreview) ? 'bg-black/50' : ''} />
-              ))}
-            </div>
-          )}
+          {fogOn && manage && <DmFog g={g} cells={cells} detail={map.fogDetail} painted={painted.current} sight={partyPreview ? map.sight : null} />}
+          {fogOn && !manage && <FogOverlay map={map} />}
           {showGrid && map.calibrated && tool !== 'grid' && <GridLines g={g} />}
           <TerrainOverlay map={map} cells={terrainCells} />
           <SharedTemplates map={map} userId={user?.id ?? null} manage={manage} onRemove={(id) => void api.removeTemplate(map.id, id).then((r) => onChange?.(r.map), (err) => toast.error(errorMessage(t, err)))} />
@@ -1249,6 +1245,8 @@ function MarkerDialog({ marker, onClose, onSave }: { marker: MapMarker; onClose:
 
 /** Deckender Nebel (Spieleransicht), z. B. für Vorschaubilder */
 export function FogOverlay({ map }: { map: StoryMapDto }) {
+  // automatischer Nebel hat gerade Sichtkanten, die schon im Bild eingebrannt sind
+  if (map.autoFog || map.fogDetail) return null;
   const cells = decodeFog(map.fog, map.cols * map.rows);
   return (
     <div className="pointer-events-none absolute grid" style={gridBoxStyle(gridOf(map))} aria-hidden="true">

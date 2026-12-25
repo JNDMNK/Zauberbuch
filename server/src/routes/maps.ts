@@ -1,6 +1,6 @@
 import { Router, type Request } from 'express';
 import type { StoryMap } from '@prisma/client';
-import { characterSheetSchema, computeVisibility, lightAt, sightBetween, type SightDto, gridDistance, cellAt, tokenDistanceM, tokenCells, mapTrapSchema, mapNoteSchema, type MapTrap, type MapNote, METERS_PER_CELL, darkvisionFromText, encodeFog, type Lighting, cellIndexAt, cellRect, computeGrid, decodeFog, gridOf, mapGridSchema, mapWallSchema, doorToggleSchema, snapToGrid, type MapWall, type MapGrid, mapCreateSchema, mapMarkerSchema, mapPingSchema, mapTokenMoveSchema, mapTokenSchema, mapUpdateSchema, mapLinkSchema, mapLightSchema, mapTemplateShareSchema, mapPinInputSchema, type MapPinDto, mapTravelSchema, type MapLink, type MapLight, type MapTemplateDto, type MapMarker, type MapToken, type StoryMapDto, type MapPlan, PLAN_MAX_LIGHTS, PLAN_MAX_WALLS, derivePlan, isPlanPart, mapPlanSaveSchema, mapPlanSchema } from '@zauberbuch/shared';
+import { characterSheetSchema, computeVisibility, computeSightArea, addExplored, encodeFogDetail, decodeFogDetail, exploredMask, sightPath, FOG_SUB, type SightArea, lightAt, sightBetween, type SightDto, gridDistance, cellAt, tokenDistanceM, tokenCells, mapTrapSchema, mapNoteSchema, type MapTrap, type MapNote, METERS_PER_CELL, darkvisionFromText, encodeFog, type Lighting, cellIndexAt, cellRect, computeGrid, decodeFog, gridOf, mapGridSchema, mapWallSchema, doorToggleSchema, snapToGrid, type MapWall, type MapGrid, mapCreateSchema, mapMarkerSchema, mapPingSchema, mapTokenMoveSchema, mapTokenSchema, mapUpdateSchema, mapLinkSchema, mapLightSchema, mapTemplateShareSchema, mapPinInputSchema, type MapPinDto, mapTravelSchema, type MapLink, type MapLight, type MapTemplateDto, type MapMarker, type MapToken, type StoryMapDto, type MapPlan, PLAN_MAX_LIGHTS, PLAN_MAX_WALLS, derivePlan, isPlanPart, mapPlanSaveSchema, mapPlanSchema } from '@zauberbuch/shared';
 import { createHash } from 'node:crypto';
 import sharp from 'sharp';
 import { z } from 'zod';
@@ -49,7 +49,7 @@ const revealedAt = (m: StoryMap, cells: boolean[], x: number, y: number) => {
 };
 
 /** Spielerbild: eingebrannter Nebel, versioniert nach Stand */
-const playerImageUrl = (m: StoryMap, vis: boolean[] | null = null) => `/api/maps/${m.id}/image?v=${createHash('sha1').update(`${m.updatedAt.getTime()}:${m.fogEnabled}:${m.fog}:${vis ? encodeFog(vis) : ''}`).digest('hex').slice(0, 12)}`;
+const playerImageUrl = (m: StoryMap, vis: Sight | null = null) => `/api/maps/${m.id}/image?v=${createHash('sha1').update(playerKey(m, vis)).digest('hex').slice(0, 12)}`;
 
 const wallsOf = (m: StoryMap): MapWall[] => {
   try {
@@ -147,7 +147,7 @@ function playerMarkers(m: StoryMap) {
     .map((x) => ({ ...x, note: '' }));
 }
 
-function tokensFor(m: StoryMap, dm: boolean, own: Set<string>, vis: boolean[] | null) {
+function tokensFor(m: StoryMap, dm: boolean, own: Set<string>, vis: Sight | null) {
   const cells = decodeFog(m.fog, m.cols * m.rows);
   const g = gridOf(m);
   return tokensOf(m)
@@ -156,7 +156,7 @@ function tokensFor(m: StoryMap, dm: boolean, own: Set<string>, vis: boolean[] | 
       if (dm || t.mine) return true;
       if (!t.visible) return false;
       // automatischer Nebel: fremde Figuren nur im gerade sichtbaren Bereich
-      if (vis) return vis[cellIndexAt(g, t.x, t.y)] === true;
+      if (vis) return vis.cells[cellIndexAt(g, t.x, t.y)] === true;
       return !m.fogEnabled || revealedAt(m, cells, t.x, t.y);
     });
 }
@@ -182,18 +182,25 @@ const safeParse = (raw: string): unknown => {
   }
 };
 
-/** Sichtbare Felder: who = 'party' (alle Charakterfiguren) oder die eigenen Charaktere eines Spielers */
-async function visibilityOf(m: StoryMap, who: 'party' | Set<string>): Promise<boolean[]> {
+/** Was gerade zu sehen ist: Felder (für Figuren und Regeln) und der Bereich mit geraden Kanten (fürs Bild) */
+interface Sight {
+  cells: boolean[];
+  area: SightArea;
+}
+
+/** Sicht: who = 'party' (alle Charakterfiguren) oder die eigenen Charaktere eines Spielers */
+async function visibilityOf(m: StoryMap, who: 'party' | Set<string>): Promise<Sight> {
   const tokens = tokensOf(m);
   const viewers = tokens.filter((t) => t.characterId && (who === 'party' || who.has(t.characterId)));
   const dv = await darkvisionOf([...new Set(viewers.map((t) => t.characterId!))]);
-  return computeVisibility(
+  const args: Parameters<typeof computeVisibility> = [
     gridOf(m),
     wallsOf(m),
     (m.lighting as Lighting) || 'bright',
     viewers.map((t) => ({ x: t.x, y: t.y, darkvision: Math.max(dv.get(t.characterId!) ?? 0, t.darkvision ?? 0) })),
     [...tokens.filter((t) => (t.light ?? 0) > 0).map((t) => ({ x: t.x, y: t.y, bright: t.light })), ...lightsOf(m).filter((l) => l.on).map((l) => ({ x: l.x, y: l.y, bright: l.bright }))],
-  );
+  ];
+  return { cells: computeVisibility(...args), area: computeSightArea(...args) };
 }
 
 /** Automatischer Nebel: was die Gruppe gerade sieht, gilt als erkundet (wird im Nebel aufgedeckt) */
@@ -201,11 +208,9 @@ async function updateExplored(m: StoryMap): Promise<StoryMap> {
   if (!m.autoFog || !m.fogEnabled) return m;
   const vis = await visibilityOf(m, 'party');
   const cells = decodeFog(m.fog, m.cols * m.rows);
-  let changed = false;
-  vis.forEach((v, i) => {
-    if (v && !cells[i]) ((cells[i] = true), (changed = true));
-  });
-  return changed ? prisma.storyMap.update({ where: { id: m.id }, data: { fog: encodeFog(cells) } }) : m;
+  const detail = decodeFogDetail(m.fogDetail);
+  if (!addExplored(gridOf(m), cells, detail, vis.area, vis.cells)) return m;
+  return prisma.storyMap.update({ where: { id: m.id }, data: { fog: encodeFog(cells), fogDetail: encodeFogDetail(detail) } });
 }
 
 /** DTO für den Anfragenden (Spieler mit automatischem Nebel: eigene Sicht) */
@@ -213,7 +218,10 @@ async function dtoFor(req: Request, m: StoryMap, dm: boolean, own?: Set<string>)
   const mine = own ?? (await ownCharacterIds(req.user!.id));
   if (!m.autoFog || !m.fogEnabled) return await toDto(m, dm, mine, null, req.user!.id);
   // DM: Sicht der ganzen Gruppe (Vorschau), Spieler: eigene Sicht
-  if (dm) return { ...(await toDto(m, true, mine, null, req.user!.id)), visible: encodeFog(await visibilityOf(m, 'party')) };
+  if (dm) {
+    const party = await visibilityOf(m, 'party');
+    return { ...(await toDto(m, true, mine, null, req.user!.id)), visible: encodeFog(party.cells), sight: party.area };
+  }
   return await toDto(m, false, mine, await visibilityOf(m, mine), req.user!.id);
 }
 
@@ -267,9 +275,9 @@ async function withLinkNames(dto: StoryMapDto, storyId: string, dm: boolean): Pr
   return { ...dto, links: dto.links.filter((l) => byId.has(l.targetMapId) && (dm || byId.get(l.targetMapId)!.shown)).map((l) => ({ ...l, targetName: byId.get(l.targetMapId)!.name })) };
 }
 
-const toDto = async (m: StoryMap, dm: boolean, own: Set<string> = new Set(), vis: boolean[] | null = null, userId = '') => withLinkNames(await withPortraits(baseDto(m, dm, own, vis, userId), '/api/maps'), m.storyId, dm);
+const toDto = async (m: StoryMap, dm: boolean, own: Set<string> = new Set(), vis: Sight | null = null, userId = '') => withLinkNames(await withPortraits(baseDto(m, dm, own, vis, userId), '/api/maps'), m.storyId, dm);
 
-const baseDto = (m: StoryMap, dm: boolean, own: Set<string> = new Set(), vis: boolean[] | null = null, userId = ''): StoryMapDto => ({
+const baseDto = (m: StoryMap, dm: boolean, own: Set<string> = new Set(), vis: Sight | null = null, userId = ''): StoryMapDto => ({
   id: m.id,
   name: m.name,
   // DMs sehen das Original, Spieler ein Bild mit eingebranntem Nebel (das Original bleibt verborgen)
@@ -283,13 +291,16 @@ const baseDto = (m: StoryMap, dm: boolean, own: Set<string> = new Set(), vis: bo
   shown: m.shown,
   fogEnabled: m.fogEnabled,
   fog: m.fog,
+  fogDetail: m.fogDetail,
   // Spieler: nur sichtbare Markierungen in aufgedeckten Bereichen, ohne DM-Notiz
   markers: dm ? markersOf(m) : playerMarkers(m),
   tokens: tokensFor(m, dm, own, vis),
   walls: dm ? wallsOf(m) : playerWalls(m),
   autoFog: m.autoFog,
   lighting: (m.lighting as Lighting) || 'bright',
-  visible: vis ? encodeFog(vis) : '',
+  visible: vis ? encodeFog(vis.cells) : '',
+  // Spieler: steckt schon im Bild
+  sight: null,
   links: (dm ? linksOf(m) : playerLinks(m)).map((l) => ({ ...l, targetName: '' })),
   templates: templatesOf(m),
   terrain: dm ? m.terrain : playerTerrain(m),
@@ -397,6 +408,16 @@ async function loadMap(req: Request) {
   return m;
 }
 
+/** Vom DM übermalte Felder sind danach ganz offen oder ganz verdeckt; ohne Angabe gilt der neue Nebel überall */
+function keptDetail(m: StoryMap, fog: string, painted: string | undefined): string {
+  if (painted === undefined || !m.fogDetail) return '';
+  const n = m.cols * m.rows;
+  const before = decodeFog(m.fog, n), after = decodeFog(fog, n), touched = decodeFog(painted, n);
+  const detail = decodeFogDetail(m.fogDetail);
+  for (const k of [...detail.keys()]) if (touched[k] || before[k] !== after[k]) detail.delete(k);
+  return encodeFogDetail(detail);
+}
+
 mapsRouter.put('/:id', async (req, res) => {
   const m = await loadMap(req);
   const input = validate(mapUpdateSchema, req.body);
@@ -406,7 +427,7 @@ mapsRouter.put('/:id', async (req, res) => {
       ...(input.name !== undefined ? { name: input.name } : {}),
       ...(input.shown !== undefined ? { shown: input.shown } : {}),
       ...(input.fogEnabled !== undefined ? { fogEnabled: input.fogEnabled } : {}),
-      ...(input.fog !== undefined ? { fog: input.fog } : {}),
+      ...(input.fog !== undefined ? { fog: input.fog, fogDetail: keptDetail(m, input.fog, input.fogPainted) } : {}),
       ...(input.markers !== undefined ? { markers: JSON.stringify(input.markers) } : {}),
       ...(input.tokens !== undefined ? { tokens: JSON.stringify(input.tokens) } : {}),
       ...(input.walls !== undefined ? { walls: JSON.stringify(input.walls) } : {}),
@@ -451,8 +472,13 @@ async function originalImage(m: StoryMap): Promise<{ type: string; data: Buffer 
   return match ? { type: match[1], data: Buffer.from(match[2], 'base64') } : null;
 }
 
+const FOG_COLOR = '#0b0806';
+/** Deckkraft über Erkundetem, das gerade nicht zu sehen ist */
+const FOG_DIM = 0.72;
+
 /** Verdeckte Felder schwarz einbrennen (benachbarte Felder einer Zeile als ein Rechteck) */
-export async function bakeFog(image: Buffer, g: MapGrid, fog: string, vis: boolean[] | null = null): Promise<Buffer> {
+export async function bakeFog(image: Buffer, g: MapGrid, fog: string, area: SightArea | null = null, detail = ''): Promise<Buffer> {
+  if (area || detail) return bakeSight(image, g, fog, area, detail);
   const meta = await sharp(image).metadata();
   const w = meta.width ?? 0;
   const h = meta.height ?? 0;
@@ -477,32 +503,51 @@ export async function bakeFog(image: Buffer, g: MapGrid, fog: string, vis: boole
       if (x1 > x0 && y1 > y0) rects.push(`<rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}"/>`);
     }
   }
-  // automatischer Nebel: erkundet, aber gerade nicht sichtbar → abgedunkelt
-  const dim: string[] = [];
-  if (vis)
-    for (let j = 0; j < g.rows; j++)
-      for (let i = 0; i < g.cols; i++) {
-        if (!cells[j * g.cols + i] || vis[j * g.cols + i]) continue;
-        const r = cellRect(g, i, j);
-        const x0 = Math.max(0, Math.floor(r.x0 * w));
-        const x1 = Math.min(w, Math.ceil(r.x1 * w));
-        const y0 = Math.max(0, Math.floor(r.y0 * h));
-        const y1 = Math.min(h, Math.ceil(r.y1 * h));
-        if (x1 > x0 && y1 > y0) dim.push(`<rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}"/>`);
-      }
-  const svg = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" shape-rendering="crispEdges"><g fill="#0b0806">${rects.join('')}</g><g fill="#0b0806" fill-opacity="0.6">${dim.join('')}</g></svg>`);
-  return sharp(image).composite([{ input: svg, top: 0, left: 0 }]).flatten({ background: '#0b0806' }).jpeg({ quality: 82, mozjpeg: true }).toBuffer();
+  const svg = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" shape-rendering="crispEdges"><g fill="${FOG_COLOR}">${rects.join('')}</g></svg>`);
+  return burnIn(image, svg);
+}
+const burnIn = (image: Buffer, svg: Buffer) => sharp(image).composite([{ input: svg, top: 0, left: 0 }]).flatten({ background: FOG_COLOR }).jpeg({ quality: 82, mozjpeg: true }).toBuffer();
+
+/**
+ * Automatischer Nebel: Unerkundetes schwarz, Erkundetes abgedunkelt, der Sichtbereich frei – mit geraden Kanten statt
+ * ganzer Felder. Das Erkundete liegt in Teilfeldern vor und wird beim Vergrößern geglättet.
+ */
+async function bakeSight(image: Buffer, g: MapGrid, fog: string, area: SightArea | null, detail: string): Promise<Buffer> {
+  const { width: w = 0, height: h = 0 } = await sharp(image).metadata();
+  const W = g.cols * FOG_SUB, H = g.rows * FOG_SUB;
+  const seen = exploredMask(g, decodeFog(fog, g.cols * g.rows), decodeFogDetail(detail));
+  // ein Teilfeld Rand, damit das Glätten am Kartenrand nichts durchscheinen lässt
+  const px = Buffer.alloc((W + 2) * (H + 2) * 4);
+  const [r, gr, b] = [1, 3, 5].map((k) => parseInt(FOG_COLOR.slice(k, k + 2), 16));
+  const seenAlpha = area ? Math.round(FOG_DIM * 255) : 0;
+  for (let y = 0; y < H + 2; y++)
+    for (let x = 0; x < W + 2; x++) {
+      const k = (y * (W + 2) + x) * 4;
+      const open = seen[Math.min(H - 1, Math.max(0, y - 1)) * W + Math.min(W - 1, Math.max(0, x - 1))];
+      px[k] = r;
+      px[k + 1] = gr;
+      px[k + 2] = b;
+      px[k + 3] = open ? seenAlpha : 255;
+    }
+  const png = (await sharp(px, { raw: { width: W + 2, height: H + 2, channels: 4 } }).blur(1).png().toBuffer()).toString('base64');
+  const fx = (x: number) => (g.gridX0 + x * g.cell) * w;
+  const fy = (y: number) => ((g.gridY0 + y * g.cell) / g.aspect) * h;
+  const e = 1 / FOG_SUB;
+  const veil = `<image x="${fx(-e)}" y="${fy(-e)}" width="${fx(g.cols + e) - fx(-e)}" height="${fy(g.rows + e) - fy(-e)}" preserveAspectRatio="none" xlink:href="data:image/png;base64,${png}"/>`;
+  const both = area && area.far.length > 0 && area.lit.length > 0;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${w}" height="${h}"><defs>${both ? `<clipPath id="lit"><path d="${sightPath(area.lit, fx, fy)}"/></clipPath>` : ''}<mask id="unseen" maskUnits="userSpaceOnUse" x="0" y="0" width="${w}" height="${h}"><rect width="${w}" height="${h}" fill="#fff"/>${area ? `<path d="${sightPath(area.near, fx, fy)}"/>` : ''}${both ? `<path clip-path="url(#lit)" d="${sightPath(area.far, fx, fy)}"/>` : ''}</mask></defs><g mask="url(#unseen)">${veil}</g></svg>`;
+  return burnIn(image, Buffer.from(svg));
 }
 
-/** Spielerbild mit eingebranntem Nebel (vis = gerade sichtbare Felder bei automatischem Nebel) */
-async function playerImage(m: StoryMap, vis: boolean[] | null): Promise<{ type: string; data: Buffer } | null> {
+/** Spielerbild mit eingebranntem Nebel (vis = aktuelle Sicht bei automatischem Nebel) */
+async function playerImage(m: StoryMap, vis: Sight | null): Promise<{ type: string; data: Buffer } | null> {
   const original = await originalImage(m);
   if (!original) return null;
   if (!m.fogEnabled) return original;
-  const key = `${m.id}:${m.updatedAt.getTime()}:${m.fog}:${vis ? encodeFog(vis) : ''}`;
+  const key = `${m.id}:${m.updatedAt.getTime()}:${playerKey(m, vis)}`;
   let baked = cache.get(key);
   if (!baked) {
-    baked = await bakeFog(original.data, gridOf(m), m.fog, vis);
+    baked = await bakeFog(original.data, gridOf(m), m.fog, vis?.area, m.fogDetail);
     for (const k of cache.keys()) if (k.startsWith(`${m.id}:`) && !k.startsWith(`${m.id}:${m.updatedAt.getTime()}:`)) cache.delete(k);
     cache.set(key, baked);
     while (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value!);
@@ -524,7 +569,7 @@ export async function displayMapImage(m: StoryMap, width?: number) {
   return sizedImage(playerKey(m, vis), width, () => playerImage(m, vis));
 }
 
-const playerKey = (m: StoryMap, vis: boolean[] | null) => `p:${m.id}:${m.updatedAt.getTime()}:${m.fogEnabled}:${m.fog}:${vis ? encodeFog(vis) : ''}`;
+const playerKey = (m: StoryMap, vis: Sight | null) => `p:${m.id}:${m.updatedAt.getTime()}:${createHash('sha1').update(`${m.fogEnabled}:${m.fog}:${m.fogDetail}:${vis ? JSON.stringify(vis.area) : ''}`).digest('hex')}`;
 
 mapsRouter.get('/:id/image', async (req, res) => {
   const m = await prisma.storyMap.findUnique({ where: { id: String(req.params.id) } });
@@ -548,7 +593,7 @@ mapsRouter.put('/:id/grid', async (req, res) => {
   const tokens = tokensOf(m).map((t) => ({ ...t, ...snapToGrid(g, t.x, t.y, t.size) }));
   const updated = await prisma.storyMap.update({
     where: { id: m.id },
-    data: { cols: g.cols, rows: g.rows, gridX0: g.gridX0, gridY0: g.gridY0, cell: g.cell, aspect: g.aspect, fog: '', tokens: JSON.stringify(tokens) },
+    data: { cols: g.cols, rows: g.rows, gridX0: g.gridX0, gridY0: g.gridY0, cell: g.cell, aspect: g.aspect, fog: '', fogDetail: '', tokens: JSON.stringify(tokens) },
   });
   publishToStory(m.storyId, { type: 'maps', storyId: m.storyId });
   res.json({ map: await toDto(updated, true, await ownCharacterIds(req.user!.id), null, req.user!.id) });

@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, BrickWall, Check, DoorClosed, DoorOpen, Eraser, Hand, Lightbulb, Maximize, Minus, Moon, Paintbrush, Pencil, Play, Plus, Redo2, RotateCw, Sofa, SquareDashed, Sun, Trash2, Undo2 } from 'lucide-react';
-import { FLOORS, addThing, addWall, addRoom, changeThing, computeVisibility, derivePlan, edgeNear, floorAt, lineLength, lineNear, onLine, ownIdOf, ownType, paintAt, paintFloor, parseEdge, planGrid, removeLine, removeThing, setEdges, setOwn, sizeOf, swapOwn, thingAt, thingInfo, tidyPlan, toggleHole, type EdgeKind, type Floor, type MapPlan, type MapWall, type OwnThing, type OwnThingDto } from '@zauberbuch/shared';
+import { FLOORS, addThing, addWall, addRoom, changeThing, addExplored, computeSightArea, computeVisibility, derivePlan, edgeNear, floorAt, lineLength, lineNear, onLine, ownIdOf, ownType, paintAt, paintFloor, parseEdge, planGrid, removeLine, removeThing, setEdges, setOwn, sizeOf, swapOwn, thingAt, thingInfo, tidyPlan, toggleHole, type EdgeKind, type Floor, type MapPlan, type MapWall, type OwnThing, type OwnThingDto, type FogDetail } from '@zauberbuch/shared';
+import { cutSight, paintVeil } from '../SightFog';
 import { errorMessage } from '../../../lib/errors';
 import { useToast } from '../../../context/ToastContext';
 import { ConfirmDialog } from '../../ConfirmDialog';
@@ -71,7 +72,8 @@ export function MapBuilder({ storyId, initial, name, onClose, onSave }: { storyI
   const [hero, setHero] = useState<Pt>({ x: 0, y: 0 });
   const [open, setOpen] = useState<Set<string>>(new Set());
   const [dark, setDark] = useState(false);
-  const [seen, setSeen] = useState<boolean[]>([]);
+  const [seen, setSeen] = useState<{ cells: boolean[]; detail: FogDetail }>({ cells: [], detail: new Map() });
+  const veil = useRef<{ fog: HTMLCanvasElement; layer: HTMLCanvasElement } | null>(null);
 
   const box = useRef<HTMLDivElement>(null);
   const screen = useRef<HTMLCanvasElement>(null);
@@ -171,9 +173,17 @@ export function MapBuilder({ storyId, initial, name, onClose, onSave }: { storyI
   // ---- Probespiel: dieselbe Sichtberechnung wie auf den fertigen Karten
   const made = useMemo(() => derivePlan(plan), [plan]);
   const walls = useMemo<MapWall[]>(() => made.walls.map((w) => (open.has(w.id) ? { ...w, open: true } : w)), [made, open]);
-  const visible = useMemo(() => (play ? computeVisibility(planGrid(plan), walls, dark ? 'dark' : 'bright', [{ x: hero.x / plan.cols, y: hero.y / plan.rows, darkvision: 0 }], made.lights) : null), [play, plan, walls, dark, hero, made]);
+  const visible = useMemo(() => {
+    if (!play) return null;
+    const args: Parameters<typeof computeVisibility> = [planGrid(plan), walls, dark ? 'dark' : 'bright', [{ x: hero.x / plan.cols, y: hero.y / plan.rows, darkvision: 0 }], made.lights];
+    return { cells: computeVisibility(...args), area: computeSightArea(...args) };
+  }, [play, plan, walls, dark, hero, made]);
   useEffect(() => {
-    if (visible) setSeen((s) => visible.map((v, i) => v || !!s[i]));
+    if (visible)
+      setSeen((s) => {
+        const next = { cells: [...s.cells], detail: new Map(s.detail) };
+        return addExplored(planGrid(plan), next.cells, next.detail, visible.area, visible.cells) ? next : s;
+      });
   }, [visible]);
   const startPlay = () => {
     // Figur auf ein freies Feld: erste Treppe, sonst Boden möglichst in der Mitte
@@ -188,7 +198,7 @@ export function MapBuilder({ storyId, initial, name, onClose, onSave }: { storyI
         }
     setHero(best);
     setOpen(new Set());
-    setSeen([]);
+    setSeen({ cells: [], detail: new Map() });
     setSel(null);
     // am Handy näher heran, sonst ist die Figur kaum zu greifen
     if (view && view.k < 30) setView({ k: 32, x: size.w / 2 - best.x * 32, y: size.h / 2 - best.y * 32 });
@@ -301,13 +311,20 @@ export function MapBuilder({ storyId, initial, name, onClose, onSave }: { storyI
           c.beginPath(), c.moveTo(w.x1 * plan.cols, w.y1 * plan.rows), c.lineTo(w.x2 * plan.cols, w.y2 * plan.rows), c.stroke();
           c.setLineDash([]);
         }
-        for (let j = 0; j < plan.rows; j++)
-          for (let i = 0; i < plan.cols; i++) {
-            const n = j * plan.cols + i;
-            if (visible[n]) continue;
-            c.fillStyle = seen[n] ? 'rgba(8,6,10,.62)' : '#0b0910';
-            c.fillRect(i - px / 2, j - px / 2, 1 + px, 1 + px);
-          }
+        // Nebel wie auf der fertigen Karte: Erkundetes abgedunkelt, der Sichtbereich mit geraden Kanten frei
+        veil.current ??= { fog: document.createElement('canvas'), layer: document.createElement('canvas') };
+        const { fog, layer } = veil.current;
+        paintVeil(fog, planGrid(plan), seen.cells, seen.detail, 1, 0.62);
+        layer.width = cv.width;
+        layer.height = cv.height;
+        const f = layer.getContext('2d')!;
+        f.setTransform(c.getTransform());
+        f.drawImage(fog, 0, 0, plan.cols, plan.rows);
+        cutSight(f, visible.area);
+        c.save();
+        c.setTransform(1, 0, 0, 1, 0, 0);
+        c.drawImage(layer, 0, 0);
+        c.restore();
         c.fillStyle = '#1d4ed8';
         c.strokeStyle = '#fff';
         c.lineWidth = 0.09;
@@ -551,7 +568,7 @@ export function MapBuilder({ storyId, initial, name, onClose, onSave }: { storyI
         {play ? (
           <div className="flex flex-wrap items-center gap-2 border-t border-parchment-400/60 p-3 dark:border-night-700 lg:w-80 lg:flex-col lg:items-stretch lg:border-r lg:border-t-0">
             <p className="w-full text-sm">{t('maps.builder.tryHint')}</p>
-            <Chips label={t('maps.builder.brightness')} items={[[false, t('maps.builder.bright')], [true, t('maps.builder.dark')]]} value={dark} onPick={(v) => (setDark(v), setSeen([]))} icon={dark ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />} />
+            <Chips label={t('maps.builder.brightness')} items={[[false, t('maps.builder.bright')], [true, t('maps.builder.dark')]]} value={dark} onPick={(v) => (setDark(v), setSeen({ cells: [], detail: new Map() }))} icon={dark ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />} />
             {dark && <p className="flex w-full gap-2 text-sm"><Lightbulb className="mt-0.5 h-4 w-4 shrink-0" />{t('maps.builder.darkHint')}</p>}
           </div>
         ) : (
@@ -590,7 +607,7 @@ export function MapBuilder({ storyId, initial, name, onClose, onSave }: { storyI
               .filter((w) => w.kind === 'door')
               .map((w) => {
                 const x = ((w.x1 + w.x2) / 2) * plan.cols, y = ((w.y1 + w.y2) / 2) * plan.rows;
-                const near = [[-0.3, -0.3], [0.3, 0.3]].some(([a, b]) => seen[Math.floor(y + b) * plan.cols + Math.floor(x + a)]);
+                const near = [[-0.3, -0.3], [0.3, 0.3]].some(([a, b]) => seen.cells[Math.floor(y + b) * plan.cols + Math.floor(x + a)]);
                 if (!near) return null;
                 return (
                   <button
