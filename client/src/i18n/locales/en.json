@@ -549,7 +549,12 @@
     "trash_not_found": "This entry is no longer in the trash.",
     "map_plan_too_big": "The map has too many walls or lights. Remove some and save again.",
     "map_built_grid": "Built maps have a fixed grid.",
-    "map_objects_full": "The collection of own objects is full. Delete an old object first."
+    "map_objects_full": "The collection of own objects is full. Delete an old object first.",
+    "container_changed": "The contents have changed meanwhile and were reloaded. Please check and save again.",
+    "container_item_gone": "Someone has just taken that.",
+    "container_limit": "There are too many containers on this map.",
+    "container_thing_gone": "This object is no longer on the map.",
+    "container_fixed": "This container belongs to an object of the map. Move it in the map editor."
   },
   "damageType": {
     "acid": "Acid",
@@ -1177,7 +1182,8 @@
       "series_reminder": "Tomorrow: {{title}} (“{{story}}”), {{when}} – {{yes}} yes, {{no}} no",
       "series_cancelled": "Cancelled: {{title}} (“{{story}}”) on {{when}}",
       "series_restored": "Back on: {{title}} (“{{story}}”) on {{when}}",
-      "effect_ended": "{{character}}: {{effects}} has ended"
+      "effect_ended": "{{character}}: {{effects}} has ended",
+      "container_opened": "“{{name}}” is open. Look inside and take what you need."
     },
     "open": "Open"
   },
@@ -2824,7 +2830,8 @@
       "trap": "Trap",
       "note": "Room note",
       "pin": "Note pin",
-      "sight": "Line of sight"
+      "sight": "Line of sight",
+      "container": "Container"
     },
     "brush": "Brush",
     "revealAll": "Reveal all",
@@ -2962,7 +2969,7 @@
     "editTools": "Edit",
     "settings": "Map settings",
     "show": "Show",
-    "shortcutsHint": "Shortcuts: V View · P Ping · M Measure · T Template; DM: A Reveal · H Hide · N Marker (when preparing also F Token · W Walls · U Transition · G Terrain · L Light · R Grid).",
+    "shortcutsHint": "Shortcuts: V View · P Ping · M Measure · T Template; DM: A Reveal · H Hide · N Marker (when preparing also F Token · W Walls · U Transition · G Terrain · L Light · B Container · R Grid).",
     "link": {
       "link": "Transition",
       "add": "Add transition",
@@ -3490,6 +3497,48 @@
         "stage": "Drawing area"
       },
       "clearSearch": "Clear search"
+    },
+    "container": {
+      "container": "Container",
+      "hint": "Click the map to place a container, click an existing one to fill it. Freely placed ones can be dragged. Chests, barrels and cupboards from the map editor are containers already.",
+      "state_empty": "empty",
+      "state_filled": "filled",
+      "state_open": "open for {{names}}",
+      "near": "{{names}} is standing here",
+      "name": "Name",
+      "namePlaceholder": "e.g. iron chest",
+      "note": "Note (only for you)",
+      "notePlaceholder": "e.g. locked, DC 15",
+      "content": "Contents",
+      "coins": "Coins",
+      "items": "Items",
+      "addItem": "Item",
+      "itemsHint": "While typing, the search suggests magic items and the equipment of the story.",
+      "openFor": "Who sees the contents?",
+      "openForHint": "The container opens right away for the selected players. Whoever stands next to it is already ticked.",
+      "standsHere": "standing here",
+      "noCharacters": "There are no characters in this story yet.",
+      "open": "Open",
+      "apply": "Apply",
+      "shut": "Close again",
+      "opened": "“{{name}}” is open.",
+      "closed": "“{{name}}” is closed again.",
+      "saved": "Contents saved.",
+      "taken": "Already taken",
+      "takenLine": "{{what}} → {{to}}",
+      "party": "Party stash",
+      "empty": "There is nothing (left) in here.",
+      "for": "Take for",
+      "take": "Take",
+      "takeAll": "Take everything",
+      "splitCoins_one": "Split ({{count}})",
+      "splitCoins_other": "Split among {{count}}",
+      "took": "Taken: {{what}}",
+      "everything": "everything",
+      "shutByDm": "The container was closed.",
+      "deleteTitle": "Empty and remove container?",
+      "deleteText": "The contents of “{{name}}” will be lost.",
+      "takeQty": "Quantity of {{name}}"
     }
   },
   "recap": {

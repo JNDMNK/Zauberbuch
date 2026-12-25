@@ -817,7 +817,7 @@ in der Kampfhilfe schwebt die Leiste über der Karte (auf dem Handy steht sie da
 Werkzeuge und Menüs nur Symbole (Beschriftung als Tooltip), damit nichts über den Rand ragt. Die **Namen der Figuren**
 stehen auf dem Handy nur bei der eigenen Figur, der Figur am Zug und dem gewählten Ziel; jede andere zeigt ihren Namen
 (samt Abstand) für 3 Sekunden, wenn man sie antippt – so überlappen die Schilder auf kleinen Karten nicht. **Tastenkürzel:** V Ansehen · P Ping · M Messen · T Schablone · S Sichtlinie;
-DM: A Aufdecken · H Verdecken · N Markierung, in der Vorbereitung zusätzlich F Figur · W Mauern · R Raster.
+DM: A Aufdecken · H Verdecken · N Markierung, in der Vorbereitung zusätzlich F Figur · W Mauern · B Behälter · R Raster.
 
 **Neue Karte:** Im **DM-Bereich → Karten** legt **„Neue Karte“** fest, woher die Karte kommt: **„Karte hochladen“** nimmt
 ein fertiges Bild (Dungeon-, Stadt- oder Weltkarte), **„Selbst bauen“** öffnet den Karten-Editor.
@@ -916,6 +916,18 @@ Rettungswurf (Attribut + SG) an: Betritt eine Figur ihn, bekommt der DM eine Mel
 Rettungswurf-Aufforderung (würfeln oder eigenen Wert eintragen); standardmäßig löst sie nur einmal aus und ist danach
 entschärft (grau). **„Raumnotiz“** (Taste O) setzt Nadeln mit Titel und Text – ein Klick zeigt z. B. den Vorlesetext
 des Raums, ohne das Kampagnenbuch zu öffnen.
+
+**Behälter mit Beute (Truhen, Fässer, Schränke):** Auf selbst gebauten Karten sind Truhen, Fässer, Kisten, Regale und
+ähnliche Objekte von selbst Behälter: Der DM klickt sie in der Kartenansicht oder im Kampf an. Auf hochgeladenen Karten
+setzt er sie mit dem Werkzeug **„Behälter“** (Taste B) und kann sie damit auch verschieben. Hinein kommen **Münzen** und
+**Gegenstände** (mit Vorschlägen aus magischen Gegenständen und Ausrüstung), dazu eine Notiz nur für den DM. Steht eine
+Charakterfigur auf dem Feld oder direkt daneben, pulsiert ein befüllter Behälter. **„Öffnen“** zeigt den Inhalt sofort
+den **angehakten Charakteren** (wer davor steht, ist vorausgewählt), dazu kommt eine Benachrichtigung. Alle anderen
+sehen weder Behälter noch Inhalt. Die Spieler nehmen einzelne Stücke, Teilmengen oder alles in den **eigenen Bogen** oder in die
+**Gruppenkasse**, Münzen auf Wunsch gleichmäßig aufgeteilt. Wer zuerst zugreift, bekommt es. Der DM sieht, wer was
+genommen hat, und kann jederzeit nachlegen oder wieder schließen. Der Inhalt bleibt beim Weiterbauen erhalten: Der
+Behälter wandert mit seinem Objekt mit, und wird das Objekt gelöscht, bleibt ein befüllter Behälter an der Stelle
+stehen. Er steckt auch im Geschichten-Export (ohne die Angabe, für wen er offen war).
 
 **Stockwerke (eine Karte mit Ebenen):** Über **„Ebene“** in der Kartenansicht ordnet der DM eine Karte einem Gebäude zu
 und gibt Ebenen-Namen und Reihenfolge an (z. B. Keller −1, Erdgeschoss 0, Turm 2). Karten desselben Gebäudes erscheinen

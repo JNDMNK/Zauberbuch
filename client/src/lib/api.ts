@@ -17,6 +17,9 @@ import type { RsvpStatus, SeriesDto, EncounterSuggestion, RandomDifficulty, Terr
   GameNightStartInput, ChronicleEntryDto, MapLink, MapPlan,
   OwnThing, OwnThingDto, MapLight, LootInput, DisplaySettingsDto, DisplayState, QuestBoardDto, QuestOfferInput, QuestDto, QuestInput, MapToken, RemoteBackupDto, RemoteBackupSettingsInput, AuthSessionDto, ServerStatusDto, NpcDto, NpcInput, SessionRecapDto, SessionRecapSessionDto, StoryMapDto, CalendarConfig, CalendarDto, CalendarEventInput, GameDate, CharacterVersionDto, CombatLogDto, PasskeyDto, TotpSetupDto, PartyStateDto, ShopsStateDto, TravelStateDto, CalendarFeedDto, JourneyInput, JourneyDay, ShopInput, ShopItemInput, ShopBuyInput, ShopSellInput, PartyCoinsInput, PartyItemInput, HandoutDto, HandoutInput, CombatNotice, AutoBackupSettings, BackupFileDto, PollAnswer, PollDto, PollInput, DiceRollDto, DiceStatsDto, DiceStatsRange, DmScreenDto, ServerRollInput, CharacterNoteDto, CharacterNoteInput, ChatMessageDto, ChatGroupInput, ChatMessageInput, ChatStoryDto } from '@zauberbuch/shared';
 import type {
+  MapContainerDto,
+  ContainerSaveInput,
+  ContainerTakeInput,
   SourceDto,
   SourceInput,
   WikiEntryDto,
@@ -513,6 +516,13 @@ export const api = {
   setDisplayRolls: (storyId: string, rolls: boolean) => request<DisplaySettingsDto>('PUT', `/api/display/stories/${storyId}/rolls`, { rolls }),
   setDisplay: (storyId: string, state: DisplayState) => request<DisplaySettingsDto>('PUT', `/api/display/stories/${storyId}/state`, state),
   presentMap: (id: string) => request<{ map: StoryMapDto }>('POST', `/api/maps/${id}/present`),
+  mapContainers: (mapId: string) => request<{ storyId: string; containers: MapContainerDto[]; characters: { id: string; name: string }[] }>('GET', `/api/containers/maps/${mapId}`),
+  saveContainer: (mapId: string, input: ContainerSaveInput) => request<{ container: MapContainerDto }>('PUT', `/api/containers/maps/${mapId}`, input),
+  container: (id: string) => request<{ container: MapContainerDto }>('GET', `/api/containers/${id}`),
+  moveContainer: (id: string, x: number, y: number) => request<{ container: MapContainerDto }>('PUT', `/api/containers/${id}/position`, { x, y }),
+  openContainer: (id: string, characterIds: string[]) => request<{ container: MapContainerDto }>('POST', `/api/containers/${id}/open`, { characterIds }),
+  takeFromContainer: (id: string, input: ContainerTakeInput) => request<{ container: MapContainerDto }>('POST', `/api/containers/${id}/take`, input),
+  deleteContainer: (id: string) => request<void>('DELETE', `/api/containers/${id}`),
   deleteMap: (id: string) => request<void>('DELETE', `/api/maps/${id}`),
   calendar: (storyId: string) => request<CalendarDto>('GET', `/api/calendar/stories/${storyId}`),
   saveCalendarConfig: (storyId: string, config: CalendarConfig) => request<CalendarDto>('PUT', `/api/calendar/stories/${storyId}/config`, config),

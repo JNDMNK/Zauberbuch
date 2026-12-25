@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { Header } from './Header';
 import { HandoutPresenter } from './handouts/HandoutPresenter';
 import { MapPresenter } from './maps/MapPresenter';
+import { ContainerPresenter } from './maps/Containers';
 import { LevelUpPresenter } from './sheet/PartyLevelUp';
 import { QuestPresenter } from './quests/QuestPresenter';
 import { SaveRequestPresenter } from './combat/SaveRequest';
@@ -34,6 +35,7 @@ export function Layout() {
       <OfflineSync />
       <HandoutPresenter />
       <MapPresenter />
+      <ContainerPresenter />
       <QuestPresenter />
       <SaveRequestPresenter />
       <RollRequestPresenter />
