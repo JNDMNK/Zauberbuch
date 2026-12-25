@@ -193,7 +193,7 @@ export function ResourcesBox() {
         {list.map((r, i) => {
           const left = Math.max(0, r.max - r.used);
           return (
-            <li key={i} className="space-y-1">
+            <li key={r.rid ?? i} className="space-y-1">
               <div className="flex items-center gap-1">
                 <input className="sheet-input min-w-0 flex-1 !py-0.5 text-sm font-semibold" value={r.name} maxLength={60} disabled={readOnly} onChange={(e) => update(i, { name: e.target.value })} aria-label={t('rest.resourceName')} placeholder={t('rest.resourceName')} />
                 <select className="sheet-input !w-auto !py-0.5 text-xs" value={r.reset} disabled={readOnly} onChange={(e) => update(i, { reset: e.target.value as SheetResource['reset'] })} aria-label={t('rest.resetLabel')}>

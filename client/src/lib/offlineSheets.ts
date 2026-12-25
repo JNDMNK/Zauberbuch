@@ -1,15 +1,18 @@
-import { characterSheetSchema, type CharacterSheet } from '@zauberbuch/shared';
+import { characterSheetSchema, sheetPatch, type CharacterSheet } from '@zauberbuch/shared';
 import { api, ApiError } from './api';
 
 /**
  * Offline-Änderungen an Charakterbögen: Speichern ohne Netz legt den Stand auf dem Gerät ab (localStorage) und lädt ihn
- * hoch, sobald wieder Verbindung besteht. Hat der Server den Bogen inzwischen geändert (z. B. EP oder Münzen vom DM),
- * gewinnen dort Münzen, Inventar, Inspiration und EP, alles andere kommt vom Gerät.
+ * hoch, sobald wieder Verbindung besteht. Hochgeladen werden nur die eigenen Änderungen (Vergleich mit `base`); was andere
+ * inzwischen geändert haben, bleibt erhalten. Ältere Stände ohne `base`: Münzen, Inventar, Inspiration und EP kommen vom
+ * Server, alles andere vom Gerät.
  */
 const PREFIX = 'zb-offline-sheet:';
 
 export interface PendingSheet {
   data: CharacterSheet;
+  /** geänderte Abschnitte, wie sie vor den eigenen Änderungen waren */
+  base?: Partial<CharacterSheet>;
   name: string;
   /** Stand des Servers, auf dem die Änderung beruht */
   baseUpdatedAt: string | null;
@@ -26,10 +29,21 @@ const safe = <T>(fn: () => T, fallback: T): T => {
   }
 };
 
-export function storePendingSheet(id: string, p: Omit<PendingSheet, 'savedAt'>) {
+/** base = Stand, auf dem die Änderungen in data beruhen */
+export function storePendingSheet(id: string, p: { data: CharacterSheet; base: CharacterSheet | null; name: string; baseUpdatedAt: string | null }) {
   const prev = getPendingSheet(id);
-  safe(() => localStorage.setItem(PREFIX + id, JSON.stringify({ ...p, baseUpdatedAt: prev?.baseUpdatedAt ?? p.baseUpdatedAt, savedAt: new Date().toISOString() })), undefined);
+  // bei weiteren Änderungen zählt der Stand vor der ersten; ein alter Eintrag ohne base bleibt ohne
+  const base = prev ? prev.base && { ...(p.base && sheetPatch(p.base, p.data)?.base), ...prev.base } : p.base ? (sheetPatch(p.base, p.data)?.base ?? {}) : undefined;
+  const entry: PendingSheet = { data: p.data, base, name: p.name, baseUpdatedAt: prev?.baseUpdatedAt ?? p.baseUpdatedAt, savedAt: new Date().toISOString() };
+  safe(() => localStorage.setItem(PREFIX + id, JSON.stringify(entry)), undefined);
   window.dispatchEvent(new Event('zb-offline-sheets'));
+}
+
+/** nur die eigenen Änderungen eines offline gespeicherten Stands (null = alter Eintrag ohne Ausgangsstand) */
+export function pendingPatch(p: PendingSheet) {
+  if (!p.base) return null;
+  const keys = Object.keys(p.base) as (keyof CharacterSheet)[];
+  return { base: p.base, data: Object.fromEntries(keys.map((k) => [k, p.data[k]])) as Partial<CharacterSheet> };
 }
 
 export function getPendingSheet(id: string): PendingSheet | null {
@@ -69,6 +83,13 @@ export function syncPendingSheets(): Promise<{ synced: string[]; failed: string[
         continue;
       }
       try {
+        const patch = pendingPatch(p);
+        if (patch) {
+          await api.patchCharacter(id, patch);
+          clearPendingSheet(id);
+          synced.push(p.name || id);
+          continue;
+        }
         const { character } = await api.character(id);
         const server = characterSheetSchema.parse(character.data);
         const changedMeanwhile = p.baseUpdatedAt !== null && character.updatedAt !== p.baseUpdatedAt;

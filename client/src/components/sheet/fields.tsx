@@ -1,4 +1,5 @@
-import { useId, type ReactNode } from 'react';
+import { textChange } from '@zauberbuch/shared';
+import { useId, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Circle, CircleDot, Disc } from 'lucide-react';
 import { getIn, useSheet, type Path } from './SheetContext';
@@ -23,16 +24,36 @@ interface FieldProps {
   align?: 'left' | 'center';
 }
 
+/**
+ * Ändert ein Mitbearbeiter den Text, in dem man gerade schreibt, bliebe die Schreibmarke sonst nicht an ihrer Stelle
+ * (der Browser setzt sie ans Ende). Eigene Eingaben stehen schon im Feld und sind nicht betroffen.
+ */
+function useKeepCaret<T extends HTMLInputElement | HTMLTextAreaElement>(value: string) {
+  const ref = useRef<T>(null);
+  const el = ref.current;
+  const before = el && el === document.activeElement && el.value !== value ? { text: el.value, start: el.selectionStart ?? 0, end: el.selectionEnd ?? 0 } : null;
+  useLayoutEffect(() => {
+    if (!before || !ref.current) return;
+    const c = textChange(before.text, value);
+    const move = (at: number) => (at <= c.from ? at : at >= c.to ? at + c.text.length - (c.to - c.from) : c.from + c.text.length);
+    ref.current.setSelectionRange(move(before.start), move(before.end));
+  });
+  return ref;
+}
+
 /** Textfeld mit Beschriftung darunter (wie im Bogen) */
 export function TF({ path, label, className = '', inputClassName = '', placeholder, align = 'left', maxLength = 200 }: FieldProps & { maxLength?: number }) {
   const { sheet, set } = useSheet();
   const id = useId();
+  const value = String(getIn(sheet, path) ?? '');
+  const ref = useKeepCaret<HTMLInputElement>(value);
   return (
     <div className={className}>
       <input
+        ref={ref}
         id={id}
         className={`sheet-input ${align === 'center' ? 'text-center' : ''} ${inputClassName}`}
-        value={String(getIn(sheet, path) ?? '')}
+        value={value}
         onChange={(e) => set(path, e.target.value)}
         placeholder={placeholder}
         maxLength={maxLength}
@@ -84,13 +105,16 @@ export function NF({ path, label, className = '', inputClassName = '', min, max,
 export function TA({ path, label, rows = 5, className = '', placeholder }: FieldProps & { rows?: number }) {
   const { sheet, set } = useSheet();
   const id = useId();
+  const value = String(getIn(sheet, path) ?? '');
+  const ref = useKeepCaret<HTMLTextAreaElement>(value);
   return (
     <div className={`flex h-full flex-col ${className}`}>
       <textarea
+        ref={ref}
         id={id}
         rows={rows}
         className="sheet-textarea flex-1 print:hidden"
-        value={String(getIn(sheet, path) ?? '')}
+        value={value}
         onChange={(e) => set(path, e.target.value)}
         placeholder={placeholder}
         maxLength={20000}

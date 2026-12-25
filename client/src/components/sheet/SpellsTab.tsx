@@ -178,7 +178,7 @@ function LevelBox({ level, names, lang }: { level: number; names: SpellNameDto[]
       </datalist>
       <ul className="space-y-1">
         {spells.map(({ s, i }) => (
-          <SpellRow key={i} spell={s} index={i} names={names} />
+          <SpellRow key={s.rid ?? i} spell={s} index={i} names={names} />
         ))}
       </ul>
       {!readOnly && (

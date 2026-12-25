@@ -16,6 +16,10 @@ import {
   type CharacterImportResult,
   isEditorRole,
   updateCharacterSchema,
+  mergeCharacterSchema,
+  applySheetPatch,
+  updateCharacterNoteSchema,
+  mergeText,
   type CharacterDto,
   type CharacterSheet,
   type CharacterSummaryDto,
@@ -36,7 +40,7 @@ import { notifyUsers } from '../lib/notifications';
 import { z } from 'zod';
 
 const milestoneSchema = z.object({ level: z.number().int().min(2).max(20).nullable() });
-import { badRequest, forbidden, notFound } from '../lib/errors';
+import { badRequest, conflict, forbidden, notFound } from '../lib/errors';
 import { requireAdmin, requireAuth } from '../middleware/auth';
 import { dmStoryIds, storyRole, visibleStoryWhere } from '../lib/stories';
 
@@ -251,6 +255,9 @@ export async function assertCharacterLimit(userId: string) {
   if ((await prisma.character.count({ where: { userId } })) >= MAX_PER_USER) throw forbidden('too_many_characters', 'Character limit reached');
 }
 
+/** Besitzer und Mitbearbeiter */
+const editorsOf = (c: { userId: string; editors: { userId: string }[] }) => [c.userId, ...c.editors.map((e) => e.userId)];
+
 async function loadReadable(id: string, user: User) {
   const c = await prisma.character.findUnique({
     where: { id },
@@ -362,6 +369,7 @@ charactersRouter.post('/:id/give', async (req, res) => {
   publishToStory(c.storyId, { type: 'party', storyId: c.storyId });
   const owners = [...new Set([target.userId, ...target.editors.map((x) => x.userId)])];
   publishToUsers(owners, { type: 'character', characterId: target.id });
+  publishToUsers(editorsOf(c), { type: 'character', characterId: c.id });
   await notifyUsers(owners.filter((u) => u !== req.user!.id), 'item_given', { from: fromName, to: toName, item: n > 1 ? `${n}× ${item.name}` : item.name, link: `/characters/${target.id}` });
   res.json({ character: toDto(c, from, updated), given: { item: item.name, qty: n, to: toName } });
 });
@@ -427,7 +435,7 @@ charactersRouter.post('/:id/versions/:versionId/restore', async (req, res) => {
   await prisma.characterVersion.create({ data: { characterId: c.id, kind: 'restore', label: '', data: c.data, createdBy: req.user!.username } });
   const data = parseSheet(v.data);
   const updated = await prisma.character.update({ where: { id: c.id }, data: { ...summaryFields(data), data: JSON.stringify(data) } });
-  publishToUsers([c.userId, ...c.editors.map((e) => e.userId)].filter((id) => id !== req.user!.id), { type: 'character', characterId: c.id });
+  publishToUsers(editorsOf(c), { type: 'character', characterId: c.id, updatedAt: updated.updatedAt.toISOString() });
   res.json({ character: toDto(c, data, updated) });
 });
 
@@ -443,34 +451,50 @@ charactersRouter.get('/:id', async (req, res) => {
 });
 
 charactersRouter.put('/:id', async (req, res) => {
-  const c = await loadReadable(String(req.params.id), req.user!);
-  if (!c.canEdit) throw forbidden('read_only', 'Only the owner and co-editors can edit this character');
-  const { data } = validate(updateCharacterSchema, req.body);
-  // Höchstens MAX_ATTACKS Angriffe – Bögen, die schon mehr haben, behalten sie, dürfen aber nicht weiter wachsen
-  if (data.attacks.length > MAX_ATTACKS) {
-    const stored = parseSheet(c.data).attacks.length;
-    if (data.attacks.length > Math.max(MAX_ATTACKS, stored)) {
+  // Mit base nur die eigenen Änderungen übernehmen; ohne (ältere, noch offene Seite) ersetzt data den ganzen Bogen
+  const patch = req.body?.base ? validate(mergeCharacterSchema, req.body) : null;
+  const full = patch ? null : validate(updateCharacterSchema, req.body).data;
+  for (let attempt = 0; ; attempt++) {
+    const c = await loadReadable(String(req.params.id), req.user!);
+    if (!c.canEdit) throw forbidden('read_only', 'Only the owner and co-editors can edit this character');
+    const stored = parseSheet(c.data);
+    // Höchstens MAX_ATTACKS Angriffe – Bögen, die schon mehr haben, behalten sie, dürfen aber nicht weiter wachsen
+    const count = (x: unknown) => (Array.isArray(x) ? x.length : 0);
+    if (count((full ?? patch!.data).attacks) > Math.max(MAX_ATTACKS, stored.attacks.length, count(patch?.base.attacks))) {
       throw badRequest('too_many_attacks', `At most ${MAX_ATTACKS} attacks allowed`);
     }
+    const data = full ?? applySheetPatch(stored, patch!);
+    // Tägliche Kosten kommen aus der Lebensstil-Tabelle (Geschichte bzw. Standardwerte)
+    const cost = data.lifestyle.name ? lifestyleCost(parseLifestyles(c.story?.lifestyles), data.lifestyle.name) : null;
+    if (cost !== null) data.lifestyle.dailyCost = cost;
+    // Nur schreiben, wenn seit dem Lesen niemand sonst gespeichert hat – sonst mit dem neuen Stand wiederholen
+    const changes = {
+      ...summaryFields(data),
+      data: JSON.stringify(data),
+      updatedAt: new Date(Math.max(Date.now(), c.updatedAt.getTime() + 1)),
+      // Freigegebener Meilenstein ist erledigt, sobald die Stufe erreicht ist
+      milestoneLevel: c.milestoneLevel !== null && data.identity.level >= c.milestoneLevel ? null : c.milestoneLevel,
+    };
+    const { count: written } = await prisma.character.updateMany({ where: { id: c.id, updatedAt: c.updatedAt }, data: changes });
+    if (!written) {
+      if (attempt >= 20) throw conflict('character_busy', 'Character is being changed, try again');
+      continue;
+    }
+    await autoVersion(c.id, c.data, req.user!.username);
+    const updated: Character = { ...c, ...changes };
+    // Offene Bögen (Besitzer, Mitbearbeiter, eigene andere Geräte) übernehmen die Änderung
+    publishToUsers(editorsOf(c), { type: 'character', characterId: c.id, updatedAt: updated.updatedAt.toISOString() });
+    // TP & Co. erscheinen live in laufenden Kämpfen
+    const fighting = await prisma.combatant.findFirst({ where: { characterId: c.id, encounter: { ended: false } }, select: { encounterId: true, encounter: { select: { storyId: true, round: true } } } });
+    if (fighting) {
+      // Kampf-Protokoll: Schaden/Heilung aus dem Bogen
+      const before = stored.combat.hpCurrent;
+      await logHpChange(fighting.encounterId, data.identity.name || c.name, before, data.combat.hpCurrent, { character: true, round: fighting.encounter.round });
+      publishToStory(fighting.encounter.storyId, { type: 'combat', storyId: fighting.encounter.storyId });
+    }
+    res.json({ character: toDto(c, data, updated) });
+    return;
   }
-  // Tägliche Kosten kommen aus der Lebensstil-Tabelle (Geschichte bzw. Standardwerte)
-  const cost = data.lifestyle.name ? lifestyleCost(parseLifestyles(c.story?.lifestyles), data.lifestyle.name) : null;
-  if (cost !== null) data.lifestyle.dailyCost = cost;
-  await autoVersion(c.id, c.data, req.user!.username);
-  const updated = await prisma.character.update({
-    where: { id: c.id },
-    // Freigegebener Meilenstein ist erledigt, sobald die Stufe erreicht ist
-    data: { ...summaryFields(data), data: JSON.stringify(data), ...(c.milestoneLevel !== null && data.identity.level >= c.milestoneLevel ? { milestoneLevel: null } : {}) },
-  });
-  // TP & Co. erscheinen live in laufenden Kämpfen
-  const fighting = await prisma.combatant.findFirst({ where: { characterId: c.id, encounter: { ended: false } }, select: { encounterId: true, encounter: { select: { storyId: true, round: true } } } });
-  if (fighting) {
-    // Kampf-Protokoll: Schaden/Heilung aus dem Bogen
-    const before = parseSheet(c.data).combat.hpCurrent;
-    await logHpChange(fighting.encounterId, data.identity.name || c.name, before, data.combat.hpCurrent, { character: true, round: fighting.encounter.round });
-    publishToStory(fighting.encounter.storyId, { type: 'combat', storyId: fighting.encounter.storyId });
-  }
-  res.json({ character: toDto(c, data, updated) });
 });
 
 charactersRouter.post('/:id/duplicate', async (req, res) => {
@@ -513,6 +537,9 @@ function noteDto(n: CharacterNote): CharacterNoteDto {
   };
 }
 
+/** Offene Notizen beim Besitzer und den Mitbearbeitern laden nach */
+const notesChanged = (c: Parameters<typeof editorsOf>[0] & { id: string }) => publishToUsers(editorsOf(c), { type: 'character_notes', characterId: c.id });
+
 /**
  * Notizen lesen: Besitzer und Mitbearbeiter sehen alle; DM der Geschichte bzw. Admin/Moderator nur die freigegebenen.
  * Schreiben dürfen nur Besitzer und Mitbearbeiter.
@@ -533,6 +560,7 @@ charactersRouter.post('/:id/notes', async (req, res) => {
   if (!input.title && !input.body.trim()) throw badRequest('note_empty', 'Note is empty');
   if ((await prisma.characterNote.count({ where: { characterId: c.id } })) >= 500) throw forbidden('too_many_notes', 'Note limit reached');
   const n = await prisma.characterNote.create({ data: { characterId: c.id, ...input, authorName: req.user!.username } });
+  notesChanged(c);
   res.status(201).json({ note: noteDto(n) });
 });
 
@@ -541,9 +569,19 @@ charactersRouter.put('/:id/notes/:noteId', async (req, res) => {
   if (!c.canEdit) throw forbidden('read_only', 'Only the owner and co-editors can write notes');
   const note = await prisma.characterNote.findFirst({ where: { id: String(req.params.noteId), characterId: c.id } });
   if (!note) throw notFound('note_not_found', 'Note not found');
-  const input = validate(characterNoteSchema, req.body);
+  const { base, ...mine } = validate(updateCharacterNoteSchema, req.body);
+  // gleichzeitig geändert: was man selbst nicht angefasst hat, bleibt wie gespeichert
+  const pick = <T,>(b: T | undefined, m: T, now: T) => (b !== undefined && m === b ? now : m);
+  const input = {
+    title: pick(base?.title, mine.title, note.title),
+    category: pick<string>(base?.category, mine.category, note.category),
+    pinned: pick(base?.pinned, mine.pinned, note.pinned),
+    sharedWithDm: pick(base?.sharedWithDm, mine.sharedWithDm, note.sharedWithDm),
+    body: base ? mergeText(base.body, mine.body, note.body).slice(0, 20000) : mine.body,
+  };
   if (!input.title && !input.body.trim()) throw badRequest('note_empty', 'Note is empty');
   const n = await prisma.characterNote.update({ where: { id: note.id }, data: input });
+  notesChanged(c);
   res.json({ note: noteDto(n) });
 });
 
@@ -552,6 +590,7 @@ charactersRouter.delete('/:id/notes/:noteId', async (req, res) => {
   if (!c.canEdit) throw forbidden('read_only', 'Only the owner and co-editors can write notes');
   const { count } = await prisma.characterNote.deleteMany({ where: { id: String(req.params.noteId), characterId: c.id } });
   if (count === 0) throw notFound('note_not_found', 'Note not found');
+  notesChanged(c);
   res.status(204).end();
 });
 

@@ -1050,11 +1050,12 @@ async function patchCombatant(id: string, input: CombatantUpdate) {
   const monsterFields = ['name', 'ac', 'initiativeBonus', 'cr', 'hpMax', 'hpCurrent', 'hideStats', 'attack', 'description', 'damageDice', 'damageType', 'legendaryMax', 'legendaryUsed', 'resistMax', 'resistUsed'] as const;
   if (c.kind === 'character' && c.characterId && input.conditions !== undefined && !normalizeConditions(input.conditions).some((x) => x.condition === 'concentrating')) {
     // Entfernt der DM die (aus dem Bogen stammende) Konzentration, endet sie auch im Charakterbogen
-    const ch = await prisma.character.findUnique({ where: { id: c.characterId }, select: { data: true } });
+    const ch = await prisma.character.findUnique({ where: { id: c.characterId }, select: { data: true, userId: true, editors: { select: { userId: true } } } });
     const sheet = ch ? parseSheet(ch.data) : null;
-    if (sheet?.spellcasting.concentration) {
+    if (ch && sheet?.spellcasting.concentration) {
       sheet.spellcasting.concentration = null;
       await prisma.character.update({ where: { id: c.characterId }, data: { data: JSON.stringify(sheet) } });
+      publishToUsers([ch.userId, ...ch.editors.map((x) => x.userId)], { type: 'character', characterId: c.characterId });
     }
   }
   if (c.kind === 'character') {

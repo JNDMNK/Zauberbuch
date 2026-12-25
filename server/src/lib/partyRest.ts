@@ -66,7 +66,7 @@ export async function partyLongRest(storyId: string, characterIds: string[], by:
     return out;
   });
   for (const { c, dto, after } of done) {
-    publishToUsers([c.userId, ...c.editors.map((e) => e.userId)], { type: 'character', characterId: c.id, rest: true });
+    publishToUsers([c.userId, ...c.editors.map((e) => e.userId)], { type: 'character', characterId: c.id });
     if (c.userId !== by.id) await notifyUsers([c.userId], 'party_rest', { dm: by.username, character: dto.name, link: `/characters/${c.id}` });
     // in einem laufenden Kampf: Heilung ins Protokoll, Karten aktualisieren
     const fighting = await prisma.combatant.findMany({ where: { characterId: c.id, encounter: { ended: false } }, select: { encounterId: true, encounter: { select: { storyId: true } } } });

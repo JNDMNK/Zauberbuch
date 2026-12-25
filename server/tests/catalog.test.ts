@@ -90,7 +90,7 @@ describe('Gegenstands-Datenbank', () => {
     const lang = (await frodo.agent.get('/api/catalog')).body.items.find((i: { name: string }) => i.name === 'Langschwert');
     const ch = (await frodo.agent.post('/api/characters').set(CSRF).send({ name: 'Vaelor' })).body.character;
     const saved = await frodo.agent.put(`/api/characters/${ch.id}`).set(CSRF).send({ data: { ...ch.data, inventory: [{ name: 'Langschwert · 1W8 Hieb', qty: 1, weight: 3, ref: lang.id }, { name: 'Seil', qty: 1, weight: 10 }] } });
-    expect(saved.body.character.data.inventory).toEqual([
+    expect(saved.body.character.data.inventory).toMatchObject([
       { name: 'Langschwert · 1W8 Hieb', qty: 1, weight: 3, ref: lang.id },
       { name: 'Seil', qty: 1, weight: 10, ref: null },
     ]);

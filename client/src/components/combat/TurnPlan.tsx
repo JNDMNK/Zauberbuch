@@ -6,7 +6,7 @@ import {
   TURN_PLAN_KINDS,
   abilityModifier,
   attackBonus,
-  characterSheetSchema,
+  characterSheetSchema, sheetPatch,
   compareByInitiative,
   lowestFreeSlot,
   type CharacterSheet,
@@ -174,6 +174,8 @@ function ExecutePlan({ characterId, plan, target, onClose, onDone }: { character
   const [storyId, setStoryId] = useState<string | null>(null);
   const [names, setNames] = useState<SpellNameDto[] | null>(null);
   const latest = useRef<CharacterSheet | null>(null);
+  /** zuletzt gespeicherter Stand: nur Änderungen daran werden geschickt */
+  const base = useRef<CharacterSheet | null>(null);
   const timer = useRef<number | null>(null);
   useEffect(() => {
     let gone = false;
@@ -184,7 +186,7 @@ function ExecutePlan({ characterId, plan, target, onClose, onDone }: { character
       .then(
         ([r, spells]) => {
           if (gone) return;
-          latest.current = characterSheetSchema.parse(r.character.data);
+          base.current = latest.current = characterSheetSchema.parse(r.character.data);
           setStoryId(r.character.story?.id ?? null);
           setNames(spells);
           setSheet(latest.current);
@@ -204,7 +206,9 @@ function ExecutePlan({ characterId, plan, target, onClose, onDone }: { character
     if (timer.current === null) return;
     window.clearTimeout(timer.current);
     timer.current = null;
-    if (latest.current) api.saveCharacter(characterId, latest.current).catch((err) => toast.error(errorMessage(t, err)));
+    const sent = latest.current;
+    const patch = sent && base.current && sheetPatch(base.current, sent);
+    if (patch) api.patchCharacter(characterId, patch).then(() => (base.current = sent), (err) => toast.error(errorMessage(t, err)));
   }, [characterId, t, toast]);
   const flushRef = useRef(flush);
   flushRef.current = flush;

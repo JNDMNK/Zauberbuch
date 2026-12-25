@@ -25,8 +25,8 @@ describe('Gegenstände übergeben', () => {
     // Index verschoben: Name entscheidet
     const r = await frodo.agent.post(`/api/characters/${f.id}/give`).set(CSRF).send({ index: 0, name: 'Fackel', qty: 3, toCharacterId: s.id, note: 'für die Mine' });
     expect(r.status).toBe(200);
-    expect(r.body.character.data.inventory).toEqual([{ name: 'Seil', qty: 1, weight: 10, ref: null }, { name: 'Fackel', qty: 2, weight: 1, ref: null }]);
-    expect((await sam.agent.get(`/api/characters/${s.id}`)).body.character.data.inventory).toEqual([{ name: 'Fackel', qty: 4, weight: 1, ref: null }]);
+    expect(r.body.character.data.inventory).toMatchObject([{ name: 'Seil', qty: 1, weight: 10, ref: null }, { name: 'Fackel', qty: 2, weight: 1, ref: null }]);
+    expect((await sam.agent.get(`/api/characters/${s.id}`)).body.character.data.inventory).toMatchObject([{ name: 'Fackel', qty: 4, weight: 1, ref: null }]);
     // ganzes Seil: Eintrag verschwindet
     await frodo.agent.post(`/api/characters/${f.id}/give`).set(CSRF).send({ index: 0, name: 'Seil', qty: 1, toCharacterId: s.id });
     expect((await frodo.agent.get(`/api/characters/${f.id}`)).body.character.data.inventory.map((x: { name: string }) => x.name)).toEqual(['Fackel']);

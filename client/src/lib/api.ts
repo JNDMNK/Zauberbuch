@@ -15,7 +15,7 @@ import type { RsvpStatus, SeriesDto, EncounterSuggestion, RandomDifficulty, Terr
   GameNightDto,
   GameNightPrepareDto,
   GameNightStartInput, ChronicleEntryDto, MapLink, MapPlan,
-  OwnThing, OwnThingDto, RoomTemplate, RoomTemplateDto, MapLight, LootInput, DisplaySettingsDto, DisplayState, MapBoardViewDto, QuestBoardDto, QuestOfferInput, QuestDto, QuestInput, MapToken, RemoteBackupDto, RemoteBackupSettingsInput, AuthSessionDto, ServerStatusDto, NpcDto, NpcInput, SessionRecapDto, SessionRecapSessionDto, StoryMapDto, CalendarConfig, CalendarDto, CalendarEventInput, GameDate, CharacterVersionDto, CombatLogDto, PasskeyDto, TotpSetupDto, PartyRestDto, PartyStateDto, ShopsStateDto, TravelStateDto, CalendarFeedDto, JourneyInput, JourneyDay, ShopInput, ShopItemInput, ShopBuyInput, ShopSellInput, PartyCoinsInput, PartyItemInput, HandoutDto, HandoutInput, MapLetter, LetterAdminDto, LetterDto, LetterInput, MapLetterViewDto, CombatNotice, AutoBackupSettings, BackupFileDto, PollAnswer, PollDto, PollInput, DiceRollDto, DiceStatsDto, DiceStatsRange, DmScreenDto, ServerRollInput, CharacterNoteDto, CharacterNoteInput, ChatMessageDto, ChatGroupInput, ChatMessageInput, ChatStoryDto } from '@zauberbuch/shared';
+  OwnThing, OwnThingDto, RoomTemplate, RoomTemplateDto, MapLight, LootInput, DisplaySettingsDto, DisplayState, MapBoardViewDto, QuestBoardDto, QuestOfferInput, QuestDto, QuestInput, MapToken, RemoteBackupDto, RemoteBackupSettingsInput, AuthSessionDto, ServerStatusDto, NpcDto, NpcInput, SessionRecapDto, SessionRecapSessionDto, StoryMapDto, CalendarConfig, CalendarDto, CalendarEventInput, GameDate, CharacterVersionDto, SheetPatch, CombatLogDto, PasskeyDto, TotpSetupDto, PartyRestDto, PartyStateDto, ShopsStateDto, TravelStateDto, CalendarFeedDto, JourneyInput, JourneyDay, ShopInput, ShopItemInput, ShopBuyInput, ShopSellInput, PartyCoinsInput, PartyItemInput, HandoutDto, HandoutInput, MapLetter, LetterAdminDto, LetterDto, LetterInput, MapLetterViewDto, CombatNotice, AutoBackupSettings, BackupFileDto, PollAnswer, PollDto, PollInput, DiceRollDto, DiceStatsDto, DiceStatsRange, DmScreenDto, ServerRollInput, CharacterNoteDto, CharacterNoteInput, ChatMessageDto, ChatGroupInput, ChatMessageInput, ChatStoryDto } from '@zauberbuch/shared';
 import type {
   MapContainerDto,
   ContainerSaveInput,
@@ -161,13 +161,13 @@ export async function uploadSound(storyId: string, file: File): Promise<{ sound:
 }
 
 /** Speichern beim Verlassen der Seite (keepalive überlebt das Schließen des Tabs) */
-export function saveCharacterKeepalive(id: string, data: CharacterSheet) {
+export function saveCharacterKeepalive(id: string, patch: SheetPatch) {
   return fetch(`/api/characters/${id}`, {
     method: 'PUT',
     keepalive: true,
     credentials: 'same-origin',
     headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'zauberbuch' },
-    body: JSON.stringify({ data }),
+    body: JSON.stringify(patch),
   }).catch(() => undefined);
 }
 
@@ -283,14 +283,17 @@ export const api = {
   deleteChat: (id: string) => request<{ message: ChatMessageDto }>('DELETE', `/api/chat/messages/${id}`),
   characterNotes: (id: string) => request<{ notes: CharacterNoteDto[]; canWrite: boolean }>('GET', `/api/characters/${id}/notes`),
   createCharacterNote: (id: string, input: CharacterNoteInput) => request<{ note: CharacterNoteDto }>('POST', `/api/characters/${id}/notes`, input),
-  updateCharacterNote: (id: string, noteId: string, input: CharacterNoteInput) => request<{ note: CharacterNoteDto }>('PUT', `/api/characters/${id}/notes/${noteId}`, input),
+  updateCharacterNote: (id: string, noteId: string, input: CharacterNoteInput & { base?: CharacterNoteInput }) => request<{ note: CharacterNoteDto }>('PUT', `/api/characters/${id}/notes/${noteId}`, input),
   deleteCharacterNote: (id: string, noteId: string) => request<void>('DELETE', `/api/characters/${id}/notes/${noteId}`),
   saveCharacterSettings: (id: string, input: CharacterSettingsInput) => request<{ settings: CharacterSettingsDto }>('PUT', `/api/characters/${id}/settings`, input),
   allCharacters: () => request<{ characters: CharacterSummaryDto[] }>('GET', '/api/characters/all'),
   character: (id: string) => request<{ character: CharacterDto }>('GET', `/api/characters/${id}`),
   createCharacter: (name?: string, storyId?: string | null) => request<{ character: CharacterDto }>('POST', '/api/characters', { name, storyId: storyId ?? null }),
   grantMilestone: (id: string, level: number | null) => request<{ character: CharacterDto }>('PUT', `/api/characters/${id}/milestone`, { level }),
+  /** ganzen Bogen ersetzen (nur für neue Bögen und alte Offline-Stände) */
   saveCharacter: (id: string, data: CharacterSheet) => request<{ character: CharacterDto }>('PUT', `/api/characters/${id}`, { data }),
+  /** eigene Änderungen speichern; der Server führt sie mit denen anderer zusammen */
+  patchCharacter: (id: string, patch: SheetPatch) => request<{ character: CharacterDto }>('PUT', `/api/characters/${id}`, patch),
   duplicateCharacter: (id: string) => request<{ character: CharacterDto }>('POST', `/api/characters/${id}/duplicate`),
   deleteCharacter: (id: string) => request<void>('DELETE', `/api/characters/${id}`),
   characterImportPreview: (characters: unknown[], fallbackOwnerId: string | null) => request<CharacterImportPreview>('POST', '/api/characters/import/preview', { characters, fallbackOwnerId }),

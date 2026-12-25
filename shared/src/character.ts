@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { deepEqual, merge3 } from './merge';
 import type { Advancement, Lifestyle } from './lifestyle';
 
 /** Charakterbogen (angelehnt an den D&D-5e-Charakterbogen v2.7). Wird als JSON-Dokument gespeichert. */
@@ -67,10 +68,14 @@ const image = () =>
 /** 0 = keine Übung, 1 = geübt, 2 = Expertise */
 const proficiencyLevel = () => z.union([z.literal(0), z.literal(1), z.literal(2)]).catch(0).default(0);
 
+/** Kennung einer Zeile (Inventar, Angriffe, Zauber …), damit gleichzeitige Änderungen die richtige Zeile treffen */
+const rid = () => z.string().max(40).optional().catch(undefined);
+
 /** Maximale Anzahl Einträge unter „Waffen & Angriffszauber“ (wie im Papierbogen) */
 export const MAX_ATTACKS = 5;
 
 export const attackSchema = z.object({
+  rid: rid(),
   name: text(100),
   ability: z.enum([...ABILITIES, 'none']).catch('none').default('none'),
   proficient: bool(),
@@ -94,6 +99,7 @@ export const giveItemSchema = z.object({
 });
 
 export const itemSchema = z.object({
+  rid: rid(),
   name: text(150),
   qty: num(0, 100000, 1),
   weight: num(0, 100000, 0),
@@ -104,6 +110,7 @@ export const itemSchema = z.object({
 });
 
 export const sheetSpellSchema = z.object({
+  rid: rid(),
   level: int(0, 9, 0),
   name: text(150),
   prepared: bool(),
@@ -124,6 +131,7 @@ export const beastAttackSchema = z.object({
 /** Begleiter: Tiergefährte, Vertrauter, Reittier oder Beschworenes */
 export const COMPANION_KINDS = ['companion', 'familiar', 'mount', 'summon'] as const;
 export const companionSchema = z.object({
+  rid: rid(),
   name: text(60),
   kind: z.enum(COMPANION_KINDS).catch('companion').default('companion'),
   /** Schlüssel eines SRD-Tiers (Vorlage), sonst null */
@@ -257,7 +265,7 @@ export const characterSheetSchema = z.object({
     .prefault({}),
   /** Ressourcen wie Ki, Kampfrausch oder eigene (zurückgesetzt bei kurzer/langer Rast oder nie) */
   resources: z
-    .array(z.object({ name: text(60), max: int(0, 999, 1), used: int(0, 999, 0), reset: z.enum(['short', 'long', 'none']).catch('long').default('long') }))
+    .array(z.object({ rid: rid(), name: text(60), max: int(0, 999, 1), used: int(0, 999, 0), reset: z.enum(['short', 'long', 'none']).catch('long').default('long') }))
     .max(30)
     .catch([])
     .default([]),
@@ -271,8 +279,50 @@ export const characterSheetSchema = z.object({
 }).transform((sheet) => {
   // „Nächste Stufe“ wird immer aus der Stufe berechnet (0 = Höchststufe erreicht)
   sheet.identity.xpNext = xpForNextLevel(sheet.identity.level) ?? 0;
+  fillRowIds(sheet, null);
   return sheet;
 });
+
+interface RowLists {
+  inventory: { rid?: string }[];
+  extraEquipment: { rid?: string }[];
+  attacks: { rid?: string }[];
+  resources: { rid?: string }[];
+  companions: { rid?: string }[];
+  spellcasting: { spells: { rid?: string }[] };
+}
+
+/**
+ * Zeilen ohne (oder mit doppelter) Kennung bekommen eine. Beim Lesen (make = null) hängt sie nur von den gespeicherten
+ * Daten ab, damit alle denselben Bogen gleich sehen; neue Zeilen im Browser bekommen eine zufällige.
+ * Die Zeilenobjekte werden nicht verändert, sondern ersetzt.
+ */
+export function fillRowIds(sheet: RowLists, make: (() => string) | null) {
+  const fill = <T extends { rid?: string }>(rows: T[]): T[] => {
+    const seen = new Set<string>();
+    if (rows.every((r) => r.rid && !seen.has(r.rid) && seen.add(r.rid))) return rows;
+    const used = new Set(rows.map((r) => r.rid));
+    seen.clear();
+    return rows.map((r, i) => {
+      if (r.rid && !seen.has(r.rid)) {
+        seen.add(r.rid);
+        return r;
+      }
+      let n = i;
+      while (!make && used.has(`r${n}`)) n++;
+      const id = make ? make() : `r${n}`;
+      used.add(id);
+      return { ...r, rid: id };
+    });
+  };
+  sheet.inventory = fill(sheet.inventory);
+  sheet.extraEquipment = fill(sheet.extraEquipment);
+  sheet.attacks = fill(sheet.attacks);
+  sheet.resources = fill(sheet.resources);
+  sheet.companions = fill(sheet.companions);
+  const spells = fill(sheet.spellcasting.spells);
+  if (spells !== sheet.spellcasting.spells) sheet.spellcasting = { ...sheet.spellcasting, spells };
+}
 
 export type CharacterSheet = z.infer<typeof characterSheetSchema>;
 export type SheetAttack = z.infer<typeof attackSchema>;
@@ -293,6 +343,45 @@ export const createCharacterSchema = z.object({
 
 /** Strenge Prüfung für PUT: Objekt muss parsebar sein; unbekannte Felder werden verworfen. */
 export const updateCharacterSchema = z.object({ data: characterSheetSchema });
+
+/**
+ * PUT mit Ausgangsstand: nur die geänderten Abschnitte des Bogens, in base so, wie sie vor den eigenen Änderungen
+ * waren. Der Server führt sie mit dem aktuellen Stand zusammen. Ohne base ersetzt data den ganzen Bogen.
+ */
+export const mergeCharacterSchema = z.object({ data: z.record(z.string(), z.unknown()), base: z.record(z.string(), z.unknown()) });
+
+/** Eigene Änderungen (base → mine) auf einen anderen Stand übertragen */
+export function mergeSheets(base: CharacterSheet, mine: CharacterSheet, theirs: CharacterSheet): CharacterSheet {
+  const s = merge3(base, mine, theirs) as CharacterSheet;
+  // Obergrenzen des Schemas: sonst würde eine zu lange Liste beim Prüfen ganz verworfen
+  return characterSheetSchema.parse({
+    ...s,
+    inventory: s.inventory.slice(0, 300),
+    extraEquipment: s.extraEquipment.slice(0, 300),
+    attacks: s.attacks.slice(0, 50),
+    resources: s.resources.slice(0, 30),
+    companions: s.companions.slice(0, 10),
+    spellcasting: { ...s.spellcasting, spells: s.spellcasting.spells.slice(0, 300) },
+    personality: cutTexts(s.personality),
+    features: cutTexts(s.features),
+  });
+}
+const cutTexts = <T extends Record<string, string>>(o: T): T => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v.slice(0, 20000)])) as T;
+
+export type SheetPatch = { data: Partial<CharacterSheet>; base: Partial<CharacterSheet> };
+
+/** Geänderte Abschnitte zwischen zwei Ständen (null = nichts geändert) */
+export function sheetPatch(base: CharacterSheet, mine: CharacterSheet): SheetPatch | null {
+  const keys = (Object.keys(mine) as (keyof CharacterSheet)[]).filter((k) => !deepEqual(base[k], mine[k]));
+  if (!keys.length) return null;
+  const pick = (s: CharacterSheet) => Object.fromEntries(keys.map((k) => [k, s[k]])) as Partial<CharacterSheet>;
+  return { data: pick(mine), base: pick(base) };
+}
+
+/** Änderungen eines Browsers auf den gespeicherten Stand anwenden */
+export function applySheetPatch(current: CharacterSheet, patch: { data: object; base: object }): CharacterSheet {
+  return mergeSheets(characterSheetSchema.parse({ ...current, ...patch.base }), characterSheetSchema.parse({ ...current, ...patch.data }), current);
+}
 
 export interface CharacterSummaryDto {
   id: string;
@@ -487,6 +576,8 @@ export const characterNoteSchema = z.object({
   /** auch für den Dungeon Master der Geschichte (und Admin) sichtbar */
   sharedWithDm: z.boolean().optional().default(false),
 });
+/** Ändern mit Ausgangsstand (base): gleichzeitige Änderungen anderer bleiben erhalten */
+export const updateCharacterNoteSchema = characterNoteSchema.extend({ base: characterNoteSchema.optional() });
 export type CharacterNoteInput = z.input<typeof characterNoteSchema>;
 
 export interface CharacterNoteDto {
