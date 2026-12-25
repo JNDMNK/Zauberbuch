@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, Bomb, BrickWall, Check, DoorClosed, DoorOpen, Eraser, Fence, Hand, Joystick, Lightbulb, Maximize, Minus, Moon, Mountain, Paintbrush, Pencil, Play, Plus, Redo2, RotateCw, Sofa, SquareDashed, Sun, Trash2, Undo2 } from 'lucide-react';
-import { FLOORS, MAX_HEIGHT, RAMP_KINDS, cliffNear, levelOf, leverTargets, planLevers, planRelief, pullLever, setLever, toggleTarget, type MapNote, type MapTrap, setHeight, setRamp, type RampKind, WALL_STYLE_KEYS, seeThrough, addThing, addWall, addRoom, changeThing, addExplored, computeDaylight, roomShade, computeSightArea, computeVisibility, derivePlan, edgeNear, floorAt, lineLength, lineNear, onLine, ownIdOf, ownType, paintAt, paintFloor, parseEdge, planGrid, removeLine, removeThing, setEdges, setOwn, sizeOf, splitMarks, swapOwn, thingAt, thingInfo, tidyPlan, toggleHole, type EdgeKind, type Floor, type MapPlan, type MapSky, type MapWall, type WallStyle, type OwnThing, type OwnThingDto, type FogDetail } from '@zauberbuch/shared';
+import { FLOORS, MAX_HEIGHT, RAMP_KINDS, cliffNear, levelOf, leverTargets, planLevers, planRelief, pullLever, setLever, toggleTarget, type MapNote, type MapTrap, setHeight, setRamp, type RampKind, WALL_STYLE_KEYS, seeThrough, addThing, addWall, addRoom, changeThing, addExplored, computeDaylight, roomShade, computeSightArea, computeVisibility, derivePlan, edgeNear, floorAt, lineLength, lineNear, onLine, ownIdOf, ownType, paintAt, paintFloor, parseEdge, planGrid, removeLine, removeThing, setEdges, setOwn, sizeOf, splitMarks, swapOwn, thingAt, thingInfo, tidyPlan, toggleHole, type EdgeKind, type Floor, type MapPlan, type MapSky, type MapWall, type WallStyle, type OwnThing, type OwnThingDto, type FogDetail, hazardDice, hazardOfFloor, setHazardDice } from '@zauberbuch/shared';
 import { NoteDialog, NotesLayer, TrapDialog, TrapsLayer } from '../MapLayers';
 import { cutSight, paintShade, paintVeil } from '../SightFog';
 import { errorMessage } from '../../../lib/errors';
@@ -10,6 +10,7 @@ import { useToast } from '../../../context/ToastContext';
 import { ConfirmDialog } from '../../ConfirmDialog';
 import { Modal } from '../../Modal';
 import { Spinner } from '../../ui';
+import { HazardDamage } from './HazardDamage';
 import { floorSwatch, planImage, renderPlan, wallSwatch } from './paint';
 import { S } from './sketch';
 import { Chips, Swatch, ThingPalette, Tile, Tiles, useThingName } from './controls';
@@ -601,7 +602,9 @@ export function MapBuilder({ storyId, initial, name, indoor, skies, onClose, onS
   // Besonderheit der gewählten Boden- oder Mauerart steht anstelle der Bedienhilfe, das spart am Handy Platz
   const onFloor = tool === 'floor' || (tool === 'room' && roomPart === 'floor');
   const onWall = (tool === 'edge' && edge === 'wall') || (tool === 'room' && roomPart === 'wall');
-  const hint = onFloor && 'hard' in FLOORS[floor] ? 'hardFloor' : onWall && seeThrough(style) ? 'seeThrough' : tool === 'height' && rise !== 'paint' ? `rampHints.${rise}` : tool === 'mark' ? `markHints.${mark}` : `hints.${tool}`;
+  const hint = onFloor && hazardOfFloor(floor) ? 'hazardFloor' : onFloor && 'hard' in FLOORS[floor] ? 'hardFloor' : onWall && seeThrough(style) ? 'seeThrough' : tool === 'height' && rise !== 'paint' ? `rampHints.${rise}` : tool === 'mark' ? `markHints.${mark}` : `hints.${tool}`;
+  const hazard = onFloor ? hazardOfFloor(floor) : null;
+  const hazardRow = hazard && <HazardDamage key={`${hazard}:${hazardDice(hist.now, hazard)}`} kind={hazard} value={hazardDice(hist.now, hazard)} onSet={(d) => commit(setHazardDice(hist.now, hazard, d))} />;
   const wallsRow = (
       <Tiles label={t('maps.builder.wallStyle')}>
         {WALL_STYLE_KEYS.map((k) => (
@@ -619,11 +622,13 @@ export function MapBuilder({ storyId, initial, name, indoor, skies, onClose, onS
           <Chips label={t('maps.builder.corners')} items={[[false, t('maps.builder.square')], [true, t('maps.builder.bevel')]]} value={bevel} onPick={setBevel} />
         </div>
         {roomPart === 'floor' ? floorsRow : wallsRow}
+        {hazardRow}
       </>
     ) : tool === 'floor' ? (
       <>
         <Chips label={t('maps.brush')} items={[[1, '1 × 1'], [2, '2 × 2'], [3, '3 × 3'], [5, '5 × 5']]} value={brush} onPick={setBrush} />
         {floorsRow}
+        {hazardRow}
       </>
     ) : tool === 'height' ? (
       <>

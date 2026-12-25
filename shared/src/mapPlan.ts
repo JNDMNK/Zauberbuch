@@ -3,6 +3,7 @@ import { blocksSight, encodeFog, mapNoteSchema, mapTrapSchema, type MapGrid, typ
 import { blockerIndex, lineOfSight } from './vision';
 import { tokenAnchor } from './tactics';
 import { MAX_HEIGHT, RAMP_KINDS, reliefOf, type RampKind, type Relief } from './relief';
+import { HAZARD_KINDS, HAZARDS, hazardDiceSchema, hazardOfFloor, type HazardKind } from './hazards';
 import { THINGS, isThingType, ownIdOf, ownThingSchema, ownType, type OwnThing, type ThingInfo } from './mapThings';
 
 /**
@@ -142,6 +143,8 @@ export const mapPlanSchema = z
      */
     traps: z.array(planTrapSchema).max(100).optional(),
     notes: z.array(planNoteSchema).max(200).optional(),
+    /** abweichender Schaden gefährlicher Böden auf dieser Karte, fehlt er: Vorgabe aus HAZARDS */
+    hazards: z.partialRecord(z.enum(HAZARD_KINDS), hazardDiceSchema).default({}),
   })
   .refine((p) => p.things.every((t) => (ownIdOf(t.type) ? Object.hasOwn(p.own, ownIdOf(t.type)!) : isThingType(t.type))), { message: 'Unknown object' })
   .refine((p) => p.floor.length === p.cols * p.rows, { message: 'Floor does not match size' })
@@ -189,7 +192,7 @@ function cellsCut(p: MapPlan, l: Seg): [number, number][] {
 let seq = 0;
 const newId = () => `t${Date.now().toString(36)}${(seq++).toString(36)}`;
 
-export const emptyPlan = (cols: number, rows: number, floor: Floor = '.'): MapPlan => ({ v: 1, cols, rows, floor: floor.repeat(cols * rows), edges: {}, styles: {}, lines: [], cuts: {}, heights: '', ramps: {}, things: [], own: {} });
+export const emptyPlan = (cols: number, rows: number, floor: Floor = '.'): MapPlan => ({ v: 1, cols, rows, floor: floor.repeat(cols * rows), edges: {}, styles: {}, lines: [], cuts: {}, heights: '', ramps: {}, things: [], own: {}, hazards: {} });
 
 export const floorAt = (p: MapPlan, i: number, j: number): Floor => (i < 0 || j < 0 || i >= p.cols || j >= p.rows ? '.' : (p.floor[j * p.cols + i] as Floor));
 
@@ -208,6 +211,21 @@ export function planLiquids(p: MapPlan, show: (n: number) => boolean = () => tru
     return isLiquid(f) && area(halfCell(i, j, cut, true)) >= 0.5 ? f : cut.b;
   }).join('');
   return /[^.]/.test(out) ? out : '';
+}
+
+/** Boden eines Feldes; bei schräg geteilten Feldern der Boden der größeren Seite */
+function mainFloor(p: MapPlan, n: number): Floor {
+  const i = n % p.cols, j = Math.floor(n / p.cols), cut = p.cuts[`${i},${j}`];
+  return (cut && area(halfCell(i, j, cut, true)) < 0.499 ? cut.b : p.floor[n]) as Floor;
+}
+
+export const planHazardAt = (p: MapPlan) => (n: number): HazardKind | null => (n >= 0 && n < p.floor.length ? hazardOfFloor(mainFloor(p, n)) : null);
+export const hazardDice = (p: MapPlan, kind: HazardKind): string => p.hazards[kind] ?? HAZARDS[kind].dice;
+/** Schaden für diese Karte festlegen; die Vorgabe wird nicht gespeichert */
+export function setHazardDice(p: MapPlan, kind: HazardKind, dice: string): MapPlan {
+  if (hazardDice(p, kind) === dice) return p;
+  const { [kind]: _old, ...rest } = p.hazards;
+  return { ...p, hazards: dice === HAZARDS[kind].dice ? rest : { ...rest, [kind]: dice } };
 }
 
 type Owned = Pick<MapPlan, 'own'>;
@@ -612,12 +630,7 @@ export function derivePlan(p: MapPlan): { walls: MapWall[]; lights: MapLight[]; 
       c.forEach((a, n) => push(`plan-${t.id}-${n}`, a[0], a[1], c[(n + 1) % 4][0], c[(n + 1) % 4][1], 'wall'));
     }
   }
-  const hard = Array.from(p.floor, (f, n) => {
-    // geteiltes Feld: die größere Seite zählt
-    const i = n % p.cols, j = Math.floor(n / p.cols), cut = p.cuts[`${i},${j}`];
-    const main = cut && area(halfCell(i, j, cut, true)) < 0.499 ? cut.b : f;
-    return !!(FLOORS[main as Floor] as { hard?: boolean }).hard;
-  });
+  const hard = Array.from(p.floor, (_f, n) => !!(FLOORS[mainFloor(p, n)] as { hard?: boolean }).hard);
   return { walls, lights, terrain: encodeFog(hard), hardCells: hard.filter(Boolean).length };
 }
 

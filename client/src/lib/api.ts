@@ -499,6 +499,8 @@ export const api = {
   pullLever: (id: string, leverId: string) => request<{ map: StoryMapDto }>('POST', `/api/maps/${id}/levers/${leverId}/pull`),
   moveMapToken: (id: string, tokenId: string, x: number, y: number) => request<{ map: StoryMapDto }>('PUT', `/api/maps/${id}/tokens/${tokenId}`, { x, y }),
   mapSight: (id: string, from: string, to: string, signal?: AbortSignal) => request<{ sight: SightDto }>('GET', `/api/maps/${id}/sight?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`, undefined, signal),
+  applyHazard: (id: string, hazardId: string, amount: number) => request<{ map: StoryMapDto; notices: CombatNotice[] }>('POST', `/api/maps/${id}/hazards/${hazardId}/apply`, { amount }),
+  dismissHazard: (id: string, hazardId: string) => request<{ map: StoryMapDto }>('DELETE', `/api/maps/${id}/hazards/${hazardId}`),
   pingMap: (id: string, x: number, y: number) => request<void>('POST', `/api/maps/${id}/ping`, { x, y }),
   updateMap: (id: string, input: { name?: string; shown?: boolean; fogEnabled?: boolean; fog?: string; fogPainted?: string; markers?: StoryMapDto['markers']; tokens?: MapToken[]; walls?: StoryMapDto['walls']; autoFog?: boolean; lighting?: StoryMapDto['lighting']; indoor?: boolean; skies?: StoryMapDto['skies']; links?: MapLink[]; lights?: MapLight[]; traps?: StoryMapDto['traps']; notes?: StoryMapDto['notes']; terrain?: string; building?: string; floor?: number; floorLabel?: string; soundId?: string | null; weather?: StoryMapDto['weather'] }) => request<{ map: StoryMapDto }>('PUT', `/api/maps/${id}`, input),
   travelMap: (id: string, linkId: string, input: { party: boolean; encounterId?: string | null }) => request<{ map: StoryMapDto; moved: number }>('POST', `/api/maps/${id}/links/${linkId}/travel`, input),
