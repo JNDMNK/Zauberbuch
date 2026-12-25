@@ -826,11 +826,14 @@ ein fertiges Bild (Dungeon-, Stadt- oder Weltkarte), **„Selbst bauen“** öff
 (Taverne, Gruft). Werkzeuge (Tasten 1 bis 6):
 
 - **Raum:** Rechteck aufziehen, Boden und Mauern entstehen zusammen, wahlweise mit **schrägen Ecken**. Räume nebeneinander
-  teilen sich die Mauer.
-- **Boden:** zehn Böden mit Pinsel. Teilt eine schräge Mauer ein Feld, füllt der Pinsel 1 × 1 nur die Seite unter dem Zeiger.
+  teilen sich die Mauer. „Bodenart“ und „Mauerart“ schalten die Auswahl um.
+- **Boden:** 30 Böden mit Pinsel, vom Marmor über Teppich und Höhle bis Sumpf, Säure und Abgrund. Teilt eine schräge Mauer ein Feld, füllt der Pinsel 1 × 1 nur die Seite unter dem Zeiger.
 - **Mauer:** von Punkt zu Punkt ziehen, **gerade oder in jedem Winkel schräg**. Türen, Geheimtüren und Fenster kommen per Tipp
   auf eine Mauer, auch auf eine schräge. Noch ein Tipp macht wieder Mauer daraus.
-- **Objekte:** 111 Möbel, Behälter, Lichter, Verlies-, Handwerks-, Natur- und Außenobjekte aufstellen, drehen (R),
+  **17 Mauerarten:** Stein, dunkler Stein, Sandstein, Ziegel, Marmor, Holz, Fachwerk, Palisade, Fels, Hecke, Eis und Knochen
+  versperren Weg und Sicht; über **niedrige Mauer, Ruine, Zaun, Gitter und Energiewand** kann man hinwegsehen, aber nicht
+  hindurchgehen. Ein Tipp mit dem Mauer-Werkzeug (oder darüberziehen) ändert die Art einer vorhandenen Mauer.
+- **Objekte:** 192 Möbel, Behälter, Lichter, Verlies-, Handwerks-, Natur- und Außenobjekte aufstellen, drehen (R),
   verschieben, löschen (Entf). Die **Suche** findet auch verwandte Wörter (z. B. „Schatz“), Gruppen grenzen die Auswahl ein.
 - **Eigene Objekte:** „Neu bauen“ öffnet den **Objekt-Baukasten**. Dort setzt du Formen aus 18 Materialien und vorhandene
   Objekte zusammen (ziehen, vergrößern, drehen, Reihenfolge) und legst Größe (bis 6 × 6 Felder), Licht, Hindernis, flach am
@@ -840,7 +843,7 @@ ein fertiges Bild (Dungeon-, Stadt- oder Weltkarte), **„Selbst bauen“** öff
 - **Radierer** und **Bewegen**; zwei Finger oder das Mausrad zoomen immer. **Strg/⌘ + Z** macht rückgängig.
 
 **„Ausprobieren“** zeigt vor dem Speichern, was eine Figur sieht, hell oder dunkel. Beim Speichern entstehen das
-Kartenbild und daraus **Mauern, Türen, Fenster, Lichtquellen und schwieriges Gelände** (Wasser, Lava, Geröll); Säulen,
+Kartenbild und daraus **Mauern, Türen, Fenster, Lichtquellen und schwieriges Gelände** (Geröll, morsche Dielen, Eis, Sumpf, Wasser, Säure, Lava, Abgrund); Säulen,
 Statuen, Felsen und ähnliche Objekte versperren Sicht und Weg. Danach verhält sich die Karte wie jede andere, Geheimtüren sind auch im
 Bild als Mauer gezeichnet. **„Weiterbauen“** ändert die Karte später: Nebel, Figuren, Fallen, Notizen, offene Türen und
 von Hand ergänzte Mauern bleiben. Größe und Raster sind fest. Alle Böden und Objekte zeichnet die App selbst, es sind

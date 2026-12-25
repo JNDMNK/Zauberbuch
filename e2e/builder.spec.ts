@@ -65,6 +65,33 @@ test('Karte selbst bauen: Raum, schräge Mauer mit Tür, speichern und weiterbau
   expect(map.plan?.floor.split('').filter((f) => f === 's')).toHaveLength(80);
 });
 
+test('Mauerart und Boden wählen, vorhandene Mauer per Tipp ändern', async ({ page }) => {
+  await login(page, ADMIN.username, ADMIN.password);
+  const { story } = await storyWithPlayer(page, unique('Mauerarten'));
+  await page.goto(`/dm/${story.id}/maps`);
+  await page.getByRole('button', { name: 'Neue Karte' }).click();
+  await page.getByRole('button', { name: /Selbst bauen/ }).click();
+  await page.getByLabel('Name', { exact: true }).fill('Kerker');
+  await page.getByRole('button', { name: 'Leere Karte bauen' }).click();
+  await page.getByRole('button', { name: 'Marmor', exact: true }).click();
+  await page.getByRole('radio', { name: 'Mauerart' }).click();
+  await page.getByRole('button', { name: 'Ziegel', exact: true }).click();
+  const g = await grid(page, 24, 17);
+  await g.drag([2.5, 2.5], [5.5, 5.5]);
+  await page.getByRole('radio', { name: 'Mauer', exact: true }).first().click();
+  await page.getByRole('button', { name: 'Gitter', exact: true }).click();
+  await expect(page.getByText('Man sieht hindurch')).toBeVisible();
+  const h = await grid(page, 24, 17);
+  await h.tap(6, 3.5);
+  await page.getByRole('button', { name: 'Fertig' }).click();
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await expect(page.getByTestId('map-builder')).toHaveCount(0);
+  const [map] = await mapsOf(page, story.id);
+  expect(map.plan?.floor.split('').filter((f) => f === 'm')).toHaveLength(16);
+  expect(map.plan?.styles).toMatchObject({ 'v6,3': 'bars', 'v6,4': 'brick', 'h2,2': 'brick' });
+  expect(map.walls.filter((w) => w.kind === 'window')).toHaveLength(1);
+});
+
 test('Bild hochladen geht weiter über „Neue Karte“', async ({ page }) => {
   await login(page, ADMIN.username, ADMIN.password);
   const { story } = await storyWithPlayer(page, unique('Upload'));

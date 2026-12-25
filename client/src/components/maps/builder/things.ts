@@ -1,4 +1,5 @@
 import type { ThingType } from '@zauberbuch/shared';
+import { EXTRA } from './extraThings';
 import { MORE } from './moreThings';
 import { circle, flame, glow, leaves, pick, rng, rr, stone, wood, type Ctx } from './sketch';
 
@@ -6,6 +7,7 @@ import { circle, flame, glow, leaves, pick, rng, rr, stone, wood, type Ctx } fro
 type Draw = (c: Ctx, W: number, H: number) => void;
 export const DRAW: Record<ThingType, Draw> = {
   ...MORE,
+  ...EXTRA,
   table: (c, W, H) => wood(c, -W / 2 + 7, -H / 2 + 9, W - 14, H - 18),
   round: (c) => {
     c.fillStyle = '#9a6a3c';

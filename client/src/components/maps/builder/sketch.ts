@@ -89,3 +89,39 @@ export const leaves = (c: Ctx, R: number, n: number, cols: readonly string[], se
     c.fill();
   }
 };
+
+export type P = readonly [number, number];
+export const INK = '#2c221a';
+export const TAU = Math.PI * 2;
+/** Fläche mit Kontur; danach ist der Pfad noch gesetzt */
+export const paint = (c: Ctx, col: string | CanvasGradient, ink: string | null = INK, lw = 2.2) => {
+  c.fillStyle = col;
+  c.fill();
+  if (!ink) return;
+  c.strokeStyle = ink;
+  c.lineWidth = lw;
+  c.stroke();
+};
+export const disc = (c: Ctx, x: number, y: number, r: number, col: string | CanvasGradient, ink: string | null = INK, lw = 2.2) => (circle(c, x, y, r), paint(c, col, ink, lw));
+export const box = (c: Ctx, x: number, y: number, w: number, h: number, r: number, col: string | CanvasGradient, ink: string | null = INK, lw = 2.2) => (rr(c, x, y, w, h, r), paint(c, col, ink, lw));
+export const poly = (c: Ctx, pts: readonly P[], col: string | CanvasGradient, ink: string | null = INK, lw = 2.2) => {
+  c.beginPath();
+  pts.forEach(([x, y], n) => (n ? c.lineTo(x, y) : c.moveTo(x, y)));
+  c.closePath();
+  paint(c, col, ink, lw);
+};
+export const line = (c: Ctx, w: number, col: string, ...segs: (readonly [number, number, number, number])[]) => {
+  c.lineWidth = w;
+  c.strokeStyle = col;
+  c.beginPath();
+  for (const [a, b, d, e] of segs) (c.moveTo(a, b), c.lineTo(d, e));
+  c.stroke();
+};
+export const oval = (c: Ctx, x: number, y: number, rx: number, ry: number, col: string, ink: string | null = INK, a = 0, lw = 2.2) => (c.beginPath(), c.ellipse(x, y, rx, ry, a, 0, TAU), paint(c, col, ink, lw));
+export const at = (c: Ctx, x: number, y: number, draw: () => void, a = 0, k = 1) => (c.save(), c.translate(x, y), c.rotate(a), c.scale(k, k), draw(), c.restore());
+export const metal = (c: Ctx, r: number, light = '#b9bec4', dark = '#50565e') => {
+  const g = c.createRadialGradient(-r * 0.35, -r * 0.35, r * 0.1, 0, 0, r);
+  g.addColorStop(0, light), g.addColorStop(1, dark);
+  return g;
+};
+export const ring = (n: number, r: number, off = 0): P[] => Array.from({ length: n }, (_, k) => [Math.cos((k / n) * TAU + off) * r, Math.sin((k / n) * TAU + off) * r] as const);
