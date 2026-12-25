@@ -1,6 +1,6 @@
 import { Router, type Request } from 'express';
 import type { StoryMap } from '@prisma/client';
-import { characterSheetSchema, computeVisibility, computeSightArea, addExplored, encodeFogDetail, decodeFogDetail, exploredMask, sightPath, FOG_SUB, type SightArea, computeDaylight, roomShade, shadeSvg, type Daylight, type LightSource, type MapSky, mapSkySchema, lightAt, sightBetween, type SightDto, gridDistance, cellAt, tokenDistanceM, tokenCells, mapTrapSchema, mapNoteSchema, type MapTrap, type MapNote, METERS_PER_CELL, darkvisionFromText, encodeFog, type Lighting, cellIndexAt, cellRect, computeGrid, decodeFog, gridOf, mapGridSchema, mapWallSchema, doorToggleSchema, snapToGrid, type MapWall, type MapGrid, mapCreateSchema, mapMarkerSchema, mapPingSchema, mapTokenMoveSchema, mapTokenSchema, mapUpdateSchema, mapLinkSchema, mapLightSchema, mapTemplateShareSchema, mapPinInputSchema, type MapPinDto, mapTravelSchema, type MapLink, type MapLight, type MapTemplateDto, type MapMarker, type MapToken, type StoryMapDto, type MapPlan, PLAN_MAX_LIGHTS, PLAN_MAX_WALLS, derivePlan, isPlanPart, parseEdge, planLiquids, planRelief, planLevers, splitMarks, pullLever, canReach, type MapLeverDto, type Relief, mapPlanSaveSchema, mapPlanSchema, type CombatNotice, hazardApplySchema } from '@zauberbuch/shared';
+import { MAX_LINKS, arrivesAt, bindLinks, planPassages, type PlacedLink, characterSheetSchema, computeVisibility, computeSightArea, addExplored, encodeFogDetail, decodeFogDetail, exploredMask, sightPath, FOG_SUB, type SightArea, computeDaylight, roomShade, shadeSvg, type Daylight, type LightSource, type MapSky, mapSkySchema, lightAt, sightBetween, type SightDto, gridDistance, cellAt, tokenDistanceM, tokenCells, mapTrapSchema, mapNoteSchema, type MapTrap, type MapNote, METERS_PER_CELL, darkvisionFromText, encodeFog, type Lighting, cellIndexAt, cellRect, computeGrid, decodeFog, gridOf, mapGridSchema, mapWallSchema, doorToggleSchema, snapToGrid, type MapWall, type MapGrid, mapCreateSchema, mapMarkerSchema, mapPingSchema, mapTokenMoveSchema, mapTokenSchema, mapUpdateSchema, mapLinkSchema, mapLightSchema, mapTemplateShareSchema, mapPinInputSchema, type MapPinDto, mapTravelSchema, type MapLink, type MapLight, type MapTemplateDto, type MapMarker, type MapToken, type StoryMapDto, type MapPlan, PLAN_MAX_LIGHTS, PLAN_MAX_WALLS, derivePlan, isPlanPart, parseEdge, planLiquids, planRelief, planLevers, splitMarks, pullLever, canReach, type MapLeverDto, type Relief, mapPlanSaveSchema, mapPlanSchema, type CombatNotice, hazardApplySchema } from '@zauberbuch/shared';
 import { createHash } from 'node:crypto';
 import sharp from 'sharp';
 import { z } from 'zod';
@@ -406,12 +406,12 @@ mapsRouter.post('/stories/:storyId', async (req, res) => {
 
 /** Mauern, Türen, Lichter und Gelände aus dem Bauplan; das Raster steht damit genau fest */
 function fromPlan(edited: MapPlan) {
-  const { plan, traps, notes } = splitMarks(edited);
+  const { plan, traps, notes, links } = splitMarks(edited);
   const d = derivePlan(plan);
   if (d.walls.length > PLAN_MAX_WALLS || d.lights.length > PLAN_MAX_LIGHTS) throw badRequest('map_plan_too_big', 'Map plan has too many walls or lights');
   // Fallen und Notizen fehlen bei Seiten, die noch mit der vorigen Fassung offen sind: dann bleiben sie unverändert
   const marks = { ...(traps && { traps: JSON.stringify(traps) }), ...(notes && { notes: JSON.stringify(notes) }) };
-  return { ...d, base: { ...marks, plan: JSON.stringify(plan), cols: plan.cols, rows: plan.rows, gridX0: 0, gridY0: 0, cell: 1 / plan.cols, aspect: plan.rows / plan.cols } };
+  return { ...d, links, base: { ...marks, plan: JSON.stringify(plan), cols: plan.cols, rows: plan.rows, gridX0: 0, gridY0: 0, cell: 1 / plan.cols, aspect: plan.rows / plan.cols } };
 }
 const imageIdOf = (url: string) => /\/api\/dm-notes\/images\/([a-z0-9]+)/.exec(url)?.[1] ?? '';
 async function requireImage(storyId: string, url: string) {
@@ -426,10 +426,56 @@ mapsRouter.post('/stories/:storyId/built', async (req, res) => {
   const { plan, imageUrl } = validate(mapPlanSaveSchema, req.body);
   await requireImage(storyId, imageUrl);
   const d = fromPlan(plan);
-  const m = await prisma.storyMap.create({ data: { storyId, name, imageUrl, ...d.base, indoor: true, walls: JSON.stringify(d.walls), lights: JSON.stringify(d.lights), terrain: d.terrain } });
+  const links = d.links && (await withTarget(storyId, null, d.links));
+  const m = await prisma.storyMap.create({ data: { storyId, name, imageUrl, ...d.base, ...(links && { links: linksJson(links) }), indoor: true, walls: JSON.stringify(d.walls), lights: JSON.stringify(d.lights), terrain: d.terrain } });
+  if (links?.length) await connectBack(m, plan, links);
   publishToStory(storyId, { type: 'maps', storyId });
   res.status(201).json({ map: await toDto(m, true, undefined, null, req.user!.id) });
 });
+
+const linksJson = (l: PlacedLink[]) => JSON.stringify(l.map(({ back: _b, ...k }) => k));
+/** nur Übergänge zu anderen Karten dieser Geschichte (das Ziel kann während des Bauens gelöscht worden sein) */
+async function withTarget<L extends MapLink>(storyId: string, self: string | null, links: L[]): Promise<L[]> {
+  const ids = new Set((await prisma.storyMap.findMany({ where: { storyId, id: { in: links.map((l) => l.targetMapId) } }, select: { id: true } })).map((x) => x.id));
+  return links.filter((l) => l.targetMapId !== self && ids.has(l.targetMapId));
+}
+/** Übergänge nach dem Weiterbauen: die aus dem Editor, dazu von Hand gesetzte. Von Hand verschobene bleiben, wo sie sind, solange ihre Treppe es auch tut */
+async function mergeLinks(m: StoryMap, old: MapPlan, plan: MapPlan, edited: PlacedLink[]): Promise<PlacedLink[]> {
+  const before = bindLinks(old, linksOf(m));
+  const was = new Map(planPassages(old).map((q) => [q.id, q])), now = new Map(planPassages(plan).map((q) => [q.id, q]));
+  const mine = (await withTarget(m.storyId, m.id, edited)).map((l) => {
+    const b = before.find((x) => x.id === l.id), o = was.get(l.id.slice(5)), n = now.get(l.id.slice(5));
+    return b && o && n && o.x === n.x && o.y === n.y ? { ...l, x: b.x, y: b.y } : l;
+  });
+  const reachable = new Set((await withTarget(m.storyId, m.id, before)).map((l) => l.id));
+  // liegt die Zielkarte im Papierkorb, sieht der Editor den Übergang nicht: er bleibt für den Fall, dass sie zurückkommt
+  const asleep = before.filter((l) => isPlanPart(l) && !reachable.has(l.id) && now.has(l.id.slice(5)) && !mine.some((x) => x.id === l.id));
+  const links = [...mine, ...asleep, ...before.filter((l) => !isPlanPart(l))];
+  if (links.length > MAX_LINKS) throw badRequest('map_links_full', 'Too many transitions on this map');
+  return links;
+}
+/** Andere Karten nachziehen: Wege, die an einer verschobenen Treppe ankamen, und gewünschte Rückwege */
+async function connectBack(m: StoryMap, plan: MapPlan, links: PlacedLink[], old?: { plan: MapPlan; links: MapLink[] }) {
+  const now = new Map(planPassages(plan).map((q) => [q.id, q]));
+  const moved = old ? planPassages(old.plan).flatMap((o) => (now.has(o.id) && (now.get(o.id)!.x !== o.x || now.get(o.id)!.y !== o.y) ? [{ from: o, at: old.links.find((l) => l.id === `plan-${o.id}`), to: now.get(o.id)! }] : [])) : [];
+  if (!moved.length && !links.some((l) => l.back)) return;
+  for (const other of await prisma.storyMap.findMany({ where: { storyId: m.storyId, id: { not: m.id } } })) {
+    let changed = false;
+    const next = linksOf(other).map((k) => {
+      const hit = k.targetMapId === m.id ? moved.find((x) => arrivesAt(old!.plan, x.from, k, x.at)) : undefined;
+      if (!hit) return k;
+      changed = true;
+      return { ...k, tx: hit.to.x, ty: hit.to.y };
+    });
+    for (const l of links) {
+      const q = now.get(l.id.slice(5));
+      if (!l.back || !q || l.targetMapId !== other.id || next.length >= MAX_LINKS || next.some((k) => k.targetMapId === m.id && arrivesAt(plan, q, k, l))) continue;
+      changed = true;
+      next.push({ id: `l${Date.now().toString(36)}${next.length}b`, x: l.tx, y: l.ty, label: m.name.slice(0, 60), targetMapId: m.id, tx: l.x, ty: l.y });
+    }
+    if (changed) await prisma.storyMap.update({ where: { id: other.id }, data: { links: JSON.stringify(next) } });
+  }
+}
 
 /** Bauplan ändern: von Hand ergänzte Mauern, Lichter und Gelände bleiben, ebenso der Zustand der Türen */
 mapsRouter.put('/:id/plan', async (req, res) => {
@@ -449,8 +495,10 @@ mapsRouter.put('/:id/plan', async (req, res) => {
   const before = decodeFog(derivePlan(old).terrain, n);
   const hard = decodeFog(d.terrain, n);
   const terrain = encodeFog(decodeFog(m.terrain, n).map((v, i) => hard[i] || (v && !before[i])));
-  const updated = await prisma.storyMap.update({ where: { id: m.id }, data: { ...d.base, imageUrl, walls: JSON.stringify(walls), lights: JSON.stringify(lights), terrain } });
+  const links = d.links && (await mergeLinks(m, old, plan, d.links));
+  const updated = await prisma.storyMap.update({ where: { id: m.id }, data: { ...d.base, ...(links && { links: linksJson(links) }), imageUrl, walls: JSON.stringify(walls), lights: JSON.stringify(lights), terrain } });
   await syncContainers(m.id, plan);
+  if (links) await connectBack(m, plan, links, { plan: old, links: bindLinks(old, linksOf(m)) });
   // das vorige Bild hat der Editor selbst erzeugt; ohne Aufräumen wüchse die Datenbank mit jedem Speichern
   if (imageUrl !== m.imageUrl && !(await prisma.storyMap.count({ where: { imageUrl: m.imageUrl } }))) await prisma.dmNoteImage.deleteMany({ where: { id: imageIdOf(m.imageUrl), storyId: m.storyId, public: false } });
   const explored = await updateExplored(updated);
