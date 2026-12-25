@@ -107,3 +107,29 @@ test('DM-Bereich: alles in einer Leiste, Infotafel nur Beiträge und Termine', a
   await expect(p.getByRole('navigation', { name: 'Infotafel' }).getByRole('button')).toHaveCount(5);
   await p.context().close();
 });
+
+test('Neue Geschichte: doppelte Wiki-Namen stören nicht, leere Pflichtlisten werden vor dem Speichern gemeldet', async ({ page }) => {
+  failOnPageErrors(page);
+  await login(page, ADMIN.username, ADMIN.password);
+  const { entry } = await call(page.request, 'POST', '/api/wiki', { kind: 'god', name: 'Thor', data: { pantheon: 'Eigene' } });
+  try {
+    await page.goto('/admin/stories');
+    const name = unique('Doppelt ');
+    await page.getByRole('button', { name: 'Neue Geschichte' }).click();
+    await page.fill('#story-name', name);
+    await expect(page.getByRole('heading', { name: 'Götter (67)' })).toBeVisible();
+
+    // alle Bücher abgewählt: keine Sprache mehr übrig
+    const save = page.locator('form button[type=submit]');
+    await page.getByLabel('Nur ausgewählte Quellen').check();
+    await page.getByLabel(/Spielerhandbuch/).uncheck();
+    await expect(page.getByText('Wähle hier noch mindestens einen Eintrag aus: Sprachen')).toBeVisible();
+    await expect(save).toBeDisabled();
+
+    await page.getByLabel('Alle Quellen (keine Einschränkung)').check();
+    await save.click();
+    await expect(page.getByRole('heading', { name })).toBeVisible();
+  } finally {
+    await call(page.request, 'DELETE', `/api/wiki/${entry.id}`);
+  }
+});

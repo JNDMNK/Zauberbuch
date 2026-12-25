@@ -1350,6 +1350,8 @@
     "sourcesHint": "Welche Bücher in dieser Geschichte gelten. Bei aktiver Geschichte zeigen Zauberliste, Zauberbuch und Wiki nur Inhalte aus diesen Quellen, und Charakter-Assistent, Charakterbogen und Stufenaufstieg bieten nur diese an. „Homebrew / ohne Quelle“ umfasst eigene Zauber und Einträge ohne Quellenangabe.",
     "sourcesAll": "Alle Quellen (keine Einschränkung)",
     "sourcesSome": "Nur ausgewählte Quellen",
+    "invalidFields": "Diese Angaben sind ungültig: {{fields}}. Bitte prüfe sie.",
+    "emptyLists": "Wähle hier noch mindestens einen Eintrag aus: {{lists}}.",
     "sourcesNone": "Keine Quelle gewählt – in dieser Geschichte wären dann keine Inhalte verfügbar.",
     "dmHint": "Als Dungeon Master bearbeitest du hier die Einstellungen deiner Geschichten (Quellen, Lebensstile, Sprachen, Götter, Werkzeuge). Name und Mitglieder verwalten Admin und Moderatoren.",
     "sourcesAdjusted": "An die Quellen angepasst: {{added}} Sprachen, Götter und Werkzeuge angewählt, {{removed}} abgewählt – unten einzeln änderbar.",

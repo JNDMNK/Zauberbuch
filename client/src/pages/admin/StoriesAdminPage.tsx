@@ -4,8 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { LangTabs } from '../../components/LangTabs';
 import { useContentLabels } from '../../components/wiki/WikiLinks';
 import { Archive, ArchiveRestore, BookOpen, Coins, Gem, MessagesSquare, Pencil, Plus, RotateCcw, Save, Search, Swords, Trash2, X } from 'lucide-react';
-import { ADVANCEMENTS, DEFAULT_LANGUAGES, DEFAULT_LIFESTYLES, DEFAULT_TOOLS, HOMEBREW_SOURCE, sourceAllowed, type Advancement, type Lifestyle, type Locale, type Role, type StoryDto, type StoryRole } from '@zauberbuch/shared';
-import { api } from '../../lib/api';
+import { ADVANCEMENTS, DEFAULT_LANGUAGES, DEFAULT_LIFESTYLES, DEFAULT_TOOLS, HOMEBREW_SOURCE, sourceAllowed, uniqueNames, type Advancement, type Lifestyle, type Locale, type Role, type StoryDto, type StoryRole } from '@zauberbuch/shared';
+import { api, ApiError } from '../../lib/api';
 import { errorMessage } from '../../lib/errors';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
@@ -220,10 +220,13 @@ function StoryForm({ story, users, limited = false, onCancel, onSaved }: { story
     api
       .wiki()
       .then((r) => {
-        const names = r.entries
-          .filter((e) => e.kind === 'language')
-          .map((e) => e.name)
-          .sort(byName);
+        // Im Wiki darf ein Name mehrfach vorkommen (z. B. aus zwei Büchern), in der Geschichte zählt er einmal
+        const names = uniqueNames(
+          r.entries
+            .filter((e) => e.kind === 'language')
+            .map((e) => e.name)
+            .sort(byName),
+        );
         setWikiLanguages(names);
         setOptionSources((o) => ({
           ...o,
@@ -237,9 +240,9 @@ function StoryForm({ story, users, limited = false, onCancel, onSaved }: { story
           const key = e.data.pantheon || t('wiki.god.noPantheon');
           groups.set(key, [...(groups.get(key) ?? []), e.name]);
         }
-        const list = [...groups.entries()].sort(([a], [b]) => byName(a, b)).map(([label, n]) => ({ label, names: n.sort(byName) }));
+        const list = [...groups.entries()].sort(([a], [b]) => byName(a, b)).map(([label, n]) => ({ label, names: uniqueNames(n.sort(byName)) }));
         setGodGroups(list);
-        setGods((g) => g ?? list.flatMap((x) => x.names));
+        setGods((g) => g ?? uniqueNames(list.flatMap((x) => x.names)));
       })
       .catch(() => {
         setLanguages((l) => l ?? DEFAULT_LANGUAGES);
@@ -337,11 +340,30 @@ function StoryForm({ story, users, limited = false, onCancel, onSaved }: { story
       toast.success(story ? t('board.storySaved') : t('board.storyCreated'));
       onSaved();
     } catch (err) {
-      toast.error(errorMessage(t, err));
+      const fields = err instanceof ApiError && err.code === 'validation_error' ? invalidFields(err) : [];
+      toast.error(fields.length ? t('stories.invalidFields', { fields: fields.join(', ') }) : errorMessage(t, err));
     } finally {
       setBusy(false);
     }
   };
+
+  /** Überschriften der Felder, die der Server beanstandet hat */
+  const invalidFields = (err: ApiError) => {
+    const labels: Record<string, string> = {
+      name: t('board.storyName'),
+      description: t('board.storyDescription'),
+      members: t('stories.members'),
+      lifestyles: t('stories.lifestyles'),
+      languages: t('stories.languages'),
+      gods: t('stories.gods'),
+      tools: t('stories.tools'),
+      sources: t('stories.sources'),
+      advancement: t('stories.advancement'),
+    };
+    return [...new Set((err.details ?? []).map((d) => labels[d.path.split('.')[0]]).filter(Boolean))];
+  };
+  // Pflichtlisten können durch das Abwählen von Quellen leer werden
+  const emptyLists = [...(languages?.length === 0 ? [t('stories.languages')] : []), ...(tools.length === 0 ? [t('stories.tools')] : [])];
 
   const count = (role: StoryRole) => [...members.values()].filter((r) => r === role).length;
 
@@ -474,11 +496,12 @@ function StoryForm({ story, users, limited = false, onCancel, onSaved }: { story
         )}
         <OptionListEditor title={t('stories.tools')} hint={t('stories.toolsHint')} value={tools} defaults={DEFAULT_TOOLS} onChange={setTools} placeholder={t('stories.toolPlaceholder')} labelFor={labels.item} />
 
+        {emptyLists.length > 0 && <Alert>{t('stories.emptyLists', { lists: emptyLists.join(', ') })}</Alert>}
         <div className="flex flex-wrap justify-end gap-2">
           <button type="button" className="btn-secondary" onClick={onCancel} disabled={busy}>
             {t('common.cancel')}
           </button>
-          <button type="submit" className="btn-primary" disabled={busy || !name.trim() || lifestyleError(lifestyles) !== null}>
+          <button type="submit" className="btn-primary" disabled={busy || !name.trim() || lifestyleError(lifestyles) !== null || emptyLists.length > 0}>
             {busy ? <Spinner className="h-4 w-4" /> : <Save className="h-4 w-4" />}
             {story ? t('common.save') : t('board.createStory')}
           </button>
@@ -645,7 +668,7 @@ function WikiPickEditor({
   const [draft, setDraft] = useState('');
   const lower = (s: string) => s.toLocaleLowerCase('de');
   const has = (name: string) => value.some((v) => lower(v) === lower(name.trim()));
-  const allWiki = groups.flatMap((g) => g.names);
+  const allWiki = uniqueNames(groups.flatMap((g) => g.names));
   const wikiSet = new Set(allWiki.map(lower));
   const custom = value.filter((v) => !wikiSet.has(lower(v)));
   const canRemove = (n = 1) => allowEmpty || value.length > n;
