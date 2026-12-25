@@ -636,6 +636,10 @@ export function MapViewer({
   /** Figurbreite in % der Bildbreite (fast ein Feld je Größenstufe; ohne Kalibrierung fest) */
   const tokenPct = (size: number) => (map.calibrated ? size * g.cell * 92 : 2.2 * Math.max(1, size));
   const fogOn = map.fogEnabled;
+  /** Spieler und Tisch-Anzeige sähen nur Schwarz: Nebel an, aber noch nirgends aufgedeckt */
+  const allDark = fogOn && !map.fogDetail && !cells.some(Boolean);
+  /** Figuren von Spielercharakteren stehen da; ihre Sicht zählt nur beim automatischen Nebel */
+  const hasParty = map.tokens.some((tk) => tk.characterId);
   const fogOnRef = useRef(fogOn);
   fogOnRef.current = fogOn;
   /** Werkzeuge: immer sichtbar Ansehen/Ping/Messen/Schablone; DM-Werkzeuge im Dropdown (im Kampf nur Nebel und Markierung) */
@@ -816,7 +820,7 @@ export function MapViewer({
             <Presentation className="h-4 w-4" />
             {t('maps.present')}
           </button>
-          {storyId && <ShowOnDisplayButton storyId={storyId} state={displayState ?? { kind: 'map', id: map.id }} className={MENU_ITEM} />}
+          {storyId && <ShowOnDisplayButton storyId={storyId} state={displayState ?? { kind: 'map', id: map.id }} dark={allDark} className={MENU_ITEM} />}
         </>
       )}
     </MapMenu>
@@ -992,6 +996,24 @@ export function MapViewer({
         </div>
       </div>
       {subRow && <div className="text-sm">{subRow}</div>}
+      {manage && map.shown && allDark && (
+        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-amber-500 bg-amber-100 px-3 py-1.5 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200" role="status" data-testid="map-dark-hint">
+          <span className="min-w-[12rem] flex-1">{t(map.autoFog ? 'maps.allDarkAuto' : hasParty ? 'maps.allDarkParty' : 'maps.allDark')}</span>
+          {!map.autoFog && hasParty && (
+            <button type="button" className="btn-secondary !px-2 !py-0.5 text-xs" title={t('maps.autoFogHint')} onClick={() => void save({ autoFog: true })}>
+              {t('maps.autoFogOn')}
+            </button>
+          )}
+          {!map.autoFog && (
+            <button type="button" className="btn-secondary !px-2 !py-0.5 text-xs" onClick={() => all(true)}>
+              {t('maps.revealAll')}
+            </button>
+          )}
+          <button type="button" className="btn-secondary !px-2 !py-0.5 text-xs" onClick={() => void save({ fogEnabled: false })}>
+            {t('maps.fogOff')}
+          </button>
+        </div>
+      )}
       {initiative && initiative.length > 0 && (
         <ol className="flex gap-1.5 overflow-x-auto pb-0.5 text-xs" aria-label={t('maps.initiative')} data-testid="initiative-strip">
           {initiative.map((c) => {
@@ -1046,6 +1068,11 @@ export function MapViewer({
           {/* Nebel: deckend für Spieler, halbdurchsichtig für den DM */}
           {fogOn && manage && <DmFog g={g} cells={cells} detail={map.fogDetail} painted={painted.current} sight={partyPreview ? map.sight : null} />}
           {fogOn && !manage && <FogOverlay map={map} />}
+          {display && allDark && (
+            <p className="absolute inset-0 z-10 flex items-center justify-center p-6 text-center font-display text-3xl text-parchment-300" data-testid="display-dark">
+              {t('display.allDark')}
+            </p>
+          )}
           {showGrid && map.calibrated && tool !== 'grid' && <GridLines g={g} />}
           <TerrainOverlay map={map} cells={terrainCells} />
           <SharedTemplates map={map} userId={user?.id ?? null} manage={manage} onRemove={(id) => void api.removeTemplate(map.id, id).then((r) => onChange?.(r.map), (err) => toast.error(errorMessage(t, err)))} />
