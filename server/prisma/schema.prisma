@@ -796,6 +796,10 @@ model StoryMap {
   /// automatischer Nebel aus der Sicht der Spielerfiguren; Helligkeit bright | dim | dark
   autoFog    Boolean     @default(false)
   lighting   String      @default("bright")
+  /// geschlossene Räume haben ein Dach, Tageslicht nur durch Fenster und offene Türen (shared/daylight.ts); neue Karten: an
+  indoor     Boolean     @default(false)
+  /// Innenhöfe ohne Dach: JSON [{ x, y }]
+  skies      String      @default("[]")
   /// Mauern, Türen, Fenster (JSON-Liste)
   walls      String      @default("[]")
   /// Übergänge zu anderen Karten (Treppen, Türen): JSON [{ id, x, y, label, targetMapId, tx, ty }]

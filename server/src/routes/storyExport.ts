@@ -56,6 +56,8 @@ const SPECS = {
     tokens: "s",
     autoFog: "b",
     lighting: "s",
+    indoor: "b",
+    skies: "s",
     walls: "s",
     links: "s",
     terrain: "s",

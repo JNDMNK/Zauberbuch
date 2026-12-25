@@ -905,6 +905,18 @@ Dunkelsicht kommt aus dem Charakterbogen (Merkmale → „Dunkelsicht (m)“; le
 z. B. „Dunkelsicht 18 m“ oder „Darkvision 60 ft“); freie Figuren bekommen sie im Figuren-Dialog. Mit **„Sicht der
 Gruppe“** sieht der DM, was die Gruppe gerade sieht.
 
+**Tageslicht in Räumen:** *hell* und *dämmrig* gelten für draußen. Mit **„Räume sind überdacht“** (Karten-Einstellungen)
+hat jeder rundum von Mauern, Türen und Fenstern umschlossene Bereich ein Dach. Durch **Fenster** und **offene Türen**
+fällt Licht als Kegel hinein (bis 6 m, Mauern halten ihn auf), der Rest des Raums ist eine Stufe dunkler: bei *hell*
+draußen also dämmrig, bei *dämmrig* draußen dunkel. Ohne Fenster und mit geschlossener Tür ist der Raum **dunkel** –
+dort sieht nur, wer Dunkelsicht oder eine Lichtquelle hat. Über eine offene Tür zum Nebenraum geht es genauso eine
+Stufe dunkler weiter. DM, Spieler und Tisch-Anzeige sehen dämmrige und dunkle Räume abgedunkelt. **Innenhöfe:** Im
+Werkzeug „Mauern & Türen“ nimmt **„Innenhof“** einem Bereich per Klick das Dach, ein zweiter Klick setzt es wieder
+drauf. Zäune, Ruinen und niedrige Mauern tragen kein Dach, Gitter und Energiewände schon (auf früher gebauten Karten
+erst nach erneutem Speichern über „Weiterbauen“). Hat eine Mauer eine Lücke, gilt der Bereich als draußen. Neue Karten
+haben den Schalter an, Karten von früher bleiben unverändert, bis der DM ihn einschaltet. Auch das Probespiel im
+Karten-Editor rechnet damit.
+
 **Zoomen:** − / + (25 % bis 400 %) oder **Strg/⌘ + Mausrad**; **„Ganze Karte“** passt die Karte vollständig in die
 verfügbare Höhe ein. In der Kampfhilfe mit **„Nur Karte“** nutzt die Karte fast die ganze Fensterhöhe und startet
 eingepasst.
@@ -2329,7 +2341,7 @@ Browsern durch: Kampf (Schaden, Zugwechsel mit Ansage beim Spieler), Karte mit N
 nach dem Aufdecken an), Charakterbogen (automatisch speichern, nach Neuladen erhalten), Einladung per E-Mail (der
 Testserver schreibt Mails mit `SMTP_HOST=json` und `MAIL_OUTBOX_DIR` als `mails.jsonl`, der Test öffnet den Link und
 setzt das Passwort) sowie Laden und Reise. `e2e/gamenight.spec.ts` spielt einen ganzen Spielabend vom Start bis
-zum Sitzungsbericht. `e2e/sight.spec.ts` prüft die geraden Sichtkanten durch ein Fenster, `e2e/tools.spec.ts` Sichtlinie, Rückgängig, Meilensteine, Monster-Baukasten,
+zum Sitzungsbericht. `e2e/sight.spec.ts` prüft die geraden Sichtkanten durch ein Fenster, `e2e/daylight.spec.ts` das Tageslicht in Räumen, `e2e/tools.spec.ts` Sichtlinie, Rückgängig, Meilensteine, Monster-Baukasten,
 Vorbereitungs-Check und Papierkorb. `e2e/mobile.spec.ts` prüft auf Handybreite, dass nichts seitlich übersteht,
 kein Titel neben Knöpfe gequetscht wird und Aufklappmenüs im Bild bleiben. Außerdem
 müssen Leiste, Kopfzeile, Fenster und Chat die sicheren Ränder des iPhones einhalten. In GitHub Actions läuft der Job „Browser-Tests“ bei jedem Push; das Image

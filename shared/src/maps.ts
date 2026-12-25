@@ -179,6 +179,9 @@ export const mapGridSchema = z.object({
   aspect: z.number().min(0.05).max(20),
 });
 
+export const mapSkySchema = z.object({ x: unit, y: unit });
+export type MapSky = z.infer<typeof mapSkySchema>;
+
 export const mapUpdateSchema = z
   .object({
     name: z.string().trim().min(1).max(100).optional(),
@@ -190,6 +193,10 @@ export const mapUpdateSchema = z
     /** automatischer Nebel aus der Sicht der Spielerfiguren */
     autoFog: z.boolean().optional(),
     lighting: z.enum(['bright', 'dim', 'dark']).optional(),
+    /** geschlossene Räume haben ein Dach: Tageslicht nur durch Fenster und offene Türen (daylight.ts) */
+    indoor: z.boolean().optional(),
+    /** Innenhöfe: je ein Punkt in einem geschlossenen Bereich ohne Dach */
+    skies: z.array(mapSkySchema).max(100).optional(),
     /** Nebel: aufgedeckte Zellen als Base64-Bitfolge */
     fog: z.string().max(8000).optional(),
     /** mit dem Pinsel übermalte Zellen: sie sind danach ganz offen bzw. verdeckt, andere behalten ihre Sichtkanten */
@@ -237,6 +244,9 @@ export interface StoryMapDto {
   walls: MapWall[];
   autoFog: boolean;
   lighting: 'bright' | 'dim' | 'dark';
+  /** Räume sind überdacht; Innenhöfe ohne Dach – nur für den DM (Spielern sind die Schatten ins Bild eingebrannt) */
+  indoor: boolean;
+  skies: MapSky[];
   /** automatischer Nebel: gerade sichtbare Felder des Betrachters (Base64-Bitfolge), sonst leer */
   visible: string;
   /** nur DM: Sichtbereich der Gruppe mit geraden Kanten (Spielern ist er ins Bild eingebrannt) */

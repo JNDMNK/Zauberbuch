@@ -1,0 +1,3 @@
+-- AlterTable
+ALTER TABLE "StoryMap" ADD COLUMN "indoor" BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE "StoryMap" ADD COLUMN "skies" TEXT NOT NULL DEFAULT '[]';
