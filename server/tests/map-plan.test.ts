@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { FLOORS, WALL_STYLE_KEYS, seeThrough, styleOf, addRoom, addThing, addWall, changeThing, planContainers, setOwn, swapOwn, ownThingSchema, tidyPlan, computeVisibility, decodeFog, derivePlan, edgeNear, emptyPlan, encodeFog, floorAtPoint, lineNear, mapPlanSchema, paintAt, paintFloor, planGrid, reachableCells, removeLine, samplePlans, setEdges, toggleHole, type MapPlan, type MapWall } from '@zauberbuch/shared';
+import { FLOORS, WALL_STYLE_KEYS, seeThrough, styleOf, addRoom, addThing, addWall, changeThing, planContainers, setOwn, swapOwn, ownThingSchema, tidyPlan, computeVisibility, decodeFog, derivePlan, edgeNear, emptyPlan, encodeFog, floorAtPoint, lineNear, mapPlanSchema, paintAt, paintFloor, planGrid, planLiquids, reachableCells, removeLine, samplePlans, setEdges, toggleHole, type MapPlan, type MapWall } from '@zauberbuch/shared';
 import { CSRF, createUser, prisma, resetDb } from './helpers';
 
 const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
@@ -177,6 +177,28 @@ describe('Selbst gebaute Karten speichern', () => {
     expect(await prisma.dmNoteImage.count()).toBe(1);
     expect((await dm.agent.put(`/api/maps/${map.id}/plan`).set(CSRF).send({ plan: emptyPlan(12, 10), imageUrl: r.body.map.imageUrl })).status).toBe(400);
     expect((await dm.agent.put(`/api/maps/${map.id}/grid`).set(CSRF).send({ cell: 0.1, offsetX: 0, offsetY: 0, aspect: 1 })).status).toBe(409);
+  });
+
+  it('Flüssigkeiten: Spieler bekommen sie nur aus erkundeten Feldern', async () => {
+    let p = paintFloor(paintFloor(emptyPlan(4, 4, 's'), 0, 0, 2, 1, 'o'), 3, 3, 1, 1, 'l');
+    expect(planLiquids(p)).toBe('oo.............l');
+    expect(planLiquids(emptyPlan(4, 4, 'u'))).toBe('');
+    // schräg geteiltes Feld: die flüssige Seite zählt
+    p = addWall(p, { x: 2, y: 2 }, { x: 3, y: 1 });
+    expect(planLiquids(paintAt(p, 2.1, 1.1, 'f'))[6]).toBe('f');
+    expect(planLiquids(paintAt(p, 2.9, 1.9, 'O'))[6]).toBe('O');
+
+    const dm = await createUser('meister', 'dungeonmaster');
+    const frodo = await createUser('frodo');
+    const story = (await dm.agent.post('/api/stories').set(CSRF).send({ name: 'Moria', memberIds: [frodo.user.id] })).body.story;
+    const imageUrl = (await dm.agent.post(`/api/dm-notes/stories/${story.id}/images`).set(CSRF).send({ image: PNG })).body.url;
+    const { map } = (await dm.agent.post(`/api/maps/stories/${story.id}/built`).set(CSRF).send({ name: 'Schmiede', plan: p, imageUrl })).body;
+    expect(map.liquids).toBe('oo.............l');
+    const seen = async () => (await frodo.agent.get(`/api/maps/stories/${story.id}`)).body.maps[0].liquids;
+    await dm.agent.put(`/api/maps/${map.id}`).set(CSRF).send({ shown: true, fogEnabled: true, fog: encodeFog(Array.from({ length: 16 }, (_, i) => i === 1)) });
+    expect(await seen()).toBe('.o..............');
+    await dm.agent.put(`/api/maps/${map.id}`).set(CSRF).send({ fogEnabled: false });
+    expect(await seen()).toBe('oo.............l');
   });
 
   it('hochgeladene Karten bleiben, wie sie sind', async () => {

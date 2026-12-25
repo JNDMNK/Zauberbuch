@@ -1,6 +1,6 @@
 import { Router, type Request } from 'express';
 import type { StoryMap } from '@prisma/client';
-import { characterSheetSchema, computeVisibility, computeSightArea, addExplored, encodeFogDetail, decodeFogDetail, exploredMask, sightPath, FOG_SUB, type SightArea, lightAt, sightBetween, type SightDto, gridDistance, cellAt, tokenDistanceM, tokenCells, mapTrapSchema, mapNoteSchema, type MapTrap, type MapNote, METERS_PER_CELL, darkvisionFromText, encodeFog, type Lighting, cellIndexAt, cellRect, computeGrid, decodeFog, gridOf, mapGridSchema, mapWallSchema, doorToggleSchema, snapToGrid, type MapWall, type MapGrid, mapCreateSchema, mapMarkerSchema, mapPingSchema, mapTokenMoveSchema, mapTokenSchema, mapUpdateSchema, mapLinkSchema, mapLightSchema, mapTemplateShareSchema, mapPinInputSchema, type MapPinDto, mapTravelSchema, type MapLink, type MapLight, type MapTemplateDto, type MapMarker, type MapToken, type StoryMapDto, type MapPlan, PLAN_MAX_LIGHTS, PLAN_MAX_WALLS, derivePlan, isPlanPart, mapPlanSaveSchema, mapPlanSchema } from '@zauberbuch/shared';
+import { characterSheetSchema, computeVisibility, computeSightArea, addExplored, encodeFogDetail, decodeFogDetail, exploredMask, sightPath, FOG_SUB, type SightArea, lightAt, sightBetween, type SightDto, gridDistance, cellAt, tokenDistanceM, tokenCells, mapTrapSchema, mapNoteSchema, type MapTrap, type MapNote, METERS_PER_CELL, darkvisionFromText, encodeFog, type Lighting, cellIndexAt, cellRect, computeGrid, decodeFog, gridOf, mapGridSchema, mapWallSchema, doorToggleSchema, snapToGrid, type MapWall, type MapGrid, mapCreateSchema, mapMarkerSchema, mapPingSchema, mapTokenMoveSchema, mapTokenSchema, mapUpdateSchema, mapLinkSchema, mapLightSchema, mapTemplateShareSchema, mapPinInputSchema, type MapPinDto, mapTravelSchema, type MapLink, type MapLight, type MapTemplateDto, type MapMarker, type MapToken, type StoryMapDto, type MapPlan, PLAN_MAX_LIGHTS, PLAN_MAX_WALLS, derivePlan, isPlanPart, planLiquids, mapPlanSaveSchema, mapPlanSchema } from '@zauberbuch/shared';
 import { createHash } from 'node:crypto';
 import sharp from 'sharp';
 import { z } from 'zod';
@@ -98,6 +98,15 @@ function playerTerrain(m: StoryMap) {
   const n = m.cols * m.rows;
   const fog = decodeFog(m.fog, n);
   return encodeFog(decodeFog(m.terrain, n).map((v, i) => v && fog[i]));
+}
+
+/** Spieler: nur (auch teilweise) erkundete Felder, das Übrige verriete Räume hinter dem Nebel */
+function liquidsOf(m: StoryMap, dm: boolean) {
+  const plan = planOf(m);
+  if (!plan) return '';
+  if (dm || !m.fogEnabled) return planLiquids(plan);
+  const fog = decodeFog(m.fog, m.cols * m.rows), parts = decodeFogDetail(m.fogDetail);
+  return planLiquids(plan, (n) => fog[n] || parts.has(n));
 }
 
 function playerWalls(m: StoryMap) {
@@ -304,6 +313,7 @@ const baseDto = (m: StoryMap, dm: boolean, own: Set<string> = new Set(), vis: Si
   links: (dm ? linksOf(m) : playerLinks(m)).map((l) => ({ ...l, targetName: '' })),
   templates: templatesOf(m),
   terrain: dm ? m.terrain : playerTerrain(m),
+  liquids: liquidsOf(m, dm),
   lights: dm ? lightsOf(m) : [],
   traps: dm ? trapsOf(m) : [],
   notes: dm ? notesOf(m) : [],
