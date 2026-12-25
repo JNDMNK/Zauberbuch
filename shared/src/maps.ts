@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { SightArea } from './sightArea';
 import type { MapPlan } from './mapPlan';
 
 /**
@@ -191,6 +192,8 @@ export const mapUpdateSchema = z
     lighting: z.enum(['bright', 'dim', 'dark']).optional(),
     /** Nebel: aufgedeckte Zellen als Base64-Bitfolge */
     fog: z.string().max(8000).optional(),
+    /** mit dem Pinsel übermalte Zellen: sie sind danach ganz offen bzw. verdeckt, andere behalten ihre Sichtkanten */
+    fogPainted: z.string().max(8000).optional(),
     links: z.array(mapLinkSchema).max(50).optional(),
     lights: z.array(mapLightSchema).max(100).optional(),
     traps: z.array(mapTrapSchema).max(100).optional(),
@@ -224,6 +227,8 @@ export interface StoryMapDto {
   shown: boolean;
   fogEnabled: boolean;
   fog: string;
+  /** nur teilweise erkundete Felder (siehe sightArea.ts), sonst leer */
+  fogDetail: string;
   markers: MapMarker[];
   /** mine = gehört einem eigenen Charakter (darf bewegt werden) */
   /** portraitUrl: Vorschaubild des Charakterbilds aus dem Bogen (falls vorhanden) */
@@ -234,6 +239,8 @@ export interface StoryMapDto {
   lighting: 'bright' | 'dim' | 'dark';
   /** automatischer Nebel: gerade sichtbare Felder des Betrachters (Base64-Bitfolge), sonst leer */
   visible: string;
+  /** nur DM: Sichtbereich der Gruppe mit geraden Kanten (Spielern ist er ins Bild eingebrannt) */
+  sight: SightArea | null;
   /** Übergänge (Spieler: nur im aufgedeckten Bereich, mit Name der Zielkarte, falls freigegeben) */
   links: (MapLink & { targetName: string })[];
   /** für alle geteilte Schablonen */

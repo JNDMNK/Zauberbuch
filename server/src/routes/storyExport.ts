@@ -51,6 +51,7 @@ const SPECS = {
     rows: "n",
     fogEnabled: "b",
     fog: "s",
+    fogDetail: "s",
     markers: "s",
     tokens: "s",
     autoFog: "b",
