@@ -47,6 +47,8 @@ import { Modal } from '../components/Modal';
 import { TurnPlanBox } from '../components/combat/TurnPlan';
 import { CombatantCard } from '../components/combat/CombatantCard';
 import { MapViewer, type TokenCombatInfo } from '../components/maps/MapViewer';
+import { HazardBox } from '../components/maps/HazardBox';
+import { useCombatNotices } from '../components/combat/useCombatNotices';
 import { StatBlock } from '../components/bestiary/StatBlock';
 import { DamageInput, checkDamage, type DamageState } from '../components/DamageInput';
 
@@ -181,29 +183,7 @@ export function EncounterPage() {
 
   const sorted = useMemo(() => (enc ? [...enc.combatants].sort(sort === 'alpha' ? compareByName : compareByInitiative) : []), [enc, sort]);
 
-  /** Meldungen des Servers (Initiative, abgelaufene Zustände, Konzentration) anzeigen */
-  const showNotices = (notices?: CombatNotice[]) => {
-    for (const n of notices ?? []) {
-      const spell = 'note' in n && n.note ? ` (${n.note})` : '';
-      if (n.type === 'expired') toast.success(t('combat.notice.expired', { name: n.name, condition: t(`combat.conditions.${n.condition}`) + spell }));
-      else if (n.type === 'initiative') {
-        if (n.rolls.length === 0) toast.show(t('combat.initiativeNone'));
-        else toast.show(`${t('combat.initiativeRolled')}: ${n.rolls.map((r) => `${r.name} ${r.total} (${r.roll}${r.bonus ? (r.bonus > 0 ? `+${r.bonus}` : r.bonus) : ''})`).join(', ')}`);
-      } else if (n.type === 'concentrationCheck') toast.show(t('combat.notice.concentrationCheck', { name: n.name, dc: n.dc, spell }));
-      else if (n.type === 'concentrationLost') toast.show(t('combat.notice.concentrationLost', { name: n.name, spell }));
-      else if (n.type === 'wildShapeEnded') toast.show(t('combat.notice.wildShapeEnded', { name: n.name, form: n.note }));
-      else if (n.type === 'concentrationRoll') {
-        if (n.roll === null) toast.show(t('combat.notice.concentrationRequested', { name: n.name, dc: n.dc, spell }));
-        else (n.success ? toast.success : toast.error)(t(n.success ? 'combat.notice.concentrationKept' : 'combat.notice.concentrationFailed', { name: n.name, dc: n.dc, total: n.total, spell }));
-      }
-      else if (n.type === 'deathSave') {
-        const text = t(`deathSaves.results.${n.result}`, { name: n.name, roll: n.roll, successes: n.successes, failures: n.failures });
-        if (n.result === 'revived' || n.result === 'stable' || n.result === 'success') toast.success(text);
-        else if (n.result === 'dead' || n.result === 'critFailure') toast.error(text);
-        else toast.show(text);
-      }
-    }
-  };
+  const showNotices = useCombatNotices();
 
   /** Aktion ausführen und die zurückgelieferte Ansicht übernehmen */
   const act = async (fn: () => Promise<{ encounter: EncounterDto; notices?: CombatNotice[] }>) => {
@@ -733,6 +713,8 @@ export function EncounterPage() {
         </DropdownMenu>
       </div>
 
+      {/* ohne Karte im Bild stehen die Schadensvorschläge über den Kampfkarten */}
+      {manage && linkedMap && mapState === 'ok' && view === 'cards' && <HazardBox map={linkedMap} onChange={setLinkedMap} />}
       <div className={linkedMap && mapState === 'ok' && view === 'split' ? 'grid items-start gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]' : ''}>
       {linkedMap && mapState === 'ok' && view !== 'cards' && (
         <div className="xl:sticky xl:top-2">
