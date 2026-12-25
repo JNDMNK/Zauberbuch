@@ -53,3 +53,5 @@ export * from './effects';
 export * from './patch';
 export * from './trash';
 export * from './containers';
+export * from './planPiece';
+export * from './dungeon';

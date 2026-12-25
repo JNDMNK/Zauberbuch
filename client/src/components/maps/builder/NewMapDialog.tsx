@@ -1,25 +1,32 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Hammer, ImagePlus } from 'lucide-react';
+import { Dices, Hammer, ImagePlus } from 'lucide-react';
 import { FLOORS, emptyPlan, samplePlans, type Floor, type MapPlan } from '@zauberbuch/shared';
 import { Modal } from '../../Modal';
 import { Swatch } from './controls';
+import { DungeonForm } from './DungeonForm';
 import { renderPlan } from './paint';
 
 const SIZES = [['small', 16, 12], ['medium', 24, 17], ['large', 36, 26], ['huge', 50, 36]] as const;
 const GROUNDS: Floor[] = ['.', 'g', 'e', 'a', 'n', 's', 'h', 'u', 'o'];
 
-/** „Neue Karte“: Bild hochladen wie bisher oder im Editor selbst bauen (leer oder von einem Beispiel aus) */
-export function NewMapDialog({ onClose, onUpload, onBuild }: { onClose: () => void; onUpload: () => void; onBuild: (name: string, plan: MapPlan) => void }) {
+/** „Neue Karte“: Bild hochladen, im Editor selbst bauen (leer oder von einem Beispiel aus) oder einen Dungeon auswürfeln */
+export function NewMapDialog({ storyId, onClose, onUpload, onBuild }: { storyId: string; onClose: () => void; onUpload: () => void; onBuild: (name: string, plan: MapPlan) => void }) {
   const { t } = useTranslation();
-  const [build, setBuild] = useState(false);
+  const [step, setStep] = useState<'start' | 'build' | 'dungeon'>('start');
   const [name, setName] = useState('');
   const [size, setSize] = useState(1);
   const [ground, setGround] = useState<Floor>('.');
   const samples = useMemo(() => (['tavern', 'crypt', 'pass'] as const).map((k) => [k, samplePlans[k]()] as const), []);
   const start = (plan: MapPlan, fallback: string) => onBuild(name.trim() || fallback, plan);
   const card = 'flex min-h-[5.5rem] w-full items-center gap-4 rounded-xl border-2 border-parchment-400/60 p-4 text-left transition hover:border-parchment-700 hover:bg-parchment-200/60 dark:border-night-700 dark:hover:border-parchment-300 dark:hover:bg-night-700';
-  if (!build)
+  if (step === 'dungeon')
+    return (
+      <Modal open onClose={onClose} title={t('maps.builder.dungeon.title')} size="max-w-xl">
+        <DungeonForm storyId={storyId} sizes={SIZES} onBuild={onBuild} />
+      </Modal>
+    );
+  if (step === 'start')
     return (
       <Modal open onClose={onClose} title={t('maps.new')} size="max-w-xl">
         <div className="grid gap-3 sm:grid-cols-2">
@@ -30,11 +37,18 @@ export function NewMapDialog({ onClose, onUpload, onBuild }: { onClose: () => vo
               {t('maps.builder.uploadHint')}
             </span>
           </button>
-          <button type="button" className={card} onClick={() => setBuild(true)}>
+          <button type="button" className={card} onClick={() => setStep('build')}>
             <Hammer className="h-8 w-8 shrink-0" />
             <span>
               <b className="block font-display">{t('maps.builder.build')}</b>
               {t('maps.builder.buildHint')}
+            </span>
+          </button>
+          <button type="button" className={`${card} sm:col-span-2`} onClick={() => setStep('dungeon')}>
+            <Dices className="h-8 w-8 shrink-0" />
+            <span>
+              <b className="block font-display">{t('maps.builder.dungeon.title')}</b>
+              {t('maps.builder.dungeon.hint')}
             </span>
           </button>
         </div>

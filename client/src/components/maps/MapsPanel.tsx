@@ -222,6 +222,7 @@ export function MapsPanel({ storyId, readOnly }: { storyId: string; readOnly: bo
         {creating && (
           <Suspense fallback={null}>
             <NewMapDialog
+              storyId={storyId}
               onClose={() => setCreating(false)}
               onUpload={() => (setCreating(false), fileRef.current?.click())}
               onBuild={(name, plan) => (setCreating(false), setBuilder({ id: null, name, plan, indoor: true, skies: [] }))}

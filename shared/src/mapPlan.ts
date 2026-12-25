@@ -105,30 +105,35 @@ export type PlanLine = z.output<typeof lineSchema>;
 /** schräg geteiltes Feld: b = Boden auf der zweiten Seite der Linie (die erste steht in floor) */
 const cutSchema = z.object({ x1: pos, y1: pos, x2: pos, y2: pos, b: z.string().regex(new RegExp(`^[${floorChars}]$`)) });
 
-export const mapPlanSchema = z
-  .object({
-    v: z.literal(1),
-    cols: z.number().int().min(4).max(PLAN_MAX),
-    rows: z.number().int().min(4).max(PLAN_MAX),
-    /** ein Zeichen je Feld, zeilenweise */
-    floor: z.string().regex(new RegExp(`^[${floorChars}]+$`)),
-    /** „h3,4“ = obere, „v3,4“ = linke Kante des Feldes 3,4 */
-    edges: z.record(z.string().regex(/^[hv]\d{1,2},\d{1,2}$/), z.enum(['wall', 'door', 'secret', 'window'])),
-    /** Mauerart je Kante, fehlt sie: Stein */
-    styles: z.record(z.string().regex(/^[hv]\d{1,2},\d{1,2}$/), z.enum(WALL_STYLE_KEYS)).default({}),
-    lines: z.array(lineSchema).max(300).default([]),
-    cuts: z.record(z.string().regex(/^\d{1,2},\d{1,2}$/), cutSchema).default({}),
-    /** Höhenstufe je Feld (eine Ziffer, zeilenweise), leer = alles flach */
-    heights: z.string().regex(new RegExp(`^[0-${MAX_HEIGHT}]*$`)).default(''),
-    /** Aufgänge an Kliffkanten, benannt wie in edges */
-    ramps: z.record(z.string().regex(/^[hv]\d{1,2},\d{1,2}$/), z.enum(RAMP_KINDS)).default({}),
-    things: z.array(thingSchema).max(500),
-    /** eigene Objekte, die auf dieser Karte stehen */
-    own: z.record(z.string().regex(/^[a-z0-9]{1,40}$/), ownThingSchema).default({}),
-  })
-  .refine((p) => p.things.every((t) => (ownIdOf(t.type) ? Object.hasOwn(p.own, ownIdOf(t.type)!) : isThingType(t.type))), { message: 'Unknown object' })
-  .refine((p) => p.floor.length === p.cols * p.rows, { message: 'Floor does not match size' })
-  .refine((p) => !p.heights || p.heights.length === p.cols * p.rows, { message: 'Heights do not match size' });
+const planShape = z.object({
+  v: z.literal(1),
+  cols: z.number().int().min(4).max(PLAN_MAX),
+  rows: z.number().int().min(4).max(PLAN_MAX),
+  /** ein Zeichen je Feld, zeilenweise */
+  floor: z.string().regex(new RegExp(`^[${floorChars}]+$`)),
+  /** „h3,4“ = obere, „v3,4“ = linke Kante des Feldes 3,4 */
+  edges: z.record(z.string().regex(/^[hv]\d{1,2},\d{1,2}$/), z.enum(['wall', 'door', 'secret', 'window'])),
+  /** Mauerart je Kante, fehlt sie: Stein */
+  styles: z.record(z.string().regex(/^[hv]\d{1,2},\d{1,2}$/), z.enum(WALL_STYLE_KEYS)).default({}),
+  lines: z.array(lineSchema).max(300).default([]),
+  cuts: z.record(z.string().regex(/^\d{1,2},\d{1,2}$/), cutSchema).default({}),
+  /** Höhenstufe je Feld (eine Ziffer, zeilenweise), leer = alles flach */
+  heights: z.string().regex(new RegExp(`^[0-${MAX_HEIGHT}]*$`)).default(''),
+  /** Aufgänge an Kliffkanten, benannt wie in edges */
+  ramps: z.record(z.string().regex(/^[hv]\d{1,2},\d{1,2}$/), z.enum(RAMP_KINDS)).default({}),
+  things: z.array(thingSchema).max(500),
+  /** eigene Objekte, die auf dieser Karte stehen */
+  own: z.record(z.string().regex(/^[a-z0-9]{1,40}$/), ownThingSchema).default({}),
+});
+const checked = <T extends z.ZodType<z.output<typeof planShape>>>(schema: T) =>
+  schema
+    .refine((p) => p.things.every((t) => (ownIdOf(t.type) ? Object.hasOwn(p.own, ownIdOf(t.type)!) : isThingType(t.type))), { message: 'Unknown object' })
+    .refine((p) => p.floor.length === p.cols * p.rows, { message: 'Floor does not match size' })
+    .refine((p) => !p.heights || p.heights.length === p.cols * p.rows, { message: 'Heights do not match size' });
+export const mapPlanSchema = checked(planShape);
+/** Kartenstück (kopierter Bereich, Raumvorlage): ein Bauplan, der auch kleiner als eine Karte sein darf */
+const pieceSide = z.number().int().min(1).max(PLAN_MAX);
+export const planPieceSchema = checked(planShape.extend({ cols: pieceSide, rows: pieceSide }));
 export type MapPlan = z.output<typeof mapPlanSchema>;
 /** Grenzen der Karten (von Hand gesetzte Mauern und Lichter sollen daneben noch Platz haben) */
 export const PLAN_MAX_WALLS = 1800;
@@ -170,7 +175,7 @@ function cellsCut(p: MapPlan, l: Seg): [number, number][] {
 }
 
 let seq = 0;
-const newId = () => `t${Date.now().toString(36)}${(seq++).toString(36)}`;
+export const newThingId = () => `t${Date.now().toString(36)}${(seq++).toString(36)}`;
 
 export const emptyPlan = (cols: number, rows: number, floor: Floor = '.'): MapPlan => ({ v: 1, cols, rows, floor: floor.repeat(cols * rows), edges: {}, styles: {}, lines: [], cuts: {}, heights: '', ramps: {}, things: [], own: {} });
 
@@ -260,7 +265,7 @@ export function cliffNear(p: MapPlan, x: number, y: number, max = 0.5): string |
   return list.sort((a, b) => a[1] - b[1])[0]?.[0] ?? null;
 }
 
-const sameSeg = (a: Seg, b: Seg) => a.x1 === b.x1 && a.y1 === b.y1 && a.x2 === b.x2 && a.y2 === b.y2;
+export const sameSeg = (a: Seg, b: Seg) => a.x1 === b.x1 && a.y1 === b.y1 && a.x2 === b.x2 && a.y2 === b.y2;
 /** Mauer zwischen zwei Rasterkreuzungen: gerade entlang der Felder oder schräg quer hindurch; über einer vorhandenen Mauer ändert sich deren Art */
 export function addWall(p: MapPlan, a: XY, b: XY, style: WallStyle = 'stone'): MapPlan {
   if (a.x === b.x || a.y === b.y) return a.x === b.x && a.y === b.y ? p : setEdges(p, lineEdges(a, b), 'wall', style);
@@ -390,7 +395,7 @@ const clampThing = (p: MapPlan, t: Thing): Thing => {
   return { ...t, i: Math.max(0, Math.min(p.cols - s.w, t.i)), j: Math.max(0, Math.min(p.rows - s.h, t.j)) };
 };
 export function addThing(p: MapPlan, type: string, i: number, j: number, rot = 0): MapPlan {
-  return { ...p, things: [...p.things, clampThing(p, { id: newId(), type, i, j, rot })] };
+  return { ...p, things: [...p.things, clampThing(p, { id: newThingId(), type, i, j, rot })] };
 }
 export const changeThing = (p: MapPlan, id: string, c: Partial<Thing>): MapPlan => ({ ...p, things: p.things.map((t) => (t.id === id ? clampThing(p, { ...t, ...c }) : t)) });
 export const removeThing = (p: MapPlan, id: string): MapPlan => ({ ...p, things: p.things.filter((t) => t.id !== id) });
@@ -541,6 +546,7 @@ const put = (type: string, i: number, j: number, rot = 0): Step => (p) => addThi
 const lift = (i: number, j: number, w: number, h: number, level: number): Step => (p) => setHeight(p, i, j, w, h, level);
 const climb = (kind: RampKind, ...k: string[]): Step => (p) => k.reduce((q, x) => setRamp(q, x, kind), p);
 
+/** Beispiele zum Start */
 export const samplePlans: Record<'tavern' | 'crypt' | 'pass', () => MapPlan> = {
   tavern: () =>
     run(emptyPlan(24, 17, 'g'), [

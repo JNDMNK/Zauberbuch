@@ -15,7 +15,7 @@ import type { RsvpStatus, SeriesDto, EncounterSuggestion, RandomDifficulty, Terr
   GameNightDto,
   GameNightPrepareDto,
   GameNightStartInput, ChronicleEntryDto, MapLink, MapPlan,
-  OwnThing, OwnThingDto, MapLight, LootInput, DisplaySettingsDto, DisplayState, QuestBoardDto, QuestOfferInput, QuestDto, QuestInput, MapToken, RemoteBackupDto, RemoteBackupSettingsInput, AuthSessionDto, ServerStatusDto, NpcDto, NpcInput, SessionRecapDto, SessionRecapSessionDto, StoryMapDto, CalendarConfig, CalendarDto, CalendarEventInput, GameDate, CharacterVersionDto, CombatLogDto, PasskeyDto, TotpSetupDto, PartyStateDto, ShopsStateDto, TravelStateDto, CalendarFeedDto, JourneyInput, JourneyDay, ShopInput, ShopItemInput, ShopBuyInput, ShopSellInput, PartyCoinsInput, PartyItemInput, HandoutDto, HandoutInput, CombatNotice, AutoBackupSettings, BackupFileDto, PollAnswer, PollDto, PollInput, DiceRollDto, DiceStatsDto, DiceStatsRange, DmScreenDto, ServerRollInput, CharacterNoteDto, CharacterNoteInput, ChatMessageDto, ChatGroupInput, ChatMessageInput, ChatStoryDto } from '@zauberbuch/shared';
+  OwnThing, OwnThingDto, RoomTemplate, RoomTemplateDto, MapLight, LootInput, DisplaySettingsDto, DisplayState, QuestBoardDto, QuestOfferInput, QuestDto, QuestInput, MapToken, RemoteBackupDto, RemoteBackupSettingsInput, AuthSessionDto, ServerStatusDto, NpcDto, NpcInput, SessionRecapDto, SessionRecapSessionDto, StoryMapDto, CalendarConfig, CalendarDto, CalendarEventInput, GameDate, CharacterVersionDto, CombatLogDto, PasskeyDto, TotpSetupDto, PartyStateDto, ShopsStateDto, TravelStateDto, CalendarFeedDto, JourneyInput, JourneyDay, ShopInput, ShopItemInput, ShopBuyInput, ShopSellInput, PartyCoinsInput, PartyItemInput, HandoutDto, HandoutInput, CombatNotice, AutoBackupSettings, BackupFileDto, PollAnswer, PollDto, PollInput, DiceRollDto, DiceStatsDto, DiceStatsRange, DmScreenDto, ServerRollInput, CharacterNoteDto, CharacterNoteInput, ChatMessageDto, ChatGroupInput, ChatMessageInput, ChatStoryDto } from '@zauberbuch/shared';
 import type {
   MapContainerDto,
   ContainerSaveInput,
@@ -493,6 +493,10 @@ export const api = {
   createMapObject: (storyId: string, input: OwnThing) => request<{ object: OwnThingDto }>('POST', `/api/map-objects?storyId=${encodeURIComponent(storyId)}`, input),
   updateMapObject: (storyId: string, id: string, input: OwnThing) => request<{ object: OwnThingDto }>('PUT', `/api/map-objects/${id}?storyId=${encodeURIComponent(storyId)}`, input),
   deleteMapObject: (storyId: string, id: string) => request<void>('DELETE', `/api/map-objects/${id}?storyId=${encodeURIComponent(storyId)}`),
+  mapRooms: (storyId: string) => request<{ rooms: RoomTemplateDto[] }>('GET', `/api/map-rooms?storyId=${encodeURIComponent(storyId)}`),
+  createMapRoom: (storyId: string, input: RoomTemplate) => request<{ room: RoomTemplateDto }>('POST', `/api/map-rooms?storyId=${encodeURIComponent(storyId)}`, input),
+  renameMapRoom: (storyId: string, id: string, name: string) => request<{ room: RoomTemplateDto }>('PUT', `/api/map-rooms/${id}?storyId=${encodeURIComponent(storyId)}`, { name }),
+  deleteMapRoom: (storyId: string, id: string) => request<void>('DELETE', `/api/map-rooms/${id}?storyId=${encodeURIComponent(storyId)}`),
   updateMapPlan: (id: string, input: { plan: MapPlan; imageUrl: string }) => request<{ map: StoryMapDto }>('PUT', `/api/maps/${id}/plan`, input),
   setMapGrid: (id: string, input: { cell: number; offsetX: number; offsetY: number; aspect: number }) => request<{ map: StoryMapDto }>('PUT', `/api/maps/${id}/grid`, input),
   toggleDoor: (id: string, wallId: string, input: { open: boolean; locked?: boolean }) => request<{ map: StoryMapDto }>('PUT', `/api/maps/${id}/doors/${wallId}`, input),

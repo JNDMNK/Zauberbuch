@@ -554,7 +554,8 @@
     "container_item_gone": "Someone has just taken that.",
     "container_limit": "There are too many containers on this map.",
     "container_thing_gone": "This object is no longer on the map.",
-    "container_fixed": "This container belongs to an object of the map. Move it in the map editor."
+    "container_fixed": "This container belongs to an object of the map. Move it in the map editor.",
+    "map_rooms_full": "The collection of room templates is full. Delete an old template first."
   },
   "damageType": {
     "acid": "Acid",
@@ -3151,7 +3152,8 @@
         "edge": "Wall",
         "thing": "Objects",
         "erase": "Eraser",
-        "pan": "Move"
+        "pan": "Move",
+        "select": "Area"
       },
       "hints": {
         "room": "Drag a rectangle: floor and walls appear together.",
@@ -3160,7 +3162,8 @@
         "edge": "Drag from point to point, straight or diagonal. Tap a wall to change its type, or to add a door or window.",
         "thing": "Tap a free square to place an object. Tap an object to select it, drag to move it.",
         "erase": "Removes whatever you hit first: object, wall, way up, or floor including its height.",
-        "pan": "Move the map. Two fingers always move and zoom."
+        "pan": "Move the map. Two fingers always move and zoom.",
+        "select": "Drag a frame around part of the map, or place a room template."
       },
       "heightMode": "Height or way up",
       "level": "Height level",
@@ -3737,7 +3740,48 @@
       "seeThrough": "You can see through it but not pass.",
       "floorStyle": "Floor type",
       "roomPart": "Choose floor or wall",
-      "hardFloor": "Difficult terrain: every step counts double."
+      "hardFloor": "Difficult terrain: every step counts double.",
+      "area": {
+        "copy": "Copy",
+        "saveRoom": "Save as template",
+        "deselect": "Clear selection",
+        "floating": "Place map piece",
+        "place": "Place",
+        "rooms": "Room templates",
+        "rename": "Rename template",
+        "deleteRoom": "Delete template",
+        "deleteTitle": "Delete template?",
+        "deleteText": "“{{name}}” disappears for all Dungeon Masters. Maps that already contain the room do not change.",
+        "namePlaceholder": "e.g. Guard room",
+        "shared": "All Dungeon Masters can place the template on their maps.",
+        "saved": "“{{name}}” is saved as a template.",
+        "areaHint": "Drag the area somewhere else. Walls along the edge and everything fully inside the frame come along.",
+        "floatHint": "Drag the piece into position and tap “Place”. Empty rock inside it covers nothing.",
+        "tooBig": "The piece is larger than the map.",
+        "tooMuch": "That would put too many objects or diagonal walls on the map.",
+        "builtIn": {
+          "taproom": "Taproom",
+          "kitchen": "Kitchen",
+          "bedroom": "Bedroom",
+          "shrine": "Altar room",
+          "vault": "Burial chamber"
+        }
+      },
+      "dungeon": {
+        "title": "Roll a dungeon",
+        "hint": "Rooms, corridors and doors appear by themselves",
+        "style": "Style",
+        "styles": {
+          "dungeon": "Dungeon",
+          "crypt": "Crypt",
+          "sewer": "Sewer",
+          "cave": "Cave"
+        },
+        "useRooms": "Include room templates",
+        "preview": "Dungeon preview",
+        "again": "Roll again",
+        "take": "Open in editor"
+      }
     },
     "container": {
       "container": "Container",

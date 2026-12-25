@@ -554,7 +554,8 @@
     "container_item_gone": "Das hat gerade schon jemand genommen.",
     "container_limit": "Auf dieser Karte sind schon zu viele Behälter.",
     "container_thing_gone": "Dieses Objekt steht nicht mehr auf der Karte.",
-    "container_fixed": "Dieser Behälter gehört zu einem Objekt der Karte. Verschiebe ihn im Karten-Editor."
+    "container_fixed": "Dieser Behälter gehört zu einem Objekt der Karte. Verschiebe ihn im Karten-Editor.",
+    "map_rooms_full": "Die Sammlung der Raumvorlagen ist voll. Lösche zuerst eine alte Vorlage."
   },
   "damageType": {
     "acid": "Säure",
@@ -3151,7 +3152,8 @@
         "edge": "Mauer",
         "thing": "Objekte",
         "erase": "Radierer",
-        "pan": "Bewegen"
+        "pan": "Bewegen",
+        "select": "Bereich"
       },
       "hints": {
         "room": "Ziehe ein Rechteck auf: Boden und Mauern entstehen zusammen.",
@@ -3160,7 +3162,8 @@
         "edge": "Ziehe von Punkt zu Punkt, gerade oder schräg. Ein Tipp auf eine Mauer ändert ihre Art. Türen und Fenster setzt du ebenfalls mit einem Tipp.",
         "thing": "Tippe auf ein freies Feld zum Aufstellen. Ein Tipp auf ein Objekt wählt es aus, Ziehen verschiebt es.",
         "erase": "Entfernt, was du zuerst triffst: Objekt, Mauer, Aufgang oder Boden samt Höhe.",
-        "pan": "Verschiebe die Karte. Zwei Finger verschieben und zoomen immer."
+        "pan": "Verschiebe die Karte. Zwei Finger verschieben und zoomen immer.",
+        "select": "Ziehe einen Rahmen um ein Stück der Karte oder setze eine Raumvorlage ein."
       },
       "heightMode": "Höhe oder Aufgang",
       "level": "Höhenstufe",
@@ -3737,7 +3740,48 @@
       "seeThrough": "Man sieht hindurch, kommt aber nicht durch.",
       "floorStyle": "Bodenart",
       "roomPart": "Boden oder Mauer wählen",
-      "hardFloor": "Schwieriges Gelände: jeder Schritt zählt doppelt."
+      "hardFloor": "Schwieriges Gelände: jeder Schritt zählt doppelt.",
+      "area": {
+        "copy": "Kopieren",
+        "saveRoom": "Als Vorlage speichern",
+        "deselect": "Auswahl aufheben",
+        "floating": "Kartenstück einsetzen",
+        "place": "Einsetzen",
+        "rooms": "Raumvorlagen",
+        "rename": "Vorlage umbenennen",
+        "deleteRoom": "Vorlage löschen",
+        "deleteTitle": "Vorlage löschen?",
+        "deleteText": "„{{name}}“ verschwindet für alle Dungeon Master. Karten, auf denen der Raum schon steht, ändern sich nicht.",
+        "namePlaceholder": "z. B. Wachstube",
+        "shared": "Alle Dungeon Master können die Vorlage auf ihren Karten einsetzen.",
+        "saved": "„{{name}}“ ist als Vorlage gespeichert.",
+        "areaHint": "Ziehe den Bereich an eine andere Stelle. Mauern am Rand und alles, was ganz im Rahmen liegt, kommen mit.",
+        "floatHint": "Ziehe das Stück an seinen Platz und tippe auf „Einsetzen“. Leerer Fels darin überdeckt nichts.",
+        "tooBig": "Das Stück ist größer als die Karte.",
+        "tooMuch": "Auf der Karte stehen damit zu viele Objekte oder schräge Mauern.",
+        "builtIn": {
+          "taproom": "Schankraum",
+          "kitchen": "Küche",
+          "bedroom": "Schlafzimmer",
+          "shrine": "Altarraum",
+          "vault": "Grabkammer"
+        }
+      },
+      "dungeon": {
+        "title": "Dungeon auswürfeln",
+        "hint": "Räume, Gänge und Türen entstehen von selbst",
+        "style": "Stil",
+        "styles": {
+          "dungeon": "Verlies",
+          "crypt": "Gruft",
+          "sewer": "Kanalisation",
+          "cave": "Höhle"
+        },
+        "useRooms": "Raumvorlagen einbauen",
+        "preview": "Vorschau des Dungeons",
+        "again": "Neu würfeln",
+        "take": "Im Editor öffnen"
+      }
     },
     "container": {
       "container": "Behälter",
