@@ -69,10 +69,10 @@ export function MapsPanel({ storyId, readOnly }: { storyId: string; readOnly: bo
 
   const saveBuilt = async (edited: MapPlan, image: string) => {
     if (!builder) return;
-    // während des Bauens kann am Spieltisch eine Falle ausgelöst worden sein
+    // während des Bauens kann am Spieltisch eine Falle ausgelöst oder ein Übergang geändert worden sein
     const live = maps?.find((x) => x.id === builder.id);
-    const at = live && withMarks(edited, live);
-    const plan = at ? { ...edited, traps: mergeMarks(builder.plan.traps ?? [], edited.traps ?? [], at.traps!), notes: mergeMarks(builder.plan.notes ?? [], edited.notes ?? [], at.notes!) } : edited;
+    const at = live && withMarks(live.plan ?? edited, live);
+    const plan = at ? { ...edited, traps: mergeMarks(builder.plan.traps ?? [], edited.traps ?? [], at.traps!), notes: mergeMarks(builder.plan.notes ?? [], edited.notes ?? [], at.notes!), links: mergeMarks(builder.plan.links ?? [], edited.links ?? [], at.links!) } : edited;
     const { url } = await api.uploadDmNoteImage(storyId, image);
     const { map } = builder.id ? await api.updateMapPlan(builder.id, { plan, imageUrl: url }) : await api.createBuiltMap(storyId, { name: builder.name, plan, imageUrl: url });
     // die Live-Aktualisierung kann die neue Karte schon geholt haben
@@ -86,7 +86,7 @@ export function MapsPanel({ storyId, readOnly }: { storyId: string; readOnly: bo
   if (builder)
     return (
       <Suspense fallback={<PageSpinner />}>
-        <MapBuilder storyId={storyId} initial={builder.plan} name={builder.name} indoor={builder.indoor} skies={builder.skies} onClose={() => setBuilder(null)} onSave={saveBuilt} />
+        <MapBuilder storyId={storyId} initial={builder.plan} name={builder.name} indoor={builder.indoor} skies={builder.skies} mapId={builder.id} maps={maps} onClose={() => setBuilder(null)} onSave={saveBuilt} />
       </Suspense>
     );
   const open = maps.find((m) => m.id === openId);

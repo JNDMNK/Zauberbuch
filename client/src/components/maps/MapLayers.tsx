@@ -1,7 +1,7 @@
 import { useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Bomb, Flame, FlameKindling, Joystick, Lock, Pin, Signpost, StickyNote, Trash2, X } from 'lucide-react';
-import { MAP_COLORS, METERS_PER_CELL, gridOf, lightPolygons, reliefOf, sightPath, toCell, templatePath, type MapGrid, type MapLeverDto, type MapPinDto, type MapLight, type MapLink, type MapNote, type MapTrap, type StoryMapDto } from '@zauberbuch/shared';
+import { MAP_COLORS, METERS_PER_CELL, bindLinks, gridOf, onPassage, planPassages, lightPolygons, reliefOf, sightPath, toCell, templatePath, type MapGrid, type MapLeverDto, type MapPinDto, type MapLight, type MapLink, type MapNote, type MapTrap, type StoryMapDto } from '@zauberbuch/shared';
 import { Modal } from '../Modal';
 import { gridBoxStyle } from './gridStyle';
 import { withWidth } from '../../lib/imageSize';
@@ -19,7 +19,7 @@ export function LinksLayer({
   onOpenMap,
   onMove,
 }: {
-  map: StoryMapDto;
+  map: Pick<StoryMapDto, 'links'>;
   manage: boolean;
   editing: boolean;
   inCombat: boolean;
@@ -107,18 +107,34 @@ export function LinksLayer({
   );
 }
 
+/** Treppen und Leitern einer selbst gebauten Zielkarte, dort lässt sich gut ankommen */
+const passagesOf = (m: StoryMapDto | undefined) => (m?.plan ? planPassages(m.plan) : []);
+/** vorgeschlagener Ankunftspunkt: die erste Treppe, die noch nirgends hinführt, sonst die Kartenmitte */
+function arrivalOn(m: StoryMapDto | undefined): { tx: number; ty: number } {
+  const taken = m?.plan ? new Set(bindLinks(m.plan, m.links).map((l) => l.id)) : null;
+  const free = passagesOf(m).find((q) => !taken!.has(`plan-${q.id}`));
+  return free ? { tx: free.x, ty: free.y } : { tx: 0.5, ty: 0.5 };
+}
+
 /** DM: Übergang anlegen/bearbeiten – Zielkarte und Ankunftspunkt (Klick ins Vorschaubild), optional Rückweg */
 export function LinkDialog({
   map,
   maps,
   link,
+  wantsBack,
+  hasBack,
   onClose,
   onSave,
   onDelete,
 }: {
-  map: StoryMapDto;
+  /** Karte, auf der der Übergang liegt (id null = im Editor, noch nicht gespeichert) */
+  map: { id: string | null; name: string; links: { id: string }[] };
   maps: StoryMapDto[];
   link: MapLink;
+  /** im Editor: Rückweg schon vorgemerkt? */
+  wantsBack?: boolean;
+  /** im Editor: führt von der Zielkarte schon ein Weg hierher zurück? Sonst wird er nur beim Anlegen angeboten */
+  hasBack?: (targetMapId: string) => boolean;
   onClose: () => void;
   onSave: (l: MapLink, back: boolean) => void;
   onDelete?: () => void;
@@ -126,8 +142,9 @@ export function LinkDialog({
   const { t } = useTranslation();
   const others = maps.filter((m) => m.id !== map.id);
   const isNew = !map.links.some((x) => x.id === link.id);
-  const [l, setL] = useState<MapLink>({ ...link, targetMapId: link.targetMapId || others[0]?.id || '' });
-  const [back, setBack] = useState(isNew);
+  const [l, setL] = useState<MapLink>(link.targetMapId ? link : { ...link, targetMapId: others[0]?.id ?? '', ...arrivalOn(others[0]) });
+  const [back, setBack] = useState(wantsBack ?? isNew);
+  const offerBack = hasBack ? !hasBack(l.targetMapId) : isNew;
   const target = others.find((m) => m.id === l.targetMapId);
   return (
     <Modal open onClose={onClose} title={isNew ? t('maps.link.add') : t('maps.link.edit')} size="max-w-xl">
@@ -138,7 +155,7 @@ export function LinkDialog({
           className="space-y-3"
           onSubmit={(e) => {
             e.preventDefault();
-            onSave(l, isNew && back);
+            onSave(l, offerBack && back);
           }}
         >
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -148,7 +165,7 @@ export function LinkDialog({
             </label>
             <label className="block">
               <span className="label">{t('maps.link.target')}</span>
-              <select className="input" value={l.targetMapId} onChange={(e) => setL({ ...l, targetMapId: e.target.value, tx: 0.5, ty: 0.5 })}>
+              <select className="input" value={l.targetMapId} onChange={(e) => setL({ ...l, targetMapId: e.target.value, ...arrivalOn(others.find((m) => m.id === e.target.value)) })}>
                 {others.map((m) => (
                   <option key={m.id} value={m.id}>
                     {m.name}
@@ -160,21 +177,27 @@ export function LinkDialog({
           {target && (
             <div>
               <p className="label">{t('maps.link.arrival')}</p>
+              {/* so breit wie das Bild: seitliche Ränder würden den Punkt verschieben */}
               <div
-                className="relative cursor-crosshair overflow-hidden rounded border border-parchment-400/60 dark:border-night-700"
+                className="relative mx-auto w-fit cursor-crosshair overflow-hidden rounded ring-1 ring-parchment-400/60 dark:ring-night-700"
                 onClick={(e) => {
                   const r = e.currentTarget.getBoundingClientRect();
-                  setL({ ...l, tx: Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), ty: Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)) });
+                  const x = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), y = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));
+                  const q = passagesOf(target).find((k) => onPassage(target, k, x, y));
+                  setL({ ...l, tx: q?.x ?? x, ty: q?.y ?? y });
                 }}
                 data-testid="arrival-picker"
               >
-                <img src={withWidth(target.imageUrl, 960)} alt={target.name} className="block max-h-72 w-full object-contain" draggable={false} />
+                <img src={withWidth(target.imageUrl, 960)} alt={target.name} className="block max-h-72 max-w-full" draggable={false} />
+                {passagesOf(target).map((q) => (
+                  <span key={q.id} className="pointer-events-none absolute rounded border-2 border-indigo-300 bg-indigo-500/30" style={{ left: `${(q.x - q.w / 2 / target.cols) * 100}%`, top: `${(q.y - q.h / 2 / target.rows) * 100}%`, width: `${(q.w / target.cols) * 100}%`, height: `${(q.h / target.rows) * 100}%` }} />
+                ))}
                 <span className="pointer-events-none absolute h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-indigo-700 shadow" style={{ left: `${l.tx * 100}%`, top: `${l.ty * 100}%` }} />
               </div>
-              <p className="mt-1 text-xs text-parchment-700 dark:text-parchment-400">{t('maps.link.arrivalHint')}</p>
+              <p className="mt-1 text-xs text-parchment-700 dark:text-parchment-400">{t(passagesOf(target).length ? 'maps.link.arrivalHintStairs' : 'maps.link.arrivalHint')}</p>
             </div>
           )}
-          {isNew && (
+          {offerBack && (
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" checked={back} onChange={(e) => setBack(e.target.checked)} />
               {t('maps.link.back', { name: map.name })}

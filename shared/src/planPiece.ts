@@ -83,8 +83,10 @@ export function cutPiece(p: MapPlan, r: PlanRect): MapPlan {
   const inside = thingsIn(p, r), ids = new Set(inside.map((t) => t.id));
   const to: Moves = { edge: (k) => (edgeIn(k, r) ? edge(k) : null), seg: (l) => (segIn(l, r) ? { ...shiftSeg(l, -r.i, -r.j), swap: false } : null), light: (id) => (ids.has(id) ? id : null) };
   const heights = p.heights ? rows(p.heights) : '';
+  // wohin Treppen führen, gilt je Karte; beim Verschieben behalten sie ihre Kennung und damit ihr Ziel
+  const { links: _links, ...rest } = p;
   return tidyPlan({
-    ...p,
+    ...rest,
     cols: r.w,
     rows: r.h,
     // der Schaden durch Lava und Säure gilt je Karte
