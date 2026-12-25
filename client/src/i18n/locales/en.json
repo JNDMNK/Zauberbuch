@@ -3117,7 +3117,8 @@
       "noTarget": "cannot be targeted directly",
       "distance": "distance {{m}} m",
       "swap": "Swap",
-      "clear": "Pick again"
+      "clear": "Pick again",
+      "cliff": "stands higher"
     },
     "new": "New map",
     "builder": {
@@ -3140,11 +3141,13 @@
       "orSample": "Or start from an example",
       "samples": {
         "tavern": "Tavern",
-        "crypt": "Crypt"
+        "crypt": "Crypt",
+        "pass": "Rocky pass"
       },
       "tools": {
         "room": "Room",
         "floor": "Floor",
+        "height": "Height",
         "edge": "Wall",
         "thing": "Objects",
         "erase": "Eraser",
@@ -3153,11 +3156,27 @@
       "hints": {
         "room": "Drag a rectangle: floor and walls appear together.",
         "floor": "Paint the chosen floor onto the squares.",
+        "height": "Pick a level and paint it onto the squares. Whoever stands higher can look down, but nobody can see up from below.",
         "edge": "Drag from point to point, straight or diagonal. Tap a wall to change its type, or to add a door or window.",
         "thing": "Tap a free square to place an object. Tap an object to select it, drag to move it.",
-        "erase": "Removes whatever you hit first: object, wall or floor.",
+        "erase": "Removes whatever you hit first: object, wall, way up, or floor including its height.",
         "pan": "Move the map. Two fingers always move and zoom."
       },
+      "heightMode": "Height or way up",
+      "level": "Height level",
+      "levelGround": "0 (ground)",
+      "rises": {
+        "paint": "Paint height",
+        "ramp": "Ramp",
+        "stairs": "Stairs",
+        "climb": "Climbing spot"
+      },
+      "rampHints": {
+        "ramp": "Tap a cliff edge to place a ramp there. Drag to place several, tap again to remove it.",
+        "stairs": "Tap a cliff edge to place stairs there. Drag to place several, tap again to remove them.",
+        "climb": "Tap a cliff edge to make it climbable. Climbing costs double movement. Tap again to remove the spot."
+      },
+      "noCliff": "There is no cliff edge here. Paint squares of different heights first.",
       "corners": "Corners",
       "square": "Square corners",
       "bevel": "Angled corners",
@@ -3168,7 +3187,7 @@
       "done": "Done",
       "try": "Try it out",
       "tryTitle": "Test play",
-      "tryHint": "Drag the blue figure through the map. It only sees what walls and doors allow. Tap a door to open it.",
+      "tryHint": "Drag the blue figure through the map. It only sees what walls, doors and cliffs allow. Tap a door to open it.",
       "brightness": "Brightness",
       "bright": "Bright",
       "dark": "Dark",
@@ -3185,7 +3204,11 @@
         "lights_one": "{{count}} light source",
         "lights_other": "{{count}} light sources",
         "terrain_one": "{{count}} square of difficult terrain",
-        "terrain_other": "{{count}} squares of difficult terrain"
+        "terrain_other": "{{count}} squares of difficult terrain",
+        "levels_one": "{{count}} height level",
+        "levels_other": "{{count}} height levels",
+        "ramps_one": "{{count}} way up",
+        "ramps_other": "{{count}} ways up"
       },
       "leaveTitle": "Discard changes?",
       "leaveText": "You have not saved the map yet.",

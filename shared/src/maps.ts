@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { SightArea } from './sightArea';
 import type { MapPlan } from './mapPlan';
+import type { Relief } from './relief';
 
 /**
  * Karten je Geschichte: Bild (aus den DM-Notizen hochgeladen), Markierungen und Nebel des Krieges als Raster
@@ -259,6 +260,9 @@ export interface StoryMapDto {
   terrain: string;
   /** selbst gebaute Karten: Flüssigkeit je Feld für die Bewegung (planLiquids; Spieler: nur erkundete Felder), sonst leer */
   liquids: string;
+  /** Höhenstufen und Aufgänge selbst gebauter Karten, siehe Relief (Spieler: nur erkundete Felder), leer = flach */
+  heights: string;
+  ramps: Relief['ramps'];
   /** feste Lichtquellen – nur für den DM */
   lights: MapLight[];
   /** Notiz-Nadeln der Spieler (eigene + geteilte) */

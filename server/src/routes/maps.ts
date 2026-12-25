@@ -1,6 +1,6 @@
 import { Router, type Request } from 'express';
 import type { StoryMap } from '@prisma/client';
-import { characterSheetSchema, computeVisibility, computeSightArea, addExplored, encodeFogDetail, decodeFogDetail, exploredMask, sightPath, FOG_SUB, type SightArea, computeDaylight, roomShade, shadeSvg, type Daylight, type LightSource, type MapSky, mapSkySchema, lightAt, sightBetween, type SightDto, gridDistance, cellAt, tokenDistanceM, tokenCells, mapTrapSchema, mapNoteSchema, type MapTrap, type MapNote, METERS_PER_CELL, darkvisionFromText, encodeFog, type Lighting, cellIndexAt, cellRect, computeGrid, decodeFog, gridOf, mapGridSchema, mapWallSchema, doorToggleSchema, snapToGrid, type MapWall, type MapGrid, mapCreateSchema, mapMarkerSchema, mapPingSchema, mapTokenMoveSchema, mapTokenSchema, mapUpdateSchema, mapLinkSchema, mapLightSchema, mapTemplateShareSchema, mapPinInputSchema, type MapPinDto, mapTravelSchema, type MapLink, type MapLight, type MapTemplateDto, type MapMarker, type MapToken, type StoryMapDto, type MapPlan, PLAN_MAX_LIGHTS, PLAN_MAX_WALLS, derivePlan, isPlanPart, planLiquids, mapPlanSaveSchema, mapPlanSchema } from '@zauberbuch/shared';
+import { characterSheetSchema, computeVisibility, computeSightArea, addExplored, encodeFogDetail, decodeFogDetail, exploredMask, sightPath, FOG_SUB, type SightArea, computeDaylight, roomShade, shadeSvg, type Daylight, type LightSource, type MapSky, mapSkySchema, lightAt, sightBetween, type SightDto, gridDistance, cellAt, tokenDistanceM, tokenCells, mapTrapSchema, mapNoteSchema, type MapTrap, type MapNote, METERS_PER_CELL, darkvisionFromText, encodeFog, type Lighting, cellIndexAt, cellRect, computeGrid, decodeFog, gridOf, mapGridSchema, mapWallSchema, doorToggleSchema, snapToGrid, type MapWall, type MapGrid, mapCreateSchema, mapMarkerSchema, mapPingSchema, mapTokenMoveSchema, mapTokenSchema, mapUpdateSchema, mapLinkSchema, mapLightSchema, mapTemplateShareSchema, mapPinInputSchema, type MapPinDto, mapTravelSchema, type MapLink, type MapLight, type MapTemplateDto, type MapMarker, type MapToken, type StoryMapDto, type MapPlan, PLAN_MAX_LIGHTS, PLAN_MAX_WALLS, derivePlan, isPlanPart, parseEdge, planLiquids, planRelief, type Relief, mapPlanSaveSchema, mapPlanSchema } from '@zauberbuch/shared';
 import { createHash } from 'node:crypto';
 import sharp from 'sharp';
 import { z } from 'zod';
@@ -110,6 +110,24 @@ function liquidsOf(m: StoryMap, dm: boolean) {
   return planLiquids(plan, (n) => fog[n] || parts.has(n));
 }
 
+/** Höhenstufen der Karte (null = flach); der Bauplan wird nur gelesen, wenn er welche hat */
+const reliefIn = (m: StoryMap): Relief | null => {
+  const plan = /"heights":"\d/.test(m.plan ?? '') ? planOf(m) : null;
+  return plan && planRelief(plan);
+};
+/** Spieler: nur erkundete Felder und Aufgänge daran, das Übrige verriete Berge hinter dem Nebel */
+function reliefFor(m: StoryMap, dm: boolean): Relief {
+  const r = reliefIn(m);
+  if (!r || dm || !m.fogEnabled) return r ?? { heights: '', ramps: {} };
+  const fog = decodeFog(m.fog, m.cols * m.rows);
+  const open = (i: number, j: number) => i >= 0 && j >= 0 && fog[j * m.cols + i];
+  const ramps = Object.entries(r.ramps).filter(([k]) => {
+    const { dir, i, j } = parseEdge(k);
+    return open(i, j) || (dir === 'h' ? open(i, j - 1) : open(i - 1, j));
+  });
+  return { heights: Array.from(r.heights, (h, n) => (fog[n] ? h : '.')).join(''), ramps: Object.fromEntries(ramps) };
+}
+
 function playerWalls(m: StoryMap) {
   const cells = decodeFog(m.fog, m.cols * m.rows);
   // Linien liegen meist genau auf einer Zellgrenze: sichtbar, sobald eine der beiden Seiten aufgedeckt ist
@@ -215,6 +233,7 @@ async function visibilityOf(m: StoryMap, who: 'party' | Set<string>): Promise<Si
     viewers.map((t) => ({ x: t.x, y: t.y, darkvision: Math.max(dv.get(t.characterId!) ?? 0, t.darkvision ?? 0) })),
     lampsOf(m),
     daylightOf(m),
+    reliefIn(m),
   ];
   return { cells: computeVisibility(...args), area: computeSightArea(...args) };
 }
@@ -323,6 +342,7 @@ const baseDto = (m: StoryMap, dm: boolean, own: Set<string> = new Set(), vis: Si
   templates: templatesOf(m),
   terrain: dm ? m.terrain : playerTerrain(m),
   liquids: liquidsOf(m, dm),
+  ...reliefFor(m, dm),
   lights: dm ? lightsOf(m) : [],
   traps: dm ? trapsOf(m) : [],
   notes: dm ? notesOf(m) : [],
@@ -568,7 +588,7 @@ async function bakeShade(image: Buffer, m: StoryMap, area: SightArea | null): Pr
   const g = gridOf(m);
   const fx = (x: number) => (g.gridX0 + x * g.cell) * w;
   const fy = (y: number) => ((g.gridY0 + y * g.cell) / g.aspect) * h;
-  const shade = shadeSvg(roomShade(g, wallsOf(m), day, lampsOf(m)), 'shade', fx, fy);
+  const shade = shadeSvg(roomShade(g, wallsOf(m), day, lampsOf(m), reliefIn(m)), 'shade', fx, fy);
   const seen = area && `<clipPath id="lit"><path d="${sightPath(area.lit, fx, fy)}"/></clipPath><mask id="seen" maskUnits="userSpaceOnUse" x="0" y="0" width="${w}" height="${h}"><path fill="#fff" d="${sightPath(area.near, fx, fy)}"/><path fill="#fff" clip-path="url(#lit)" d="${sightPath(area.far, fx, fy)}"/></mask>`;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">${seen ? `<defs>${seen}</defs><g mask="url(#seen)">${shade}</g>` : shade}</svg>`;
   return sharp(image).composite([{ input: Buffer.from(svg), top: 0, left: 0 }]).png({ compressionLevel: 1 }).toBuffer();
@@ -764,7 +784,8 @@ mapsRouter.get('/:id/sight', async (req, res) => {
   const lights = lampsOf(m), day = daylightOf(m);
   const dv = await darkvisionOf([from, to].flatMap((t) => (t.characterId ? [t.characterId] : [])));
   const darkvision = (t: typeof from) => (dm || t.characterId ? Math.max(t.characterId ? (dv.get(t.characterId) ?? 0) : 0, t.darkvision ?? 0) : null);
-  const look = (a: typeof from, b: typeof from) => sightBetween(g, walls, a, b, others, lightAt(g, walls, lighting, lights, b, day), darkvision(a));
+  const relief = reliefIn(m);
+  const look = (a: typeof from, b: typeof from) => sightBetween(g, walls, a, b, others, lightAt(g, walls, lighting, lights, b, day, relief), darkvision(a), relief);
   const sight: SightDto = { fromId: from.id, toId: to.id, distanceM: tokenDistanceM(g, from, to), forth: look(from, to), back: look(to, from) };
   res.json({ sight });
 });

@@ -16,7 +16,7 @@ export function NewMapDialog({ onClose, onUpload, onBuild }: { onClose: () => vo
   const [name, setName] = useState('');
   const [size, setSize] = useState(1);
   const [ground, setGround] = useState<Floor>('.');
-  const samples = useMemo(() => (['tavern', 'crypt'] as const).map((k) => [k, samplePlans[k]()] as const), []);
+  const samples = useMemo(() => (['tavern', 'crypt', 'pass'] as const).map((k) => [k, samplePlans[k]()] as const), []);
   const start = (plan: MapPlan, fallback: string) => onBuild(name.trim() || fallback, plan);
   const card = 'flex min-h-[5.5rem] w-full items-center gap-4 rounded-xl border-2 border-parchment-400/60 p-4 text-left transition hover:border-parchment-700 hover:bg-parchment-200/60 dark:border-night-700 dark:hover:border-parchment-300 dark:hover:bg-night-700';
   if (!build)

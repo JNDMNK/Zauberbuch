@@ -29,6 +29,7 @@ export * from './mapPlan';
 export * from './npcs';
 export * from './quests';
 export * from './vision';
+export * from './relief';
 export * from './sightArea';
 export * from './daylight';
 export * from './tactics';

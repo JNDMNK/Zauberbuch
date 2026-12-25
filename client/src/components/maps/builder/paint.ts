@@ -1,7 +1,8 @@
-import { THINGS, derivePlan, floorAt, floorAtPoint, halfCell, isThingType, lightPolygons, planGrid, sightPath, sizeOf, thingInfo, ownIdOf, type Floor, type MapPlan, type OwnThing, type Thing, type WallStyle } from '@zauberbuch/shared';
+import { THINGS, derivePlan, floorAt, floorAtPoint, halfCell, isThingType, lightPolygons, planGrid, planRelief, sightPath, sizeOf, thingInfo, ownIdOf, type Floor, type MapPlan, type OwnThing, type Thing, type WallStyle } from '@zauberbuch/shared';
 import { S, canvas, rng, type Ctx } from './sketch';
 import { DRAW } from './things';
 import { SOFT, isWet, tile } from './tiles';
+import { drawRelief } from './relief';
 import { drawStyle, shadowed, walls } from './walls';
 import { drawOwn } from './own';
 
@@ -124,6 +125,7 @@ export function renderPlan(p: MapPlan, px: number, target?: HTMLCanvasElement, g
   const k = px / S;
   c.setTransform(k, 0, 0, k, 0, 0);
   floors(c, p);
+  drawRelief(c, p, k);
   if (grid) {
     c.strokeStyle = 'rgba(20,14,8,.2)';
     c.lineWidth = 1.4;
@@ -139,7 +141,7 @@ export function renderPlan(p: MapPlan, px: number, target?: HTMLCanvasElement, g
   const g = planGrid(p);
   const lamps = p.things.filter((t) => shines(p, t.type));
   const centre = (t: Thing) => { const s = sizeOf(p, t); return { x: (t.i + s.w / 2) / p.cols, y: (t.j + s.h / 2) / p.rows, radius: 1.5 + Math.max(s.w, s.h) / 2 }; };
-  const shapes = lamps.length ? lightPolygons(g, derivePlan(p).walls, lamps.map(centre)) : [];
+  const shapes = lamps.length ? lightPolygons(g, derivePlan(p).walls, lamps.map(centre), planRelief(p)) : [];
   const falls = new Map(lamps.map((t, n) => [t, shapes[n]]));
   const place = (t: Thing) => {
     const shape = falls.get(t);

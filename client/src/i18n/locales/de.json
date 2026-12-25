@@ -3117,7 +3117,8 @@
       "noTarget": "nicht direkt anvisierbar",
       "distance": "Entfernung {{m}} m",
       "swap": "Tauschen",
-      "clear": "Neu wählen"
+      "clear": "Neu wählen",
+      "cliff": "steht höher"
     },
     "new": "Neue Karte",
     "builder": {
@@ -3140,11 +3141,13 @@
       "orSample": "Oder mit einem Beispiel beginnen",
       "samples": {
         "tavern": "Taverne",
-        "crypt": "Gruft"
+        "crypt": "Gruft",
+        "pass": "Felsenpass"
       },
       "tools": {
         "room": "Raum",
         "floor": "Boden",
+        "height": "Höhe",
         "edge": "Mauer",
         "thing": "Objekte",
         "erase": "Radierer",
@@ -3153,11 +3156,27 @@
       "hints": {
         "room": "Ziehe ein Rechteck auf: Boden und Mauern entstehen zusammen.",
         "floor": "Male den gewählten Boden auf die Felder.",
+        "height": "Wähle eine Stufe und male sie auf die Felder. Wer höher steht, sieht hinunter, aber von unten sieht niemand hinauf.",
         "edge": "Ziehe von Punkt zu Punkt, gerade oder schräg. Ein Tipp auf eine Mauer ändert ihre Art. Türen und Fenster setzt du ebenfalls mit einem Tipp.",
         "thing": "Tippe auf ein freies Feld zum Aufstellen. Ein Tipp auf ein Objekt wählt es aus, Ziehen verschiebt es.",
-        "erase": "Entfernt, was du zuerst triffst: Objekt, Mauer oder Boden.",
+        "erase": "Entfernt, was du zuerst triffst: Objekt, Mauer, Aufgang oder Boden samt Höhe.",
         "pan": "Verschiebe die Karte. Zwei Finger verschieben und zoomen immer."
       },
+      "heightMode": "Höhe oder Aufgang",
+      "level": "Höhenstufe",
+      "levelGround": "0 (Grund)",
+      "rises": {
+        "paint": "Höhe malen",
+        "ramp": "Rampe",
+        "stairs": "Treppe",
+        "climb": "Kletterstelle"
+      },
+      "rampHints": {
+        "ramp": "Tippe auf eine Kliffkante, dort entsteht eine Rampe. Ziehen setzt mehrere, ein zweiter Tipp entfernt sie.",
+        "stairs": "Tippe auf eine Kliffkante, dort entsteht eine Treppe. Ziehen setzt mehrere, ein zweiter Tipp entfernt sie.",
+        "climb": "Tippe auf eine Kliffkante, dort kann man klettern. Das kostet doppelte Bewegung. Ein zweiter Tipp entfernt die Stelle."
+      },
+      "noCliff": "Hier ist keine Kliffkante. Male zuerst verschieden hohe Felder.",
       "corners": "Ecken",
       "square": "Gerade Ecken",
       "bevel": "Schräge Ecken",
@@ -3168,7 +3187,7 @@
       "done": "Fertig",
       "try": "Ausprobieren",
       "tryTitle": "Probespiel",
-      "tryHint": "Ziehe die blaue Figur durch die Karte. Sie sieht nur, was Mauern und Türen freigeben. Tippe auf eine Tür, um sie zu öffnen.",
+      "tryHint": "Ziehe die blaue Figur durch die Karte. Sie sieht nur, was Mauern, Türen und Kliffs freigeben. Tippe auf eine Tür, um sie zu öffnen.",
       "brightness": "Helligkeit",
       "bright": "Hell",
       "dark": "Dunkel",
@@ -3185,7 +3204,11 @@
         "lights_one": "{{count}} Lichtquelle",
         "lights_other": "{{count}} Lichtquellen",
         "terrain_one": "{{count}} Feld schwieriges Gelände",
-        "terrain_other": "{{count}} Felder schwieriges Gelände"
+        "terrain_other": "{{count}} Felder schwieriges Gelände",
+        "levels_one": "{{count}} Höhenstufe",
+        "levels_other": "{{count}} Höhenstufen",
+        "ramps_one": "{{count}} Aufgang",
+        "ramps_other": "{{count}} Aufgänge"
       },
       "leaveTitle": "Änderungen verwerfen?",
       "leaveText": "Du hast die Karte noch nicht gespeichert.",

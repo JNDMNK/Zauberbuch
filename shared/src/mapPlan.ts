@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { encodeFog, type MapGrid, type MapLight, type MapWall } from './maps';
+import { MAX_HEIGHT, RAMP_KINDS, reliefOf, type RampKind, type Relief } from './relief';
 import { THINGS, isThingType, ownIdOf, ownThingSchema, ownType, type OwnThing, type ThingInfo } from './mapThings';
 
 /**
@@ -117,12 +118,17 @@ export const mapPlanSchema = z
     styles: z.record(z.string().regex(/^[hv]\d{1,2},\d{1,2}$/), z.enum(WALL_STYLE_KEYS)).default({}),
     lines: z.array(lineSchema).max(300).default([]),
     cuts: z.record(z.string().regex(/^\d{1,2},\d{1,2}$/), cutSchema).default({}),
+    /** Höhenstufe je Feld (eine Ziffer, zeilenweise), leer = alles flach */
+    heights: z.string().regex(new RegExp(`^[0-${MAX_HEIGHT}]*$`)).default(''),
+    /** Aufgänge an Kliffkanten, benannt wie in edges */
+    ramps: z.record(z.string().regex(/^[hv]\d{1,2},\d{1,2}$/), z.enum(RAMP_KINDS)).default({}),
     things: z.array(thingSchema).max(500),
     /** eigene Objekte, die auf dieser Karte stehen */
     own: z.record(z.string().regex(/^[a-z0-9]{1,40}$/), ownThingSchema).default({}),
   })
   .refine((p) => p.things.every((t) => (ownIdOf(t.type) ? Object.hasOwn(p.own, ownIdOf(t.type)!) : isThingType(t.type))), { message: 'Unknown object' })
-  .refine((p) => p.floor.length === p.cols * p.rows, { message: 'Floor does not match size' });
+  .refine((p) => p.floor.length === p.cols * p.rows, { message: 'Floor does not match size' })
+  .refine((p) => !p.heights || p.heights.length === p.cols * p.rows, { message: 'Heights do not match size' });
 export type MapPlan = z.output<typeof mapPlanSchema>;
 /** Grenzen der Karten (von Hand gesetzte Mauern und Lichter sollen daneben noch Platz haben) */
 export const PLAN_MAX_WALLS = 1800;
@@ -166,7 +172,7 @@ function cellsCut(p: MapPlan, l: Seg): [number, number][] {
 let seq = 0;
 const newId = () => `t${Date.now().toString(36)}${(seq++).toString(36)}`;
 
-export const emptyPlan = (cols: number, rows: number, floor: Floor = '.'): MapPlan => ({ v: 1, cols, rows, floor: floor.repeat(cols * rows), edges: {}, styles: {}, lines: [], cuts: {}, things: [], own: {} });
+export const emptyPlan = (cols: number, rows: number, floor: Floor = '.'): MapPlan => ({ v: 1, cols, rows, floor: floor.repeat(cols * rows), edges: {}, styles: {}, lines: [], cuts: {}, heights: '', ramps: {}, things: [], own: {} });
 
 export const floorAt = (p: MapPlan, i: number, j: number): Floor => (i < 0 || j < 0 || i >= p.cols || j >= p.rows ? '.' : (p.floor[j * p.cols + i] as Floor));
 
@@ -219,6 +225,39 @@ export function paintAt(p: MapPlan, x: number, y: number, f: Floor): MapPlan {
   if (!firstSide(cut, x, y)) return { ...p, cuts: { ...p.cuts, [key]: { ...cut, b: f } } };
   const n = j * p.cols + i;
   return { ...p, floor: p.floor.slice(0, n) + f + p.floor.slice(n + 1) };
+}
+
+// ---------------------------------------------------------------- Höhenstufen
+
+export const levelOf = (p: MapPlan, i: number, j: number): number => (i < 0 || j < 0 || i >= p.cols || j >= p.rows ? 0 : Number(p.heights[j * p.cols + i] ?? 0));
+export const planRelief = (p: MapPlan): Relief | null => reliefOf({ heights: p.heights, ramps: p.ramps });
+/** Stufen auf beiden Seiten einer Kante; null am Kartenrand oder wenn beide gleich hoch sind */
+export function cliffAt(p: MapPlan, key: string): { low: number; high: number; /** liegt die tiefere Seite rechts bzw. unten? */ after: boolean } | null {
+  const e = parseEdge(key);
+  if (e.dir === 'h' ? e.j < 1 || e.j >= p.rows : e.i < 1 || e.i >= p.cols) return null;
+  const a = e.dir === 'h' ? levelOf(p, e.i, e.j - 1) : levelOf(p, e.i - 1, e.j), b = levelOf(p, e.i, e.j);
+  return a === b ? null : { low: Math.min(a, b), high: Math.max(a, b), after: b < a };
+}
+/** Felder auf eine Stufe bringen; Aufgänge ohne Höhenunterschied fallen weg */
+export function setHeight(p: MapPlan, i0: number, j0: number, w: number, h: number, level: number): MapPlan {
+  const a = (p.heights || '0'.repeat(p.cols * p.rows)).split('');
+  for (let j = Math.max(0, j0); j < Math.min(p.rows, j0 + h); j++) for (let i = Math.max(0, i0); i < Math.min(p.cols, i0 + w); i++) a[j * p.cols + i] = String(level);
+  const joined = a.join(''), heights = /[^0]/.test(joined) ? joined : '';
+  if (heights === p.heights) return p;
+  const next = { ...p, heights };
+  return { ...next, ramps: Object.fromEntries(Object.entries(p.ramps).filter(([k]) => cliffAt(next, k))) };
+}
+/** Aufgang setzen (null = entfernen); ohne Kliffkante an dieser Stelle ändert sich nichts */
+export function setRamp(p: MapPlan, key: string, kind: RampKind | null): MapPlan {
+  if ((p.ramps[key] ?? null) === kind || (kind && !cliffAt(p, key))) return p;
+  const { [key]: _old, ...rest } = p.ramps;
+  return { ...p, ramps: kind ? { ...rest, [key]: kind } : rest };
+}
+/** nächste Kliffkante zu einem Punkt (in Feldern) */
+export function cliffNear(p: MapPlan, x: number, y: number, max = 0.5): string | null {
+  const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j;
+  const list = ([[`h${i},${j}`, v], [`h${i},${j + 1}`, 1 - v], [`v${i},${j}`, u], [`v${i + 1},${j}`, 1 - u]] as [string, number][]).filter(([k, d]) => d <= max && cliffAt(p, k));
+  return list.sort((a, b) => a[1] - b[1])[0]?.[0] ?? null;
 }
 
 const sameSeg = (a: Seg, b: Seg) => a.x1 === b.x1 && a.y1 === b.y1 && a.x2 === b.x2 && a.y2 === b.y2;
@@ -499,8 +538,10 @@ const room = (i: number, j: number, w: number, h: number, f: Floor, bevel = fals
 const fill = (i: number, j: number, w: number, h: number, f: Floor): Step => (p) => paintFloor(p, i, j, w, h, f);
 const edge = (kind: EdgeKind | null, ...k: string[]): Step => (p) => setEdges(p, k, kind);
 const put = (type: string, i: number, j: number, rot = 0): Step => (p) => addThing(p, type, i, j, rot);
+const lift = (i: number, j: number, w: number, h: number, level: number): Step => (p) => setHeight(p, i, j, w, h, level);
+const climb = (kind: RampKind, ...k: string[]): Step => (p) => k.reduce((q, x) => setRamp(q, x, kind), p);
 
-export const samplePlans: Record<'tavern' | 'crypt', () => MapPlan> = {
+export const samplePlans: Record<'tavern' | 'crypt' | 'pass', () => MapPlan> = {
   tavern: () =>
     run(emptyPlan(24, 17, 'g'), [
       fill(0, 14, 24, 2, 'e'), fill(9, 12, 2, 2, 'e'), fill(20, 1, 3, 4, 'o'), fill(19, 2, 1, 2, 'o'), fill(21, 5, 2, 1, 'o'),
@@ -524,5 +565,13 @@ export const samplePlans: Record<'tavern' | 'crypt', () => MapPlan> = {
       put('chest', 13, 1), put('chest', 14, 1), put('candles', 12, 3),
       put('tomb', 20, 5), put('tomb', 22, 5), put('tomb', 20, 10), put('tomb', 22, 10), put('bones', 21, 7), put('torch', 21, 11),
       put('bones', 5, 14), put('bones', 9, 15), put('rock', 10, 13),
+    ]),
+  pass: () =>
+    run(emptyPlan(24, 17, 'g'), [
+      fill(0, 7, 24, 2, 'e'), fill(17, 0, 2, 7, 'o'), fill(17, 9, 2, 8, 'o'), fill(17, 7, 2, 2, 'w'),
+      lift(1, 0, 14, 6, 1), lift(3, 0, 10, 5, 2), lift(5, 0, 6, 3, 3), lift(2, 11, 12, 6, 1), lift(4, 13, 7, 4, 2), lift(21, 0, 3, 5, 1), lift(20, 12, 4, 5, 1),
+      fill(3, 0, 10, 5, 'v'), fill(5, 0, 6, 3, 'n'), fill(4, 13, 7, 4, 'v'),
+      climb('ramp', 'h13,6', 'h14,6', 'h12,11', 'h13,11'), climb('stairs', 'v13,2', 'h7,3', 'v11,14'), climb('climb', 'v5,1', 'h22,5'),
+      put('fire', 7, 1), put('tent', 5, 14), put('bush', 1, 3), put('rock', 14, 1), put('tree', 2, 14), put('tree', 12, 15), put('tree', 22, 2), put('bush', 21, 14), put('tree', 15, 10), put('rock', 16, 4), put('bush', 0, 9), put('tree', 20, 9),
     ]),
 };

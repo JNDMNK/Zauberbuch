@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, BrickWall, Check, DoorClosed, DoorOpen, Eraser, Hand, Lightbulb, Maximize, Minus, Moon, Paintbrush, Pencil, Play, Plus, Redo2, RotateCw, Sofa, SquareDashed, Sun, Trash2, Undo2 } from 'lucide-react';
-import { FLOORS, WALL_STYLE_KEYS, seeThrough, addThing, addWall, addRoom, changeThing, addExplored, computeDaylight, roomShade, computeSightArea, computeVisibility, derivePlan, edgeNear, floorAt, lineLength, lineNear, onLine, ownIdOf, ownType, paintAt, paintFloor, parseEdge, planGrid, removeLine, removeThing, setEdges, setOwn, sizeOf, swapOwn, thingAt, thingInfo, tidyPlan, toggleHole, type EdgeKind, type Floor, type MapPlan, type MapSky, type MapWall, type WallStyle, type OwnThing, type OwnThingDto, type FogDetail } from '@zauberbuch/shared';
+import { ArrowLeft, BrickWall, Check, DoorClosed, DoorOpen, Eraser, Hand, Lightbulb, Maximize, Minus, Moon, Mountain, Paintbrush, Pencil, Play, Plus, Redo2, RotateCw, Sofa, SquareDashed, Sun, Trash2, Undo2 } from 'lucide-react';
+import { FLOORS, MAX_HEIGHT, RAMP_KINDS, cliffNear, levelOf, planRelief, setHeight, setRamp, type RampKind, WALL_STYLE_KEYS, seeThrough, addThing, addWall, addRoom, changeThing, addExplored, computeDaylight, roomShade, computeSightArea, computeVisibility, derivePlan, edgeNear, floorAt, lineLength, lineNear, onLine, ownIdOf, ownType, paintAt, paintFloor, parseEdge, planGrid, removeLine, removeThing, setEdges, setOwn, sizeOf, swapOwn, thingAt, thingInfo, tidyPlan, toggleHole, type EdgeKind, type Floor, type MapPlan, type MapSky, type MapWall, type WallStyle, type OwnThing, type OwnThingDto, type FogDetail } from '@zauberbuch/shared';
 import { cutSight, paintShade, paintVeil } from '../SightFog';
 import { errorMessage } from '../../../lib/errors';
 import { useToast } from '../../../context/ToastContext';
@@ -15,16 +15,17 @@ import { Chips, Swatch, ThingPalette, Tile, Tiles, useThingName } from './contro
 import { ObjectBuilder, blankObject } from './ObjectBuilder';
 import { api } from '../../../lib/api';
 
-type Tool = 'room' | 'floor' | 'edge' | 'thing' | 'erase' | 'pan';
-const TOOLS: [Tool, typeof Hand][] = [['room', SquareDashed], ['floor', Paintbrush], ['edge', BrickWall], ['thing', Sofa], ['erase', Eraser], ['pan', Hand]];
+type Tool = 'room' | 'floor' | 'height' | 'edge' | 'thing' | 'erase' | 'pan';
+const TOOLS: [Tool, typeof Hand][] = [['room', SquareDashed], ['floor', Paintbrush], ['height', Mountain], ['edge', BrickWall], ['thing', Sofa], ['erase', Eraser], ['pan', Hand]];
 const EDGES: EdgeKind[] = ['wall', 'door', 'secret', 'window'];
 type Pt = { x: number; y: number };
 type View = { k: number; x: number; y: number };
 type Gesture =
   | { kind: 'room'; a: Pt; b: Pt }
-  | { kind: 'floor'; base: MapPlan; last: Pt }
+  | { kind: 'floor' | 'height'; base: MapPlan; last: Pt }
+  | { kind: 'ramp'; base: MapPlan; set: RampKind | null }
   | { kind: 'wall'; a: Pt; b: Pt; from: Pt }
-  | { kind: 'erase'; base: MapPlan; what: 'thing' | 'edge' | 'floor' | null }
+  | { kind: 'erase'; base: MapPlan; what: 'thing' | 'edge' | 'ramp' | 'floor' | null }
   | { kind: 'move'; base: MapPlan; id: string; dx: number; dy: number }
   | { kind: 'pan'; sx: number; sy: number; v: View }
   | { kind: 'hero' };
@@ -45,6 +46,8 @@ export function MapBuilder({ storyId, initial, name, indoor, skies, onClose, onS
   const [tool, setTool] = useState<Tool>('room');
   const [floor, setFloor] = useState<Floor>('s');
   const [brush, setBrush] = useState(1);
+  const [level, setLevel] = useState(1);
+  const [rise, setRise] = useState<'paint' | RampKind>('paint');
   const [bevel, setBevel] = useState(false);
   const [edge, setEdge] = useState<EdgeKind>('wall');
   const [style, setStyle] = useState<WallStyle>('stone');
@@ -177,9 +180,10 @@ export function MapBuilder({ storyId, initial, name, indoor, skies, onClose, onS
   const walls = useMemo<MapWall[]>(() => made.walls.map((w) => (open.has(w.id) ? { ...w, open: true } : w)), [made, open]);
   const visible = useMemo(() => {
     if (!play) return null;
+    const relief = planRelief(plan);
     const day = indoor && !dark ? computeDaylight(planGrid(plan), walls, 'bright', skies) : null;
-    const args: Parameters<typeof computeVisibility> = [planGrid(plan), walls, dark ? 'dark' : 'bright', [{ x: hero.x / plan.cols, y: hero.y / plan.rows, darkvision: 0 }], made.lights, day];
-    return { shade: day ? roomShade(planGrid(plan), walls, day, made.lights) : [], cells: computeVisibility(...args), area: computeSightArea(...args) };
+    const args: Parameters<typeof computeVisibility> = [planGrid(plan), walls, dark ? 'dark' : 'bright', [{ x: hero.x / plan.cols, y: hero.y / plan.rows, darkvision: 0 }], made.lights, day, relief];
+    return { shade: day ? roomShade(planGrid(plan), walls, day, made.lights, relief) : [], cells: computeVisibility(...args), area: computeSightArea(...args) };
   }, [play, plan, walls, dark, hero, made, indoor, skies]);
   useEffect(() => {
     if (visible)
@@ -251,6 +255,21 @@ export function MapBuilder({ storyId, initial, name, indoor, skies, onClose, onS
             c.beginPath(), c.moveTo(a.x, a.y), c.lineTo(b.x, b.y), c.stroke();
             c.setLineDash([]);
           }
+        if (tool === 'height') {
+          // Stufen als Zahlen, damit man sieht, was wie hoch ist
+          c.font = '700 .4px Georgia, serif';
+          c.textAlign = 'center';
+          c.lineWidth = 0.1;
+          c.lineJoin = 'round';
+          c.strokeStyle = 'rgba(20,14,8,.8)';
+          c.fillStyle = '#ffe9b0';
+          for (let j = 0; j < plan.rows; j++)
+            for (let i = 0; i < plan.cols; i++) {
+              const h = levelOf(plan, i, j);
+              if (h) (c.strokeText(String(h), i + 0.5, j + 0.64), c.fillText(String(h), i + 0.5, j + 0.64));
+            }
+          c.textAlign = 'left';
+        }
         const hot = '#ffd65a';
         const frame = (x: number, y: number, w: number, h: number) => {
           c.fillStyle = 'rgba(255,214,90,.22)';
@@ -282,7 +301,11 @@ export function MapBuilder({ storyId, initial, name, indoor, skies, onClose, onS
         } else if (gesture?.kind === 'wall') line(gesture.a, straighten(gesture.a, gesture.b));
         else if (!gesture && hover) {
           if (tool === 'room') frame(Math.floor(hover.x), Math.floor(hover.y), 1, 1);
-          else if (tool === 'floor') {
+          else if (tool === 'height' && rise !== 'paint') {
+            const k = cliffNear(plan, hover.x, hover.y);
+            const e = k && parseEdge(k);
+            if (e) line({ x: e.i, y: e.j }, { x: e.i + (e.dir === 'h' ? 1 : 0), y: e.j + (e.dir === 'v' ? 1 : 0) });
+          } else if (tool === 'floor' || tool === 'height') {
             const o = Math.floor((brush - 1) / 2);
             frame(Math.floor(hover.x) - o, Math.floor(hover.y) - o, brush, brush);
           } else if (tool === 'edge' && edge !== 'wall') {
@@ -341,7 +364,7 @@ export function MapBuilder({ storyId, initial, name, indoor, skies, onClose, onS
       }
     });
     return () => cancelAnimationFrame(id);
-  }, [plan, view, size, gesture, hover, tool, brush, edge, thing, own, rot, sel, play, visible, seen, hero, walls, i18n.language]);
+  }, [plan, view, size, gesture, hover, tool, brush, rise, edge, thing, own, rot, sel, play, visible, seen, hero, walls, i18n.language]);
 
   // ---- Zeiger
   const local = (e: { clientX: number; clientY: number }): Pt => {
@@ -352,12 +375,13 @@ export function MapBuilder({ storyId, initial, name, indoor, skies, onClose, onS
   const inside = (p: Pt) => p.x >= 0 && p.y >= 0 && p.x < plan.cols && p.y < plan.rows;
   const clampCell = (p: Pt): Pt => ({ x: Math.max(0, Math.min(plan.cols - 1, Math.floor(p.x))), y: Math.max(0, Math.min(plan.rows - 1, Math.floor(p.y))) });
   const clampNode = (p: Pt): Pt => ({ x: Math.max(0, Math.min(plan.cols, Math.round(p.x))), y: Math.max(0, Math.min(plan.rows, Math.round(p.y))) });
-  const dab = (base: MapPlan, p: Pt, f: Floor) => {
-    if (brush === 1) return paintAt(base, p.x, p.y, f);
+  const dab = (base: MapPlan, p: Pt, what: 'floor' | 'height') => {
     const o = Math.floor((brush - 1) / 2);
-    return paintFloor(base, Math.floor(p.x) - o, Math.floor(p.y) - o, brush, brush, f);
+    if (what === 'height') return setHeight(base, Math.floor(p.x) - o, Math.floor(p.y) - o, brush, brush, level);
+    if (brush === 1) return paintAt(base, p.x, p.y, floor);
+    return paintFloor(base, Math.floor(p.x) - o, Math.floor(p.y) - o, brush, brush, floor);
   };
-  const eraseAt = (base: MapPlan, p: Pt, what: 'thing' | 'edge' | 'floor' | null): [MapPlan, typeof what] => {
+  const eraseAt = (base: MapPlan, p: Pt, what: 'thing' | 'edge' | 'ramp' | 'floor' | null): [MapPlan, typeof what] => {
     if (!inside(p)) return [base, what];
     const k = edgeNear(base, p.x, p.y, 0.2, true);
     const slant = k ? null : lineNear(base, p.x, p.y, 0.2);
@@ -365,7 +389,9 @@ export function MapBuilder({ storyId, initial, name, indoor, skies, onClose, onS
     if (k && (what === null || what === 'edge') && !(what === null && thingAt(base, p.x, p.y))) return [setEdges(base, [k], null), 'edge'];
     const t = thingAt(base, p.x, p.y);
     if (t && (what === null || what === 'thing')) return [removeThing(base, t.id), 'thing'];
-    if (what === null || what === 'floor') return [paintAt(base, p.x, p.y, '.'), 'floor'];
+    const r = cliffNear(base, p.x, p.y, 0.45);
+    if (r && base.ramps[r] && (what === null || what === 'ramp')) return [setRamp(base, r, null), 'ramp'];
+    if (what === null || what === 'floor') return [setHeight(paintAt(base, p.x, p.y, '.'), Math.floor(p.x), Math.floor(p.y), 1, 1, 0), 'floor'];
     return [base, what];
   };
 
@@ -393,7 +419,16 @@ export function MapBuilder({ storyId, initial, name, indoor, skies, onClose, onS
     if (!inside(p)) return;
     const base = hist.now;
     if (tool === 'room') setGesture({ kind: 'room', a: clampCell(p), b: clampCell(p) });
-    else if (tool === 'floor') (setGesture({ kind: 'floor', base, last: p }), setLive(dab(base, p, floor)));
+    else if (tool === 'floor') (setGesture({ kind: 'floor', base, last: p }), setLive(dab(base, p, 'floor')));
+    else if (tool === 'height' && rise === 'paint') (setGesture({ kind: 'height', base, last: p }), setLive(dab(base, p, 'height')));
+    else if (tool === 'height') {
+      // derselbe Aufgang noch einmal entfernt ihn, Ziehen setzt mehrere nebeneinander
+      const k = cliffNear(base, p.x, p.y);
+      if (!k) return void toast.error(t('maps.builder.noCliff'));
+      const set = base.ramps[k] === rise ? null : (rise as RampKind);
+      setLive(setRamp(base, k, set));
+      setGesture({ kind: 'ramp', base, set });
+    }
     else if (tool === 'edge') {
       if (edge === 'wall') setGesture({ kind: 'wall', a: clampNode(p), b: clampNode(p), from: p });
       else {
@@ -435,11 +470,14 @@ export function MapBuilder({ storyId, initial, name, indoor, skies, onClose, onS
       if (c.x + 0.5 !== hero.x || c.y + 0.5 !== hero.y) setHero({ x: c.x + 0.5, y: c.y + 0.5 });
     } else if (gesture.kind === 'room') setGesture({ ...gesture, b: clampCell(p) });
     else if (gesture.kind === 'wall') setGesture({ ...gesture, b: clampNode(p) });
-    else if (gesture.kind === 'floor') {
+    else if (gesture.kind === 'ramp') {
+      const k = cliffNear(live ?? gesture.base, p.x, p.y);
+      if (k) setLive(setRamp(live ?? gesture.base, k, gesture.set));
+    } else if (gesture.kind === 'floor' || gesture.kind === 'height') {
       // auch bei schnellen Bewegungen keine Lücken
       let q = live ?? gesture.base;
       const n = Math.ceil(Math.hypot(p.x - gesture.last.x, p.y - gesture.last.y) * 2) || 1;
-      for (let k = 1; k <= n; k++) q = dab(q, { x: gesture.last.x + ((p.x - gesture.last.x) * k) / n, y: gesture.last.y + ((p.y - gesture.last.y) * k) / n }, floor);
+      for (let k = 1; k <= n; k++) q = dab(q, { x: gesture.last.x + ((p.x - gesture.last.x) * k) / n, y: gesture.last.y + ((p.y - gesture.last.y) * k) / n }, gesture.kind);
       setLive(q);
       setGesture({ ...gesture, last: p });
     } else if (gesture.kind === 'erase') {
@@ -483,7 +521,7 @@ export function MapBuilder({ storyId, initial, name, indoor, skies, onClose, onS
       else if (e.key.toLowerCase() === 'r') picked ? commit(changeThing(hist.now, picked.id, { rot: (picked.rot + 1) % 4 })) : setRot((r) => (r + 1) % 4);
       else if ((e.key === 'Delete' || e.key === 'Backspace') && picked) (commit(removeThing(hist.now, picked.id)), setSel(null));
       else if (e.key === 'Escape') setSel(null);
-      else if (/^[1-6]$/.test(e.key)) (setTool(TOOLS[Number(e.key) - 1][0]), setSel(null));
+      else if (/^[1-7]$/.test(e.key)) (setTool(TOOLS[Number(e.key) - 1][0]), setSel(null));
     };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
@@ -501,7 +539,7 @@ export function MapBuilder({ storyId, initial, name, indoor, skies, onClose, onS
   // Besonderheit der gewählten Boden- oder Mauerart steht anstelle der Bedienhilfe, das spart am Handy Platz
   const onFloor = tool === 'floor' || (tool === 'room' && roomPart === 'floor');
   const onWall = (tool === 'edge' && edge === 'wall') || (tool === 'room' && roomPart === 'wall');
-  const hint = onFloor && 'hard' in FLOORS[floor] ? 'hardFloor' : onWall && seeThrough(style) ? 'seeThrough' : `hints.${tool}`;
+  const hint = onFloor && 'hard' in FLOORS[floor] ? 'hardFloor' : onWall && seeThrough(style) ? 'seeThrough' : tool === 'height' && rise !== 'paint' ? `rampHints.${rise}` : `hints.${tool}`;
   const wallsRow = (
       <Tiles label={t('maps.builder.wallStyle')}>
         {WALL_STYLE_KEYS.map((k) => (
@@ -524,6 +562,16 @@ export function MapBuilder({ storyId, initial, name, indoor, skies, onClose, onS
       <>
         <Chips label={t('maps.brush')} items={[[1, '1 × 1'], [2, '2 × 2'], [3, '3 × 3'], [5, '5 × 5']]} value={brush} onPick={setBrush} />
         {floorsRow}
+      </>
+    ) : tool === 'height' ? (
+      <>
+        <Chips label={t('maps.builder.heightMode')} items={(['paint', ...RAMP_KINDS] as const).map((k) => [k, t(`maps.builder.rises.${k}`)] as const)} value={rise} onPick={setRise} />
+        {rise === 'paint' && (
+          <>
+            <Chips row label={t('maps.builder.level')} items={Array.from({ length: MAX_HEIGHT + 1 }, (_, n) => [n, n ? String(n) : t('maps.builder.levelGround')] as const)} value={level} onPick={setLevel} />
+            <Chips label={t('maps.brush')} items={[[1, '1 × 1'], [2, '2 × 2'], [3, '3 × 3'], [5, '5 × 5']]} value={brush} onPick={setBrush} />
+          </>
+        )}
       </>
     ) : tool === 'edge' ? (
       <>
@@ -598,9 +646,9 @@ export function MapBuilder({ storyId, initial, name, indoor, skies, onClose, onS
           </div>
         ) : (
           <aside className="flex max-h-[46%] shrink-0 flex-col-reverse border-t border-parchment-400/60 dark:border-night-700 lg:max-h-none lg:w-80 lg:flex-col lg:border-r lg:border-t-0">
-            <div role="radiogroup" aria-label={t('maps.tool')} className="grid shrink-0 grid-cols-6 gap-0.5 p-1.5 lg:grid-cols-3 lg:gap-1 lg:p-2">
+            <div role="radiogroup" aria-label={t('maps.tool')} className="grid shrink-0 grid-cols-7 gap-0.5 p-1.5 lg:grid-cols-4 lg:gap-1 lg:p-2">
               {TOOLS.map(([k, I]) => (
-                <button key={k} type="button" role="radio" aria-checked={tool === k} onClick={() => (setTool(k), setSel(null), setHover(null))} className={`flex min-h-[3.25rem] flex-col items-center justify-center gap-0.5 rounded-lg text-[13px] font-semibold leading-tight ${tool === k ? 'bg-parchment-800 text-parchment-50 dark:bg-parchment-300 dark:text-ink' : 'hover:bg-parchment-200/80 dark:hover:bg-night-700'}`}>
+                <button key={k} type="button" role="radio" aria-checked={tool === k} onClick={() => (setTool(k), setSel(null), setHover(null))} className={`flex min-h-[3.25rem] flex-col items-center justify-center gap-0.5 rounded-lg text-[11px] font-semibold leading-tight sm:text-[13px] ${tool === k ? 'bg-parchment-800 text-parchment-50 dark:bg-parchment-300 dark:text-ink' : 'hover:bg-parchment-200/80 dark:hover:bg-night-700'}`}>
                   <I className="h-5 w-5" />
                   {t(`maps.builder.tools.${k}`)}
                 </button>
@@ -691,6 +739,8 @@ function DoneDialog({ plan, name, saving, onSave, onClose }: { plan: MapPlan; na
     ['windows', d.walls.filter((w) => w.kind === 'window').length],
     ['lights', d.lights.length],
     ['terrain', d.hardCells],
+    ['levels', new Set(plan.heights.replace(/0/g, '')).size],
+    ['ramps', Object.keys(plan.ramps).length],
   ] as const).filter(([, n]) => n > 0);
   return (
     <Modal open title={name} onClose={onClose} size="max-w-lg">

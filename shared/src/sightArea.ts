@@ -1,6 +1,7 @@
 import type { MapGrid, MapWall } from './maps';
 import { METERS_PER_CELL } from './maps';
 import type { Daylight } from './daylight';
+import { perHeight, type Relief } from './relief';
 import { blockerIndex, toCell, type Lighting, type LightSource, type Viewer } from './vision';
 
 /**
@@ -138,30 +139,30 @@ function polygon(g: MapGrid, bl: Blockers, from: P, radius: number): SightPolygo
 }
 
 /** Sichtbereich einer Gruppe von Betrachtern – dieselben Regeln für Licht, Tageslicht und Dunkelsicht wie `computeVisibility` */
-export function computeSightArea(g: MapGrid, walls: MapWall[], lighting: Lighting, viewers: Viewer[], lights: LightSource[], day: Daylight | null = null): SightArea {
+export function computeSightArea(g: MapGrid, walls: MapWall[], lighting: Lighting, viewers: Viewer[], lights: LightSource[], day: Daylight | null = null, relief: Relief | null = null): SightArea {
   const area: SightArea = { near: [], far: [], lit: [] };
   if (viewers.length === 0) return area;
-  const bl = blockers(g, walls);
+  const blAt = perHeight(g, walls, relief, (w) => blockers(g, w));
   const eyes = viewers.map((v) => ({ p: toCell(g, v.x, v.y), dv: v.darkvision / METERS_PER_CELL }));
   if (lighting !== 'dark' && !day) {
-    area.near = eyes.map((v) => polygon(g, bl, v.p, Infinity));
+    area.near = eyes.map((v) => polygon(g, blAt(v.p), v.p, Infinity));
     return area;
   }
   // das eigene Feld sieht man immer
-  area.near = eyes.map((v) => polygon(g, bl, v.p, Math.max(v.dv + 0.5, 0.75)));
+  area.near = eyes.map((v) => polygon(g, blAt(v.p), v.p, Math.max(v.dv + 0.5, 0.75)));
   const lamps = lights.filter((l) => l.bright > 0);
   if (lamps.length || day) {
-    area.far = eyes.map((v) => polygon(g, bl, v.p, Infinity));
-    area.lit = [...lamps.map((l) => polygon(g, bl, toCell(g, l.x, l.y), (l.bright * 2) / METERS_PER_CELL + 0.5)), ...(day?.lit ?? [])];
+    area.far = eyes.map((v) => polygon(g, blAt(v.p), v.p, Infinity));
+    area.lit = [...lamps.map((l) => ({ p: toCell(g, l.x, l.y), r: (l.bright * 2) / METERS_PER_CELL + 0.5 })).map(({ p, r }) => polygon(g, blAt(p), p, r)), ...(day?.lit ?? [])];
   }
   return area;
 }
 
-/** Wohin der Schein einzelner Lichter fällt: je Licht ein Vieleck, begrenzt durch Reichweite (in Feldern) und Mauern */
-export function lightPolygons(g: MapGrid, walls: MapWall[], lights: { x: number; y: number; radius: number }[]): SightPolygon[] {
+/** Wohin der Schein einzelner Lichter fällt: je Licht ein Vieleck, begrenzt durch Reichweite (in Feldern), Mauern und Kliffs */
+export function lightPolygons(g: MapGrid, walls: MapWall[], lights: { x: number; y: number; radius: number }[], relief: Relief | null = null): SightPolygon[] {
   if (!lights.length) return [];
-  const bl = blockers(g, walls);
-  return lights.map((l) => polygon(g, bl, toCell(g, l.x, l.y), l.radius));
+  const blAt = perHeight(g, walls, relief, (w) => blockers(g, w));
+  return lights.map((l) => ({ p: toCell(g, l.x, l.y), r: l.radius })).map(({ p, r }) => polygon(g, blAt(p), p, r));
 }
 
 /** Vielecke als ein SVG-Pfad (auch für Path2D); überlappende Vielecke gelten zusammen als eine Fläche */
