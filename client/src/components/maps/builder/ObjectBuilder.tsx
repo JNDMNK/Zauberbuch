@@ -36,10 +36,10 @@ const within = (v: number, max: number) => Math.max(0, Math.min(max, v));
 
 /** neues Objekt, leer oder mit einem eingebauten Objekt als Vorlage */
 export function blankObject(name: string, from?: string): OwnThing {
-  const empty: OwnThing = { name, w: 1, h: 1, light: 0, blocks: false, flat: false, container: false, lever: false, passage: false, parts: [] };
+  const empty: OwnThing = { name, w: 1, h: 1, light: 0, blocks: false, flat: false, container: false, lever: false, passage: false, board: false, parts: [] };
   if (!from || !isThingType(from)) return empty;
-  const i: { w: number; h: number; light?: number; blocks?: boolean; flat?: boolean; container?: boolean; lever?: boolean; passage?: boolean } = THINGS[from];
-  return { ...empty, w: i.w, h: i.h, light: i.light ?? 0, blocks: !!i.blocks, flat: !!i.flat, container: !!i.container, lever: !!i.lever, passage: !!i.passage, parts: [{ shape: 'thing', thing: from, mat: 'wood', x: i.w / 2, y: i.h / 2, w: i.w, h: i.h, a: 0 }] };
+  const i: { w: number; h: number; light?: number; blocks?: boolean; flat?: boolean; container?: boolean; lever?: boolean; passage?: boolean; board?: boolean } = THINGS[from];
+  return { ...empty, w: i.w, h: i.h, light: i.light ?? 0, blocks: !!i.blocks, flat: !!i.flat, container: !!i.container, lever: !!i.lever, passage: !!i.passage, board: !!i.board, parts: [{ shape: 'thing', thing: from, mat: 'wood', x: i.w / 2, y: i.h / 2, w: i.w, h: i.h, a: 0 }] };
 }
 
 /** Objekt-Baukasten: eigene Objekte aus Formen und vorhandenen Objekten zusammensetzen */
@@ -262,7 +262,7 @@ export function ObjectBuilder({ initial, onSave, onDelete, onClose }: { initial:
       </span>
     </div>
   );
-  const flag = (key: 'blocks' | 'flat' | 'container' | 'lever' | 'passage', hint?: string) => (
+  const flag = (key: 'blocks' | 'flat' | 'container' | 'lever' | 'passage' | 'board', hint?: string) => (
     <label className="flex min-h-11 items-start gap-2.5 py-1.5">
       <input type="checkbox" className="mt-1 h-4 w-4 shrink-0" checked={d[key]} onChange={(e) => commit({ ...hist.now, [key]: e.target.checked })} />
       <span>
@@ -308,6 +308,7 @@ export function ObjectBuilder({ initial, onSave, onDelete, onClose }: { initial:
         {flag('container', o('containerHint'))}
         {flag('lever', o('leverHint'))}
         {flag('passage', o('passageHint'))}
+        {flag('board', o('boardHint'))}
         {onDelete && (
           <button type="button" className="btn-secondary min-h-11 text-red-800 dark:text-red-300" onClick={() => setAsk('delete')}>
             <Trash2 className="h-4 w-4" />

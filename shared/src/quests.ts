@@ -68,6 +68,12 @@ export interface QuestBoardDto {
   open: boolean;
 }
 
+/** Brett, das ein Spieler auf der Karte öffnet, mit seinen Zetteln */
+export interface MapBoardViewDto {
+  board: QuestBoardDto;
+  quests: QuestDto[];
+}
+
 export interface QuestResponseDto {
   /** Charakter- bzw. Benutzername */
   name: string;

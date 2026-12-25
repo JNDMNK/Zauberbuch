@@ -211,7 +211,7 @@ describe('Selbst gebaute Karten speichern', () => {
 
 describe('Behälter im Bauplan', () => {
   it('planContainers liefert eingebaute und eigene Behälter mit fester id', () => {
-    const def = { name: 'Runentruhe', w: 2, h: 1, light: 0, blocks: false, flat: false, container: true, lever: false, passage: false, parts: [{ shape: 'rect' as const, mat: 'wood' as const, x: 1, y: 0.5, w: 1.6, h: 0.7, a: 0 }] };
+    const def = { name: 'Runentruhe', w: 2, h: 1, light: 0, blocks: false, flat: false, container: true, lever: false, passage: false, board: false, parts: [{ shape: 'rect' as const, mat: 'wood' as const, x: 1, y: 0.5, w: 1.6, h: 0.7, a: 0 }] };
     let p = setOwn(emptyPlan(10, 10, 's'), 'abc', def);
     p = addThing(addThing(addThing(p, 'chest', 1, 1), 'table', 3, 3), 'own-abc', 4, 6, 1);
     expect(mapPlanSchema.safeParse(p).success).toBe(true);

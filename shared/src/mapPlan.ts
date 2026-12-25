@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { blocksSight, encodeFog, mapLinkSchema, mapNoteSchema, mapTrapSchema, type MapGrid, type MapLight, type MapLeverDto, type MapLink, type MapNote, type MapToken, type MapTrap, type MapWall } from './maps';
+import { blocksSight, encodeFog, mapLinkSchema, mapNoteSchema, mapTrapSchema, type MapGrid, type MapLight, type MapLeverDto, type MapBoardDto, type MapLink, type MapNote, type MapToken, type MapTrap, type MapWall } from './maps';
 import { blockerIndex, lineOfSight } from './vision';
 import { tokenAnchor } from './tactics';
 import { MAX_HEIGHT, RAMP_KINDS, reliefOf, type RampKind, type Relief } from './relief';
@@ -88,6 +88,8 @@ export const MAX_LINKS = 50;
 const pos = z.number().int().min(0).max(PLAN_MAX);
 /** targets = Kennungen aus derivePlan (Türen, Gittertore, Lichter), die jedes Umlegen umschaltet; players = Spieler dürfen ihn umlegen */
 const leverSchema = z.object({ targets: z.array(z.string().regex(/^plan-[a-z0-9.,-]{1,34}$/)).max(40), players: z.boolean() });
+/** id = schwarzes Brett der Geschichte (QuestBoard); players = Spieler dürfen es öffnen, wenn ihre Figur nah genug steht */
+const boardSchema = z.object({ id: z.string().regex(/^[a-z0-9]{1,40}$/), players: z.boolean() });
 const thingSchema = z.object({
   id: z.string().regex(/^[a-z0-9]{1,20}$/),
   /** eingebautes Objekt oder „own-<id>“ */
@@ -99,6 +101,8 @@ const thingSchema = z.object({
   rot: z.number().int().min(0).max(3),
   /** nur bei Hebeln; fehlt = noch nicht verbunden, reine Dekoration */
   lever: leverSchema.optional(),
+  /** nur bei schwarzen Brettern; fehlt = nicht verknüpft, reine Dekoration */
+  board: boardSchema.optional(),
 });
 export type Thing = z.output<typeof thingSchema>;
 
@@ -451,11 +455,11 @@ export function swapOwn(p: MapPlan, from: string, to: string, def: OwnThing): Ma
   const n = setOwn(p, to, def);
   return tidyPlan({ ...n, things: n.things.map((t) => (t.type === ownType(from) ? clampThing(n, { ...t, type: ownType(to) }) : t)) });
 }
-/** Kopien eigener Objekte entfernen, die nirgends mehr stehen, und Hebel von Türen und Lichtern lösen, die es nicht mehr gibt */
+/** Kopien eigener Objekte entfernen, die nirgends mehr stehen, und Verbindungen lösen, die es nicht mehr gibt (Hebel zu Türen und Lichtern, Bretter) */
 export function tidyPlan(p: MapPlan): MapPlan {
   const used = new Set(p.things.map((t) => t.type));
   const alive = new Set(p.things.some((t) => t.lever) ? leverTargets(p).map((x) => x.id) : []);
-  const things = p.things.map((t) => (t.lever ? { ...t, lever: thingInfo(p, t.type).lever ? { ...t.lever, targets: t.lever.targets.filter((x) => alive.has(x)) } : undefined } : t));
+  const things = p.things.map((t) => (t.lever ? { ...t, lever: thingInfo(p, t.type).lever ? { ...t.lever, targets: t.lever.targets.filter((x) => alive.has(x)) } : undefined } : t.board && !thingInfo(p, t.type).board ? { ...t, board: undefined } : t));
   return { ...p, things, own: Object.fromEntries(Object.entries(p.own).filter(([id]) => used.has(ownType(id)))) };
 }
 
@@ -511,18 +515,32 @@ export function pullLever(targets: string[], walls: MapWall[], lights: MapLight[
   const hit = new Set(targets);
   return { walls: walls.map((w) => (w.kind === 'door' && hit.has(w.id) ? { ...w, open: !w.open } : w)), lights: lights.map((l) => (hit.has(l.id) ? { ...l, on: !l.on } : l)) };
 }
-/** Kommt eine Figur an den Hebel? Sie steht auf seinem Feld oder direkt daneben, ohne Mauer oder geschlossene Tür dazwischen */
-export function canReach(g: MapGrid, walls: MapWall[], token: Pick<MapToken, 'x' | 'y' | 'size'>, lever: Pick<MapLeverDto, 'id' | 'x' | 'y' | 'w' | 'h'>): boolean {
+/** Kommt eine Figur an den Hebel (oder ein anderes Objekt)? Sie steht auf seinem Feld oder höchstens reach Felder entfernt, ohne Mauer oder geschlossene Tür dazwischen */
+export function canReach(g: MapGrid, walls: MapWall[], token: Pick<MapToken, 'x' | 'y' | 'size'>, lever: Pick<MapLeverDto, 'id' | 'x' | 'y' | 'w' | 'h'>, reach = 1): boolean {
   // versperrt der Hebel selbst den Weg (z. B. eine Statue), zählen seine eigenen Seiten nicht
   const idx = blockerIndex(g, walls.filter((w) => blocksSight(w) && !(w.id.startsWith(`plan-${lever.id}-`))));
   const a = tokenAnchor(g, token), n = token.size ?? 1;
   const i0 = Math.round(lever.x * g.cols - lever.w / 2), j0 = Math.round(lever.y * g.rows - lever.h / 2);
   for (let j = a.j; j < a.j + n; j++)
     for (let i = a.i; i < a.i + n; i++)
-      for (let q = Math.max(j0, j - 1); q <= Math.min(j0 + lever.h - 1, j + 1); q++)
-        for (let k = Math.max(i0, i - 1); k <= Math.min(i0 + lever.w - 1, i + 1); k++) if ((k === i && q === j) || lineOfSight(idx, { x: i + 0.5, y: j + 0.5 }, { x: k + 0.5, y: q + 0.5 })) return true;
+      for (let q = Math.max(j0, j - reach); q <= Math.min(j0 + lever.h - 1, j + reach); q++)
+        for (let k = Math.max(i0, i - reach); k <= Math.min(i0 + lever.w - 1, i + reach); k++) if ((k === i && q === j) || lineOfSight(idx, { x: i + 0.5, y: j + 0.5 }, { x: k + 0.5, y: q + 0.5 })) return true;
   return false;
 }
+
+// ---------------------------------------------------------------- Schwarze Bretter
+
+/** So viele Felder darf eine Figur höchstens entfernt stehen, damit ihr Spieler das Brett lesen kann */
+export const BOARD_REACH = 2;
+/** Objekt mit einem schwarzen Brett verknüpfen; null löst die Verknüpfung */
+export const setBoard = (p: MapPlan, id: string, board: Thing['board'] | null): MapPlan => ({ ...p, things: p.things.map((t) => (t.id === id ? { ...t, board: board ?? undefined } : t)) });
+/** verknüpfte Bretter; den Namen kennt nur der Server */
+export const planBoards = (p: MapPlan): MapBoardDto[] =>
+  p.things.flatMap((t) => {
+    if (!t.board || !thingInfo(p, t.type).board) return [];
+    const s = sizeOf(p, t);
+    return [{ id: t.id, boardId: t.board.id, players: t.board.players, name: '', x: (t.i + s.w / 2) / p.cols, y: (t.j + s.h / 2) / p.rows, ...s }];
+  });
 
 // ---------------------------------------------------------------- Treppen und Leitern zu anderen Karten
 

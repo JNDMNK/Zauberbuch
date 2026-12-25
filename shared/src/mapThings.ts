@@ -4,7 +4,7 @@ import { z } from 'zod';
  * Objekte für den Karten-Editor.
  * w × h in Feldern; light = helles Licht in Metern; blocks = versperrt Sicht und Weg; flat = liegt unter den anderen;
  * tall = ragt über die anderen; container = kann Gegenstände enthalten; lever = schaltet Türen, Gittertore und Lichter;
- * passage = kann auf eine andere Karte führen (Treppe, Leiter, Falltür)
+ * passage = kann auf eine andere Karte führen (Treppe, Leiter, Falltür); board = kann ein schwarzes Brett der Quests zeigen
  */
 export interface ThingInfo {
   w: number;
@@ -16,6 +16,7 @@ export interface ThingInfo {
   container?: boolean;
   lever?: boolean;
   passage?: boolean;
+  board?: boolean;
 }
 export const THING_GROUPS = ['furniture', 'storage', 'light', 'craft', 'dungeon', 'nature', 'outside'] as const;
 export type ThingGroup = (typeof THING_GROUPS)[number];
@@ -225,7 +226,7 @@ export const THINGS = {
   catapult: { w: 2, h: 3, group: 'outside' },
   anchor: { w: 1, h: 1, group: 'outside' },
   mast: { w: 1, h: 1, group: 'outside', blocks: true },
-  notice: { w: 1, h: 1, group: 'outside' },
+  notice: { w: 1, h: 1, group: 'outside', board: true },
   horse: { w: 1, h: 2, group: 'outside' },
 } as const satisfies Record<string, ThingInfo & { group: ThingGroup }>;
 /** eingebaute Objekte */
@@ -270,6 +271,7 @@ export const ownThingSchema = z.object({
   container: z.boolean().default(false),
   lever: z.boolean().default(false),
   passage: z.boolean().default(false),
+  board: z.boolean().default(false),
   parts: z.array(partSchema).min(1).max(OWN_MAX_PARTS),
 });
 export type OwnThing = z.output<typeof ownThingSchema>;

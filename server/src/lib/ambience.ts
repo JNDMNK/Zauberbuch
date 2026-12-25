@@ -27,6 +27,9 @@ export async function shownMapId(storyId: string, state: DisplayState): Promise<
   return null;
 }
 
+/** Karte, deren Musik und Wetter gerade gelten: wie shownMapId, auch während darüber ein von ihr geöffnetes Brett zu sehen ist */
+export const ambientMapId = (storyId: string, state: DisplayState) => shownMapId(storyId, state.kind === 'board' && state.back ? state.back : state);
+
 /**
  * Geräuschkulisse/Wetter der Tisch-Anzeige aus anderen Bereichen ändern (Reise-Modus, Karten); ungültige Geräusche
  * werden ignoriert. `publish = false`, wenn der Aufrufer die Anzeige ohnehin gleich benachrichtigt.
@@ -61,7 +64,7 @@ export async function applyMapAmbience(storyId: string, mapId: string, publish =
 export async function mapAmbienceChanged(map: { id: string; storyId: string; soundId: string | null }, input: { soundId?: string | null; weather?: Ambience['weather'] | 'keep' }) {
   if (input.soundId === undefined && input.weather === undefined) return;
   const story = await prisma.story.findUnique({ where: { id: map.storyId }, select: { displayState: true, displayAmbience: true } });
-  if (!story || (await shownMapId(map.storyId, displayStateOf(story))) !== map.id) return;
+  if (!story || (await ambientMapId(map.storyId, displayStateOf(story))) !== map.id) return;
   const patch: Partial<Ambience> = {};
   if (input.soundId) Object.assign(patch, { soundId: input.soundId, playing: true });
   // „keine“ hält nur die Musik dieser Karte an, nicht eine von Hand gestartete
@@ -73,6 +76,7 @@ export async function mapAmbienceChanged(map: { id: string; storyId: string; sou
 /** Ein Kampf hat eine andere Karte bekommen: zeigt die Anzeige ihn gerade, starten Musik und Wetter der neuen Karte */
 export async function encounterMapChanged(storyId: string, encounterId: string, mapId: string) {
   const story = await prisma.story.findUnique({ where: { id: storyId }, select: { displayState: true } });
-  const state = story && displayStateOf(story);
+  const shown = story && displayStateOf(story);
+  const state = shown?.kind === 'board' ? shown.back : shown;
   if (state?.kind === 'combat' && state.id === encounterId) await applyMapAmbience(storyId, mapId);
 }

@@ -534,6 +534,7 @@
     "door_locked": "Die Tür ist abgeschlossen.",
     "door_lever": "Diese Tür lässt sich nicht von Hand bewegen, sie hängt an einem Mechanismus.",
     "lever_too_far": "Deine Figur muss direkt neben dem Hebel stehen.",
+    "board_too_far": "Deine Figur darf höchstens 2 Felder vom schwarzen Brett entfernt stehen.",
     "game_night_running": "Es läuft schon ein Spielabend.",
     "plan_combat_missing": "Für diesen Schritt ist kein Kampf und keine Vorlage (mehr) da.",
     "plan_step_starting": "Der Kampf wird gerade gestartet.",
@@ -3090,6 +3091,22 @@
         "light_other": "{{count}} Lichter"
       }
     },
+    "board": {
+      "board": "Schwarzes Brett",
+      "open": "Schwarzes Brett lesen",
+      "show": "Auf der Tisch-Anzeige zeigen",
+      "shown": "„{{name}}“ ist auf der Tisch-Anzeige",
+      "onDisplay": "Auf der Tisch-Anzeige: Schwarzes Brett „{{name}}“",
+      "back": "Zurück zur Karte",
+      "empty": "Hier hängen gerade keine Zettel.",
+      "taken": "Von dir angenommen",
+      "link": "Verknüpftes Brett",
+      "none": "Nicht verknüpft",
+      "noBoards": "Diese Geschichte hat noch kein schwarzes Brett. Lege es unter Quests an, dann steht es hier zur Auswahl.",
+      "hint": "Ein Klick auf der Karte zeigt es auf der Tisch-Anzeige.",
+      "players": "Spieler dürfen es selbst öffnen",
+      "playersHint": "Ihre Figur darf höchstens 2 Felder entfernt stehen. Es öffnet sich nur bei ihnen, auch wenn das Brett sonst geschlossen ist."
+    },
     "hazard": {
       "title": "Schadensvorschläge",
       "enter": {
@@ -3283,6 +3300,8 @@
         "gates_other": "{{count}} Gittertore",
         "levers_one": "{{count}} verbundener Hebel",
         "levers_other": "{{count}} verbundene Hebel",
+        "boards_one": "{{count}} verknüpftes Brett",
+        "boards_other": "{{count}} verknüpfte Bretter",
         "links_one": "{{count}} Übergang",
         "links_other": "{{count}} Übergänge",
         "traps_one": "{{count}} Falle",
@@ -3782,6 +3801,8 @@
         "leverHint": "Schaltet Türen, Gittertore und Lichter, zum Beispiel ein Bücherregal mit Geheimtür.",
         "passage": "Treppe oder Durchgang",
         "passageHint": "Kann auf eine andere Karte führen.",
+        "board": "Schwarzes Brett",
+        "boardHint": "Kann ein schwarzes Brett der Quests zeigen.",
         "turn": "Um 45° drehen",
         "copy": "Verdoppeln",
         "front": "Nach vorn",

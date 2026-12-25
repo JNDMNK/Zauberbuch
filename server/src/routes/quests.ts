@@ -9,6 +9,7 @@ import {
   questRewardSchema,
   characterSheetSchema,
   questUpdateSchema,
+  type MapBoardViewDto,
   type QuestBoardDto,
   type QuestDto,
   type QuestStatus,
@@ -21,6 +22,7 @@ import { storyRole } from '../lib/stories';
 import { publishToStory, publishToUsers } from '../lib/events';
 import { notifyUsers } from '../lib/notifications';
 import { distributeLoot } from './party';
+import { openMapBoard, readsBoard } from './maps';
 
 /**
  * Quests: DMs pflegen Aufträge (auch als Entwurf) und bieten sie an – über ein schwarzes Brett (sichtbar, solange es
@@ -339,7 +341,9 @@ questsRouter.post('/:id/respond', async (req, res) => {
   const myChars = await viewerContext(req.user!.id);
   const offer = offerState(q, await gameToday(story.id));
   if (q.draft || (q.offerCharacterId && !myChars.has(q.offerCharacterId))) throw notFound();
-  if (!offer?.open) throw conflict('offer_closed', 'The offer is no longer available');
+  // wer auf der Karte vor dem Brett steht, kann Zettel abnehmen, auch wenn der DM es nicht für alle geöffnet hat
+  const atBoard = accept && offer?.kind === 'board' && (await readsBoard(story.id, q.boardId!, req.user!.id));
+  if (!offer?.open && !atBoard) throw conflict('offer_closed', 'The offer is no longer available');
   // Charakter für Anzeige und EP: beim geheimen Auftrag dieser, sonst der eigene Charakter in der Geschichte
   const characterId =
     q.offerCharacterId ?? (await prisma.character.findFirst({ where: { storyId: story.id, OR: [{ userId: req.user!.id }, { editors: { some: { userId: req.user!.id } } }] }, orderBy: { createdAt: 'asc' }, select: { id: true } }))?.id ?? null;
@@ -412,6 +416,7 @@ questsRouter.put('/boards/:boardId', async (req, res) => {
   const opening = input.open === true && !b.open;
   if (opening) await prisma.questResponse.deleteMany({ where: { accepted: false, quest: { boardId: b.id } } });
   const updated = await prisma.questBoard.update({ where: { id: b.id }, data: input });
+  if (updated.name !== b.name) publishToStory(story.id, { type: 'maps', storyId: story.id });
   if (opening) {
     const recipients = players(story, req.user!.id);
     await notifyUsers(recipients, 'quest_board', { dm: req.user!.username, board: b.name, story: story.name, link: `/board/${story.id}?tab=quests&questBoard=${b.id}` });
@@ -425,7 +430,22 @@ questsRouter.delete('/boards/:boardId', async (req, res) => {
   const { b, story } = await loadBoard(req);
   await prisma.questBoard.delete({ where: { id: b.id } });
   changed(story.id);
+  publishToStory(story.id, { type: 'maps', storyId: story.id });
   res.status(204).end();
+});
+
+/** Schwarzes Brett auf einer Karte lesen, nur für den, der fragt: Spieler brauchen eine eigene Figur in der Nähe, geöffnet sein muss es nicht */
+questsRouter.get('/maps/:mapId/boards/:thingId', async (req, res) => {
+  const m = await prisma.storyMap.findUnique({ where: { id: String(req.params.mapId) } });
+  if (!m) throw notFound();
+  const { story, dm } = await access(req, m.storyId);
+  const boardId = await openMapBoard(m, String(req.params.thingId), req.user!.id, dm);
+  const b = await prisma.questBoard.findFirst({ where: { id: boardId, storyId: story.id } });
+  if (!b) throw notFound();
+  const myChars = await viewerContext(req.user!.id);
+  const quests = (await prisma.quest.findMany({ where: { boardId: b.id, storyId: story.id, draft: false, status: { in: ['open', 'active'] } }, include, orderBy: { createdAt: 'asc' } })).filter((q) => !q.offerCharacterId || myChars.has(q.offerCharacterId));
+  const out: MapBoardViewDto = { board: boardDto(b), quests: await toDtos(quests, false, req.user!.id, story.id) };
+  res.json(out);
 });
 
 /** Für die Tisch-Anzeige: Zettel eines Bretts (nur, was Spieler am offenen Brett sehen würden) */

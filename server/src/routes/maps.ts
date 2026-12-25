@@ -1,6 +1,6 @@
 import { Router, type Request } from 'express';
 import type { StoryMap } from '@prisma/client';
-import { MAX_LINKS, arrivesAt, bindLinks, planPassages, type PlacedLink, characterSheetSchema, computeVisibility, computeSightArea, addExplored, encodeFogDetail, decodeFogDetail, exploredMask, sightPath, FOG_SUB, type SightArea, computeDaylight, roomShade, shadeSvg, type Daylight, type LightSource, type MapSky, mapSkySchema, lightAt, sightBetween, type SightDto, gridDistance, cellAt, tokenDistanceM, tokenCells, mapTrapSchema, mapNoteSchema, type MapTrap, type MapNote, METERS_PER_CELL, darkvisionFromText, encodeFog, type Lighting, cellIndexAt, cellRect, computeGrid, decodeFog, gridOf, mapGridSchema, mapWallSchema, doorToggleSchema, snapToGrid, type MapWall, type MapGrid, mapCreateSchema, mapMarkerSchema, mapPingSchema, mapTokenMoveSchema, mapTokenSchema, mapUpdateSchema, mapLinkSchema, mapLightSchema, mapTemplateShareSchema, mapPinInputSchema, type MapPinDto, mapTravelSchema, type MapLink, type MapLight, type MapTemplateDto, type MapMarker, type MapToken, type StoryMapDto, type MapPlan, PLAN_MAX_LIGHTS, PLAN_MAX_WALLS, derivePlan, isPlanPart, parseEdge, planLiquids, planRelief, planLevers, splitMarks, pullLever, canReach, type MapLeverDto, type Relief, mapPlanSaveSchema, mapPlanSchema, type CombatNotice, hazardApplySchema } from '@zauberbuch/shared';
+import { MAX_LINKS, arrivesAt, bindLinks, planPassages, type PlacedLink, characterSheetSchema, computeVisibility, computeSightArea, addExplored, encodeFogDetail, decodeFogDetail, exploredMask, sightPath, FOG_SUB, type SightArea, computeDaylight, roomShade, shadeSvg, type Daylight, type LightSource, type MapSky, mapSkySchema, lightAt, sightBetween, type SightDto, gridDistance, cellAt, tokenDistanceM, tokenCells, mapTrapSchema, mapNoteSchema, type MapTrap, type MapNote, METERS_PER_CELL, darkvisionFromText, encodeFog, type Lighting, cellIndexAt, cellRect, computeGrid, decodeFog, gridOf, mapGridSchema, mapWallSchema, doorToggleSchema, snapToGrid, type MapWall, type MapGrid, mapCreateSchema, mapMarkerSchema, mapPingSchema, mapTokenMoveSchema, mapTokenSchema, mapUpdateSchema, mapLinkSchema, mapLightSchema, mapTemplateShareSchema, mapPinInputSchema, type MapPinDto, mapTravelSchema, type MapLink, type MapLight, type MapTemplateDto, type MapMarker, type MapToken, type StoryMapDto, type MapPlan, PLAN_MAX_LIGHTS, PLAN_MAX_WALLS, derivePlan, isPlanPart, parseEdge, planLiquids, planRelief, planLevers, splitMarks, pullLever, canReach, type MapLeverDto, type MapBoardDto, BOARD_REACH, planBoards, type Relief, mapPlanSaveSchema, mapPlanSchema, type CombatNotice, hazardApplySchema } from '@zauberbuch/shared';
 import { createHash } from 'node:crypto';
 import sharp from 'sharp';
 import { z } from 'zod';
@@ -139,6 +139,30 @@ const leversOf = (m: StoryMap): MapLeverDto[] => {
 function playerLevers(m: StoryMap): MapLeverDto[] {
   const cells = decodeFog(m.fog, m.cols * m.rows);
   return leversOf(m).filter((l) => l.players && (!m.fogEnabled || revealedAt(m, cells, l.x, l.y))).map((l) => ({ ...l, targets: [] }));
+}
+
+/** verknüpfte schwarze Bretter; Spieler: nur freigegebene im aufgedeckten Bereich */
+function boardsOf(m: StoryMap, dm: boolean): MapBoardDto[] {
+  const plan = m.plan.includes('"board":{') ? planOf(m) : null;
+  if (!plan) return [];
+  const cells = decodeFog(m.fog, m.cols * m.rows);
+  return planBoards(plan).filter((b) => dm || (b.players && (!m.fogEnabled || revealedAt(m, cells, b.x, b.y))));
+}
+/** Steht eine eigene Figur nah genug an diesem Brett? */
+const standsAtBoard = (m: StoryMap, own: Set<string>, b: MapBoardDto) => tokensOf(m).some((t) => t.characterId && own.has(t.characterId) && canReach(gridOf(m), wallsOf(m), t, b, BOARD_REACH));
+/** Schwarzes Brett, das der Betrachter auf einer Karte öffnet; Spieler müssen mit ihrer Figur davor stehen */
+export async function openMapBoard(m: StoryMap, thingId: string, userId: string, dm: boolean): Promise<string> {
+  const b = dm || m.shown ? boardsOf(m, dm).find((x) => x.id === thingId) : undefined;
+  if (!b) throw notFound();
+  if (!dm && !standsAtBoard(m, await ownCharacterIds(userId), b)) throw forbidden('board_too_far', 'No own token near the board');
+  return b.boardId;
+}
+/** Steht der Spieler auf irgendeiner freigegebenen Karte vor diesem Brett? */
+export async function readsBoard(storyId: string, boardId: string, userId: string): Promise<boolean> {
+  const maps = await prisma.storyMap.findMany({ where: { storyId, shown: true, plan: { contains: `"board":{"id":"${boardId}"` } } });
+  if (!maps.length) return false;
+  const own = await ownCharacterIds(userId);
+  return maps.some((m) => boardsOf(m, false).some((b) => b.boardId === boardId && standsAtBoard(m, own, b)));
 }
 
 function playerWalls(m: StoryMap) {
@@ -323,7 +347,14 @@ async function withLinkNames(dto: StoryMapDto, storyId: string, dm: boolean): Pr
   return { ...dto, links: dto.links.filter((l) => byId.has(l.targetMapId) && (dm || byId.get(l.targetMapId)!.shown)).map((l) => ({ ...l, targetName: byId.get(l.targetMapId)!.name })) };
 }
 
-const toDto = async (m: StoryMap, dm: boolean, own: Set<string> = new Set(), vis: Sight | null = null, userId = '') => withLinkNames(await withPortraits(baseDto(m, dm, own, vis, userId), '/api/maps'), m.storyId, dm);
+/** Namen der schwarzen Bretter; gelöschte fallen weg */
+async function withBoardNames(dto: StoryMapDto, storyId: string): Promise<StoryMapDto> {
+  if (!dto.boards.length) return dto;
+  const names = new Map((await prisma.questBoard.findMany({ where: { storyId, id: { in: dto.boards.map((b) => b.boardId) } }, select: { id: true, name: true } })).map((b) => [b.id, b.name]));
+  return { ...dto, boards: dto.boards.filter((b) => names.has(b.boardId)).map((b) => ({ ...b, name: names.get(b.boardId)! })) };
+}
+
+const toDto = async (m: StoryMap, dm: boolean, own: Set<string> = new Set(), vis: Sight | null = null, userId = '') => withBoardNames(await withLinkNames(await withPortraits(baseDto(m, dm, own, vis, userId), '/api/maps'), m.storyId, dm), m.storyId);
 
 const baseDto = (m: StoryMap, dm: boolean, own: Set<string> = new Set(), vis: Sight | null = null, userId = ''): StoryMapDto => ({
   id: m.id,
@@ -360,6 +391,7 @@ const baseDto = (m: StoryMap, dm: boolean, own: Set<string> = new Set(), vis: Si
   traps: dm ? trapsOf(m) : [],
   notes: dm ? notesOf(m) : [],
   levers: dm ? leversOf(m) : playerLevers(m),
+  boards: boardsOf(m, dm),
   hazards: dm ? hazardsOf(m).filter((h) => tokensOf(m).some((t) => t.id === h.tokenId)) : [],
   pins: pinsFor(m, userId),
   building: m.building,
@@ -684,7 +716,7 @@ async function playerImage(m: StoryMap, vis: Sight | null): Promise<{ type: stri
 export async function displayMapDto(m: StoryMap, base: string): Promise<StoryMapDto> {
   const vis = m.autoFog && m.fogEnabled ? await visibilityOf(m, 'party') : null;
   const dto = await withLinkNames(await withPortraits(baseDto(m, false, new Set(), vis), base), m.storyId, false);
-  return { ...dto, imageUrl: `${base}/maps/${m.id}/image${dto.imageUrl.slice(dto.imageUrl.indexOf('?'))}` };
+  return { ...dto, boards: [], imageUrl: `${base}/maps/${m.id}/image${dto.imageUrl.slice(dto.imageUrl.indexOf('?'))}` };
 }
 
 export async function displayMapImage(m: StoryMap, width?: number) {

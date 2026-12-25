@@ -156,6 +156,21 @@ export interface MapLeverDto {
   targets: string[];
 }
 
+/** Objekt einer selbst gebauten Karte, das ein schwarzes Brett der Quests zeigt; x und y = Mitte, w × h in Feldern */
+export interface MapBoardDto {
+  /** Kennung des Objekts */
+  id: string;
+  boardId: string;
+  /** Name des schwarzen Bretts */
+  name: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  /** Spieler dürfen es öffnen, wenn ihre Figur nah genug steht */
+  players: boolean;
+}
+
 /** für alle sichtbare Zauber-Schablone (Ursprung/Ziel in Bildkoordinaten) */
 export const mapTemplateShareSchema = z.object({
   shape: z.enum(['sphere', 'cone', 'line', 'cube']),
@@ -294,6 +309,8 @@ export interface StoryMapDto {
   notes: MapNote[];
   /** verbundene Hebel (Spieler: nur solche, die sie umlegen dürfen, im aufgedeckten Bereich) */
   levers: MapLeverDto[];
+  /** verknüpfte schwarze Bretter (Spieler: nur solche, die sie öffnen dürfen, im aufgedeckten Bereich) */
+  boards: MapBoardDto[];
   /** offene Schadensvorschläge durch Lava und Säure – nur für den DM */
   hazards: MapHazard[];
   building: string;

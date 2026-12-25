@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, Bomb, BrickWall, Check, Copy, DoorClosed, DoorOpen, Eraser, Fence, Hand, Joystick, Lightbulb, Maximize, Minus, Moon, Mountain, Paintbrush, Pencil, Play, Plus, Redo2, RotateCw, Sofa, SquareDashed, Sun, Trash2, Undo2 } from 'lucide-react';
-import { MAX_LINKS, arrivesAt, planPassages, setLink, type StoryMapDto, PIECE_MAX_LINES, PIECE_MAX_NOTES, PIECE_MAX_THINGS, PIECE_MAX_TRAPS, clampPiece, clearPiece, cutPiece, movePiece, pastePiece, pieceFits, rotatePiece, type PlanRect, type RoomTemplateDto, FLOORS, MAX_HEIGHT, RAMP_KINDS, cliffNear, levelOf, leverTargets, planLevers, planRelief, pullLever, setLever, toggleTarget, type MapNote, type MapTrap, setHeight, setRamp, type RampKind, WALL_STYLE_KEYS, seeThrough, addThing, addWall, addRoom, changeThing, addExplored, computeDaylight, roomShade, computeSightArea, computeVisibility, derivePlan, edgeNear, floorAt, lineLength, lineNear, onLine, ownIdOf, ownType, paintAt, paintFloor, parseEdge, planGrid, removeLine, removeThing, setEdges, setOwn, sizeOf, splitMarks, swapOwn, thingAt, thingInfo, tidyPlan, toggleHole, type EdgeKind, type Floor, type MapPlan, type MapSky, type MapWall, type WallStyle, type OwnThing, type OwnThingDto, type FogDetail, hazardDice, hazardOfFloor, setHazardDice } from '@zauberbuch/shared';
+import { planBoards, setBoard, type QuestBoardDto, MAX_LINKS, arrivesAt, planPassages, setLink, type StoryMapDto, PIECE_MAX_LINES, PIECE_MAX_NOTES, PIECE_MAX_THINGS, PIECE_MAX_TRAPS, clampPiece, clearPiece, cutPiece, movePiece, pastePiece, pieceFits, rotatePiece, type PlanRect, type RoomTemplateDto, FLOORS, MAX_HEIGHT, RAMP_KINDS, cliffNear, levelOf, leverTargets, planLevers, planRelief, pullLever, setLever, toggleTarget, type MapNote, type MapTrap, setHeight, setRamp, type RampKind, WALL_STYLE_KEYS, seeThrough, addThing, addWall, addRoom, changeThing, addExplored, computeDaylight, roomShade, computeSightArea, computeVisibility, derivePlan, edgeNear, floorAt, lineLength, lineNear, onLine, ownIdOf, ownType, paintAt, paintFloor, parseEdge, planGrid, removeLine, removeThing, setEdges, setOwn, sizeOf, splitMarks, swapOwn, thingAt, thingInfo, tidyPlan, toggleHole, type EdgeKind, type Floor, type MapPlan, type MapSky, type MapWall, type WallStyle, type OwnThing, type OwnThingDto, type FogDetail, hazardDice, hazardOfFloor, setHazardDice } from '@zauberbuch/shared';
 import { LinkDialog, LinksLayer, NoteDialog, NotesLayer, TrapDialog, TrapsLayer } from '../MapLayers';
 import { cutSight, paintShade, paintVeil } from '../SightFog';
 import { errorMessage } from '../../../lib/errors';
@@ -16,6 +16,8 @@ import { S } from './sketch';
 import { Chips, Swatch, ThingPalette, Tile, Tiles, useThingName } from './controls';
 import { LeverPanel } from './LeverPanel';
 import { LinkPanel } from './LinkPanel';
+import { BoardPanel } from './BoardPanel';
+import { useLiveEvent } from '../../../hooks/useLiveEvents';
 import { ObjectBuilder, blankObject } from './ObjectBuilder';
 import { AreaPanel } from './AreaPanel';
 import { api } from '../../../lib/api';
@@ -91,6 +93,11 @@ export function MapBuilder({ storyId, initial, name, indoor, skies, mapId, maps,
     api.mapObjects(storyId).then((r) => on && setLibrary(r.objects)).catch((err) => on && toast.error(errorMessage(t, err)));
     return () => void (on = false);
   }, [storyId]);
+  /** schwarze Bretter der Geschichte, null = noch nicht geladen */
+  const [boards, setBoards] = useState<QuestBoardDto[] | null>(null);
+  const loadBoards = useCallback(() => void api.quests(storyId).then((r) => setBoards(r.boards), (err) => toast.error(errorMessage(t, err))), [storyId, t, toast]);
+  useEffect(loadBoards, [storyId]);
+  useLiveEvent((e) => e.type === 'quests' && e.storyId === storyId, loadBoards);
   const now = hist.now;
   const own = useMemo<MapPlan['own']>(() => ({ ...now.own, ...Object.fromEntries(library.map(({ id, ...def }) => [id, def])) }), [now.own, library]);
   const ownTypes = useMemo(() => Object.keys(own).sort((a, b) => own[a].name.localeCompare(own[b].name)).map(ownType), [own]);
@@ -327,6 +334,7 @@ export function MapBuilder({ storyId, initial, name, indoor, skies, mapId, maps,
     const q = saved?.plan && planPassages(saved.plan).find((x) => x.id === passage?.id);
     return !!q && !!maps.find((m) => m.id === target)?.links.some((k) => k.targetMapId === mapId && arrivesAt(saved.plan!, q, k));
   };
+  const notice = tool === 'thing' && picked && thingInfo(plan, picked.type).board ? picked : undefined;
   const wiring = !!lever && wire === lever.id;
   const targets = useMemo(() => (lever ? leverTargets(plan) : []), [plan, lever]);
 
@@ -615,8 +623,8 @@ export function MapBuilder({ storyId, initial, name, indoor, skies, mapId, maps,
         const id = ownIdOf(thing);
         const next = addThing(id ? setOwn(base, id, own[id]) : base, thing, Math.floor(p.x), Math.floor(p.y), rot);
         commit(next);
-        // Treppen und Leitern gleich auswählen, damit sich ihr Ziel festlegen lässt
-        if (thingInfo(next, thing).passage) setSel(next.things[next.things.length - 1].id);
+        // Treppen, Leitern und schwarze Bretter gleich auswählen, damit sich ihr Ziel festlegen lässt
+        if (thingInfo(next, thing).passage || thingInfo(next, thing).board) setSel(next.things[next.things.length - 1].id);
       }
     }
   };
@@ -785,6 +793,7 @@ export function MapBuilder({ storyId, initial, name, indoor, skies, mapId, maps,
       <>
         {lever && <LeverPanel plan={plan} lever={lever} wiring={wiring} onWire={(on) => setWire(on ? lever.id : null)} onPlayers={(players) => commit(setLever(hist.now, lever.id, { players }))} />}
         {passage && <LinkPanel target={link ? mapName(link.targetMapId) : null} onEdit={() => (!link && (plan.links?.length ?? 0) >= MAX_LINKS ? toast.error(t('maps.builder.marksFull')) : setLinkOpen(true))} />}
+        {notice && <BoardPanel boards={boards} link={notice.board} onChange={(b) => commit(setBoard(hist.now, notice.id, b))} />}
         {!wiring && <ThingPalette
           own={own}
           types={ownTypes}
@@ -1010,6 +1019,7 @@ function DoneDialog({ plan, name, saving, onSave, onClose }: { plan: MapPlan; na
     ['levels', new Set(plan.heights.replace(/0/g, '')).size],
     ['ramps', Object.keys(plan.ramps).length],
     ['levers', planLevers(plan).length],
+    ['boards', planBoards(plan).length],
     ['links', splitMarks(plan).links?.length ?? 0],
     ['traps', plan.traps?.length ?? 0],
     ['notes', plan.notes?.length ?? 0],
