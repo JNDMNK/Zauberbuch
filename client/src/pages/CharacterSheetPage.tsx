@@ -70,8 +70,8 @@ export function CharacterSheetPage() {
       show(next);
       if (dirty.current) {
         setSaveState((x) => (x === 'error' ? x : 'dirty'));
-        window.clearTimeout(timer.current);
-        timer.current = window.setTimeout(() => void flushRef.current(), 800);
+        // ein schon geplantes Speichern nicht verschieben, sonst käme es nie dran, während andere laufend ändern
+        timer.current ??= window.setTimeout(() => void flushRef.current(), 800);
       }
     },
     [show],
@@ -163,6 +163,7 @@ export function CharacterSheetPage() {
 
   const flush = useCallback(async () => {
     window.clearTimeout(timer.current);
+    timer.current = undefined;
     const data = local.current;
     // läuft schon ein Speichern, geht es danach weiter
     if (!id || !data || !base.current || !dirty.current || busy.current) return;

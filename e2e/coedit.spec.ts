@@ -42,14 +42,36 @@ test('Mitbearbeiten: gleichzeitige Änderungen an verschiedenen Feldern bleiben 
     a.getByLabel('Ideale').fill('Freiheit').then(() => boxed(a, 'Aktuelle Trefferpunkte').fill('22')),
     b.getByLabel('Makel').fill('Neugier').then(() => boxed(b, 'Rüstungsklasse').fill('15')),
   ]);
-  await Promise.all([saved(a), saved(b)]);
-  await a.waitForTimeout(1500);
-  const s = await stored();
-  expect({ ideals: s.personality.ideals, flaws: s.personality.flaws, hp: s.combat.hpCurrent, ac: s.combat.ac }).toEqual({ ideals: 'Freiheit', flaws: 'Neugier', hp: 22, ac: '15' });
+  const values = async () => {
+    const s = await stored();
+    return { ideals: s.personality.ideals, flaws: s.personality.flaws, hp: s.combat.hpCurrent, ac: s.combat.ac };
+  };
+  await expect.poll(values).toEqual({ ideals: 'Freiheit', flaws: 'Neugier', hp: 22, ac: '15' });
   for (const p of [a, b]) {
     await expect(p.getByLabel('Ideale')).toHaveValue('Freiheit');
     await expect(p.getByLabel('Makel')).toHaveValue('Neugier');
   }
+  // und es bleibt dabei
+  await a.waitForTimeout(1500);
+  expect(await values()).toEqual({ ideals: 'Freiheit', flaws: 'Neugier', hp: 22, ac: '15' });
+});
+
+test('Mitbearbeiten: das eigene Speichern kommt dran, während der andere laufend ändert', async ({ browser }) => {
+  const { a, b, goto, stored } = await open(browser);
+  await goto();
+  let run = true;
+  const other = (async () => {
+    // alle 0,3 s ein anderer Stand vom Server
+    for (let i = 0; run; i++) {
+      const old = await stored();
+      await call(b.request, 'PUT', `/api/characters/${await a.evaluate(() => location.pathname.split('/').pop())}`, { data: { symbolName: `Zeichen ${i}` }, base: { symbolName: old.symbolName } });
+      await b.waitForTimeout(300);
+    }
+  })();
+  await a.getByLabel('Ideale').fill('Freiheit');
+  await expect.poll(async () => (await stored()).personality.ideals, { timeout: 4000 }).toBe('Freiheit');
+  run = false;
+  await other;
 });
 
 test('Mitbearbeiten: nacheinander gespeichert überschreibt der zweite nicht den ersten', async ({ browser }) => {
@@ -72,7 +94,7 @@ test('Mitbearbeiten: beide tragen gleichzeitig einen Gegenstand ein, das Inventa
     await box.locator('tbody tr').last().locator('input').first().fill(name);
   };
   await Promise.all([add(a, 'Glücksstein'), add(b, 'Drachenzahn')]);
-  await a.waitForTimeout(2500);
+  await a.waitForTimeout(3000);
   expect((await stored()).inventory.map((i: { name: string }) => i.name).sort()).toEqual(['Drachenzahn', 'Glücksstein', 'Seil']);
 });
 
