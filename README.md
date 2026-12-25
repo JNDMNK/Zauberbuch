@@ -909,7 +909,7 @@ Hebel, auch die auf früher gebauten Karten, bleiben Dekoration. Das Beispiel �
 
 **Schwarzes Brett im Spiel:** Jedes verknüpfte Brett trägt auf der Karte einen Knopf. Klickt der **DM** darauf, zeigt die
 Tisch-Anzeige das Brett mit seinen Zetteln. Über der Karte steht dann **„Zurück zur Karte“**, damit zeigt die Anzeige wieder
-diese Karte (oder den Kampf, der dort vorher lief); Musik und Wetter laufen weiter. Ein **Spieler** öffnet es selbst, wenn
+diese Karte (oder den Kampf, der dort vorher lief); Musik und Wetter laufen weiter. Briefe, die auf der Karte am Brett hängen, stehen dort mit Text und Bild dabei. Ein **Spieler** öffnet es selbst, wenn
 seine Figur höchstens 2 Felder entfernt steht und keine Mauer dazwischen ist. Das Brett erscheint nur bei ihm, und er kann
 dort Zettel annehmen, auch wenn das Brett unter Quests geschlossen ist. Entwürfe und geheime Aufträge für andere bleiben
 verborgen. Im Nebel sehen Spieler den Knopf erst, wenn das Feld aufgedeckt ist.
@@ -1427,7 +1427,8 @@ Absender. Sie kommen auf zwei Wegen zu den Spielern:
   Zettel“**, Taste Q, auch auf hochgeladenen Karten) auf einen Tisch, ein schwarzes Brett oder eine andere Stelle legen.
   Spieler sehen im aufgedeckten Bereich nur, dass dort etwas liegt. Lesen und mitnehmen können sie es, wenn ihre Figur
   höchstens 2 Felder entfernt steht und keine Mauer dazwischen ist. Hängt es an einem verknüpften Brett, das Spieler
-  öffnen dürfen, steht es dort zwischen den Quest-Zetteln.
+  öffnen dürfen, steht es dort zwischen den Quest-Zetteln. Zeigt der DM das Brett auf der Tisch-Anzeige, ist es auch dort
+  zu lesen (sehr lange Texte gekürzt).
 - **Übergeben:** Mit **„Übergeben“** landet der Brief direkt bei einem oder mehreren Charakteren, auf Wunsch „überbracht
   von“ einem NPC. Beim Spieler geht er sofort auf, dazu kommt eine Benachrichtigung. Die anderen erfahren nichts davon.
 
@@ -2320,7 +2321,7 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `GET /api/display/stories/:storyId` · `POST`/`DELETE …/token` · `PUT …/state` · `PUT …/rolls` | DM | Tisch-Anzeige: Link (`{ path, state, rolls }`) erzeugen/erneuern/widerrufen, Inhalt umschalten `{ kind: idle\|map\|combat\|handout\|board, id? }`, Würfelstatistik `{ kind: 'stats' }` bzw. Stimmungsbild `{ kind: 'scene', imageUrl, title, subtitle }`, Würfe einblenden `{ rolls }` (Live-Ereignis `display_roll` nur an Anzeigen) |
 | `GET`/`POST /api/sounds/stories/:storyId` · `PATCH`/`DELETE /api/sounds/:id` · `GET /api/sounds/:id/file` · `PUT /api/display/stories/:storyId/ambience` · `GET /api/display/t/:token/sounds/:id` | DM (Datei für die Anzeige über den Link) | Audiodateien (Upload als Rohdaten mit `Content-Type: audio/…` und `?name=`, bis 20 MB, Range-Abruf); Ambiente `{ soundId, playing, loop, volume, weather: none\|rain\|storm\|snow\|fog\|flicker\|embers }` |
 | `GET /api/dm-notes/images/:id?w=` · `GET /api/maps/:id/image?w=` · `GET /api/display/t/:token/maps/:id/image?w=` | wie das Bild | verkleinerte Fassung (Breitenstufen 480/960/1600/2560, WebP); kleinere Bilder kommen unverändert |
-| `GET /api/display/t/:token` · `…/events` · `…/maps/:id/image` · `…/handouts/:id/image` · `…/scene/:imageId` · `…/portraits/:characterId` | ohne Anmeldung (Link) | Inhalt der Tisch-Anzeige (Karte mit Gruppen-Sicht, Kampf wie für Spieler, Handout), Live-Signale (SSE) und Bilder – nur des gerade gezeigten Inhalts |
+| `GET /api/display/t/:token` · `…/events` · `…/maps/:id/image` · `…/handouts/:id/image` · `…/letters/:id/image` · `…/scene/:imageId` · `…/portraits/:characterId` | ohne Anmeldung (Link) | Inhalt der Tisch-Anzeige (Karte mit Gruppen-Sicht, Kampf wie für Spieler, Handout), Live-Signale (SSE) und Bilder – nur des gerade gezeigten Inhalts |
 | `GET /api/maps/portraits/:characterId` | Mitglied der Geschichte des Charakters | Charakterbild als Vorschaubild (WebP, 160 px) für Figuren; Figuren im Karten-DTO tragen dafür `portraitUrl` |
 | `GET`/`POST /api/quests/stories/:storyId` · `PUT`/`DELETE /api/quests/:id` · `POST /api/quests/:id/offer` · `…/withdraw` · `…/reveal` · `…/respond` · `POST /api/quests/stories/:storyId/boards` · `PUT`/`DELETE /api/quests/boards/:id` | Mitglied (Antworten: Spieler mit Angebot; sonst DM) | Quests mit Entwurf, Brett (`boardId`), Angebot `{ characterId?, until? }` (an alle bzw. geheim an einen Charakter, Frist als Spielwelt-Datum), Antwort `{ accept, reason? }`; Bretter `{ name, description, open }` – beim Öffnen kommen ignorierte Zettel zurück. Live-Ereignisse `quest_offer`/`quest_board` öffnen das Angebot bzw. Brett bei den Spielern; `POST /api/quests/:id/reward` `{ loot?, xp: [{ characterId, xp }] }` (DM) verteilt die Belohnung und schließt ab |
 | `GET /api/search?q=…&locale=de\|en` | angemeldet | Schnellsuche (ab 2 Zeichen): `{ hits: [{ kind: spell\|character\|story\|npc\|map\|quest\|wiki, id, title, subtitle, link }] }`, je Bereich bis zu 6 Treffer, nur Sichtbares |
