@@ -3143,7 +3143,12 @@
     "sound": "Music",
     "soundNone": "– none –",
     "weather": "Weather",
-    "ambienceHint": "Starts automatically when the map appears on the table display",
+    "ambienceHint": "Takes effect immediately while the table display shows this map, otherwise as soon as it appears there",
+    "ambienceLive": "Changes take effect on the table display immediately.",
+    "ambienceLater": "The table display is not showing this map right now. Music and weather start as soon as it appears there.",
+    "ambienceDiffers": "Currently on the table display: {{now}}.",
+    "ambienceSilent": "no music",
+    "ambienceApply": "Apply the map’s settings",
     "sight": {
       "hint": "Click two tokens: first the one looking or attacking, then the target.",
       "pickTarget": "{{name}} is looking – now click the target.",

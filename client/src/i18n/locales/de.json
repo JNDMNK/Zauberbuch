@@ -3143,7 +3143,12 @@
     "sound": "Musik",
     "soundNone": "– keine –",
     "weather": "Wetter",
-    "ambienceHint": "Startet automatisch, sobald die Karte auf der Tisch-Anzeige erscheint",
+    "ambienceHint": "Wirkt sofort, wenn die Tisch-Anzeige diese Karte zeigt, sonst sobald sie dort erscheint",
+    "ambienceLive": "Änderungen wirken sofort auf der Tisch-Anzeige.",
+    "ambienceLater": "Die Tisch-Anzeige zeigt diese Karte gerade nicht. Musik und Wetter starten, sobald sie dort erscheint.",
+    "ambienceDiffers": "Auf der Tisch-Anzeige läuft gerade: {{now}}.",
+    "ambienceSilent": "ohne Musik",
+    "ambienceApply": "Einstellung der Karte übernehmen",
     "sight": {
       "hint": "Zwei Figuren anklicken: erst wer schaut oder angreift, dann das Ziel.",
       "pickTarget": "{{name}} schaut – jetzt das Ziel anklicken.",

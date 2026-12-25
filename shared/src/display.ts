@@ -61,6 +61,8 @@ export interface DisplaySettingsDto {
   /** Pfad der Tisch-Anzeige (null = kein Link) */
   path: string | null;
   state: DisplayState;
+  /** Karte, die dabei zu sehen ist (direkt oder als Karte des gezeigten Kampfs) */
+  mapId: string | null;
   /** öffentliche Würfe groß auf der Anzeige einblenden */
   rolls: boolean;
   ambience: Ambience;

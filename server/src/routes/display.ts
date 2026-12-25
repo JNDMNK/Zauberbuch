@@ -4,7 +4,7 @@ import { randomBytes } from 'node:crypto';
 import { z } from 'zod';
 import { ambienceSchema, patchSchema, displayStateSchema, recapForDisplay, type Ambience, type DisplayDto, type DisplaySettingsDto, type DisplayState } from '@zauberbuch/shared';
 import { prisma } from '../lib/prisma';
-import { applyMapAmbience } from '../lib/ambience';
+import { applyMapAmbience, displayStateOf as stateOf, shownMapId } from '../lib/ambience';
 import { diceStats } from './dice';
 import { validate } from '../lib/validate';
 import { conflict, forbidden, notFound } from '../lib/errors';
@@ -24,15 +24,6 @@ import { displayBoard } from './quests';
  */
 export const displayRouter = Router();
 
-const IDLE: DisplayState = { kind: 'idle' };
-const stateOf = (s: Pick<Story, 'displayState'>): DisplayState => {
-  try {
-    const r = displayStateSchema.safeParse(JSON.parse(s.displayState));
-    return r.success ? r.data : IDLE;
-  } catch {
-    return IDLE;
-  }
-};
 const pathOf = (token: string | null) => (token ? `/tisch/${token}` : null);
 
 async function dmStory(req: Request) {
@@ -51,14 +42,17 @@ const ambienceOf = (s: Pick<Story, 'displayAmbience'>): Ambience => {
     return ambienceSchema.parse({});
   }
 };
-const settings = (s: Pick<Story, 'displayToken' | 'displayState' | 'displayRolls' | 'displayAmbience'>): DisplaySettingsDto => ({ path: pathOf(s.displayToken), state: stateOf(s), rolls: s.displayRolls, ambience: ambienceOf(s) });
+const settings = async (s: Pick<Story, 'id' | 'displayToken' | 'displayState' | 'displayRolls' | 'displayAmbience'>): Promise<DisplaySettingsDto> => {
+  const state = stateOf(s);
+  return { path: pathOf(s.displayToken), state, mapId: await shownMapId(s.id, state), rolls: s.displayRolls, ambience: ambienceOf(s) };
+};
 
 const imageIdOf = (url: string | null | undefined) => url?.split('/').pop() ?? null;
 
 // ---------------------------------------------------------------- DM: Link und Inhalt
 
 displayRouter.get('/stories/:storyId', requireAuth, async (req, res) => {
-  res.json(settings(await dmStory(req)));
+  res.json(await settings(await dmStory(req)));
 });
 
 /** Neuen Link erzeugen (ein alter wird ungültig, verbundene Anzeigen werden getrennt) */
@@ -67,21 +61,21 @@ displayRouter.post('/stories/:storyId/token', requireAuth, async (req, res) => {
   if (story.archived) throw conflict('story_archived', 'Story is archived');
   closeDisplayClients(story.id);
   const updated = await prisma.story.update({ where: { id: story.id }, data: { displayToken: randomBytes(24).toString('base64url') } });
-  res.json(settings(updated));
+  res.json(await settings(updated));
 });
 
 displayRouter.delete('/stories/:storyId/token', requireAuth, async (req, res) => {
   const story = await dmStory(req);
   closeDisplayClients(story.id);
   const updated = await prisma.story.update({ where: { id: story.id }, data: { displayToken: null } });
-  res.json(settings(updated));
+  res.json(await settings(updated));
 });
 
 /** Inhalt der Anzeige setzen (Rechte und Verweise sind schon geprüft) */
 export async function setDisplayState(story: Story, state: DisplayState): Promise<Story> {
-  // Karte mit eigener Geräuschkulisse/eigenem Wetter: startet automatisch, wenn sie neu auf die Anzeige kommt
-  const before = stateOf(story);
-  if (state.kind === 'map' && !(before.kind === 'map' && before.id === state.id)) await applyMapAmbience(story.id, state.id, false);
+  // Karte mit eigener Geräuschkulisse/eigenem Wetter: startet automatisch, wenn sie neu auf die Anzeige kommt (auch als Karte eines Kampfs)
+  const mapId = await shownMapId(story.id, state);
+  if (mapId && mapId !== (await shownMapId(story.id, stateOf(story)))) await applyMapAmbience(story.id, mapId, false);
   const updated = await prisma.story.update({ where: { id: story.id }, data: { displayState: JSON.stringify(state) } });
   publishToDisplays(story.id, { type: 'display', storyId: story.id });
   publishToStory(story.id, { type: 'display', storyId: story.id }, 'dm');
@@ -101,7 +95,7 @@ displayRouter.put('/stories/:storyId/state', requireAuth, async (req, res) => {
       state.kind === 'map' ? await prisma.storyMap.count({ where }) : state.kind === 'combat' ? await prisma.encounter.count({ where }) : state.kind === 'board' ? await prisma.questBoard.count({ where }) : state.kind === 'recap' ? await prisma.boardPost.count({ where: { ...where, deletedAt: null } }) : await prisma.handout.count({ where });
     if (!found) throw notFound();
   }
-  res.json(settings(await setDisplayState(story, state)));
+  res.json(await settings(await setDisplayState(story, state)));
 });
 
 /** Geräuschkulisse und Wetter setzen (DM); die Audiodatei muss zur Geschichte gehören */
@@ -113,7 +107,7 @@ displayRouter.put('/stories/:storyId/ambience', requireAuth, async (req, res) =>
   const updated = await prisma.story.update({ where: { id: story.id }, data: { displayAmbience: JSON.stringify(next) } });
   publishToDisplays(story.id, { type: 'display', storyId: story.id });
   publishToStory(story.id, { type: 'display', storyId: story.id }, 'dm');
-  res.json(settings(updated));
+  res.json(await settings(updated));
 });
 
 /** Würfe auf der Anzeige ein-/ausschalten */
@@ -122,7 +116,7 @@ displayRouter.put('/stories/:storyId/rolls', requireAuth, async (req, res) => {
   const { rolls } = validate(z.object({ rolls: z.boolean() }), req.body);
   const updated = await prisma.story.update({ where: { id: story.id }, data: { displayRolls: rolls } });
   publishToStory(story.id, { type: 'display', storyId: story.id }, 'dm');
-  res.json(settings(updated));
+  res.json(await settings(updated));
 });
 
 // ---------------------------------------------------------------- Anzeige (ohne Anmeldung, nur mit Link)
@@ -132,13 +126,6 @@ async function byToken(req: Request) {
   const story = token.length >= 20 ? await prisma.story.findUnique({ where: { displayToken: token } }) : null;
   if (!story) throw notFound('display_not_found', 'Display link not found');
   return story;
-}
-
-/** Karte, die gerade gezeigt wird (direkt oder als Karte des gezeigten Kampfs) */
-async function shownMapId(story: Story, state: DisplayState): Promise<string | null> {
-  if (state.kind === 'map') return state.id;
-  if (state.kind === 'combat') return (await prisma.encounter.findFirst({ where: { id: state.id, storyId: story.id }, select: { mapId: true } }))?.mapId ?? null;
-  return null;
 }
 
 displayRouter.get('/t/:token', async (req, res) => {
@@ -151,7 +138,7 @@ displayRouter.get('/t/:token', async (req, res) => {
     if (snd) Object.assign(out.ambience, { soundUrl: `${base}/sounds/${snd.id}`, soundName: snd.name });
   }
   if (state.kind === 'combat') out.encounter = await displayEncounterDto(state.id, story.id);
-  const mapId = await shownMapId(story, state);
+  const mapId = await shownMapId(story.id, state);
   if (mapId) {
     const m = await prisma.storyMap.findFirst({ where: { id: mapId, storyId: story.id } });
     if (m) out.map = await displayMapDto(m, base);
@@ -179,7 +166,7 @@ displayRouter.get('/t/:token/events', async (req, res) => {
 displayRouter.get('/t/:token/maps/:mapId/image', async (req, res) => {
   const story = await byToken(req);
   const mapId = String(req.params.mapId);
-  if ((await shownMapId(story, stateOf(story))) !== mapId) throw notFound();
+  if ((await shownMapId(story.id, stateOf(story))) !== mapId) throw notFound();
   const m = await prisma.storyMap.findFirst({ where: { id: mapId, storyId: story.id } });
   const img = m ? await displayMapImage(m, requestedWidth(req.query.w)) : null;
   if (!img) throw notFound();
@@ -191,7 +178,7 @@ displayRouter.get('/t/:token/maps/:mapId/image', async (req, res) => {
 /** Charakterbild einer Figur auf der gerade gezeigten Karte */
 displayRouter.get('/t/:token/portraits/:characterId', async (req, res) => {
   const story = await byToken(req);
-  const mapId = await shownMapId(story, stateOf(story));
+  const mapId = await shownMapId(story.id, stateOf(story));
   const m = mapId ? await prisma.storyMap.findFirst({ where: { id: mapId, storyId: story.id }, select: { tokens: true } }) : null;
   const cid = String(req.params.characterId);
   if (!m || !m.tokens.includes(`"characterId":"${cid}"`)) throw notFound();

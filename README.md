@@ -1331,9 +1331,11 @@ die Charaktere der Anwesenden dazu, sonst alle der Geschichte. Der Kampf heißt 
 startet keinen Kampf.
 
 **Geräusche je Karte:** Im Karten-Menü (Karten-Einstellungen) hinterlegt der DM für jede Karte eine **Musik** und ein
-**Wetter**. Sobald die Karte auf der Tisch-Anzeige erscheint – per „Zeigen“, über einen Kartenübergang oder einen
-Ablauf-Schritt –, startet ihre Geräuschkulisse automatisch. Zeigt die Anzeige die Karte bereits, bleibt eine vom DM
-angehaltene Musik aus.
+**Wetter**. Sobald die Karte auf der Tisch-Anzeige erscheint – per „Zeigen“, als Karte eines gezeigten Kampfs, über
+einen Kartenübergang oder einen Ablauf-Schritt –, startet ihre Geräuschkulisse automatisch. Zeigt die Anzeige die Karte
+bereits, wirkt eine neue Auswahl sofort („– keine –“ hält die Musik der Karte an); eine vom DM angehaltene Musik bleibt
+beim erneuten Zeigen aus. Unter der Auswahl steht, ob die Anzeige die Karte gerade zeigt. Hat der DM im Dialog der
+Tisch-Anzeige etwas anderes eingestellt, holt „Einstellung der Karte übernehmen“ Musik und Wetter der Karte zurück.
 
 ### Vorbereitungs-Check
 
@@ -2274,7 +2276,7 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `GET`/`POST`/`DELETE /api/calendar-feed/stories/:storyId` · `GET /api/calendar-feed/:token.ics` | Mitglied · öffentlich mit Token | Kalender-Abo: eigenen Link abfragen, (neu) erzeugen, löschen; der `.ics`-Abruf liefert Spielabende und festgelegte Termine als iCalendar |
 | `GET /api/story-tools/stories/:storyId/export` · `POST /api/story-tools/stories/:storyId/import` | DM | Vorbereitete Inhalte der Geschichte als JSON (`format: "zauberbuch-story"`); Import fügt sie mit neuen Kennungen hinzu und antwortet mit `{ imported: { notes, maps, quests, … } }` (bis 300 MB) |
 | `PUT /api/maps/:id` `{ building, floor, floorLabel }` | DM | Stockwerke: gleicher Gebäudename fasst Karten zu Ebenen zusammen (`floor` −20…50 = Reihenfolge) |
-| `PUT /api/maps/:id` `{ soundId, weather }` | DM | Geräuschkulisse (Audiodatei der Geschichte oder `null`) und Wetter (`keep` = unverändert) der Karte – starten automatisch, wenn die Karte auf der Tisch-Anzeige erscheint |
+| `PUT /api/maps/:id` `{ soundId, weather }` | DM | Geräuschkulisse (Audiodatei der Geschichte oder `null`) und Wetter (`keep` = unverändert) der Karte – wirken sofort, wenn die Tisch-Anzeige die Karte zeigt (auch im Kampf), sonst sobald sie dort erscheint |
 | `POST /api/maps/:id/hazards/:hazardId/apply` · `DELETE /api/maps/:id/hazards/:hazardId` | DM | Schadensvorschlag durch Lava oder Säure anwenden `{ amount }` → `{ map, notices }` oder verwerfen; offene Vorschläge stehen als `hazards` im Karten-DTO (nur DM), der Schaden je Karte als `hazards` im Bauplan |
 | `POST /api/maps/:id/pins` · `PUT`/`DELETE /api/maps/:id/pins/:pinId` | Mitglied (Karte freigegeben) | Notiz-Nadeln `{ x, y, label, color, shared }`; ändern nur der Besitzer, löschen Besitzer oder DM (geteilte); `pins` im Karten-DTO enthält eigene und geteilte Nadeln |
 | `POST /api/maps/:id/templates` · `DELETE /api/maps/:id/templates[/:templateId]` · `POST /api/maps/:id/links/:linkId/travel` | Mitglied (Reise: DM) | Geteilte Schablonen `{ shape, size, ox, oy, tx, ty, label? }` (Spieler entfernen eigene, DM alle); Reise über einen Übergang `{ party, encounterId? }`. Übergänge `links`, Lichter `lights` und Gelände `terrain` (Bitfolge) ändert der DM über `PUT /api/maps/:id` |

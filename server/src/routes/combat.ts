@@ -67,6 +67,7 @@ import {
 import { distributeLoot } from './party';
 import { requestConcentration } from './rollRequests';
 import { recordDiceStat } from './dice';
+import { encounterMapChanged } from '../lib/ambience';
 import { removeEncounterTokens, syncEncounterTokens } from '../lib/mapCombat';
 import { currentGameNight, presentIds } from '../lib/gameNight';
 import { prisma } from '../lib/prisma';
@@ -533,6 +534,7 @@ combatRouter.patch('/encounters/:id', async (req, res) => {
     if (input.ended !== undefined && input.ended !== e.ended) await logCombat(e.id, input.ended ? 'end' : 'resume', {}, { round: e.round });
   });
   if (input.mapId) await syncEncounterTokens(e.id);
+  if (input.mapId && input.mapId !== e.mapId) await encounterMapChanged(e.storyId, e.id, input.mapId);
   await sendEncounter(req, res, e.id);
 });
 
@@ -798,6 +800,7 @@ export async function startPlannedCombat(storyId: string, userId: string, step: 
   } else if (plan?.mapId && e.mapId !== plan.mapId) {
     if (e.mapId) await removeEncounterTokens(e.mapId, e.id);
     e = await prisma.encounter.update({ where: { id: e.id }, data: { mapId: plan.mapId }, include: { combatants: true } });
+    await encounterMapChanged(storyId, e.id, plan.mapId);
   }
   // noch keine Charaktere im Kampf: am Spielabend die der Anwesenden, sonst alle der Geschichte
   if (!e.combatants.some((c) => c.kind === 'character')) {
