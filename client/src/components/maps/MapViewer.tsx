@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Bomb, Package, StickyNote, Sun, BrickWall, Brush, CircleUser, DoorClosed, DoorOpen, Eraser, Fence, Grid3x3, Lock, Ruler, Eye, EyeOff, Hand, MapPin, Minus, ScanEye, Plus, Presentation, Pencil, Radio, Signpost, Mountain, Flame, Pin, Users, Scan, Settings2, Shapes, Trash2, X } from 'lucide-react';
-import { useLiveEventRaw } from '../../hooks/useLiveEvents';
-import { MAP_COLORS, METERS_PER_CELL, gridDistance, cellAt, cellIndexAt, findRooms, toCell, decodeFog, encodeFog, gridOf, snapToGrid, reachableCells, reliefOf, templateCells, templateOrigin, templatePath, tokenCells, tokenDistanceM, TEMPLATE_SHAPES, TEMPLATE_DEFAULT_SIZE, spellArea, spellRangeMeters, type TemplateShape, type MapGrid, type MapMarker, type MapToken, type MapWall, type MapLeverDto, type MapLink, type MapTrap, type MapNote, type DisplayState, type Condition, type StoryMapDto } from '@zauberbuch/shared';
+import { useLiveEvent, useLiveEventRaw } from '../../hooks/useLiveEvents';
+import { MAP_COLORS, METERS_PER_CELL, gridDistance, cellAt, cellIndexAt, findRooms, toCell, decodeFog, encodeFog, gridOf, snapToGrid, reachableCells, reliefOf, templateCells, templateOrigin, templatePath, tokenCells, tokenDistanceM, TEMPLATE_SHAPES, TEMPLATE_DEFAULT_SIZE, spellArea, spellRangeMeters, type TemplateShape, type MapGrid, type MapMarker, type MapToken, type MapWall, type MapLeverDto, type MapLink, type MapTrap, type MapNote, type DisplaySettingsDto, type DisplayState, type Condition, type StoryMapDto } from '@zauberbuch/shared';
 import { api } from '../../lib/api';
 import { errorMessage } from '../../lib/errors';
 import { useToast } from '../../context/ToastContext';
@@ -1708,13 +1708,27 @@ function useEdgeMap(url: string | null) {
 }
 
 
-/** DM: Geräuschkulisse und Wetter der Karte – starten automatisch, sobald die Karte auf der Tisch-Anzeige erscheint */
+/** DM: Geräuschkulisse und Wetter der Karte – wirken sofort, wenn die Tisch-Anzeige die Karte zeigt, sonst sobald sie dort erscheint */
 function MapAmbienceControls({ storyId, map, onSave }: { storyId: string; map: StoryMapDto; onSave: (patch: { soundId?: string | null; weather?: StoryMapDto['weather'] }) => void }) {
   const { t } = useTranslation();
+  const toast = useToast();
   const [sounds, setSounds] = useState<{ id: string; name: string }[]>([]);
   useEffect(() => {
     api.sounds(storyId).then((r) => setSounds(r.sounds.map((x) => ({ id: x.id, name: x.name }))), () => undefined);
   }, [storyId]);
+  const [display, setDisplay] = useState<DisplaySettingsDto | null>(null);
+  const load = useCallback(() => void api.displaySettings(storyId).then(setDisplay, () => undefined), [storyId]);
+  useEffect(load, [load]);
+  useLiveEvent((e) => (e.type === 'display' || e.type === 'combat') && e.storyId === storyId, load);
+  const live = !!display?.path && display.mapId === map.id;
+  const amb = display?.ambience;
+  // im Dialog der Tisch-Anzeige von Hand umgestellt: anbieten, zur Einstellung der Karte zurückzukehren
+  const differs = live && !!amb && ((map.weather !== 'keep' && amb.weather !== map.weather) || (!!map.soundId && sounds.some((x) => x.id === map.soundId) && (amb.soundId !== map.soundId || !amb.playing)));
+  const playing = amb?.playing ? sounds.find((x) => x.id === amb.soundId)?.name : undefined;
+  const apply = () =>
+    void api
+      .setAmbience(storyId, { ...(map.weather !== 'keep' ? { weather: map.weather } : {}), ...(map.soundId ? { soundId: map.soundId, playing: true } : {}) })
+      .then(setDisplay, (err) => toast.error(errorMessage(t, err)));
   return (
     <>
       <label className="flex items-center justify-between gap-2" title={t('maps.ambienceHint')}>
@@ -1739,6 +1753,16 @@ function MapAmbienceControls({ storyId, map, onSave }: { storyId: string; map: S
           ))}
         </select>
       </label>
+      {display && (
+        <div className="text-xs text-parchment-700 dark:text-parchment-400" data-testid="map-ambience-status">
+          {!live ? t('maps.ambienceLater') : !differs ? t('maps.ambienceLive') : t('maps.ambienceDiffers', { now: `${t(`ambience.weathers.${display.ambience.weather}`)}, ${playing ? `♪ ${playing}` : t('maps.ambienceSilent')}` })}
+          {differs && (
+            <button type="button" className="btn-secondary mt-1 !py-0.5 text-xs" onClick={apply}>
+              {t('maps.ambienceApply')}
+            </button>
+          )}
+        </div>
+      )}
     </>
   );
 }

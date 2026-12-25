@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import sharp from 'sharp';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma';
-import { applyMapAmbience } from '../lib/ambience';
+import { applyMapAmbience, mapAmbienceChanged } from '../lib/ambience';
 import { requestTrapSave } from './rollRequests';
 import { requestedWidth, sizedImage } from '../lib/imageSizes';
 import { validate } from '../lib/validate';
@@ -504,6 +504,7 @@ mapsRouter.put('/:id', async (req, res) => {
       ...(input.weather !== undefined ? { weather: input.weather } : {}),
     },
   });
+  await mapAmbienceChanged(m, input);
   const explored = await updateExplored(updated);
   publishToStory(m.storyId, { type: 'maps', storyId: m.storyId });
   res.json({ map: await toDto(explored, true, undefined, null, req.user!.id) });
@@ -995,6 +996,7 @@ mapsRouter.post('/:id/links/:linkId/travel', async (req, res) => {
     publishToDisplays(m.storyId, { type: 'display', storyId: m.storyId });
   } else if (enc && story?.displayState.includes(`"kind":"combat"`) && story.displayState.includes(`"id":"${enc.id}"`)) {
     // zeigt die Anzeige diesen Kampf, lädt sie mit der neuen Karte neu
+    await applyMapAmbience(m.storyId, target.id, false);
     publishToDisplays(m.storyId, { type: 'display', storyId: m.storyId });
   }
   publishToStory(m.storyId, { type: 'maps', storyId: m.storyId });
