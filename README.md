@@ -46,7 +46,8 @@ Verwaltungsoberfläche gepflegt. Die App ist nur nach Anmeldung nutzbar; Benutze
 - 🇬🇧 **Zweisprachige Inhalte**: Wiki, Gegenstands-Datenbank, magische Gegenstände, Quellen und Lebensstile haben wie die
   Zauber einen DE/EN-Umschalter; die mitgelieferte Grundausstattung (SRD) ist bereits ins Englische übersetzt
 - 🌙 Dark-/Light-Mode
-- 💾 **Automatische Sicherungen** nach Zeitplan mit Aufbewahrung, Download und Wiederherstellen per Klick
+- 💾 **Automatische Sicherungen** nach Zeitplan mit Aufbewahrung, Download und Wiederherstellen per Klick, ohne
+  Größengrenze; schlägt eine fehl, warnt die Glocke die Admins
 - 🛠️ Verwaltung: Zauber anlegen/bearbeiten/duplizieren/löschen, Markdown-Editor mit Vorschau, DE/EN-Tabs,
   Zauberbücher aller Benutzer ansehen, JSON-Import (Vorschau + Dublettenprüfung) und -Export, Benutzerverwaltung
 - 🔐 bcrypt, JWT im httpOnly-Cookie (SameSite=Lax) + CSRF-Header, Rate-Limiting, helmet
@@ -1965,7 +1966,7 @@ Sicherung (automatisch und manuell) wird danach dorthin kopiert:
 **„Verbindung testen“** schreibt eine kleine Testdatei, listet sie und löscht sie wieder. Am Ziel werden nur die
 neuesten automatischen Sicherungen behalten (Anzahl einstellbar), manuelle bleiben. Passwörter und Schlüssel werden
 verschlüsselt gespeichert und nie wieder angezeigt (leer lassen = behalten). Erfolg und Fehler stehen im Formular und
-auf der Status-Seite, die bei einem Fehler auch warnt.
+auf der Status-Seite. Schlägt die Übertragung fehl, warnt zusätzlich die **Glocke** alle Admins (siehe unten).
 
 ### Status-Seite
 
@@ -2010,6 +2011,16 @@ Sicherung an, die beim Aufräumen nicht gelöscht wird. Jede Sicherung lässt si
 wiederherstellen** (mit Sicherheitskopie der aktuellen Datenbank vorher) oder löschen; heruntergeladene `.json.gz`-
 Dateien lassen sich auch über „Gesamtsicherung importieren“ einspielen. Auf Unraid liegen die Dateien im gemappten
 Datenordner (z. B. `/mnt/user/appdata/zauberbuch/backups`) und werden so auch von der Unraid-Sicherung erfasst.
+
+**Warnung bei Fehlern:** Schlägt eine automatische oder externe Sicherung fehl, bekommen alle Admins eine Nachricht in
+der **Glocke** (auf Wunsch auch als Push) mit dem Grund und einem Link zur Status-Seite: beim ersten Fehler sofort,
+danach höchstens einmal pro Woche, bis es wieder klappt.
+
+**Keine Größengrenze:** Sicherungen werden Stück für Stück geschrieben und eingelesen, auch mit vielen Karten und viel
+Musik. Während des Sicherns kann normal weitergespielt werden. Beim Einspielen lädt der Browser die Datei in Stücken von
+8 MB hoch, das passt auch durch einen Reverse Proxy mit `client_max_body_size 10m`. Große Sicherungen laufen auf dem
+Server im Hintergrund weiter, auch wenn man die Seite verlässt; es läuft immer nur eine gleichzeitig. Im Datenordner
+muss genug Platz für die Datei und die Sicherheitskopie frei sein.
 
 **Gesamtsicherung (empfohlen für Umzug und Wiederherstellung):** Unter **Verwaltung → Import / Export →
 Gesamtsicherung** lädt der Admin **alle Daten in einer JSON-Datei** herunter (`zauberbuch-gesamt-JJJJ-MM-TT.json`):
@@ -2389,7 +2400,9 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `GET`/`PUT /api/backup/remote` · `POST …/remote/test` · `POST …/remote/run` | Admin | Externe Sicherung: `{ enabled, type: webdav\|s3\|folder, keep, url, user, pass?, endpoint, region, bucket, prefix, accessKeyId, secretAccessKey?, pathStyle, folder }`, Verbindungstest, neueste Sicherung hochladen |
 | `GET /api/backup/auto` · `PUT …/auto/settings` · `POST …/auto/run` | Admin | Automatische Sicherungen: Einstellungen (`{ enabled, intervalHours, keep }`) und Liste, jetzt sichern |
 | `GET`/`DELETE /api/backup/files/:name` · `POST …/restore` | Admin | Sicherung herunterladen, löschen bzw. wiederherstellen (`{ confirm: true }`) |
-| `GET /api/backup/export` · `POST /api/backup/import` | Admin | Gesamtsicherung (`{ backup, confirm: true }`) |
+| `GET /api/backup/export` · `POST /api/backup/import` | Admin | Gesamtsicherung (`{ backup, confirm: true }`); große Dateien besser über `uploads` |
+| `POST /api/backup/uploads` · `PUT …/uploads/:id?offset=` · `POST …/:id/check` · `POST …/:id/restore` · `DELETE …/:id` | Admin | Sicherungsdatei in Stücken hochladen (`application/octet-stream`, höchstens 9 MB je Stück, `offset` = bisherige Größe), prüfen (Anzahl je Tabelle), einspielen (`{ confirm: true }`) oder verwerfen |
+| `GET /api/backup/jobs/:id` | Kennung | Dauert Sichern, Prüfen oder Einspielen länger als 20 Sekunden, kommt `202 { job }`; hier das Ergebnis abfragen |
 | `GET /api/sources` · `POST /api/sources` · `PUT`/`DELETE /api/sources/:id` | lesen: angemeldet; schreiben: Moderator/Admin | Quellen (`{ name, abbreviation? }`) |
 | `GET /api/wiki` · `POST /api/wiki` · `PUT`/`DELETE /api/wiki/:id` | lesen: angemeldet; schreiben: Moderator/Admin | Wiki (`{ kind: 'race' \| 'class' \| 'feat' \| 'background' \| 'language' \| 'god', name, summary?, description?, data }`) |
 | `GET`/`POST /api/dm-notes/stories/:storyId` · `PUT …/order` | DM der Geschichte | DM-Notizen auflisten/anlegen (`{ title, body?, parentId?, kind?, status?, tags?, pinned?, gameDate?, sessionDate?, xp?, tableRows?, monsters?, characterIds? }`); Reihenfolge `{ ids, parentId? }` |

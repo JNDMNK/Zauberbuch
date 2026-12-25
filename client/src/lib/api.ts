@@ -118,6 +118,52 @@ async function request<T>(method: string, url: string, body?: unknown, signal?: 
   return data as T;
 }
 
+/** Lang laufende Aufgabe (Sicherung): Antwortet der Server mit { job }, so lange nachfragen, bis das Ergebnis da ist */
+async function finished<T extends object>(first: Promise<T | { job: string }>): Promise<T> {
+  let r = await first;
+  while ('job' in r) {
+    const { job } = r;
+    // beim Einspielen kann der Server kurz nicht antworten: weiter fragen, die Aufgabe läuft dort weiter
+    r = await request<T | { job: string }>('GET', `/api/backup/jobs/${job}`).catch(async (err: ApiError) => {
+      if (err.status !== 0 && (err.status < 500 || err.code === 'backup_failed')) throw err;
+      await new Promise((done) => window.setTimeout(done, 3000));
+      return { job };
+    });
+  }
+  return r;
+}
+
+export interface BackupSummary {
+  appVersion: string | null;
+  exportedAt: string | null;
+  counts: Record<string, number>;
+}
+
+/** in Stücken, damit auch große Dateien durch jeden Reverse Proxy passen */
+const UPLOAD_CHUNK = 8 * 1024 * 1024;
+
+/** Sicherungsdatei hochladen; liefert die Kennung zum Prüfen und Einspielen */
+export async function uploadBackup(file: File, onProgress: (percent: number) => void): Promise<string> {
+  const { id } = await request<{ id: string }>('POST', '/api/backup/uploads');
+  for (let offset = 0; offset < file.size; offset += UPLOAD_CHUNK) {
+    onProgress(Math.floor((offset / file.size) * 100));
+    const res = await fetch(`/api/backup/uploads/${id}?offset=${offset}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/octet-stream', 'X-Requested-With': 'zauberbuch', Accept: 'application/json' },
+      credentials: 'same-origin',
+      body: file.slice(offset, offset + UPLOAD_CHUNK),
+    }).catch(() => {
+      throw new ApiError(0, 'network', 'Network error');
+    });
+    if (!res.ok) {
+      const data = await res.json().catch(() => null);
+      throw new ApiError(res.status, data?.error?.code ?? 'unknown', data?.error?.message ?? res.statusText);
+    }
+  }
+  onProgress(100);
+  return id;
+}
+
 export interface CombatLogRollDto {
   id: string;
   user: string;
@@ -433,10 +479,12 @@ export const api = {
   runRemoteBackup: () => request<RemoteBackupDto>('POST', '/api/backup/remote/run'),
   autoBackups: () => request<{ settings: AutoBackupSettings; files: BackupFileDto[]; directory: string }>('GET', '/api/backup/auto'),
   saveAutoBackupSettings: (settings: AutoBackupSettings) => request<{ settings: AutoBackupSettings; files: BackupFileDto[] }>('PUT', '/api/backup/auto/settings', settings),
-  runBackup: () => request<{ file: BackupFileDto; files: BackupFileDto[] }>('POST', '/api/backup/auto/run'),
+  runBackup: () => finished(request<{ file: BackupFileDto; files: BackupFileDto[] }>('POST', '/api/backup/auto/run')),
   deleteBackupFile: (name: string) => request<{ files: BackupFileDto[] }>('DELETE', `/api/backup/files/${encodeURIComponent(name)}`),
-  restoreBackupFile: (name: string) => request<{ counts: Record<string, number>; safetyCopy: string; files: BackupFileDto[] }>('POST', `/api/backup/files/${encodeURIComponent(name)}/restore`, { confirm: true }),
-  importBackup: (backup: unknown) => request<{ counts: Record<string, number>; ignored: string[]; safetyCopy: string }>('POST', '/api/backup/import', { backup, confirm: true }),
+  restoreBackupFile: (name: string) => finished(request<{ counts: Record<string, number>; safetyCopy: string; files: BackupFileDto[] }>('POST', `/api/backup/files/${encodeURIComponent(name)}/restore`, { confirm: true })),
+  checkUploadedBackup: (id: string) => finished(request<BackupSummary>('POST', `/api/backup/uploads/${id}/check`)),
+  restoreUploadedBackup: (id: string) => finished(request<{ counts: Record<string, number>; ignored: string[]; safetyCopy: string }>('POST', `/api/backup/uploads/${id}/restore`, { confirm: true })),
+  deleteUploadedBackup: (id: string) => request<void>('DELETE', `/api/backup/uploads/${id}`),
   wiki: () => request<{ entries: WikiEntryDto[] }>('GET', '/api/wiki'),
   createWiki: (input: WikiEntryInput) => request<{ entry: WikiEntryDto }>('POST', '/api/wiki', input),
   updateWiki: (id: string, input: WikiEntryInput) => request<{ entry: WikiEntryDto }>('PUT', `/api/wiki/${id}`, input),

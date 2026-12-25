@@ -1,11 +1,14 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { createHash, createHmac } from 'node:crypto';
+import { pipeline } from 'node:stream/promises';
 import { remoteBackupSettingsSchema, type RemoteBackupDto } from '@zauberbuch/shared';
 import { prisma } from './prisma';
 import { logger } from './logger';
 import { decryptSecret, encryptSecret } from './secretBox';
 import { backupPath, listBackups } from './autoBackup';
+import { backupFailed, backupWorked } from './backupAlerts';
 
 /**
  * Externe Sicherung: Nach jeder Sicherung wird die Datei zusätzlich auf ein externes Ziel kopiert –
@@ -18,6 +21,8 @@ const STATE_KEY = 'remoteBackupState';
 const PURPOSE = 'remote-backup';
 const NAME_RE = /^zauberbuch-\d{8}-\d{6}-(auto|manual)(-\d+)?\.json\.gz$/;
 const TIMEOUT_MS = 120_000;
+/** große Sicherungen dürfen entsprechend länger dauern (gerechnet mit mindestens 50 KB/s) */
+const uploadTimeout = (size: number) => TIMEOUT_MS + Math.ceil(size / 50);
 
 type Settings = ReturnType<typeof remoteBackupSettingsSchema.parse> & { pass: string; secretAccessKey: string };
 type State = RemoteBackupDto['state'];
@@ -70,13 +75,14 @@ export async function remoteDto(): Promise<RemoteBackupDto> {
 // ---------------------------------------------------------------- Ziele
 
 interface Target {
-  put(name: string, data: Buffer): Promise<void>;
+  /** lädt eine Datei hoch, ohne sie ganz in den Speicher zu lesen */
+  put(name: string, file: string): Promise<void>;
   list(): Promise<string[]>;
   remove(name: string): Promise<void>;
 }
 
-async function http(url: string, init: RequestInit & { headers?: Record<string, string> }): Promise<Response> {
-  const res = await fetch(url, { ...init, signal: AbortSignal.timeout(TIMEOUT_MS) });
+async function http(url: string, init: RequestInit & { headers?: Record<string, string> }, timeout = TIMEOUT_MS): Promise<Response> {
+  const res = await fetch(url, { ...init, signal: AbortSignal.timeout(timeout) });
   if (!res.ok && res.status !== 404) {
     const text = (await res.text().catch(() => '')).replace(/\s+/g, ' ').slice(0, 200);
     throw new Error(`HTTP ${res.status}${text ? `: ${text}` : ''}`);
@@ -88,8 +94,9 @@ function webdav(s: Settings): Target {
   const base = s.url.endsWith('/') ? s.url : `${s.url}/`;
   const auth: Record<string, string> = s.user ? { Authorization: `Basic ${Buffer.from(`${s.user}:${s.pass}`).toString('base64')}` } : {};
   return {
-    async put(name, data) {
-      await http(base + encodeURIComponent(name), { method: 'PUT', headers: { ...auth, 'Content-Type': 'application/gzip' }, body: new Uint8Array(data) });
+    async put(name, file) {
+      const body = await fs.openAsBlob(file);
+      await http(base + encodeURIComponent(name), { method: 'PUT', headers: { ...auth, 'Content-Type': 'application/gzip' }, body }, uploadTimeout(body.size));
     },
     async list() {
       const res = await http(base, { method: 'PROPFIND', headers: { ...auth, Depth: '1', 'Content-Type': 'application/xml' }, body: '<?xml version="1.0"?><d:propfind xmlns:d="DAV:"><d:prop><d:resourcetype/></d:prop></d:propfind>' });
@@ -137,15 +144,17 @@ function s3(s: Settings): Target {
     if (query) u.search = query;
     return u;
   };
-  const send = (method: string, url: URL, body?: Buffer, extra: Record<string, string> = {}) => {
-    const payloadHash = sha256hex(body ?? '');
+  const send = (method: string, url: URL, body?: { blob: Blob; hash: string }, extra: Record<string, string> = {}) => {
+    const payloadHash = body?.hash ?? sha256hex('');
     const headers = signS3({ method, url, headers: extra, payloadHash, accessKeyId: s.accessKeyId, secret: s.secretAccessKey, region, date: new Date() });
     delete (headers as Record<string, string>).host;
-    return http(url.toString(), { method, headers, body: body ? new Uint8Array(body) : undefined });
+    return http(url.toString(), { method, headers, body: body?.blob }, uploadTimeout(body?.blob.size ?? 0));
   };
   return {
-    async put(name, data) {
-      await send('PUT', urlFor(prefix + name), data, { 'content-type': 'application/gzip' });
+    async put(name, file) {
+      const hash = createHash('sha256');
+      await pipeline(fs.createReadStream(file), hash);
+      await send('PUT', urlFor(prefix + name), { blob: await fs.openAsBlob(file), hash: hash.digest('hex') }, { 'content-type': 'application/gzip' });
     },
     async list() {
       const names: string[] = [];
@@ -171,9 +180,9 @@ function s3(s: Settings): Target {
 function folder(s: Settings): Target {
   const dir = path.resolve(s.folder);
   return {
-    async put(name, data) {
+    async put(name, file) {
       if (!fs.existsSync(dir)) throw new Error(`folder not found: ${dir}`);
-      await fs.promises.writeFile(path.join(dir, `${name}.tmp`), data);
+      await fs.promises.copyFile(file, path.join(dir, `${name}.tmp`));
       await fs.promises.rename(path.join(dir, `${name}.tmp`), path.join(dir, name));
     },
     async list() {
@@ -191,7 +200,13 @@ const targetFor = (s: Settings): Target => (s.type === 's3' ? s3(s) : s.type ===
 export async function testRemote(s: Settings) {
   const t = targetFor(s);
   const name = `zauberbuch-test-${Date.now()}.txt`;
-  await t.put(name, Buffer.from('Zauberbuch – Testdatei der externen Sicherung, kann gelöscht werden.\n'));
+  const file = path.join(os.tmpdir(), name);
+  try {
+    await fs.promises.writeFile(file, 'Zauberbuch – Testdatei der externen Sicherung, kann gelöscht werden.\n');
+    await t.put(name, file);
+  } finally {
+    await fs.promises.rm(file, { force: true });
+  }
   const listed = (await t.list()).includes(name);
   await t.remove(name);
   if (!listed) throw new Error('test file not listed');
@@ -206,15 +221,17 @@ export function uploadToRemote(name: string): Promise<void> {
     if (!s.enabled || !NAME_RE.test(name)) return;
     try {
       const t = targetFor(s);
-      await t.put(name, await fs.promises.readFile(backupPath(name)));
+      await t.put(name, backupPath(name));
       // aufräumen: nur automatische Sicherungen über die Grenze hinaus
       const autos = (await t.list()).filter((n) => NAME_RE.test(n) && n.includes('-auto')).sort().reverse();
       for (const old of autos.slice(s.keep)) await t.remove(old).catch((err) => logger.warn(`Externe Sicherung ${old} konnte nicht gelöscht werden: ${(err as Error).message}`));
       await setRemoteState({ lastSuccessAt: new Date().toISOString(), lastFile: name, lastError: null });
+      await backupWorked('remote');
       logger.info(`Externe Sicherung hochgeladen: ${name} (${s.type})`);
     } catch (err) {
       await setRemoteState({ lastError: (err as Error).message, lastErrorAt: new Date().toISOString() });
       logger.error(`Externe Sicherung fehlgeschlagen (${s.type}): ${(err as Error).message}`);
+      await backupFailed('remote', err);
     }
   });
   running = job.finally(() => {
