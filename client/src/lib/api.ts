@@ -15,7 +15,7 @@ import type { RsvpStatus, SeriesDto, EncounterSuggestion, RandomDifficulty, Terr
   GameNightDto,
   GameNightPrepareDto,
   GameNightStartInput, ChronicleEntryDto, MapLink, MapPlan,
-  OwnThing, OwnThingDto, RoomTemplate, RoomTemplateDto, MapLight, LootInput, DisplaySettingsDto, DisplayState, QuestBoardDto, QuestOfferInput, QuestDto, QuestInput, MapToken, RemoteBackupDto, RemoteBackupSettingsInput, AuthSessionDto, ServerStatusDto, NpcDto, NpcInput, SessionRecapDto, SessionRecapSessionDto, StoryMapDto, CalendarConfig, CalendarDto, CalendarEventInput, GameDate, CharacterVersionDto, CombatLogDto, PasskeyDto, TotpSetupDto, PartyStateDto, ShopsStateDto, TravelStateDto, CalendarFeedDto, JourneyInput, JourneyDay, ShopInput, ShopItemInput, ShopBuyInput, ShopSellInput, PartyCoinsInput, PartyItemInput, HandoutDto, HandoutInput, CombatNotice, AutoBackupSettings, BackupFileDto, PollAnswer, PollDto, PollInput, DiceRollDto, DiceStatsDto, DiceStatsRange, DmScreenDto, ServerRollInput, CharacterNoteDto, CharacterNoteInput, ChatMessageDto, ChatGroupInput, ChatMessageInput, ChatStoryDto } from '@zauberbuch/shared';
+  OwnThing, OwnThingDto, RoomTemplate, RoomTemplateDto, MapLight, LootInput, DisplaySettingsDto, DisplayState, MapBoardViewDto, QuestBoardDto, QuestOfferInput, QuestDto, QuestInput, MapToken, RemoteBackupDto, RemoteBackupSettingsInput, AuthSessionDto, ServerStatusDto, NpcDto, NpcInput, SessionRecapDto, SessionRecapSessionDto, StoryMapDto, CalendarConfig, CalendarDto, CalendarEventInput, GameDate, CharacterVersionDto, CombatLogDto, PasskeyDto, TotpSetupDto, PartyStateDto, ShopsStateDto, TravelStateDto, CalendarFeedDto, JourneyInput, JourneyDay, ShopInput, ShopItemInput, ShopBuyInput, ShopSellInput, PartyCoinsInput, PartyItemInput, HandoutDto, HandoutInput, CombatNotice, AutoBackupSettings, BackupFileDto, PollAnswer, PollDto, PollInput, DiceRollDto, DiceStatsDto, DiceStatsRange, DmScreenDto, ServerRollInput, CharacterNoteDto, CharacterNoteInput, ChatMessageDto, ChatGroupInput, ChatMessageInput, ChatStoryDto } from '@zauberbuch/shared';
 import type {
   MapContainerDto,
   ContainerSaveInput,
@@ -463,6 +463,7 @@ export const api = {
   offerQuest: (id: string, input: QuestOfferInput) => request<{ quest: QuestDto }>('POST', `/api/quests/${id}/offer`, input),
   withdrawQuest: (id: string) => request<{ quest: QuestDto }>('POST', `/api/quests/${id}/withdraw`),
   revealQuest: (id: string) => request<{ quest: QuestDto }>('POST', `/api/quests/${id}/reveal`),
+  mapBoard: (mapId: string, thingId: string) => request<MapBoardViewDto>('GET', `/api/quests/maps/${mapId}/boards/${thingId}`),
   respondQuest: (id: string, accept: boolean, reason = '') => request<{ quest: QuestDto }>('POST', `/api/quests/${id}/respond`, { accept, reason }),
   createQuestBoard: (storyId: string, input: { name: string; description?: string }) => request<{ board: QuestBoardDto }>('POST', `/api/quests/stories/${storyId}/boards`, input),
   updateQuestBoard: (id: string, input: { name?: string; description?: string; open?: boolean }) => request<{ board: QuestBoardDto }>('PUT', `/api/quests/boards/${id}`, input),

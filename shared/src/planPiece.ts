@@ -14,7 +14,9 @@ export const PIECE_MAX_THINGS = 500;
 export const PIECE_MAX_LINES = 300;
 export const PIECE_MAX_TRAPS = 100;
 export const PIECE_MAX_NOTES = 200;
-export const roomTemplateSchema = z.object({ name: z.string().trim().min(1).max(60), plan: planPieceSchema });
+/** Vorlagen teilen sich alle Dungeon Master, schwarze Bretter gehören dagegen zu einer Geschichte */
+const withoutBoards = (p: MapPlan): MapPlan => ({ ...p, things: p.things.map(({ board: _b, ...t }) => t) });
+export const roomTemplateSchema = z.object({ name: z.string().trim().min(1).max(60), plan: planPieceSchema.transform(withoutBoards) });
 export const roomRenameSchema = roomTemplateSchema.pick({ name: true });
 export type RoomTemplate = z.output<typeof roomTemplateSchema>;
 export type RoomTemplateDto = RoomTemplate & { id: string };

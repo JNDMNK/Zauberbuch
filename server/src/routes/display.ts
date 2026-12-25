@@ -4,7 +4,7 @@ import { randomBytes } from 'node:crypto';
 import { z } from 'zod';
 import { ambienceSchema, patchSchema, displayStateSchema, recapForDisplay, type Ambience, type DisplayDto, type DisplaySettingsDto, type DisplayState } from '@zauberbuch/shared';
 import { prisma } from '../lib/prisma';
-import { applyMapAmbience, displayStateOf as stateOf, shownMapId } from '../lib/ambience';
+import { ambientMapId, applyMapAmbience, displayStateOf as stateOf, shownMapId } from '../lib/ambience';
 import { diceStats } from './dice';
 import { validate } from '../lib/validate';
 import { conflict, forbidden, notFound } from '../lib/errors';
@@ -44,7 +44,7 @@ const ambienceOf = (s: Pick<Story, 'displayAmbience'>): Ambience => {
 };
 const settings = async (s: Pick<Story, 'id' | 'displayToken' | 'displayState' | 'displayRolls' | 'displayAmbience'>): Promise<DisplaySettingsDto> => {
   const state = stateOf(s);
-  return { path: pathOf(s.displayToken), state, mapId: await shownMapId(s.id, state), rolls: s.displayRolls, ambience: ambienceOf(s) };
+  return { path: pathOf(s.displayToken), state, mapId: await ambientMapId(s.id, state), rolls: s.displayRolls, ambience: ambienceOf(s) };
 };
 
 const imageIdOf = (url: string | null | undefined) => url?.split('/').pop() ?? null;
@@ -74,8 +74,8 @@ displayRouter.delete('/stories/:storyId/token', requireAuth, async (req, res) =>
 /** Inhalt der Anzeige setzen (Rechte und Verweise sind schon geprüft) */
 export async function setDisplayState(story: Story, state: DisplayState): Promise<Story> {
   // Karte mit eigener Geräuschkulisse/eigenem Wetter: startet automatisch, wenn sie neu auf die Anzeige kommt (auch als Karte eines Kampfs)
-  const mapId = await shownMapId(story.id, state);
-  if (mapId && mapId !== (await shownMapId(story.id, stateOf(story)))) await applyMapAmbience(story.id, mapId, false);
+  const mapId = await ambientMapId(story.id, state);
+  if (mapId && mapId !== (await ambientMapId(story.id, stateOf(story)))) await applyMapAmbience(story.id, mapId, false);
   const updated = await prisma.story.update({ where: { id: story.id }, data: { displayState: JSON.stringify(state) } });
   publishToDisplays(story.id, { type: 'display', storyId: story.id });
   publishToStory(story.id, { type: 'display', storyId: story.id }, 'dm');
@@ -94,6 +94,14 @@ displayRouter.put('/stories/:storyId/state', requireAuth, async (req, res) => {
     const found =
       state.kind === 'map' ? await prisma.storyMap.count({ where }) : state.kind === 'combat' ? await prisma.encounter.count({ where }) : state.kind === 'board' ? await prisma.questBoard.count({ where }) : state.kind === 'recap' ? await prisma.boardPost.count({ where: { ...where, deletedAt: null } }) : await prisma.handout.count({ where });
     if (!found) throw notFound();
+  }
+  if (state.kind === 'board' && state.back) {
+    const where = { id: state.back.id, storyId: story.id };
+    if (!(state.back.kind === 'map' ? await prisma.storyMap.count({ where }) : await prisma.encounter.count({ where }))) throw notFound();
+    // zeigt die Anzeige diese Karte schon (z. B. als Kampf), geht es genau dorthin zurück
+    const now = stateOf(story);
+    const from = now.kind === 'board' ? now.back : now;
+    if ((from?.kind === 'map' || from?.kind === 'combat') && (await shownMapId(story.id, from)) === (await shownMapId(story.id, state.back))) state.back = from;
   }
   res.json(await settings(await setDisplayState(story, state)));
 });

@@ -9,7 +9,7 @@ import { Modal } from '../Modal';
 import { Spinner } from '../ui';
 
 /** Annehmen / Ablehnen (mit optionaler Begründung, die nur der DM sieht) */
-export function RespondButtons({ quest, onDone, ignoreLabel = false }: { quest: QuestDto; onDone: (q: QuestDto) => void; ignoreLabel?: boolean }) {
+export function RespondButtons({ quest, onDone, ignoreLabel = false, acceptOnly = false }: { quest: QuestDto; onDone: (q: QuestDto) => void; ignoreLabel?: boolean; /** ohne „Ablehnen“ */ acceptOnly?: boolean }) {
   const { t } = useTranslation();
   const toast = useToast();
   const [declining, setDeclining] = useState(false);
@@ -51,10 +51,12 @@ export function RespondButtons({ quest, onDone, ignoreLabel = false }: { quest: 
     );
   return (
     <div className="flex flex-wrap justify-end gap-2">
-      <button type="button" className="btn-ghost !py-1 text-sm" disabled={busy} onClick={() => setDeclining(true)}>
-        <X className="h-4 w-4" />
-        {t(ignoreLabel ? 'quests.offer.ignore' : 'quests.offer.decline')}
-      </button>
+      {!acceptOnly && (
+        <button type="button" className="btn-ghost !py-1 text-sm" disabled={busy} onClick={() => setDeclining(true)}>
+          <X className="h-4 w-4" />
+          {t(ignoreLabel ? 'quests.offer.ignore' : 'quests.offer.decline')}
+        </button>
+      )}
       <button type="button" className="btn-primary !py-1 text-sm" disabled={busy} onClick={() => void send(true)}>
         {busy ? <Spinner className="h-4 w-4" /> : <Check className="h-4 w-4" />}
         {t('quests.offer.accept')}

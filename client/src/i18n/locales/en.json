@@ -534,6 +534,7 @@
     "door_locked": "The door is locked.",
     "door_lever": "This door cannot be moved by hand, it is worked by a mechanism.",
     "lever_too_far": "Your token must stand right next to the lever.",
+    "board_too_far": "Your token must be at most 2 cells away from the notice board.",
     "game_night_running": "A game night is already running.",
     "plan_combat_missing": "There is no fight or template (any more) for this step.",
     "plan_step_starting": "The fight is already starting.",
@@ -3090,6 +3091,22 @@
         "light_other": "{{count}} lights"
       }
     },
+    "board": {
+      "board": "Notice board",
+      "open": "Read notice board",
+      "show": "Show on the table display",
+      "shown": "“{{name}}” is on the table display",
+      "onDisplay": "On the table display: notice board “{{name}}”",
+      "back": "Back to the map",
+      "empty": "No notes are pinned here right now.",
+      "taken": "Accepted by you",
+      "link": "Linked board",
+      "none": "Not linked",
+      "noBoards": "This story has no notice board yet. Create one under Quests and it will be listed here.",
+      "hint": "Clicking it on the map shows it on the table display.",
+      "players": "Players may open it themselves",
+      "playersHint": "Their token must be at most 2 cells away. It opens only for them, even if the board is otherwise closed."
+    },
     "hazard": {
       "title": "Suggested damage",
       "enter": {
@@ -3283,6 +3300,8 @@
         "gates_other": "{{count}} portcullises",
         "levers_one": "{{count}} linked lever",
         "levers_other": "{{count}} linked levers",
+        "boards_one": "{{count}} linked board",
+        "boards_other": "{{count}} linked boards",
         "links_one": "{{count}} transition",
         "links_other": "{{count}} transitions",
         "traps_one": "{{count}} trap",
@@ -3782,6 +3801,8 @@
         "leverHint": "Works doors, portcullises and lights, for example a bookcase with a secret door.",
         "passage": "Stairs or passage",
         "passageHint": "Can lead to another map.",
+        "board": "Notice board",
+        "boardHint": "Can show a notice board with quests.",
         "turn": "Rotate by 45°",
         "copy": "Duplicate",
         "front": "Bring forward",

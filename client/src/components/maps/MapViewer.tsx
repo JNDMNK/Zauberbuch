@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as
 import { useTranslation } from 'react-i18next';
 import { Bomb, Package, StickyNote, Sun, BrickWall, Brush, CircleUser, DoorClosed, DoorOpen, Eraser, Fence, Grid3x3, Lock, Ruler, Eye, EyeOff, Hand, MapPin, Minus, ScanEye, Plus, Presentation, Pencil, Radio, Signpost, Mountain, Flame, Pin, Users, Scan, Settings2, Shapes, Trash2, X } from 'lucide-react';
 import { useLiveEvent, useLiveEventRaw } from '../../hooks/useLiveEvents';
-import { MAP_COLORS, METERS_PER_CELL, gridDistance, cellAt, cellIndexAt, findRooms, toCell, decodeFog, encodeFog, gridOf, snapToGrid, reachableCells, reliefOf, templateCells, templateOrigin, templatePath, tokenCells, tokenDistanceM, TEMPLATE_SHAPES, TEMPLATE_DEFAULT_SIZE, spellArea, spellRangeMeters, type TemplateShape, type MapGrid, type MapMarker, type MapToken, type MapWall, type MapLeverDto, type MapLink, type MapTrap, type MapNote, type DisplaySettingsDto, type DisplayState, type Condition, type StoryMapDto } from '@zauberbuch/shared';
+import { MAP_COLORS, METERS_PER_CELL, gridDistance, cellAt, cellIndexAt, findRooms, toCell, decodeFog, encodeFog, gridOf, snapToGrid, reachableCells, reliefOf, templateCells, templateOrigin, templatePath, tokenCells, tokenDistanceM, TEMPLATE_SHAPES, TEMPLATE_DEFAULT_SIZE, spellArea, spellRangeMeters, type TemplateShape, type MapGrid, type MapMarker, type MapToken, type MapWall, type MapBoardDto, type MapLeverDto, type MapLink, type MapTrap, type MapNote, type DisplaySettingsDto, type DisplayState, type Condition, type StoryMapDto } from '@zauberbuch/shared';
 import { api } from '../../lib/api';
 import { errorMessage } from '../../lib/errors';
 import { useToast } from '../../context/ToastContext';
@@ -18,6 +18,7 @@ import { LiquidLayer } from './LiquidLayer';
 import { CONDITION_ICONS } from './conditionIcons';
 import { LeversLayer, LightsLayer, LinkDialog, LinksLayer, NoteDialog, NotesLayer, PinDialog, PinsLayer, type PinDraft, SharedTemplates, TemplateShapes, TerrainOverlay, TrapDialog, TrapsLayer } from './MapLayers';
 import { ContainerDialog, ContainersLayer, newContainer, showContainer, useContainers, type EditContainer } from './Containers';
+import { BoardBar, BoardDialog, BoardsLayer } from './Boards';
 import { SightLineLayer, SightPanel, useSight, type SightPick } from './SightLine';
 import { useAuth } from '../../context/AuthContext';
 export { gridBoxStyle };
@@ -313,6 +314,14 @@ export function MapViewer({
     } catch (err) {
       toast.error(errorMessage(t, err));
     }
+  };
+  /** Spieler: gerade gelesenes schwarzes Brett (Kennung des Objekts) */
+  const [reading, setReading] = useState<string | null>(null);
+  const openBoard = (b: MapBoardDto) => {
+    if (!manage) return setReading(b.id);
+    if (!storyId) return;
+    const back = displayState?.kind === 'combat' ? displayState : { kind: 'map' as const, id: map.id };
+    void api.setDisplay(storyId, { kind: 'board', id: b.boardId, back }).then((r) => (r.path ? toast.success(t('maps.board.shown', { name: b.name })) : toast.show(t('display.shownNoLink'))), (err) => toast.error(errorMessage(t, err)));
   };
   useLiveEventRaw((e) => {
     if (e.type === 'lever_pulled' && e.mapId === map.id && manage && !display) toast.show(t('maps.lever.pulledBy', { token: e.token, name: e.name || t('maps.lever.lever') }));
@@ -1057,6 +1066,8 @@ export function MapViewer({
       {/* „Nur Karte“: auf dem Handy über der Karte, ab Tablet-Breite schwebend auf der Karte */}
       {!display && tall && <div className="sm:hidden">{controls}</div>}
       {manage && !display && <HazardBox map={map} onChange={onChange} />}
+      {manage && !display && storyId && map.boards.length > 0 && <BoardBar storyId={storyId} map={map} />}
+      {reading && <BoardDialog mapId={map.id} thingId={reading} onClose={() => setReading(null)} />}
       <div className="relative">
         {!display && tall && (
           <div className="absolute inset-x-2 top-2 z-30 hidden sm:block rounded-xl border border-parchment-400/60 bg-parchment-50/90 p-1.5 shadow-lg backdrop-blur-sm dark:border-night-700 dark:bg-night-900/90" data-testid="floating-toolbar">
@@ -1206,6 +1217,7 @@ export function MapViewer({
           {manage && !display && <NotesLayer map={map} editing={tool === 'note'} onEdit={setNoteEdit} />}
           {manage && !display && <LightsLayer map={map} editing={tool === 'light'} onToggle={(l) => void save({ lights: map.lights.map((x) => (x.id === l.id ? { ...x, on: !x.on } : x)) })} onRemove={(l) => void save({ lights: map.lights.filter((x) => x.id !== l.id) })} />}
           {!display && <LeversLayer map={map} active={tool === 'view'} onPull={(l) => void pullLever(l)} />}
+          {!display && <BoardsLayer map={map} manage={manage} active={tool === 'view'} onOpen={openBoard} />}
           {!display && <PinsLayer map={map} onOpen={setPinEdit} />}
           {!display && <LinksLayer map={map} manage={manage} editing={manage && tool === 'link'} inCombat={!!encounterId} onEdit={setLinkEdit} onTravel={(l, c) => void travel(l, c)} onOpenMap={onOpenMap} onMove={(l, x, y) => void moveLink(l, x, y)} />}
           {manage && map.indoor && tool === 'walls' &&

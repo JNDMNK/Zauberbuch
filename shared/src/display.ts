@@ -10,12 +10,15 @@ import type { DiceStatsDto } from './dice';
 export const DISPLAY_KINDS = ['idle', 'map', 'combat', 'handout', 'board', 'scene', 'stats', 'recap'] as const;
 export type DisplayKind = (typeof DISPLAY_KINDS)[number];
 
+/** wohin „Zurück“ führt, wenn ein Brett von einer Karte aus gezeigt wird */
+const displayBackSchema = z.discriminatedUnion('kind', [z.object({ kind: z.literal('map'), id: z.string().min(1).max(64) }), z.object({ kind: z.literal('combat'), id: z.string().min(1).max(64) })]);
+
 export const displayStateSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('idle') }),
   z.object({ kind: z.literal('map'), id: z.string().min(1).max(64) }),
   z.object({ kind: z.literal('combat'), id: z.string().min(1).max(64) }),
   z.object({ kind: z.literal('handout'), id: z.string().min(1).max(64) }),
-  z.object({ kind: z.literal('board'), id: z.string().min(1).max(64) }),
+  z.object({ kind: z.literal('board'), id: z.string().min(1).max(64), back: displayBackSchema.optional() }),
   /** Rückblick: Sitzungsbericht von der Infotafel („Was bisher geschah“) */
   z.object({ kind: z.literal('recap'), id: z.string().min(1).max(64) }),
   /** Würfelstatistik des Spielabends (Glückspilz und Pechvogel) */
@@ -61,7 +64,7 @@ export interface DisplaySettingsDto {
   /** Pfad der Tisch-Anzeige (null = kein Link) */
   path: string | null;
   state: DisplayState;
-  /** Karte, die dabei zu sehen ist (direkt oder als Karte des gezeigten Kampfs) */
+  /** Karte, die dabei zu sehen ist (direkt oder als Karte des gezeigten Kampfs), bei einem Brett die, zu der es zurückgeht */
   mapId: string | null;
   /** öffentliche Würfe groß auf der Anzeige einblenden */
   rolls: boolean;
