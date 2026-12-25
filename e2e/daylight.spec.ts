@@ -38,6 +38,6 @@ test('Raum ist dunkel, bis die Tür aufgeht; Innenhof und Schalter wirken sofort
   await expect(shade).toBeVisible();
 
   await page.getByRole('button', { name: 'Karten-Einstellungen' }).click();
-  await page.getByLabel('Räume sind überdacht').uncheck();
+  await page.getByLabel('Räume sind überdacht').click();
   await expect(shade).toHaveCount(0);
 });
