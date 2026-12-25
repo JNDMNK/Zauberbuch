@@ -77,6 +77,7 @@ import { storyRole, visibleStoryWhere } from '../lib/stories';
 import { publishToStory, publishToUsers, showRollOnDisplay } from '../lib/events';
 import { logCombat, logHpChange } from '../lib/combatLog';
 import { notifyUsers } from '../lib/notifications';
+import { hazardOnTurn } from '../lib/hazards';
 import { undoDto, undoLast, withUndo } from '../lib/combatUndo';
 
 /**
@@ -197,7 +198,7 @@ function saveRequestDto(req: Request, e: EncounterFull): SaveRequestDto | null {
 }
 
 /** Schaden/Heilung anwenden – Monster direkt, Spielercharaktere im Bogen (temporäre TP fangen Schaden zuerst ab) */
-async function applyHp(c: Combatant, delta: number): Promise<CombatNotice[]> {
+export async function applyHp(c: Combatant, delta: number): Promise<CombatNotice[]> {
   const notices: CombatNotice[] = [];
   if (c.kind === 'character' && c.characterId) {
     const ch = await prisma.character.findUnique({ where: { id: c.characterId }, include: { editors: { select: { userId: true } } } });
@@ -618,6 +619,8 @@ async function changeTurn(req: Request, id: string, direction: 1 | -1): Promise<
       nextName: following?.dto.name ?? null,
       nextUserId: following && following.c.kind === 'character' ? (following.c.character?.userId ?? null) : null,
     });
+    // beginnt der Zug in Lava oder Säure: Schadensvorschlag für den DM
+    if (direction === 1 && e.mapId) await hazardOnTurn(e.mapId, cur.c);
   }
   return notices;
 }

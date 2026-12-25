@@ -887,6 +887,16 @@ eine **Kletterstelle kostet doppelt**. Ziehen lassen sich Figuren trotzdem über
 Das Werkzeug „Sichtlinie“ nennt „steht höher“ als Grund. Große Figuren zählen mit ihrer höchsten Stufe. Früher gebaute
 Karten bleiben flach, bis der DM über „Weiterbauen“ Höhen malt; hochgeladene Kartenbilder haben keine Höhen.
 
+**Lava und Säure:** Zieht jemand eine Figur auf einer selbst gebauten Karte in **Lava oder Säure** oder beginnt im Kampf
+ihr Zug dort, bekommt der DM über der Karte einen **Schadensvorschlag** mit fertig gewürfeltem Schaden. Er kann die Zahl
+ändern, **halbieren**, **anwenden** oder **verwerfen**; ohne seinen Klick passiert nichts, und Spieler sehen den Vorschlag
+nicht. Vorgabe sind **10W10 Feuerschaden** für Lava und **4W10 Säureschaden** für Säure. Im Karten-Editor steht der Wert
+beim gewählten Boden und lässt sich **für jede Karte ändern** (Würfel oder feste Zahl, 0 schaltet ihn ab). Bei Monstern
+zählt der Werteblock: Immune lösen nichts aus, Resistenz halbiert, Anfälligkeit verdoppelt. Im Kampf steht der Schaden im
+Protokoll und lässt sich rückgängig machen, außerhalb geht er direkt in den Charakterbogen. Es zählt das Feld, auf dem
+die Figur abgesetzt wird, nicht der Weg dorthin. Schritte innerhalb der Lava lösen nicht erneut aus. Freie Figuren ohne
+Charakter und ohne Kampf haben keine Lebenspunkte und lösen deshalb nichts aus.
+
 **Bewegtes Wasser:** Auf selbst gebauten Karten bewegen sich **Wasser, tiefes Wasser, Lava und Säure**, beim DM, bei den
 Spielern und auf der Tisch-Anzeige. Das gilt auch für früher gebaute Karten, neu speichern ist nicht nötig. Boote, Mauern und Ufer stehen still,
 im Nebel bewegt sich nichts. Ist am Gerät „Bewegung reduzieren“ eingestellt (oder kann der Browser kein WebGL 2), bleibt
@@ -2265,6 +2275,7 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `GET /api/story-tools/stories/:storyId/export` · `POST /api/story-tools/stories/:storyId/import` | DM | Vorbereitete Inhalte der Geschichte als JSON (`format: "zauberbuch-story"`); Import fügt sie mit neuen Kennungen hinzu und antwortet mit `{ imported: { notes, maps, quests, … } }` (bis 300 MB) |
 | `PUT /api/maps/:id` `{ building, floor, floorLabel }` | DM | Stockwerke: gleicher Gebäudename fasst Karten zu Ebenen zusammen (`floor` −20…50 = Reihenfolge) |
 | `PUT /api/maps/:id` `{ soundId, weather }` | DM | Geräuschkulisse (Audiodatei der Geschichte oder `null`) und Wetter (`keep` = unverändert) der Karte – starten automatisch, wenn die Karte auf der Tisch-Anzeige erscheint |
+| `POST /api/maps/:id/hazards/:hazardId/apply` · `DELETE /api/maps/:id/hazards/:hazardId` | DM | Schadensvorschlag durch Lava oder Säure anwenden `{ amount }` → `{ map, notices }` oder verwerfen; offene Vorschläge stehen als `hazards` im Karten-DTO (nur DM), der Schaden je Karte als `hazards` im Bauplan |
 | `POST /api/maps/:id/pins` · `PUT`/`DELETE /api/maps/:id/pins/:pinId` | Mitglied (Karte freigegeben) | Notiz-Nadeln `{ x, y, label, color, shared }`; ändern nur der Besitzer, löschen Besitzer oder DM (geteilte); `pins` im Karten-DTO enthält eigene und geteilte Nadeln |
 | `POST /api/maps/:id/templates` · `DELETE /api/maps/:id/templates[/:templateId]` · `POST /api/maps/:id/links/:linkId/travel` | Mitglied (Reise: DM) | Geteilte Schablonen `{ shape, size, ox, oy, tx, ty, label? }` (Spieler entfernen eigene, DM alle); Reise über einen Übergang `{ party, encounterId? }`. Übergänge `links`, Lichter `lights` und Gelände `terrain` (Bitfolge) ändert der DM über `PUT /api/maps/:id` |
 | `POST /api/combat/encounters/:id/save-request` · `…/save-request/roll` · `…/save-request/apply` · `DELETE …/save-request` · `POST /api/combat/combatants/:id/turn-state` | DM (Würfeln: Spieler für eigenen Charakter; Zug-Tracker: auch Besitzer) | Rettungswurf `{ ability, dc, label?, combatantIds }` → `saveRequest` im Kampf; würfeln `{ combatantId }`; anwenden `{ damage, halfOnSuccess }`. Zug-Tracker `{ action?, bonus?, reaction? }`, Bewegung zählt beim Figurenzug. `POST /api/combat/combatants/:id/hp` gilt jetzt auch für Spielercharaktere (DM). Legendäre Aktionen/Resistenzen über `PATCH /api/combat/combatants/:id` |

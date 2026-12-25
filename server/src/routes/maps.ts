@@ -1,6 +1,6 @@
 import { Router, type Request } from 'express';
 import type { StoryMap } from '@prisma/client';
-import { characterSheetSchema, computeVisibility, computeSightArea, addExplored, encodeFogDetail, decodeFogDetail, exploredMask, sightPath, FOG_SUB, type SightArea, computeDaylight, roomShade, shadeSvg, type Daylight, type LightSource, type MapSky, mapSkySchema, lightAt, sightBetween, type SightDto, gridDistance, cellAt, tokenDistanceM, tokenCells, mapTrapSchema, mapNoteSchema, type MapTrap, type MapNote, METERS_PER_CELL, darkvisionFromText, encodeFog, type Lighting, cellIndexAt, cellRect, computeGrid, decodeFog, gridOf, mapGridSchema, mapWallSchema, doorToggleSchema, snapToGrid, type MapWall, type MapGrid, mapCreateSchema, mapMarkerSchema, mapPingSchema, mapTokenMoveSchema, mapTokenSchema, mapUpdateSchema, mapLinkSchema, mapLightSchema, mapTemplateShareSchema, mapPinInputSchema, type MapPinDto, mapTravelSchema, type MapLink, type MapLight, type MapTemplateDto, type MapMarker, type MapToken, type StoryMapDto, type MapPlan, PLAN_MAX_LIGHTS, PLAN_MAX_WALLS, derivePlan, isPlanPart, parseEdge, planLiquids, planRelief, planLevers, splitMarks, pullLever, canReach, type MapLeverDto, type Relief, mapPlanSaveSchema, mapPlanSchema } from '@zauberbuch/shared';
+import { characterSheetSchema, computeVisibility, computeSightArea, addExplored, encodeFogDetail, decodeFogDetail, exploredMask, sightPath, FOG_SUB, type SightArea, computeDaylight, roomShade, shadeSvg, type Daylight, type LightSource, type MapSky, mapSkySchema, lightAt, sightBetween, type SightDto, gridDistance, cellAt, tokenDistanceM, tokenCells, mapTrapSchema, mapNoteSchema, type MapTrap, type MapNote, METERS_PER_CELL, darkvisionFromText, encodeFog, type Lighting, cellIndexAt, cellRect, computeGrid, decodeFog, gridOf, mapGridSchema, mapWallSchema, doorToggleSchema, snapToGrid, type MapWall, type MapGrid, mapCreateSchema, mapMarkerSchema, mapPingSchema, mapTokenMoveSchema, mapTokenSchema, mapUpdateSchema, mapLinkSchema, mapLightSchema, mapTemplateShareSchema, mapPinInputSchema, type MapPinDto, mapTravelSchema, type MapLink, type MapLight, type MapTemplateDto, type MapMarker, type MapToken, type StoryMapDto, type MapPlan, PLAN_MAX_LIGHTS, PLAN_MAX_WALLS, derivePlan, isPlanPart, parseEdge, planLiquids, planRelief, planLevers, splitMarks, pullLever, canReach, type MapLeverDto, type Relief, mapPlanSaveSchema, mapPlanSchema, type CombatNotice, hazardApplySchema } from '@zauberbuch/shared';
 import { createHash } from 'node:crypto';
 import sharp from 'sharp';
 import { z } from 'zod';
@@ -15,6 +15,9 @@ import { storyRole } from '../lib/stories';
 import { moveToTrash } from '../lib/trash';
 import { publishToDisplays, publishToStory } from '../lib/events';
 import { freeSpot, occupy } from '../lib/mapCombat';
+import { damageCharacter, hazardOnMove, hazardTarget, hazardsOf, takeHazard } from '../lib/hazards';
+import { withUndo } from '../lib/combatUndo';
+import { applyHp } from './combat';
 import { syncContainers } from '../lib/containers';
 import { randomBytes } from 'node:crypto';
 
@@ -357,6 +360,7 @@ const baseDto = (m: StoryMap, dm: boolean, own: Set<string> = new Set(), vis: Si
   traps: dm ? trapsOf(m) : [],
   notes: dm ? notesOf(m) : [],
   levers: dm ? leversOf(m) : playerLevers(m),
+  hazards: dm ? hazardsOf(m).filter((h) => tokensOf(m).some((t) => t.id === h.tokenId)) : [],
   pins: pinsFor(m, userId),
   building: m.building,
   floor: m.floor,
@@ -700,11 +704,43 @@ mapsRouter.put('/:id/tokens/:tokenId', async (req, res) => {
   }
   // Fallen: betritt die Figur den Bereich einer scharfen Falle, Meldung an den DM (und ggf. Rettungswurf)
   await triggerTraps(m, token, { x, y });
+  // Lava und Säure: Schadensvorschlag für den DM
+  await hazardOnMove(m, token, { x, y });
   // Gelegenheitsangriff: verlässt die Figur die Reichweite (Nachbarfeld) eines Gegners, Hinweis an alle
   const opportunity = token.combatantId ? await opportunityAttackers(m, tokens, token, { x, y }) : [];
   if (opportunity.length) publishToStory(m.storyId, { type: 'opportunity', storyId: m.storyId, mapId: m.id, tokenId: token.id, mover: token.label, attackers: opportunity });
   publishToStory(m.storyId, { type: 'maps', storyId: m.storyId });
-  res.json({ map: await dtoFor(req, explored, dm, own), opportunity });
+  // Fallen und Schadensvorschläge haben die Karte inzwischen womöglich geändert
+  res.json({ map: await dtoFor(req, dm ? await prisma.storyMap.findUniqueOrThrow({ where: { id: m.id } }) : explored, dm, own), opportunity });
+});
+
+/** Schadensvorschlag (Lava, Säure) anwenden: im Kampf wie jeder Schaden (Protokoll, Rückgängig), sonst im Bogen */
+mapsRouter.post('/:id/hazards/:hazardId/apply', async (req, res) => {
+  const m = await loadMap(req);
+  const { amount } = validate(hazardApplySchema, req.body);
+  const h = hazardsOf(m).find((x) => x.id === req.params.hazardId);
+  const token = h && tokensOf(m).find((t) => t.id === h.tokenId);
+  if (!token || !(await takeHazard(m.id, h.id))) throw notFound('hazard_done', 'Suggestion is already done');
+  const target = await hazardTarget(m.storyId, m.id, token);
+  let notices: CombatNotice[] = [];
+  if (amount > 0 && target?.combatant) {
+    const { id, encounterId } = target.combatant;
+    notices = await withUndo(encounterId, 'hp', token.label, async () => applyHp(await prisma.combatant.findUniqueOrThrow({ where: { id } }), -amount));
+    await prisma.encounter.update({ where: { id: encounterId }, data: { updatedAt: new Date() } });
+    publishToStory(m.storyId, { type: 'combat', storyId: m.storyId });
+  } else if (amount > 0 && target?.characterId) {
+    notices = await damageCharacter(target.characterId, amount);
+    publishToStory(m.storyId, { type: 'party', storyId: m.storyId });
+  }
+  publishToStory(m.storyId, { type: 'maps', storyId: m.storyId }, 'dm');
+  res.json({ map: await dtoFor(req, await prisma.storyMap.findUniqueOrThrow({ where: { id: m.id } }), true), notices });
+});
+
+mapsRouter.delete('/:id/hazards/:hazardId', async (req, res) => {
+  const m = await loadMap(req);
+  await takeHazard(m.id, String(req.params.hazardId));
+  publishToStory(m.storyId, { type: 'maps', storyId: m.storyId }, 'dm');
+  res.json({ map: await dtoFor(req, await prisma.storyMap.findUniqueOrThrow({ where: { id: m.id } }), true) });
 });
 
 /** Hebel umlegen: DM jeden, Spieler nur freigegebene, neben denen eine eigene Figur steht */

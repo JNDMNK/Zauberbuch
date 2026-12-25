@@ -812,6 +812,8 @@ model StoryMap {
   lights     String      @default("[]")
   traps      String      @default("[]")
   notes      String      @default("[]")
+  /// offene Schadensvorschläge durch Lava und Säure (JSON-Liste, shared/hazards.ts)
+  hazards    String      @default("[]")
   /// Notiz-Nadeln der Spieler: JSON [{ id, x, y, label, color, shared, userId, username }]
   pins       String      @default("[]")
   /// Stockwerke: Karten mit gleichem Gebäudenamen bilden eine Karte mit mehreren Ebenen (floor = Reihenfolge)

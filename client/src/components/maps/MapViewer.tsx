@@ -12,6 +12,7 @@ import { DropdownMenu as MapMenu, MENU_ITEM } from '../DropdownMenu';
 import { screenWidth, withWidth } from '../../lib/imageSize';
 import { gridBoxStyle } from './gridStyle';
 import { DmFog, RoomShade } from './SightFog';
+import { HazardBox } from './HazardBox';
 import { LiquidLayer } from './LiquidLayer';
 import { CONDITION_ICONS } from './conditionIcons';
 import { LeversLayer, LightsLayer, LinkDialog, LinksLayer, NoteDialog, NotesLayer, PinDialog, PinsLayer, type PinDraft, SharedTemplates, TemplateShapes, TerrainOverlay, TrapDialog, TrapsLayer } from './MapLayers';
@@ -1054,6 +1055,7 @@ export function MapViewer({
       {!display && !tall && controls}
       {/* „Nur Karte“: auf dem Handy über der Karte, ab Tablet-Breite schwebend auf der Karte */}
       {!display && tall && <div className="sm:hidden">{controls}</div>}
+      {manage && !display && <HazardBox map={map} onChange={onChange} />}
       <div className="relative">
         {!display && tall && (
           <div className="absolute inset-x-2 top-2 z-30 hidden sm:block rounded-xl border border-parchment-400/60 bg-parchment-50/90 p-1.5 shadow-lg backdrop-blur-sm dark:border-night-700 dark:bg-night-900/90" data-testid="floating-toolbar">

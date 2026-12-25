@@ -550,6 +550,8 @@
     "trash_restore_failed": "Der Eintrag ließ sich nicht wiederherstellen.",
     "trash_not_found": "Dieser Eintrag ist nicht mehr im Papierkorb.",
     "map_plan_too_big": "Die Karte hat zu viele Mauern oder Lichter. Entferne einige und speichere noch einmal.",
+    "hazard_done": "Dieser Schadensvorschlag ist schon erledigt.",
+    "hazard_busy": "Die Vorschläge haben sich gleichzeitig geändert. Bitte versuche es noch einmal.",
     "map_built_grid": "Selbst gebaute Karten haben ein festes Raster.",
     "map_objects_full": "Die Sammlung eigener Objekte ist voll. Lösche zuerst ein altes Objekt.",
     "container_changed": "Der Inhalt hat sich inzwischen geändert und wurde neu geladen. Bitte prüfe ihn und speichere noch einmal.",
@@ -3080,6 +3082,24 @@
         "light_other": "{{count}} Lichter"
       }
     },
+    "hazard": {
+      "title": "Schadensvorschläge",
+      "enter": {
+        "lava": "{{name}} gerät in Lava",
+        "acid": "{{name}} gerät in Säure"
+      },
+      "turn": {
+        "lava": "{{name}} beginnt den Zug in Lava",
+        "acid": "{{name}} beginnt den Zug in Säure"
+      },
+      "resistant": "resistent, halbiert auf {{n}}",
+      "vulnerable": "anfällig, verdoppelt auf {{n}}",
+      "amount": "Schaden für {{name}}",
+      "apply": "Anwenden",
+      "half": "Halbieren",
+      "dismiss": "Verwerfen",
+      "applied": "{{name}}: {{n}} Schaden eingetragen"
+    },
     "mapNote": {
       "note": "Raumnotiz",
       "hint": "Klick auf die Karte setzt eine Notiz (nur für dich sichtbar) – z. B. Vorlesetext und was im Raum ist.",
@@ -3825,6 +3845,13 @@
         "preview": "Vorschau des Dungeons",
         "again": "Neu würfeln",
         "take": "Im Editor öffnen"
+      },
+      "hazardFloor": "Wer hier hineingerät oder seinen Zug beginnt, löst bei dir einen Schadensvorschlag aus. Bewegung kostet doppelt.",
+      "hazardDamage": {
+        "lava": "Schaden durch Lava",
+        "acid": "Schaden durch Säure",
+        "off": "Würfel oder Zahl, 0 schaltet ihn ab",
+        "invalid": "Bitte Würfel wie 4W10 oder eine Zahl eingeben"
       }
     },
     "container": {

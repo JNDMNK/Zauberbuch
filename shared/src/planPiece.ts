@@ -87,6 +87,8 @@ export function cutPiece(p: MapPlan, r: PlanRect): MapPlan {
     ...p,
     cols: r.w,
     rows: r.h,
+    // der Schaden durch Lava und Säure gilt je Karte
+    hazards: {},
     floor: rows(p.floor),
     heights: /[^0]/.test(heights) ? heights : '',
     edges: mapKeys(pick(p.edges, (k) => edgeIn(k, r)), edge),

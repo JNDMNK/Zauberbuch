@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { MapHazard } from './hazards';
 import type { SightArea } from './sightArea';
 import type { MapPlan } from './mapPlan';
 import type { Relief } from './relief';
@@ -293,6 +294,8 @@ export interface StoryMapDto {
   notes: MapNote[];
   /** verbundene Hebel (Spieler: nur solche, die sie umlegen dürfen, im aufgedeckten Bereich) */
   levers: MapLeverDto[];
+  /** offene Schadensvorschläge durch Lava und Säure – nur für den DM */
+  hazards: MapHazard[];
   building: string;
   floor: number;
   floorLabel: string;
