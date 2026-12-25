@@ -1,6 +1,6 @@
 import sharp from 'sharp';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { FOG_SUB, addExplored, addThing, areaMask, computeSightArea, computeVisibility, decodeFogDetail, derivePlan, emptyPlan, encodeFog, encodeFogDetail, gridOf, planGrid, type FogDetail, type LightSource, type Lighting, type MapWall, type StoryMapDto, type Viewer } from '@zauberbuch/shared';
+import { FOG_SUB, addExplored, addThing, areaMask, computeSightArea, computeVisibility, decodeFogDetail, derivePlan, emptyPlan, encodeFog, encodeFogDetail, gridOf, lightPolygons, planGrid, type FogDetail, type LightSource, type Lighting, type MapWall, type StoryMapDto, type Viewer } from '@zauberbuch/shared';
 import { CSRF, createUser, resetDb } from './helpers';
 
 const g = gridOf({ cols: 10, rows: 10 });
@@ -60,6 +60,13 @@ describe('Sichtbereich mit geraden Kanten', () => {
     expect(see(windowed, 'dark', eye, torch)(7.5, 5.5)).toBe(true);
     expect(see(windowed, 'dark', eye, torch)(5, 5.5)).toBe(false);
     expect(see([wall(4, 0, 4, 10)], 'dark', eye, torch)(7.5, 5.5)).toBe(false);
+  });
+
+  it('Lichtschein endet an der Mauer und fällt nur durch die offene Tür', () => {
+    const walls = [wall(5, 0, 5, 4), wall(5, 4, 5, 5, 'door', false), wall(5, 5, 5, 10)];
+    const far = (w: MapWall[]) => Math.max(...lightPolygons(g, w, [{ ...at(3, 4), radius: 6 }])[0].map(([x]) => x));
+    expect(far(walls)).toBeLessThan(5.2);
+    expect(far(walls.map((w) => ({ ...w, open: true })))).toBeGreaterThan(9);
   });
 
   it('stimmt an den Feldmitten mit der Feldberechnung überein', () => {

@@ -49,3 +49,18 @@ test('Sicht durch ein Fenster hat gerade Kanten, für Spieler und in der Vorscha
   expect(now.fogDetail).not.toBe('');
   expect(now.sight?.near).toHaveLength(1);
 });
+
+test('Lichtschein beim DM endet an Mauern, durch die offene Tür fällt er hinaus', async ({ page }) => {
+  await login(page, ADMIN.username, ADMIN.password);
+  const { story } = await storyWithPlayer(page, unique('Licht'));
+  const { url } = await call(page.request, 'POST', `/api/dm-notes/stories/${story.id}/images`, { image: await mapImage(page) });
+  const { map } = await call<{ map: StoryMapDto }>(page.request, 'POST', `/api/maps/stories/${story.id}`, { name: 'Hütte', imageUrl: url, cols: 15, rows: 10 });
+  const walls = [wall('a', 0, 4, 'wall'), { ...wall('t', 4, 5, 'wall'), kind: 'door' as const }, wall('b', 5, 10, 'wall')];
+  await call(page.request, 'PUT', `/api/maps/${map.id}`, { walls, lights: [{ id: 'k', x: 3.5 / 15, y: 0.45, bright: 6, on: true, label: 'Kamin' }] });
+  await page.goto(`/dm/${story.id}/maps`);
+  await page.getByRole('button', { name: /Hütte/ }).first().click();
+  const lit = () => page.getByTestId('light-glow').locator('path').evaluate((el) => [[2.5, 2.5], [7.5, 4.5], [7.5, 1.5]].map(([x, y]) => (el as unknown as SVGPathElement).isPointInFill(new DOMPoint(x, y))));
+  expect(await lit()).toEqual([true, false, false]);
+  await call(page.request, 'PUT', `/api/maps/${map.id}/doors/t`, { open: true });
+  await expect.poll(lit).toEqual([true, true, false]);
+});
