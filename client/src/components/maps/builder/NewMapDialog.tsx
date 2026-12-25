@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Hammer, ImagePlus } from 'lucide-react';
 import { FLOORS, emptyPlan, samplePlans, type Floor, type MapPlan } from '@zauberbuch/shared';
 import { Modal } from '../../Modal';
-import { Swatch } from './MapBuilder';
+import { Swatch } from './controls';
 import { renderPlan } from './paint';
 
 const SIZES = [['small', 16, 12], ['medium', 24, 17], ['large', 36, 26], ['huge', 50, 36]] as const;

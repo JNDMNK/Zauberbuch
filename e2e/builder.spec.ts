@@ -78,3 +78,60 @@ test('Bild hochladen geht weiter über „Neue Karte“', async ({ page }) => {
   expect(map).toMatchObject({ name: 'Höhle', cols: 32, plan: null });
   await expect(page.getByRole('button', { name: 'Weiterbauen' })).toHaveCount(0);
 });
+
+test('Objekte: suchen, im Baukasten selbst bauen, aufstellen und ändern', async ({ page }) => {
+  await login(page, ADMIN.username, ADMIN.password);
+  const { story } = await storyWithPlayer(page, unique('Objekte'));
+  const label = unique('Runentruhe');
+  await page.goto(`/dm/${story.id}/maps`);
+  await page.getByRole('button', { name: 'Neue Karte' }).click();
+  await page.getByRole('button', { name: /Selbst bauen/ }).click();
+  await page.getByLabel('Name', { exact: true }).fill('Lager');
+  await page.getByRole('button', { name: 'Leere Karte bauen' }).click();
+  const g = await grid(page, 24, 17);
+  await page.getByRole('radio', { name: 'Objekte' }).click();
+  // Suche findet auch verwandte Wörter
+  const palette = page.getByRole('group', { name: 'Objekte' });
+  await page.getByLabel('Objekte suchen').fill('schatz');
+  await expect(palette.getByRole('button', { name: 'Goldhaufen' })).toBeVisible();
+  await expect(palette.getByRole('button', { name: 'Stuhl' })).toHaveCount(0);
+  await palette.getByRole('button', { name: 'Goldhaufen' }).click();
+  await g.tap(2.5, 2.5);
+  await page.getByLabel('Objekte suchen').fill('');
+
+  // neues Objekt aus Form und fertigem Teil
+  await palette.getByRole('button', { name: 'Neu bauen' }).click();
+  const kit = page.getByTestId('object-builder');
+  await kit.getByLabel('Name des Objekts').fill(label);
+  await kit.getByRole('button', { name: 'Gold', exact: true }).click();
+  await kit.getByRole('button', { name: 'Rechteck' }).click();
+  await kit.getByRole('radio', { name: 'Fertige Teile' }).click();
+  await kit.getByLabel('Objekte suchen').fill('kerze');
+  await kit.getByRole('button', { name: 'Kerzen', exact: true }).click();
+  const b = (await kit.getByTestId('object-stage').boundingBox())!;
+  await page.mouse.move(b.x + b.width / 2 + 8, b.y + b.height / 2 + 8);
+  await page.mouse.down();
+  await page.mouse.move(b.x + b.width / 2 + 60, b.y + b.height / 2 + 8, { steps: 4 });
+  await page.mouse.up();
+  await kit.getByRole('radio', { name: 'Eigenschaften' }).click();
+  await kit.getByLabel('Behälter').check();
+  await kit.getByRole('button', { name: 'Breite in Feldern vergrößern' }).click();
+  await kit.getByRole('button', { name: 'Speichern' }).click();
+  await expect(kit).toHaveCount(0);
+  await g.tap(6.5, 6.5);
+
+  // ändern wirkt auf das aufgestellte Exemplar
+  await palette.getByRole('button', { name: label }).click();
+  await page.getByRole('button', { name: 'Objekt bearbeiten' }).click();
+  await kit.getByRole('radio', { name: 'Eigenschaften' }).click();
+  await kit.getByLabel('Versperrt Sicht und Weg').check();
+  await kit.getByRole('button', { name: 'Speichern' }).click();
+  await expect(kit).toHaveCount(0);
+  await page.getByRole('button', { name: 'Fertig' }).click();
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await expect(page.getByTestId('map-builder')).toHaveCount(0);
+  const [map] = await mapsOf(page, story.id);
+  expect(map.plan?.things.map((x) => x.type)).toEqual(['gold', expect.stringMatching(/^own-/)]);
+  expect(Object.values(map.plan!.own)).toMatchObject([{ name: label, w: 2, h: 1, container: true, blocks: true, parts: [{ shape: 'rect', mat: 'gold' }, { shape: 'thing', thing: 'candles' }] }]);
+  expect(map.walls).toHaveLength(4);
+});

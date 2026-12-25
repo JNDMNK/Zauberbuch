@@ -283,6 +283,11 @@ export function setOwn(p: MapPlan, id: string, def: OwnThing): MapPlan {
   const n = { ...p, own: { ...p.own, [id]: def } };
   return { ...n, things: n.things.map((t) => (t.type === ownType(id) ? clampThing(n, t) : t)) };
 }
+/** eigenes Objekt gegen einen neuen Eintrag tauschen (z. B. wenn es in der Sammlung nicht mehr steht) */
+export function swapOwn(p: MapPlan, from: string, to: string, def: OwnThing): MapPlan {
+  const n = setOwn(p, to, def);
+  return tidyPlan({ ...n, things: n.things.map((t) => (t.type === ownType(from) ? clampThing(n, { ...t, type: ownType(to) }) : t)) });
+}
 /** Kopien eigener Objekte entfernen, die nirgends mehr stehen */
 export function tidyPlan(p: MapPlan): MapPlan {
   const used = new Set(p.things.map((t) => t.type));

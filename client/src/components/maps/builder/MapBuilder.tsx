@@ -1,14 +1,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, BrickWall, Check, DoorClosed, DoorOpen, Eraser, Hand, Lightbulb, Maximize, Minus, Moon, Paintbrush, Play, Plus, Redo2, RotateCw, Sofa, SquareDashed, Sun, Trash2, Undo2 } from 'lucide-react';
-import { FLOORS, THINGS, addThing, addWall, addRoom, changeThing, computeVisibility, derivePlan, edgeNear, floorAt, lineLength, lineNear, onLine, paintAt, paintFloor, parseEdge, planGrid, removeLine, removeThing, setEdges, sizeOf, thingAt, thingInfo, toggleHole, type EdgeKind, type Floor, type MapPlan, type MapWall, type ThingType } from '@zauberbuch/shared';
+import { ArrowLeft, BrickWall, Check, DoorClosed, DoorOpen, Eraser, Hand, Lightbulb, Maximize, Minus, Moon, Paintbrush, Pencil, Play, Plus, Redo2, RotateCw, Sofa, SquareDashed, Sun, Trash2, Undo2 } from 'lucide-react';
+import { FLOORS, addThing, addWall, addRoom, changeThing, computeVisibility, derivePlan, edgeNear, floorAt, lineLength, lineNear, onLine, ownIdOf, ownType, paintAt, paintFloor, parseEdge, planGrid, removeLine, removeThing, setEdges, setOwn, sizeOf, swapOwn, thingAt, thingInfo, tidyPlan, toggleHole, type EdgeKind, type Floor, type MapPlan, type MapWall, type OwnThing, type OwnThingDto } from '@zauberbuch/shared';
 import { errorMessage } from '../../../lib/errors';
 import { useToast } from '../../../context/ToastContext';
 import { ConfirmDialog } from '../../ConfirmDialog';
 import { Modal } from '../../Modal';
 import { Spinner } from '../../ui';
-import { S, floorSwatch, planImage, renderPlan, thingSwatch } from './paint';
+import { floorSwatch, planImage, renderPlan } from './paint';
+import { S } from './sketch';
+import { Chips, Swatch, ThingPalette, Tile, Tiles, useThingName } from './controls';
+import { ObjectBuilder, blankObject } from './ObjectBuilder';
+import { api } from '../../../lib/api';
 
 type Tool = 'room' | 'floor' | 'edge' | 'thing' | 'erase' | 'pan';
 const TOOLS: [Tool, typeof Hand][] = [['room', SquareDashed], ['floor', Paintbrush], ['edge', BrickWall], ['thing', Sofa], ['erase', Eraser], ['pan', Hand]];
@@ -24,12 +28,6 @@ type Gesture =
   | { kind: 'pan'; sx: number; sy: number; v: View }
   | { kind: 'hero' };
 
-export function Swatch({ draw, w, h }: { draw: (c: HTMLCanvasElement) => void; w: number; h: number }) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => void (ref.current && draw(ref.current)), []);
-  return <canvas ref={ref} width={w * 2} height={h * 2} style={{ width: w, height: h }} className="block" aria-hidden="true" />;
-}
-
 /** lange, fast gerade Züge meinen eine gerade Mauer (ein Feld daneben ist am Handy schnell passiert) */
 const straighten = (a: Pt, b: Pt): Pt => {
   const dx = Math.abs(b.x - a.x), dy = Math.abs(b.y - a.y);
@@ -37,7 +35,7 @@ const straighten = (a: Pt, b: Pt): Pt => {
 };
 
 /** Karten-Editor (nur DM), bildschirmfüllend. onSave bekommt den Bauplan und das daraus gezeichnete Bild. */
-export function MapBuilder({ initial, name, onClose, onSave }: { initial: MapPlan; name: string; onClose: () => void; onSave: (plan: MapPlan, image: string) => Promise<void> }) {
+export function MapBuilder({ storyId, initial, name, onClose, onSave }: { storyId: string; initial: MapPlan; name: string; onClose: () => void; onSave: (plan: MapPlan, image: string) => Promise<void> }) {
   const { t, i18n } = useTranslation();
   const toast = useToast();
   const [hist, setHist] = useState<{ past: MapPlan[]; now: MapPlan; next: MapPlan[] }>({ past: [], now: initial, next: [] });
@@ -48,7 +46,7 @@ export function MapBuilder({ initial, name, onClose, onSave }: { initial: MapPla
   const [brush, setBrush] = useState(1);
   const [bevel, setBevel] = useState(false);
   const [edge, setEdge] = useState<EdgeKind>('wall');
-  const [thing, setThing] = useState<ThingType>('table');
+  const [thing, setThing] = useState<string>('table');
   const [rot, setRot] = useState(0);
   const [sel, setSel] = useState<string | null>(null);
   const [gesture, setGesture] = useState<Gesture | null>(null);
@@ -56,6 +54,18 @@ export function MapBuilder({ initial, name, onClose, onSave }: { initial: MapPla
   const [done, setDone] = useState(false);
   const [leave, setLeave] = useState(false);
   const [saving, setSaving] = useState(false);
+  // eigene Objekte: Sammlung des Servers, dazu Kopien, die nur noch auf dieser Karte stehen
+  const [library, setLibrary] = useState<OwnThingDto[]>([]);
+  const [object, setObject] = useState<{ id: string | null; def: OwnThing } | null>(null);
+  useEffect(() => {
+    let on = true;
+    api.mapObjects(storyId).then((r) => on && setLibrary(r.objects)).catch((err) => on && toast.error(errorMessage(t, err)));
+    return () => void (on = false);
+  }, [storyId]);
+  const now = hist.now;
+  const own = useMemo<MapPlan['own']>(() => ({ ...now.own, ...Object.fromEntries(library.map(({ id, ...def }) => [id, def])) }), [now.own, library]);
+  const ownTypes = useMemo(() => Object.keys(own).sort((a, b) => own[a].name.localeCompare(own[b].name)).map(ownType), [own]);
+  const thingName = useThingName(own);
   // Probespiel
   const [play, setPlay] = useState(false);
   const [hero, setHero] = useState<Pt>({ x: 0, y: 0 });
@@ -85,11 +95,38 @@ export function MapBuilder({ initial, name, onClose, onSave }: { initial: MapPla
   const save = async () => {
     setSaving(true);
     try {
-      await onSave(hist.now, planImage(hist.now));
+      const final = tidyPlan(hist.now);
+      await onSave(final, planImage(final));
     } catch (err) {
       toast.error(errorMessage(t, err));
       setSaving(false);
     }
+  };
+
+  const saveObject = async (def: OwnThing) => {
+    const old = object?.id ?? null;
+    const known = !!old && library.some((o) => o.id === old);
+    const { object: o } = known ? await api.updateMapObject(storyId, old, def) : await api.createMapObject(storyId, def);
+    const { id, ...saved } = o;
+    setLibrary((l) => [...l.filter((x) => x.id !== id), o]);
+    // schon aufgestellte Exemplare auf dieser Karte ändern sich mit
+    if (old && hist.now.own[old]) commit(old === id ? setOwn(hist.now, id, saved) : swapOwn(hist.now, old, id, saved));
+    setThing(ownType(id));
+    setSel(null);
+    setObject(null);
+    toast.success(t('maps.builder.object.saved', { name: saved.name }));
+  };
+  const deleteObject = async () => {
+    const id = object!.id!;
+    await api.deleteMapObject(storyId, id);
+    setLibrary((l) => l.filter((x) => x.id !== id));
+    if (!hist.now.own[id]) setThing('table');
+    setObject(null);
+  };
+  const editObject = (type: string) => {
+    const id = ownIdOf(type);
+    if (id) setObject({ id, def: own[id] });
+    else setObject({ id: null, def: blankObject(thingName(type), type) });
   };
 
   // ---- Größe und Ausschnitt
@@ -246,7 +283,7 @@ export function MapBuilder({ initial, name, onClose, onSave }: { initial: MapPla
             c.fillStyle = hot;
             c.beginPath(), c.arc(Math.round(hover.x), Math.round(hover.y), 6 * px, 0, 7), c.fill();
           } else if (tool === 'thing' && !thingAt(plan, hover.x, hover.y)) {
-            const s = sizeOf(plan, { type: thing, rot });
+            const s = sizeOf({ own }, { type: thing, rot });
             frame(Math.min(plan.cols - s.w, Math.floor(hover.x)), Math.min(plan.rows - s.h, Math.floor(hover.y)), s.w, s.h);
           }
         }
@@ -283,7 +320,7 @@ export function MapBuilder({ initial, name, onClose, onSave }: { initial: MapPla
       }
     });
     return () => cancelAnimationFrame(id);
-  }, [plan, view, size, gesture, hover, tool, brush, edge, thing, rot, sel, play, visible, seen, hero, walls, i18n.language]);
+  }, [plan, view, size, gesture, hover, tool, brush, edge, thing, own, rot, sel, play, visible, seen, hero, walls, i18n.language]);
 
   // ---- Zeiger
   const local = (e: { clientX: number; clientY: number }): Pt => {
@@ -350,9 +387,12 @@ export function MapBuilder({ initial, name, onClose, onSave }: { initial: MapPla
     } else if (tool === 'thing') {
       const t = thingAt(base, p.x, p.y);
       // Teppiche und Treppen sind Unterlage: darauf lässt sich weiter aufstellen, solange sie nicht gewählt sind
-      if (t && !(thingInfo(base, t.type).flat && t.id !== sel && !thingInfo(base, thing).flat)) (setSel(t.id), setGesture({ kind: 'move', base, id: t.id, dx: p.x - t.i, dy: p.y - t.j }));
+      if (t && !(thingInfo(base, t.type).flat && t.id !== sel && !thingInfo({ own }, thing).flat)) (setSel(t.id), setGesture({ kind: 'move', base, id: t.id, dx: p.x - t.i, dy: p.y - t.j }));
       else if (sel) setSel(null);
-      else commit(addThing(base, thing, Math.floor(p.x), Math.floor(p.y), rot));
+      else {
+        const id = ownIdOf(thing);
+        commit(addThing(id ? setOwn(base, id, own[id]) : base, thing, Math.floor(p.x), Math.floor(p.y), rot));
+      }
     }
   };
   const move = (e: RPointerEvent) => {
@@ -412,7 +452,7 @@ export function MapBuilder({ initial, name, onClose, onSave }: { initial: MapPla
   const picked = hist.now.things.find((t) => t.id === sel);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if ((e.target as HTMLElement).closest('input,select,textarea') || done || leave) return;
+      if ((e.target as HTMLElement).closest('input,select,textarea') || done || leave || object) return;
       const mod = e.ctrlKey || e.metaKey;
       if (mod && e.key.toLowerCase() === 'z') (e.preventDefault(), e.shiftKey ? redo() : undo());
       else if (mod && e.key.toLowerCase() === 'y') (e.preventDefault(), redo());
@@ -450,32 +490,34 @@ export function MapBuilder({ initial, name, onClose, onSave }: { initial: MapPla
       <Chips label={t('maps.wallMode')} items={EDGES.map((k) => [k, t(`maps.wallModes.${k}`)] as const)} value={edge} onPick={setEdge} />
     ) : tool === 'thing' ? (
       <>
-        <div className="flex shrink-0 gap-1.5">
-          <button type="button" className="btn-secondary !px-3" onClick={() => (picked ? commit(changeThing(hist.now, picked.id, { rot: (picked.rot + 1) % 4 })) : setRot((r) => (r + 1) % 4))}>
-            <RotateCw className="h-4 w-4" style={{ transform: `rotate(${(picked?.rot ?? rot) * 90}deg)` }} />
-            {t('maps.builder.rotate')}
-          </button>
-          {picked && (
-            <button type="button" className="btn-secondary !px-3 text-red-800 dark:text-red-300" onClick={() => (commit(removeThing(hist.now, picked.id)), setSel(null))}>
-              <Trash2 className="h-4 w-4" />
-              {t('common.delete')}: {t(`maps.builder.things.${picked.type}`)}
-            </button>
-          )}
-        </div>
-        <Tiles label={t('maps.builder.tools.thing')}>
-          {(Object.keys(THINGS) as ThingType[]).map((k) => (
-            <Tile key={k} on={thing === k} onClick={() => (setThing(k), setSel(null))} name={t(`maps.builder.things.${k}`)}>
-              <span className="grid h-11 w-11 place-items-center bg-[#b9a27c]">
-                <Swatch w={40} h={40} draw={(c) => thingSwatch(k, c)} />
-              </span>
-            </Tile>
-          ))}
-        </Tiles>
+        <ThingPalette
+          own={own}
+          types={ownTypes}
+          value={thing}
+          onPick={(k) => (setThing(k), setSel(null))}
+          onNew={() => setObject({ id: null, def: blankObject('') })}
+          actions={
+            <>
+              <button type="button" className="btn-secondary h-11 w-11 shrink-0 !p-0" onClick={() => (picked ? commit(changeThing(hist.now, picked.id, { rot: (picked.rot + 1) % 4 })) : setRot((r) => (r + 1) % 4))} aria-label={t('maps.builder.rotate')} title={t('maps.builder.rotate')}>
+                <RotateCw className="h-4 w-4" style={{ transform: `rotate(${(picked?.rot ?? rot) * 90}deg)` }} />
+              </button>
+              <button type="button" className="btn-secondary h-11 w-11 shrink-0 !p-0" onClick={() => editObject(picked?.type ?? thing)} aria-label={t(ownIdOf(picked?.type ?? thing) ? 'maps.builder.editObject' : 'maps.builder.fromObject')} title={t(ownIdOf(picked?.type ?? thing) ? 'maps.builder.editObject' : 'maps.builder.fromObject')}>
+                <Pencil className="h-4 w-4" />
+              </button>
+              {picked && (
+                <button type="button" className="btn-secondary h-11 w-11 shrink-0 !p-0 text-red-800 dark:text-red-300" onClick={() => (commit(removeThing(hist.now, picked.id)), setSel(null))} aria-label={`${t('common.delete')}: ${thingName(picked.type)}`} title={`${t('common.delete')}: ${thingName(picked.type)}`}>
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              )}
+            </>
+          }
+        />
       </>
     ) : null;
 
   return createPortal(
-    <div className="safe-frame fixed inset-0 z-50 flex flex-col bg-parchment-100 dark:bg-night-900" data-testid="map-builder">
+    <>
+    <div inert={!!object} className="safe-frame fixed inset-0 z-50 flex flex-col bg-parchment-100 dark:bg-night-900" data-testid="map-builder">
       <header className="flex items-center gap-1 border-b border-parchment-400/60 px-2 py-1.5 dark:border-night-700 sm:gap-2 sm:px-3">
         <button type="button" className="btn-icon h-11 w-11 shrink-0" onClick={() => (play ? setPlay(false) : dirty ? setLeave(true) : onClose())} aria-label={t(play ? 'maps.builder.backToBuild' : 'maps.builder.close')}>
           <ArrowLeft className="h-5 w-5" />
@@ -507,13 +549,13 @@ export function MapBuilder({ initial, name, onClose, onSave }: { initial: MapPla
 
       <div className="flex min-h-0 flex-1 flex-col-reverse lg:flex-row">
         {play ? (
-          <div className="flex flex-wrap items-center gap-2 border-t border-parchment-400/60 p-3 dark:border-night-700 lg:w-72 lg:flex-col lg:items-stretch lg:border-r lg:border-t-0">
+          <div className="flex flex-wrap items-center gap-2 border-t border-parchment-400/60 p-3 dark:border-night-700 lg:w-80 lg:flex-col lg:items-stretch lg:border-r lg:border-t-0">
             <p className="w-full text-sm">{t('maps.builder.tryHint')}</p>
             <Chips label={t('maps.builder.brightness')} items={[[false, t('maps.builder.bright')], [true, t('maps.builder.dark')]]} value={dark} onPick={(v) => (setDark(v), setSeen([]))} icon={dark ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />} />
             {dark && <p className="flex w-full gap-2 text-sm"><Lightbulb className="mt-0.5 h-4 w-4 shrink-0" />{t('maps.builder.darkHint')}</p>}
           </div>
         ) : (
-          <aside className="flex max-h-[46%] shrink-0 flex-col-reverse border-t border-parchment-400/60 dark:border-night-700 lg:max-h-none lg:w-72 lg:flex-col lg:border-r lg:border-t-0">
+          <aside className="flex max-h-[46%] shrink-0 flex-col-reverse border-t border-parchment-400/60 dark:border-night-700 lg:max-h-none lg:w-80 lg:flex-col lg:border-r lg:border-t-0">
             <div role="radiogroup" aria-label={t('maps.tool')} className="grid shrink-0 grid-cols-6 gap-0.5 p-1.5 lg:grid-cols-3 lg:gap-1 lg:p-2">
               {TOOLS.map(([k, I]) => (
                 <button key={k} type="button" role="radio" aria-checked={tool === k} onClick={() => (setTool(k), setSel(null), setHover(null))} className={`flex min-h-[3.25rem] flex-col items-center justify-center gap-0.5 rounded-lg text-[13px] font-semibold leading-tight ${tool === k ? 'bg-parchment-800 text-parchment-50 dark:bg-parchment-300 dark:text-ink' : 'hover:bg-parchment-200/80 dark:hover:bg-night-700'}`}>
@@ -523,7 +565,7 @@ export function MapBuilder({ initial, name, onClose, onSave }: { initial: MapPla
               ))}
             </div>
             <div className="flex min-h-0 flex-col gap-2 px-2 pt-2 lg:flex-1 lg:overflow-y-auto lg:border-t lg:border-parchment-400/60 lg:p-3 lg:dark:border-night-700">
-              <p className="text-sm leading-snug lg:mb-1">{t(`maps.builder.hints.${tool}`)}</p>
+              <p className={`text-sm leading-snug lg:mb-1 ${tool === 'thing' ? 'hidden lg:block' : ''}`}>{t(`maps.builder.hints.${tool}`)}</p>
               {options}
             </div>
           </aside>
@@ -574,7 +616,9 @@ export function MapBuilder({ initial, name, onClose, onSave }: { initial: MapPla
       </div>
       {done && <DoneDialog plan={hist.now} name={name} saving={saving} onSave={save} onClose={() => !saving && setDone(false)} />}
       <ConfirmDialog open={leave} title={t('maps.builder.leaveTitle')} message={t('maps.builder.leaveText')} confirmLabel={t('maps.builder.discard')} onCancel={() => setLeave(false)} onConfirm={onClose} />
-    </div>,
+    </div>
+    {object && <ObjectBuilder initial={object.def} onClose={() => setObject(null)} onSave={saveObject} onDelete={object.id && library.some((o) => o.id === object.id) ? deleteObject : undefined} />}
+    </>,
     document.body,
   );
 }
@@ -588,35 +632,6 @@ function wallSpot(p: MapPlan, q: Pt): { line?: MapPlan['lines'][number]; at: num
   if (slant && !straight && lineLength(slant.line) > 1.3) return { line: slant.line, at: slant.at };
   const key = edgeNear(p, q.x, q.y);
   return key ? { key, at: 0 } : null;
-}
-
-/** am Handy eine Reihe zum Wischen, am Laptop ein Block */
-function Tiles({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div role="group" aria-label={label} className="-mx-2 flex gap-1.5 overflow-x-auto px-2 pb-2 lg:mx-0 lg:grid lg:grid-cols-4 lg:overflow-visible lg:px-0">
-      {children}
-    </div>
-  );
-}
-function Tile({ on, name, onClick, children }: { on: boolean; name: string; onClick: () => void; children: ReactNode }) {
-  return (
-    <button type="button" aria-pressed={on} onClick={onClick} className={`flex w-[4.4rem] shrink-0 flex-col items-center gap-1 rounded-lg p-1 text-center text-[13px] leading-tight lg:w-auto ${on ? 'bg-parchment-800 text-parchment-50 dark:bg-parchment-300 dark:text-ink' : 'hover:bg-parchment-200/80 dark:hover:bg-night-700'}`}>
-      <span className="overflow-hidden rounded">{children}</span>
-      <span className="max-w-full hyphens-auto break-words">{name}</span>
-    </button>
-  );
-}
-function Chips<V extends string | number | boolean>({ label, items, value, onPick, icon }: { label: string; items: readonly (readonly [V, string])[]; value: V; onPick: (v: V) => void; icon?: ReactNode }) {
-  return (
-    <div role="radiogroup" aria-label={label} className="flex shrink-0 flex-wrap items-center gap-1.5 pb-1">
-      {icon}
-      {items.map(([v, n]) => (
-        <button key={String(v)} type="button" role="radio" aria-checked={value === v} onClick={() => onPick(v)} className={`${value === v ? 'chip-on' : 'chip-off'} min-h-11`}>
-          {n}
-        </button>
-      ))}
-    </div>
-  );
 }
 
 function DoneDialog({ plan, name, saving, onSave, onClose }: { plan: MapPlan; name: string; saving: boolean; onSave: () => void; onClose: () => void }) {

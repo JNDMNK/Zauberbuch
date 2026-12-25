@@ -1691,3 +1691,14 @@ model TrashRow {
 
   @@index([itemId, tableName])
 }
+
+/// Eigene Objekte für den Karten-Editor, gemeinsam für alle Dungeon Master (data: JSON, shared/mapThings.ts)
+model MapObject {
+  id        String   @id @default(cuid())
+  name      String
+  data      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([name])
+}
