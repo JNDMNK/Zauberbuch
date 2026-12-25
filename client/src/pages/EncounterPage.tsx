@@ -393,7 +393,7 @@ export function EncounterPage() {
       {stuck &&
         createPortal(
         // direkt am <body>, sonst verschiebt ein Eltern-Element mit Transformation die feste Position (Spalt unter dem Kopf)
-        <div className="turn-bar-in fixed inset-x-0 z-[39] border-b border-parchment-400/60 bg-parchment-100/90 shadow-sm backdrop-blur dark:border-night-700 dark:bg-night-900/90" style={{ top: headerH }} data-testid="turn-bar">
+        <div className="turn-bar-in fixed inset-x-0 z-[39] border-b border-parchment-400/60 bg-parchment-100/90 shadow-sm backdrop-blur dark:border-night-700 dark:bg-night-900/90" style={{ top: headerH }} data-screen-edge="top" data-testid="turn-bar">
           <div className="mx-auto flex max-w-[2200px] flex-wrap items-center gap-x-4 gap-y-1 py-1.5 pl-[calc(1rem+var(--sal))] pr-[calc(1rem+var(--sar))] text-sm">
             <span className="hidden truncate font-display font-bold sm:inline">{enc.name}</span>
             <span className="inline-flex items-center gap-2 rounded-full border border-parchment-400/70 bg-parchment-50/80 px-3 py-0.5 dark:border-night-700 dark:bg-night-800/80">

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { ADMIN, call, login, unique } from './helpers';
+import { ADMIN, call, expectPopoversVisible, login, mapWithEdges, storyWithPlayer, unique } from './helpers';
 
 test('Handy: Menü öffnet die Navigation', async ({ page }) => {
   await login(page, ADMIN.username, ADMIN.password);
@@ -99,4 +99,21 @@ test('iPhone: Leiste, Kopfzeile, Fenster und Chat liegen nicht unter Statusleist
   expect((await page.getByRole('banner').getByRole('link').first().boundingBox())!.x).toBeGreaterThanOrEqual(62);
   expect((await page.locator('main h1, main h2').first().boundingBox())!.x).toBeGreaterThanOrEqual(62);
   expect(await layoutProblems(page)).toEqual([]);
+});
+
+test('Handy: Fenster an Kartensymbolen bleiben hoch und quer ganz im Bild', async ({ page }) => {
+  await login(page, ADMIN.username, ADMIN.password);
+  const { story } = await storyWithPlayer(page, unique('Rand'));
+  const map = await mapWithEdges(page, story.id);
+  for (const [width, height, insets] of [[402, 874, [62, 0, 34, 0]], [874, 402, [0, 62, 21, 62]]] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto(`/dm/${story.id}/maps?map=${map.id}`);
+    await setInsets(page, [...insets]);
+    await expect(page.getByRole('button', { name: 'Übergang: T0' })).toBeVisible();
+    await expectPopoversVisible(page);
+    if (process.env.SHOTS) {
+      await page.getByRole('button', { name: 'Übergang: T0' }).click();
+      await page.screenshot({ path: `${process.env.SHOTS}/handy-${width}.png` });
+    }
+  }
 });
