@@ -77,6 +77,27 @@ export interface RestResult {
   slotsRestored: boolean;
 }
 
+/** Gruppen-Rast (DM): Vorschau je Charakter */
+export interface RestCharacterDto {
+  id: string;
+  name: string;
+  player: string;
+  hp: number;
+  hpMax: number;
+  hpGained: number;
+  hitDiceRegained: number;
+  slotsRestored: boolean;
+  resourcesReset: string[];
+  /** drei gescheiterte Todesrettungswürfe: rastet nur mit, wenn der DM es ankreuzt */
+  dead: boolean;
+}
+
+export interface PartyRestDto {
+  characters: RestCharacterDto[];
+  /** laufender Kampf der Geschichte (Hinweis) */
+  fight: string | null;
+}
+
 /**
  * Kurze Rast; rolls = ausgegebene Trefferwürfel (ohne Modifikator): Zahl (Würfel der größten verfügbaren Art) oder
  * { die, value } bei gemischten Trefferwürfeln.

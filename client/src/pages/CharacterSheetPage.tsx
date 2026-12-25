@@ -87,6 +87,7 @@ export function CharacterSheetPage() {
   useLiveEventRaw((e) => {
     if ((e.type !== 'character' && e.type !== 'level_up') || e.characterId !== id) return;
     const levelUp = e.type === 'level_up';
+    const rest = e.type === 'character' && e.rest;
     api.character(e.characterId).then(({ character: c }) => {
       setCharacter((prev) => (prev ? { ...prev, milestoneLevel: c.milestoneLevel, advancement: c.advancement } : prev));
       if (levelUp) {
@@ -102,7 +103,9 @@ export function CharacterSheetPage() {
         inspiration: server.inspiration,
         identity: { ...s.identity, xp: server.identity.xp },
         // Todesrettungswürfe aus der Kampfhilfe (bei natürlicher 20 auch 1 TP)
-        combat: { ...s.combat, deathSuccesses: server.combat.deathSuccesses, deathFailures: server.combat.deathFailures, hpCurrent: server.combat.hpCurrent > 0 && s.combat.hpCurrent <= 0 ? server.combat.hpCurrent : s.combat.hpCurrent },
+        combat: { ...s.combat, deathSuccesses: server.combat.deathSuccesses, deathFailures: server.combat.deathFailures, hpCurrent: server.combat.hpCurrent > 0 && s.combat.hpCurrent <= 0 ? server.combat.hpCurrent : s.combat.hpCurrent, ...(rest && { hpCurrent: server.combat.hpCurrent, hpTemp: server.combat.hpTemp, hitDiceCurrent: server.combat.hitDiceCurrent }) },
+        // lange Rast der Gruppe
+        ...(rest && { resources: server.resources, spellcasting: { ...s.spellcasting, slots: server.spellcasting.slots, concentration: server.spellcasting.concentration } }),
       });
       if (pending.current) pending.current = merge(pending.current);
       setSheet((prev) => (prev ? merge(prev) : server));

@@ -10,6 +10,7 @@ import { useLiveEvent } from '../hooks/useLiveEvents';
 import { useActiveStory } from '../hooks/useActiveStory';
 import { Markdown } from '../components/Markdown';
 import { EffectBadge, EffectsDialog } from '../components/sheet/Effects';
+import { PartyRestButton } from '../components/calendar/PartyRest';
 import { PageSpinner } from '../components/ui';
 
 type RuleEntry = Extract<WikiEntryDto, { kind: 'rule' }>;
@@ -102,7 +103,10 @@ export function DmScreenPage() {
           )}
 
           <section className="card overflow-x-auto p-3">
-            <h2 className="mb-2 font-display text-lg font-bold">{t('dmScreen.party')}</h2>
+            <div className="sticky left-0 mb-2 flex items-center gap-2">
+              <h2 className="flex-1 font-display text-lg font-bold">{t('dmScreen.party')}</h2>
+              {data.characters.length > 0 && <PartyRestButton storyId={data.storyId} onDone={load} />}
+            </div>
             {data.characters.length === 0 ? (
               <p className="text-sm text-parchment-700 dark:text-parchment-400">{t('dmScreen.noCharacters')}</p>
             ) : (

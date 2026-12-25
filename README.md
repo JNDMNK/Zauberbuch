@@ -361,6 +361,12 @@ aktuellen Stand (Stufe, EP, Attribute, TP, RK, Trefferwürfel, Münzen, Inventar
   ausgibt. „Verbleibend“ wird dann je Art gespeichert („2W10 + 1W8“); eine einfache Zahl gilt weiter (große Würfel
   zählen zuerst). Die lange Rast gibt zuerst die großen Würfel zurück.
 - Danach fasst ein Hinweis zusammen, was sich geändert hat.
+- **Lange Rast für alle (DM):** Der Knopf steht im DM-Bereich im **Überblick** bei der Gruppe und im
+  [Kampagnenkalender](#kampagnenkalender). Der Dialog zeigt je Charakter, was er zurückbekommt; wer nicht mitrastet,
+  wird abgewählt (Charaktere mit drei gescheiterten Todesrettungswürfen sind es schon). **„Rasten“** füllt die
+  angekreuzten Bögen wie die lange Rast im Bogen auf, beendet ihre Effekte bis zur Rast und lässt 8 Stunden vergehen.
+  Offene Bögen ziehen sofort nach, die Spieler bekommen eine Meldung in der Glocke. Der Stand davor liegt als Fassung
+  „vor Gruppen-Rast“ in den [Versionen](#versionen-des-charakterbogens) des Bogens (die letzten 10).
 
 ### Laufende Effekte
 
@@ -370,8 +376,8 @@ Effekte“** und beim DM auf dem [DM-Bildschirm](#dm-bildschirm):
 - **Ende nach Zeit:** Dauer in Stunden oder Tagen der Spielwelt. Sie läuft mit dem
   [Kampagnenkalender](#kampagnenkalender) ab, auch an Reisetagen; stellt der DM die Zeit zur Korrektur zurück, läuft der
   Effekt wieder. Wird der Kalender zum ersten Mal eingestellt oder umgebaut, bleibt die Restdauer.
-- **Ende bei Rast:** bei kurzer oder erst bei langer Rast, über die Rast-Knöpfe im Bogen oder die „lange Rast“ des DMs im
-  Kalender (dann für die ganze Gruppe). Ohne beides bleibt der Effekt, bis ihn jemand beendet.
+- **Ende bei Rast:** bei kurzer oder erst bei langer Rast, über die Rast-Knöpfe im Bogen oder die „lange Rast für
+  alle“ des DMs. Ohne beides bleibt der Effekt, bis ihn jemand beendet.
 - **Aus Zaubern:** Beim Wirken eines Zaubers ab einer Stunde Dauer (ohne Konzentration) trägt der Dialog den Effekt mit
   der passenden Dauer ein. Den Haken wegnehmen, wenn der Zauber jemand anderem gilt.
 - **DM:** Auf dem DM-Bildschirm Effekte für einen oder mehrere Charaktere eintragen, auch **verdeckt**: Den Spielern
@@ -752,7 +758,8 @@ Spieler sehen öffentliche Reisen mit Fortschritt, Wetter und Vorräten. Der let
 Unter **Infotafel → Kalender** führt jede Geschichte ihr **Spielwelt-Datum** mit Uhrzeit („1. März 1492 NR, Freitag ·
 4 Uhr“). Der DM stellt den Kalender ein (Zahnrad): eigene **Monate** mit Tagen, **Wochentage**, Zusatz hinter dem Jahr –
 mit Vorlagen „12 Monate à 30 Tage“ und „wie unser Kalender“. Mit den Knöpfen vergeht Zeit: **+1 Stunde**, **lange
-Rast (+8 Stunden)**, **+1 Tag**, **+1 Woche** (bzw. −1 Tag zum Korrigieren) oder das Datum wird direkt gesetzt.
+Rast für alle** (+8 Stunden, füllt auch die [Bögen](#rast-und-ressourcen) auf), **+1 Tag**, **+1 Woche** (bzw. −1 Tag
+zum Korrigieren) oder das Datum wird direkt gesetzt.
 
 Die **Monatsansicht** zeigt den heutigen Tag und die **Ereignisse** (Feiertag, Auftrag, Frist, Ereignis); ein Klick auf
 einen Tag legt eines an. Ereignisse sind einmalig oder **jährlich** und für Spieler sichtbar oder **nur für den DM**.
@@ -1258,7 +1265,8 @@ Der **Überblick** im [DM-Bereich](#dm-bereich) ist der Bildschirm für den Spie
 
 - **Gruppe**: alle Charaktere der Geschichte mit RK, LP-Balken, **passiver Wahrnehmung, Einsicht und Nachforschungen**,
   Zauber-SG, Dunkelsicht, Bewegung und Sprachen; dazu Hinweise wie Inspiration, Konzentration, Tiergestalt oder
-  Todesrettungswürfe. Die Werte kommen aus den Charakterbögen und aktualisieren sich laufend.
+  Todesrettungswürfe. Die Werte kommen aus den Charakterbögen und aktualisieren sich laufend. **„Lange Rast für alle“**
+  füllt [alle Bögen auf](#rast-und-ressourcen).
 - **Laufender Kampf** mit Runde und wer am Zug ist (Klick öffnet die Kampfhilfe).
 - **Verdeckte Schnellwürfe** (W20 normal/Vorteil/Nachteil, W100, 2W6, W4) – nur für DMs sichtbar.
 - **Schwierigkeitsgrade** (5–30) und Deckungsregeln auf einen Blick.
@@ -2339,7 +2347,7 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `POST /api/maps/:id/levers/:leverId/pull` | DM; Spieler, wenn freigegeben und die eigene Figur daneben steht | Hebel einer selbst gebauten Karte umlegen, liefert die Karte |
 | `GET`/`POST /api/effects/characters/:id` · `POST /api/effects/characters/:id/rest` · `PUT`/`DELETE /api/effects/:id` | Besitzer, Mitbearbeiter, DM der Geschichte | Laufende Effekte `{ name, note?, hours?, rest?: none\|short\|long, hidden? }` (verdeckt: nur DM); Rast `{ kind: short\|long }`; aufdecken `{ hidden }` (DM); beenden |
 | `PUT /api/combat/combatants/:id/plan` | Besitzer des Charakters | Zug vorplanen: `{ plan: { kind, name?, targets?, bonus?, note? } \| null }`; `plan` im Kampf sehen nur Besitzer und DM |
-| `GET /api/calendar/stories/:storyId` · `PUT …/config` · `PUT …/date` · `POST …/advance` · `POST …/events` · `PUT`/`DELETE /api/calendar/events/:id` | Mitglied (ändern: DM) | Kampagnenkalender: Monate/Wochentage `{ months: [{ name, days }], weekdays, yearSuffix }`, Datum `{ year, month, day, hour }`, Zeit vergehen `{ hours, rest? }`, Ereignis `{ title, description?, year, month, day, yearly?, public?, kind? }` |
+| `GET /api/calendar/stories/:storyId` · `PUT …/config` · `PUT …/date` · `GET …/rest` · `POST …/advance` · `POST …/events` · `PUT`/`DELETE /api/calendar/events/:id` | Mitglied (ändern: DM) | Kampagnenkalender: Monate/Wochentage `{ months: [{ name, days }], weekdays, yearSuffix }`, Datum `{ year, month, day, hour }`, Zeit vergehen `{ hours, rest?, characterIds? }` (mit `characterIds` füllt die lange Rast diese Bögen auf, Vorschau über `…/rest`), Ereignis `{ title, description?, year, month, day, yearly?, public?, kind? }` |
 | `GET /api/party/stories/:storyId` · `POST …/coins` · `POST …/split` · `POST …/items` · `PATCH`/`DELETE /api/party/items/:id` · `POST …/take` | Mitglied der Geschichte | Gruppenkasse: Münzen `{ delta: { pp, gp, ep, sp, cp }, characterId?, note? }` (positiv = einzahlen), aufteilen `{ characterIds }`, Gegenstand `{ name, qty, weight, note }` oder `{ characterId, index, qty }` (aus dem Bogen), nehmen `{ characterId, qty }` |
 | `GET`/`POST /api/shops/stories/:storyId` · `PATCH`/`DELETE /api/shops/:id` · `POST /api/shops/:id/items` · `PATCH`/`DELETE /api/shops/items/:id` · `POST /api/shops/items/:id/buy` · `POST /api/shops/:id/sell` | Mitglied (Verwalten: DM) | Läden: Laden `{ name, description, open, priceFactor, buyback }`, Waren `{ items: [{ name, priceCp, stock, weight, ref }] }`, kaufen `{ characterId, qty, payFrom: character \| party }`, verkaufen `{ characterId, index, qty }` |
 | `GET`/`POST /api/travel/stories/:storyId` · `PATCH`/`DELETE /api/travel/:id` · `POST`/`DELETE /api/travel/:id/day` | Mitglied (Verwalten: DM) | Reise-Modus: Reise `{ name, from, to, distance (km), pace, terrain, difficult, encounterChance, rations, showWeather, public }`, Reisetag `{ note? }` (Wetter, Begegnung, Rationen, Kalender), letzten Tag zurücknehmen |

@@ -15,7 +15,7 @@ import type { RsvpStatus, SeriesDto, EncounterSuggestion, RandomDifficulty, Terr
   GameNightDto,
   GameNightPrepareDto,
   GameNightStartInput, ChronicleEntryDto, MapLink, MapPlan,
-  OwnThing, OwnThingDto, RoomTemplate, RoomTemplateDto, MapLight, LootInput, DisplaySettingsDto, DisplayState, MapBoardViewDto, QuestBoardDto, QuestOfferInput, QuestDto, QuestInput, MapToken, RemoteBackupDto, RemoteBackupSettingsInput, AuthSessionDto, ServerStatusDto, NpcDto, NpcInput, SessionRecapDto, SessionRecapSessionDto, StoryMapDto, CalendarConfig, CalendarDto, CalendarEventInput, GameDate, CharacterVersionDto, CombatLogDto, PasskeyDto, TotpSetupDto, PartyStateDto, ShopsStateDto, TravelStateDto, CalendarFeedDto, JourneyInput, JourneyDay, ShopInput, ShopItemInput, ShopBuyInput, ShopSellInput, PartyCoinsInput, PartyItemInput, HandoutDto, HandoutInput, MapLetter, LetterAdminDto, LetterDto, LetterInput, MapLetterViewDto, CombatNotice, AutoBackupSettings, BackupFileDto, PollAnswer, PollDto, PollInput, DiceRollDto, DiceStatsDto, DiceStatsRange, DmScreenDto, ServerRollInput, CharacterNoteDto, CharacterNoteInput, ChatMessageDto, ChatGroupInput, ChatMessageInput, ChatStoryDto } from '@zauberbuch/shared';
+  OwnThing, OwnThingDto, RoomTemplate, RoomTemplateDto, MapLight, LootInput, DisplaySettingsDto, DisplayState, MapBoardViewDto, QuestBoardDto, QuestOfferInput, QuestDto, QuestInput, MapToken, RemoteBackupDto, RemoteBackupSettingsInput, AuthSessionDto, ServerStatusDto, NpcDto, NpcInput, SessionRecapDto, SessionRecapSessionDto, StoryMapDto, CalendarConfig, CalendarDto, CalendarEventInput, GameDate, CharacterVersionDto, CombatLogDto, PasskeyDto, TotpSetupDto, PartyRestDto, PartyStateDto, ShopsStateDto, TravelStateDto, CalendarFeedDto, JourneyInput, JourneyDay, ShopInput, ShopItemInput, ShopBuyInput, ShopSellInput, PartyCoinsInput, PartyItemInput, HandoutDto, HandoutInput, MapLetter, LetterAdminDto, LetterDto, LetterInput, MapLetterViewDto, CombatNotice, AutoBackupSettings, BackupFileDto, PollAnswer, PollDto, PollInput, DiceRollDto, DiceStatsDto, DiceStatsRange, DmScreenDto, ServerRollInput, CharacterNoteDto, CharacterNoteInput, ChatMessageDto, ChatGroupInput, ChatMessageInput, ChatStoryDto } from '@zauberbuch/shared';
 import type {
   MapContainerDto,
   ContainerSaveInput,
@@ -535,7 +535,8 @@ export const api = {
   calendar: (storyId: string) => request<CalendarDto>('GET', `/api/calendar/stories/${storyId}`),
   saveCalendarConfig: (storyId: string, config: CalendarConfig) => request<CalendarDto>('PUT', `/api/calendar/stories/${storyId}/config`, config),
   setCalendarDate: (storyId: string, date: GameDate) => request<CalendarDto>('PUT', `/api/calendar/stories/${storyId}/date`, date),
-  advanceCalendar: (storyId: string, hours: number, rest?: 'short' | 'long') => request<CalendarDto>('POST', `/api/calendar/stories/${storyId}/advance`, { hours, rest }),
+  advanceCalendar: (storyId: string, hours: number, rest?: 'long', characterIds?: string[]) => request<CalendarDto>('POST', `/api/calendar/stories/${storyId}/advance`, { hours, rest, characterIds }),
+  partyRest: (storyId: string) => request<PartyRestDto>('GET', `/api/calendar/stories/${storyId}/rest`),
   effects: (characterId: string) => request<CharacterEffectsDto>('GET', `/api/effects/characters/${characterId}`),
   addEffect: (characterId: string, input: EffectInput) => request<CharacterEffectsDto>('POST', `/api/effects/characters/${characterId}`, input),
   effectsRest: (characterId: string, kind: 'short' | 'long') => request<{ ended: string[] }>('POST', `/api/effects/characters/${characterId}/rest`, { kind }),
