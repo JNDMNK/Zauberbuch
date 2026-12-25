@@ -861,9 +861,17 @@ erzeugt eine fertige Karte zum Weiterbauen.
   Fallen und Notizen. Hebel bleiben mit allem verbunden, was mitkommt. Eine Kopie schwebt, bis „Einsetzen“ sie festmacht (Pfeiltasten schieben sie feldweise, R dreht, Esc bricht ab).
   Leerer Fels im Stück überdeckt nichts, Türen in einer gemeinsamen Mauer bleiben. Wo etwas wegkommt, wird der Boden wie
   die Umgebung. Beim Verschieben behalten Truhen ihren Inhalt, Kopien sind leer. **Strg/⌘ + C** und **V** gehen auch.
-- **Raumvorlagen** (im Werkzeug „Bereich“): eigene Räume und fünf mitgelieferte (Schankraum, Küche, Schlafzimmer,
-  Altarraum, Grabkammer) auf jeder Karte einsetzen. Die Sammlung teilen sich alle Dungeon Master; umbenennen und löschen
-  geht, während die Vorlage schwebt. Karten behalten, was schon eingesetzt ist.
+- **Vorlagen** (im Werkzeug „Bereich“) auf jeder Karte einsetzen, sortiert in drei Gruppen:
+  - **Räume:** die eigenen Vorlagen, dazu Schankraum, Küche, Schlafzimmer, Altarraum, Grabkammer, Wachstube, Kerker,
+    Schatzkammer, Ritualraum, Alchemielabor, Bibliothek, Thronsaal, Kapelle, Schmiede, Lagerraum, Pferdestall, Badehaus
+    und Höhlenlager.
+  - **Festung:** Torhaus, Wehrturm, Wehrgang, Bergfried, Kaserne, Rüstkammer, Burghof, Holzfort und Burgruine zum
+    Zusammensetzen, dazu eine ganze Burg (24 × 17 Felder) und eine Bergfestung (20 × 16).
+  - **Gebirge:** Hügel, Steilwand, Berggipfel, Schlucht mit Brücke, Gebirgspass, Bergsee, Mineneingang, Vulkan und
+    Steinkreis, alle mit Höhenstufen, Rampen, Treppen und Kletterstellen.
+
+  Hebel in Kerker, Torhaus und Burg sind schon mit ihren Gittertoren verbunden. Die Sammlung eigener Vorlagen teilen sich
+  alle Dungeon Master; umbenennen und löschen geht, während die Vorlage schwebt. Karten behalten, was schon eingesetzt ist.
 - **Radierer** und **Bewegen**; zwei Finger oder das Mausrad zoomen immer. **Strg/⌘ + Z** macht rückgängig.
 
 **Dungeon auswürfeln:** Name, Größe und Stil wählen (**Verlies, Gruft, Kanalisation, Höhle**), „Neu würfeln“, bis die

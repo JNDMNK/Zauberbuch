@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Check, Copy, LayoutTemplate, Pencil, RotateCw, Trash2, X } from 'lucide-react';
-import { BUILT_IN_ROOMS, type BuiltInRoom, type MapPlan, type RoomTemplateDto } from '@zauberbuch/shared';
+import { BUILT_IN_GROUPS, type BuiltInGroup, type MapPlan, type RoomTemplateDto } from '@zauberbuch/shared';
 import { ConfirmDialog } from '../../ConfirmDialog';
 import { Modal } from '../../Modal';
-import { Swatch, Tile, Tiles } from './controls';
+import { Chips, Swatch, Tile, Tiles } from './controls';
 import { renderPlan } from './paint';
 
-const BUILT_IN = Object.keys(BUILT_IN_ROOMS) as BuiltInRoom[];
+const GROUPS = Object.keys(BUILT_IN_GROUPS) as BuiltInGroup[];
 /** ganzes Kartenstück mittig in ein Vorschaubild zeichnen */
 function pieceSwatch(plan: MapPlan, cv: HTMLCanvasElement) {
   const px = Math.min(cv.width / plan.cols, cv.height / plan.rows);
@@ -36,6 +36,7 @@ export function AreaPanel({ mode, rooms, current, onCopy, onRotate, onDelete, on
   const a = (k: string, o?: Record<string, unknown>) => t(`maps.builder.area.${k}`, o);
   const [naming, setNaming] = useState<{ room: RoomTemplateDto | null; name: string } | null>(null);
   const [remove, setRemove] = useState<RoomTemplateDto | null>(null);
+  const [group, setGroup] = useState<BuiltInGroup>('rooms');
   const [busy, setBusy] = useState(false);
   const button = (I: typeof Copy, label: string, onClick: () => void, cls = 'btn-secondary') => (
     <button type="button" className={`${cls} min-h-11 shrink-0 !px-3`} onClick={onClick}>
@@ -48,7 +49,9 @@ export function AreaPanel({ mode, rooms, current, onCopy, onRotate, onDelete, on
     setBusy(true);
     const ok = naming.room ? await onRename(naming.room, naming.name.trim()) : await onSaveRoom(naming.name.trim());
     setBusy(false);
-    if (ok) setNaming(null);
+    if (!ok) return;
+    setNaming(null);
+    setGroup('rooms');
   };
   return (
     <>
@@ -82,15 +85,17 @@ export function AreaPanel({ mode, rooms, current, onCopy, onRotate, onDelete, on
       {mode !== 'area' && (
         <>
           <p className="shrink-0 text-sm font-semibold">{a('rooms')}</p>
+          <Chips row label={a('rooms')} items={GROUPS.map((g) => [g, a(`groups.${g}`)] as const)} value={group} onPick={setGroup} />
           <Tiles label={a('rooms')}>
-            {rooms.map((r) => (
+            {/* eigene Vorlagen stehen vorn bei den Räumen */}
+            {group === 'rooms' && rooms.map((r) => (
               <Tile key={r.id} on={current?.id === r.id} name={r.name} onClick={() => onPick(r.plan, r.id)}>
                 <Swatch w={56} h={56} draw={(c) => pieceSwatch(r.plan, c)} />
               </Tile>
             ))}
-            {BUILT_IN.map((k) => (
-              <Tile key={k} on={false} name={a(`builtIn.${k}`)} onClick={() => onPick(BUILT_IN_ROOMS[k](), null)}>
-                <Swatch w={56} h={56} draw={(c) => pieceSwatch(BUILT_IN_ROOMS[k](), c)} />
+            {Object.entries<() => MapPlan>(BUILT_IN_GROUPS[group]).map(([k, make]) => (
+              <Tile key={k} on={false} name={a(`builtIn.${k}`)} onClick={() => onPick(make(), null)}>
+                <Swatch w={56} h={56} draw={(c) => pieceSwatch(make(), c)} />
               </Tile>
             ))}
           </Tiles>

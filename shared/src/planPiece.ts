@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { cliffAt, floorAt, leverTargets, lineLength, newThingId, parseEdge, planPieceSchema, sameSeg, samplePlans, sizeOf, tidyPlan, type Floor, type MapPlan, type PlanLine } from './mapPlan';
+import { cliffAt, floorAt, leverTargets, lineLength, newThingId, parseEdge, planPieceSchema, sameSeg, sizeOf, tidyPlan, type Floor, type MapPlan, type PlanLine } from './mapPlan';
 
 /**
  * Stücke eines Bauplans: ausschneiden, drehen, einsetzen. Ein Stück ist selbst ein (kleiner) Bauplan und nimmt alles mit,
@@ -285,13 +285,3 @@ export function movePiece(p: MapPlan, r: PlanRect, at: { i: number; j: number },
     }),
   };
 }
-
-/** mitgelieferte Räume, aus den Beispielkarten geschnitten */
-export const BUILT_IN_ROOMS = {
-  taproom: () => cutPiece(samplePlans.tavern(), { i: 3, j: 2, w: 10, h: 10 }),
-  kitchen: () => cutPiece(samplePlans.tavern(), { i: 13, j: 2, w: 5, h: 4 }),
-  bedroom: () => cutPiece(samplePlans.tavern(), { i: 13, j: 6, w: 5, h: 6 }),
-  shrine: () => cutPiece(samplePlans.crypt(), { i: 10, j: 4, w: 8, h: 9 }),
-  vault: () => cutPiece(samplePlans.crypt(), { i: 20, j: 5, w: 3, h: 7 }),
-} satisfies Record<string, () => MapPlan>;
-export type BuiltInRoom = keyof typeof BUILT_IN_ROOMS;
