@@ -2,7 +2,7 @@ import { Router, type Request } from 'express';
 import type { Story } from '@prisma/client';
 import { randomBytes } from 'node:crypto';
 import { z } from 'zod';
-import { ambienceSchema, patchSchema, displayStateSchema, recapForDisplay, type Ambience, type DisplayDto, type DisplaySettingsDto, type DisplayState } from '@zauberbuch/shared';
+import { ambienceSchema, patchSchema, displayStateSchema, recapForDisplay, type Ambience, type DisplayDto, type DisplaySettingsDto, type DisplayState, type LetterKind } from '@zauberbuch/shared';
 import { prisma } from '../lib/prisma';
 import { ambientMapId, applyMapAmbience, displayStateOf as stateOf, shownMapId } from '../lib/ambience';
 import { diceStats } from './dice';
@@ -11,7 +11,7 @@ import { conflict, forbidden, notFound } from '../lib/errors';
 import { requireAuth } from '../middleware/auth';
 import { storyRole } from '../lib/stories';
 import { addDisplayClient, closeDisplayClients, publishToDisplays, publishToStory } from '../lib/events';
-import { displayMapDto, displayMapImage, portraitThumb } from './maps';
+import { displayMapDto, displayMapImage, lettersForDisplay, portraitThumb } from './maps';
 import { displayEncounterDto } from './combat';
 import { requestedWidth } from '../lib/imageSizes';
 import { sendSound } from './sounds';
@@ -46,6 +46,14 @@ const settings = async (s: Pick<Story, 'id' | 'displayToken' | 'displayState' | 
   const state = stateOf(s);
   return { path: pathOf(s.displayToken), state, mapId: await ambientMapId(s.id, state), rolls: s.displayRolls, ambience: ambienceOf(s) };
 };
+
+/** Briefe am gerade gezeigten schwarzen Brett */
+async function shownLetters(storyId: string, state: DisplayState) {
+  if (state.kind !== 'board') return [];
+  const ids = await lettersForDisplay(storyId, state.id, state.back ? await shownMapId(storyId, state.back) : null);
+  const found = await prisma.letter.findMany({ where: { storyId, id: { in: ids } } });
+  return ids.flatMap((id) => found.find((l) => l.id === id) ?? []);
+}
 
 const imageIdOf = (url: string | null | undefined) => url?.split('/').pop() ?? null;
 
@@ -156,7 +164,15 @@ displayRouter.get('/t/:token', async (req, res) => {
     if (h) out.handout = { id: h.id, title: h.title, body: h.body, imageUrl: h.imageUrl ? `${base}/handouts/${h.id}/image` : null };
   }
   if (state.kind === 'scene') out.scene = { title: state.title, subtitle: state.subtitle, imageUrl: state.imageUrl ? `${base}/scene/${imageIdOf(state.imageUrl)}` : null };
-  if (state.kind === 'board') out.board = await displayBoard(state.id, story.id);
+  if (state.kind === 'board') {
+    const board = await displayBoard(state.id, story.id);
+    if (board)
+      out.board = {
+        ...board,
+        // Bilder im Text lädt die Anzeige ohne Anmeldung nicht, nur das Bild des Briefs hat eine eigene Adresse
+        letters: (await shownLetters(story.id, state)).map((l) => ({ id: l.id, title: l.title, body: l.body.replace(/!\[[^\]]*\]\([^)]*\)/g, ''), kind: l.kind as LetterKind, sender: l.sender, imageUrl: l.imageUrl ? `${base}/letters/${l.id}/image?v=${imageIdOf(l.imageUrl)}` : null })),
+      };
+  }
   if (state.kind === 'recap') {
     const p = await prisma.boardPost.findFirst({ where: { id: state.id, storyId: story.id, deletedAt: null }, select: { title: true, body: true, createdAt: true } });
     if (p) out.recap = { title: p.title, body: recapForDisplay(p.body), date: p.createdAt.toISOString() };
@@ -218,6 +234,13 @@ displayRouter.get('/t/:token/scene/:imageId', async (req, res) => {
   const state = stateOf(story);
   if (state.kind !== 'scene' || imageIdOf(state.imageUrl) !== req.params.imageId) throw notFound();
   await sendStoryImage(res, story.id, imageIdOf(state.imageUrl));
+});
+
+displayRouter.get('/t/:token/letters/:letterId/image', async (req, res) => {
+  const story = await byToken(req);
+  const l = (await shownLetters(story.id, stateOf(story))).find((x) => x.id === req.params.letterId);
+  if (!l) throw notFound();
+  await sendStoryImage(res, story.id, imageIdOf(l.imageUrl));
 });
 
 displayRouter.get('/t/:token/handouts/:handoutId/image', async (req, res) => {

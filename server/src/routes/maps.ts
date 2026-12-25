@@ -178,6 +178,18 @@ export async function openMapLetter(m: StoryMap, id: string, userId: string, dm:
 }
 /** Briefe an einem Brett, das der Betrachter gerade lesen darf */
 export const lettersOnBoard = (m: StoryMap, thingId: string) => mapLetters(m, false).filter((l) => l.board === thingId);
+/**
+ * Briefe an einem Brett, das der DM auf der Tisch-Anzeige zeigt: von der Karte, von der aus er es geöffnet hat, sonst von
+ * allen freigegebenen Karten. Nebel und „Spieler dürfen es selbst öffnen“ zählen nicht, denn der DM zeigt es ja gerade.
+ */
+export async function lettersForDisplay(storyId: string, boardId: string, mapId: string | null): Promise<string[]> {
+  const maps = await prisma.storyMap.findMany({ where: { storyId, ...(mapId ? { id: mapId } : { shown: true }), letters: { not: '[]' }, plan: { contains: `"board":{"id":"${boardId}"` } }, orderBy: { createdAt: 'asc' } });
+  const ids = maps.flatMap((m) => {
+    const boards = boardsOf(m, true).filter((b) => b.boardId === boardId).map((b) => ({ ...b, players: true }));
+    return lettersOf(m).filter((l) => letterBoard(m, boards, l)).map((l) => l.letterId);
+  });
+  return [...new Set(ids)];
+}
 /** Steht der Spieler auf irgendeiner freigegebenen Karte vor diesem Brett? */
 export async function readsBoard(storyId: string, boardId: string, userId: string): Promise<boolean> {
   const maps = await prisma.storyMap.findMany({ where: { storyId, shown: true, plan: { contains: `"board":{"id":"${boardId}"` } } });

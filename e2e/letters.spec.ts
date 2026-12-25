@@ -117,6 +117,15 @@ test('Briefe und Zettel: auf Tisch und Brett legen, mitnehmen, übergeben, im In
   await expect(found).toContainText('Vaelor hat ihn schon');
   expect((await maps()).letters).toHaveLength(1);
 
+  // DM zeigt das Brett auf dem TV: der Zettel ist dort zu lesen
+  const { path } = await call(page.request, 'POST', `/api/display/stories/${story.id}/token`);
+  const tv = await (await browser.newContext()).newPage();
+  await tv.goto(path);
+  await page.getByTestId('map-board').click();
+  await expect(tv.getByTestId('tv-letter')).toContainText('Zu melden beim Vogt.');
+  await expect(tv.getByTestId('quest-note')).toContainText('Wölfe im Wald');
+  if (process.env.SHOTS) await tv.screenshot(shot('tv-brett'));
+
   // Übergabe durch einen NPC geht beim Spieler sofort auf
   await call(page.request, 'POST', `/api/letters/stories/${story.id}`, { title: 'Warnung', kind: 'note', body: 'Trau dem Wirt nicht!' });
   await page.goto(`/dm/${story.id}/letters`);
