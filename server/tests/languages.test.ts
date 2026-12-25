@@ -65,4 +65,17 @@ describe('Sprachen aus dem Wiki', () => {
     await prisma.story.update({ where: { id: story.id }, data: { gods: '' } });
     expect((await frodo.agent.get(`/api/characters/${ch.id}`)).body.character.gods).toHaveLength(67);
   });
+
+  it('Doppelte Namen im Wiki: Geschichte startet mit eindeutigen Listen und lässt sich so speichern', async () => {
+    const admin = await loginAs('admin', 'admin-password');
+    // gleicher Gott in einem zweiten Pantheon, gleiche Sprache in anderer Schreibweise
+    await admin.post('/api/wiki').set(CSRF).send({ kind: 'god', name: 'Thor', data: { pantheon: 'Eigene' } });
+    await admin.post('/api/wiki').set(CSRF).send({ kind: 'language', name: 'elfisch', data: { type: 'exotic' } });
+    const story = (await admin.post('/api/stories').set(CSRF).send({ name: 'Midgard' })).body.story;
+    expect(story.gods).toHaveLength(67);
+    expect(story.languages).toHaveLength(16);
+    expect((await admin.post('/api/stories').set(CSRF).send({ name: 'Kopie', gods: story.gods, languages: story.languages })).status).toBe(201);
+    // Werkzeuge kommen aus den Gegenständen, deren Namen bis zu 100 Zeichen lang sein dürfen
+    expect((await admin.post('/api/stories').set(CSRF).send({ name: 'Lang', tools: ['W'.repeat(100)] })).status).toBe(201);
+  });
 });

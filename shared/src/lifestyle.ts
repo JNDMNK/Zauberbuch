@@ -105,9 +105,18 @@ export const DEFAULT_TOOLS: string[] = [
   'Verkleidungsausrüstung',
 ];
 
-/** Auswahlliste (z. B. Sprachen): eindeutige, nicht leere Einträge */
+/** Namen ohne Wiederholungen (Groß-/Kleinschreibung egal, der erste gewinnt) – das Wiki erlaubt gleiche Namen, z. B. aus zwei Büchern */
+export function uniqueNames(names: string[]): string[] {
+  const seen = new Set<string>();
+  return names.filter((n) => {
+    const key = n.trim().toLocaleLowerCase('de');
+    return !seen.has(key) && !!seen.add(key);
+  });
+}
+
+/** Auswahlliste (z. B. Sprachen): eindeutige, nicht leere Einträge (so lang wie Gegenstandsnamen, aus denen Werkzeuge kommen) */
 export const optionListSchema = z
-  .array(z.string().trim().min(1).max(60))
+  .array(z.string().trim().min(1).max(100))
   .min(1)
   .max(150)
   .refine((list) => new Set(list.map((l) => l.toLocaleLowerCase('de'))).size === list.length, 'option_duplicate');

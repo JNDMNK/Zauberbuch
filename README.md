@@ -405,6 +405,8 @@ anderen Zeilen gesperrt.
   typischen Sprechern und Schrift). Neue Geschichten starten mit allen Wiki-Sprachen; unter **Verwaltung →
   Geschichten → Geschichte bearbeiten → Sprachen** werden Wiki-Sprachen an-/abgewählt und eigene ergänzt („Alle aus dem
   Wiki“ setzt zurück). Bögen einer Geschichte sehen deren Sprachen, Bögen ohne Geschichte alle Wiki-Sprachen.
+  Mindestens eine Sprache muss übrig bleiben. Steht ein Name mehrfach im Wiki (z. B. aus zwei Büchern), zählt er in
+  der Geschichte einmal; das gilt auch für Götter.
 - **Götter kommen ebenfalls aus dem Wiki** (Reiter „Götter“, vorbefüllt mit den 67 Gottheiten der vier
   fantasy-historischen Pantheons des SRD: keltisch, griechisch, ägyptisch, nordisch – mit Gesinnung, empfohlenen
   Domänen und Symbol). Unter **Geschichte bearbeiten → Götter** werden sie nach Pantheon gruppiert an-/abgewählt
