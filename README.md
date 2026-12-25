@@ -995,6 +995,8 @@ Monster ziehen mit, der Kampf ist danach mit der neuen Karte verknüpft, die Spi
 Tisch-Anzeige, die die bisherige Karte oder diesen Kampf zeigt, wechselt mit. Ist die Kartenleiste schmal (z. B. Karte
 neben den Kampfkarten auf dem Laptop), werden die Knöpfe kleiner und nur das aktive Werkzeug ist beschriftet. Spieler sehen Übergänge im aufgedeckten Bereich und können
 die Zielkarte ansehen, sobald sie freigegeben ist.
+Die Fenster an Übergängen und Markierungen bleiben immer ganz im Bild, auch wenn das Symbol am Rand der Karte sitzt; ein
+Klick daneben oder Esc schließt sie.
 
 **Geheimtüren, Fallen, Raumnotizen (nur DM):** Im Mauern-Werkzeug zeichnet der Modus **„Geheimtür“** eine Tür, die
 Spieler als Wand sehen (auch bei Sicht und Bewegung), bis der DM sie öffnet – dann ist sie entdeckt. Das Werkzeug
