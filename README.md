@@ -1022,6 +1022,12 @@ Initiative), ohne Karte ist es ein Knopf oben; im Dialog geht es zurück zum
 **Wartebild** (Name der Geschichte). Der TV wechselt sofort (Live-Verbindung, verbindet sich nach WLAN-Aussetzern
 selbst neu und fragt zusätzlich jede Minute nach) und hält den Bildschirm wach, wo der Browser das kann.
 
+**Bleibt die Karte schwarz?** Neue Karten beginnen mit eingeschaltetem **Nebel des Krieges**; „Für Spieler freigegeben“
+deckt noch nichts auf. Solange nichts aufgedeckt ist, steht auf dem TV „Noch liegt alles im Nebel …“, und der DM sieht
+über der freigegebenen Karte einen Hinweis mit „Alles aufdecken“ und „Nebel ausschalten“. Figuren decken ihre
+Sicht nur beim **automatischen Nebel** auf; stehen schon welche da, bietet der Hinweis an, ihn einzuschalten. Umgekehrt
+braucht der automatische Nebel die Figur mindestens eines Spielercharakters auf der Karte.
+
 - **Stimmungsbild:** im Dialog ein Bild mit Titel und Untertitel wählen (z. B. „Die Taverne zum Grünen Drachen“ oder
   „Pause – weiter in 10 Minuten“) – bildschirmfüllend mit langsamem Zoom, statt des schlichten Wartebilds.
 - **Würfel rollen über den TV:** Würfe erscheinen zuerst als animierte Würfel (Form je Würfelart, taumelnd, Zahlen
