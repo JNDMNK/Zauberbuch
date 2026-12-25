@@ -532,6 +532,8 @@
     "npc_not_found": "NPC nicht gefunden.",
     "loot_no_characters": "Keine Charaktere zum Aufteilen.",
     "door_locked": "Die Tür ist abgeschlossen.",
+    "door_lever": "Diese Tür lässt sich nicht von Hand bewegen, sie hängt an einem Mechanismus.",
+    "lever_too_far": "Deine Figur muss direkt neben dem Hebel stehen.",
     "game_night_running": "Es läuft schon ein Spielabend.",
     "plan_combat_missing": "Für diesen Schritt ist kein Kampf und keine Vorlage (mehr) da.",
     "plan_step_starting": "Der Kampf wird gerade gestartet.",
@@ -2896,6 +2898,7 @@
     "wallModes": {
       "wall": "Mauer",
       "door": "Tür",
+      "gate": "Gittertor",
       "window": "Fenster",
       "room": "Raum (Rechteck)",
       "erase": "Löschen",
@@ -2912,6 +2915,7 @@
       "sky": "In einen ummauerten Bereich klicken, der kein Dach hat (z. B. ein Innenhof). Noch einmal klicken setzt das Dach wieder drauf."
     },
     "door": "Tür",
+    "gate": "Gittertor",
     "doorOpen": "offen",
     "doorClosed": "geschlossen",
     "doorLocked": "abgeschlossen",
@@ -3053,6 +3057,29 @@
       "dialogHint": "Betritt eine Figur den Bereich, bekommst du eine Meldung; Charaktere bekommen auf Wunsch sofort die Rettungswurf-Aufforderung.",
       "triggered": "Falle „{{name}}“ ausgelöst von {{token}}"
     },
+    "lever": {
+      "lever": "Hebel",
+      "pull": "Hebel umlegen",
+      "pulled": "Hebel umgelegt",
+      "pulledBy": "{{token}} legt um: {{name}}",
+      "unlinked": "Dieser Hebel bewirkt noch nichts.",
+      "moves": "Schaltet {{list}}.",
+      "wire": "Verbinden",
+      "wireDone": "Verbinden beenden",
+      "wireHint": "Tippe auf Türen, Gittertore, Geheimtüren und Lichter. Noch ein Tipp löst die Verbindung.",
+      "players": "Spieler dürfen ihn umlegen",
+      "playersHint": "Ihre Figur muss direkt daneben stehen. Ohne Haken legst nur du ihn um, und Spieler sehen keinen Knopf.",
+      "count": {
+        "gate_one": "{{count}} Gittertor",
+        "gate_other": "{{count}} Gittertore",
+        "door_one": "{{count}} Tür",
+        "door_other": "{{count}} Türen",
+        "secret_one": "{{count}} Geheimtür",
+        "secret_other": "{{count}} Geheimtüren",
+        "light_one": "{{count}} Licht",
+        "light_other": "{{count}} Lichter"
+      }
+    },
     "mapNote": {
       "note": "Raumnotiz",
       "hint": "Klick auf die Karte setzt eine Notiz (nur für dich sichtbar) – z. B. Vorlesetext und was im Raum ist.",
@@ -3151,6 +3178,7 @@
         "height": "Höhe",
         "edge": "Mauer",
         "thing": "Objekte",
+        "mark": "Fallen, Notizen",
         "erase": "Radierer",
         "pan": "Bewegen",
         "select": "Bereich"
@@ -3161,10 +3189,16 @@
         "height": "Wähle eine Stufe und male sie auf die Felder. Wer höher steht, sieht hinunter, aber von unten sieht niemand hinauf.",
         "edge": "Ziehe von Punkt zu Punkt, gerade oder schräg. Ein Tipp auf eine Mauer ändert ihre Art. Türen und Fenster setzt du ebenfalls mit einem Tipp.",
         "thing": "Tippe auf ein freies Feld zum Aufstellen. Ein Tipp auf ein Objekt wählt es aus, Ziehen verschiebt es.",
-        "erase": "Entfernt, was du zuerst triffst: Objekt, Mauer, Aufgang oder Boden samt Höhe.",
+        "erase": "Entfernt, was du zuerst triffst: Falle, Notiz, Objekt, Mauer, Aufgang oder Boden samt Höhe.",
         "pan": "Verschiebe die Karte. Zwei Finger verschieben und zoomen immer.",
         "select": "Ziehe einen Rahmen um ein Stück der Karte oder setze eine Raumvorlage ein."
       },
+      "markHints": {
+        "trap": "Tippe auf ein Feld, um dort eine Falle zu legen. Ein Tipp auf eine Falle bearbeitet sie, Ziehen verschiebt sie. Nur du siehst sie.",
+        "note": "Tippe auf eine Stelle, um dort eine Raumnotiz zu setzen. Ein Tipp auf eine Notiz bearbeitet sie, Ziehen verschiebt sie. Nur du siehst sie."
+      },
+      "markKind": "Falle oder Notiz",
+      "marksFull": "Mehr passen nicht auf eine Karte.",
       "heightMode": "Höhe oder Aufgang",
       "level": "Höhenstufe",
       "levelGround": "0 (Grund)",
@@ -3190,7 +3224,7 @@
       "done": "Fertig",
       "try": "Ausprobieren",
       "tryTitle": "Probespiel",
-      "tryHint": "Ziehe die blaue Figur durch die Karte. Sie sieht nur, was Mauern, Türen und Kliffs freigeben. Tippe auf eine Tür, um sie zu öffnen.",
+      "tryHint": "Ziehe die blaue Figur durch die Karte. Sie sieht nur, was Mauern, Türen und Kliffs freigeben. Tippe auf eine Tür oder einen verbundenen Hebel.",
       "brightness": "Helligkeit",
       "bright": "Hell",
       "dark": "Dunkel",
@@ -3211,7 +3245,15 @@
         "levels_one": "{{count}} Höhenstufe",
         "levels_other": "{{count}} Höhenstufen",
         "ramps_one": "{{count}} Aufgang",
-        "ramps_other": "{{count}} Aufgänge"
+        "ramps_other": "{{count}} Aufgänge",
+        "gates_one": "{{count}} Gittertor",
+        "gates_other": "{{count}} Gittertore",
+        "levers_one": "{{count}} verbundener Hebel",
+        "levers_other": "{{count}} verbundene Hebel",
+        "traps_one": "{{count}} Falle",
+        "traps_other": "{{count}} Fallen",
+        "notes_one": "{{count}} Raumnotiz",
+        "notes_other": "{{count}} Raumnotizen"
       },
       "leaveTitle": "Änderungen verwerfen?",
       "leaveText": "Du hast die Karte noch nicht gespeichert.",
@@ -3701,6 +3743,8 @@
         "flatHint": "Andere Objekte und Mauern werden darüber gezeichnet.",
         "container": "Behälter",
         "containerHint": "Kann Gegenstände enthalten.",
+        "lever": "Hebel oder Schalter",
+        "leverHint": "Schaltet Türen, Gittertore und Lichter, zum Beispiel ein Bücherregal mit Geheimtür.",
         "turn": "Um 45° drehen",
         "copy": "Verdoppeln",
         "front": "Nach vorn",

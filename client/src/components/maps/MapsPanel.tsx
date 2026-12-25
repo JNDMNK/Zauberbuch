@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ChangeEv
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, Building2, Eye, EyeOff, Hammer, Layers, Map as MapIcon, Pencil, Plus, Trash2 } from 'lucide-react';
-import type { MapPlan, StoryMapDto } from '@zauberbuch/shared';
+import { mergeMarks, withMarks, type MapPlan, type StoryMapDto } from '@zauberbuch/shared';
 import { useLinkedEntry } from '../../hooks/useLinkedEntry';
 import { api } from '../../lib/api';
 import { errorMessage } from '../../lib/errors';
@@ -67,8 +67,12 @@ export function MapsPanel({ storyId, readOnly }: { storyId: string; readOnly: bo
   };
   const replace = (m: StoryMapDto) => setMaps((l) => l?.map((x) => (x.id === m.id ? m : x)) ?? null);
 
-  const saveBuilt = async (plan: MapPlan, image: string) => {
+  const saveBuilt = async (edited: MapPlan, image: string) => {
     if (!builder) return;
+    // während des Bauens kann am Spieltisch eine Falle ausgelöst worden sein
+    const live = maps?.find((x) => x.id === builder.id);
+    const at = live && withMarks(edited, live);
+    const plan = at ? { ...edited, traps: mergeMarks(builder.plan.traps ?? [], edited.traps ?? [], at.traps!), notes: mergeMarks(builder.plan.notes ?? [], edited.notes ?? [], at.notes!) } : edited;
     const { url } = await api.uploadDmNoteImage(storyId, image);
     const { map } = builder.id ? await api.updateMapPlan(builder.id, { plan, imageUrl: url }) : await api.createBuiltMap(storyId, { name: builder.name, plan, imageUrl: url });
     // die Live-Aktualisierung kann die neue Karte schon geholt haben
@@ -127,7 +131,7 @@ export function MapsPanel({ storyId, readOnly }: { storyId: string; readOnly: bo
             </button>
           )}
           {manage && open.plan && (
-            <button type="button" className="btn-ghost !px-2 text-sm" onClick={() => setBuilder({ id: open.id, name: open.name, plan: open.plan!, indoor: open.indoor, skies: open.skies })}>
+            <button type="button" className="btn-ghost !px-2 text-sm" onClick={() => setBuilder({ id: open.id, name: open.name, plan: withMarks(open.plan!, open), indoor: open.indoor, skies: open.skies })}>
               <Hammer className="h-4 w-4" />
               {t('maps.builder.edit')}
             </button>

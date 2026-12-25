@@ -1,7 +1,7 @@
 import { useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Bomb, Flame, FlameKindling, Lock, Pin, Signpost, StickyNote, Trash2, X } from 'lucide-react';
-import { MAP_COLORS, METERS_PER_CELL, gridOf, lightPolygons, reliefOf, sightPath, toCell, templatePath, type MapGrid, type MapPinDto, type MapLight, type MapLink, type MapNote, type MapTrap, type StoryMapDto } from '@zauberbuch/shared';
+import { Bomb, Flame, FlameKindling, Joystick, Lock, Pin, Signpost, StickyNote, Trash2, X } from 'lucide-react';
+import { MAP_COLORS, METERS_PER_CELL, gridOf, lightPolygons, reliefOf, sightPath, toCell, templatePath, type MapGrid, type MapLeverDto, type MapPinDto, type MapLight, type MapLink, type MapNote, type MapTrap, type StoryMapDto } from '@zauberbuch/shared';
 import { Modal } from '../Modal';
 import { gridBoxStyle } from './gridStyle';
 import { withWidth } from '../../lib/imageSize';
@@ -296,7 +296,7 @@ export function SharedTemplates({ map, userId, manage, onRemove }: { map: StoryM
 export type { Pt };
 
 /** Fallen (nur DM): Bereich und Symbol; scharf rot, entschärft grau */
-export function TrapsLayer({ map, editing, onEdit }: { map: StoryMapDto; editing: boolean; onEdit: (t: MapTrap) => void }) {
+export function TrapsLayer({ map, editing, onEdit }: { map: MapGrid & Pick<StoryMapDto, 'traps'>; editing: boolean; onEdit: (t: MapTrap) => void }) {
   const { t } = useTranslation();
   const g = gridOf(map);
   return (
@@ -324,6 +324,33 @@ export function TrapsLayer({ map, editing, onEdit }: { map: StoryMapDto; editing
               <Bomb className="h-3.5 w-3.5" />
             </button>
           </div>
+        );
+      })}
+    </>
+  );
+}
+
+/** Hebel selbst gebauter Karten; Spieler bekommen nur die, die sie umlegen dürfen */
+export function LeversLayer({ map, active, onPull }: { map: StoryMapDto; active: boolean; onPull: (l: MapLeverDto) => void }) {
+  const { t } = useTranslation();
+  return (
+    <>
+      {map.levers.map((l) => {
+        const label = `${t('maps.lever.pull')}: ${l.name || t(`maps.builder.things.${l.type}`)}`;
+        return (
+          <button
+            key={l.id}
+            type="button"
+            className={`absolute z-[7] flex h-6 w-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white bg-sky-800 text-white shadow ${active ? '' : 'pointer-events-none'}`}
+            style={{ left: `${l.x * 100}%`, top: `${l.y * 100}%` }}
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={() => onPull(l)}
+            title={label}
+            aria-label={label}
+            data-testid="lever"
+          >
+            <Joystick className="h-3.5 w-3.5" />
+          </button>
         );
       })}
     </>
@@ -403,7 +430,7 @@ export function TrapDialog({ trap, onClose, onSave, onDelete }: { trap: MapTrap;
 }
 
 /** Raumnotizen (nur DM): Nadel, Klick zeigt Titel und Text */
-export function NotesLayer({ map, editing, onEdit }: { map: StoryMapDto; editing: boolean; onEdit: (n: MapNote) => void }) {
+export function NotesLayer({ map, editing, onEdit }: { map: Pick<StoryMapDto, 'notes'>; editing: boolean; onEdit: (n: MapNote) => void }) {
   const { t } = useTranslation();
   return (
     <>

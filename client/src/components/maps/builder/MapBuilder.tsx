@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, BrickWall, Check, Copy, DoorClosed, DoorOpen, Eraser, Hand, Lightbulb, Maximize, Minus, Moon, Mountain, Paintbrush, Pencil, Play, Plus, Redo2, RotateCw, Sofa, SquareDashed, Sun, Trash2, Undo2 } from 'lucide-react';
-import { PIECE_MAX_LINES, PIECE_MAX_THINGS, clampPiece, clearPiece, cutPiece, pastePiece, pieceFits, rotatePiece, type PlanRect, type RoomTemplateDto, FLOORS, MAX_HEIGHT, RAMP_KINDS, cliffNear, levelOf, planRelief, setHeight, setRamp, type RampKind, WALL_STYLE_KEYS, seeThrough, addThing, addWall, addRoom, changeThing, addExplored, computeDaylight, roomShade, computeSightArea, computeVisibility, derivePlan, edgeNear, floorAt, lineLength, lineNear, onLine, ownIdOf, ownType, paintAt, paintFloor, parseEdge, planGrid, removeLine, removeThing, setEdges, setOwn, sizeOf, swapOwn, thingAt, thingInfo, tidyPlan, toggleHole, type EdgeKind, type Floor, type MapPlan, type MapSky, type MapWall, type WallStyle, type OwnThing, type OwnThingDto, type FogDetail } from '@zauberbuch/shared';
+import { ArrowLeft, Bomb, BrickWall, Check, Copy, DoorClosed, DoorOpen, Eraser, Fence, Hand, Joystick, Lightbulb, Maximize, Minus, Moon, Mountain, Paintbrush, Pencil, Play, Plus, Redo2, RotateCw, Sofa, SquareDashed, Sun, Trash2, Undo2 } from 'lucide-react';
+import { PIECE_MAX_LINES, PIECE_MAX_NOTES, PIECE_MAX_THINGS, PIECE_MAX_TRAPS, clampPiece, clearPiece, cutPiece, movePiece, pastePiece, pieceFits, rotatePiece, type PlanRect, type RoomTemplateDto, FLOORS, MAX_HEIGHT, RAMP_KINDS, cliffNear, levelOf, leverTargets, planLevers, planRelief, pullLever, setLever, toggleTarget, type MapNote, type MapTrap, setHeight, setRamp, type RampKind, WALL_STYLE_KEYS, seeThrough, addThing, addWall, addRoom, changeThing, addExplored, computeDaylight, roomShade, computeSightArea, computeVisibility, derivePlan, edgeNear, floorAt, lineLength, lineNear, onLine, ownIdOf, ownType, paintAt, paintFloor, parseEdge, planGrid, removeLine, removeThing, setEdges, setOwn, sizeOf, splitMarks, swapOwn, thingAt, thingInfo, tidyPlan, toggleHole, type EdgeKind, type Floor, type MapPlan, type MapSky, type MapWall, type WallStyle, type OwnThing, type OwnThingDto, type FogDetail } from '@zauberbuch/shared';
+import { NoteDialog, NotesLayer, TrapDialog, TrapsLayer } from '../MapLayers';
 import { cutSight, paintShade, paintVeil } from '../SightFog';
 import { errorMessage } from '../../../lib/errors';
 import { useToast } from '../../../context/ToastContext';
@@ -12,24 +13,27 @@ import { Spinner } from '../../ui';
 import { floorSwatch, planImage, renderPlan, wallSwatch } from './paint';
 import { S } from './sketch';
 import { Chips, Swatch, ThingPalette, Tile, Tiles, useThingName } from './controls';
+import { LeverPanel } from './LeverPanel';
 import { ObjectBuilder, blankObject } from './ObjectBuilder';
 import { AreaPanel } from './AreaPanel';
 import { api } from '../../../lib/api';
 
-type Tool = 'room' | 'floor' | 'height' | 'edge' | 'thing' | 'erase' | 'pan' | 'select';
-const TOOLS: [Tool, typeof Hand][] = [['room', SquareDashed], ['floor', Paintbrush], ['height', Mountain], ['edge', BrickWall], ['thing', Sofa], ['erase', Eraser], ['pan', Hand], ['select', Copy]];
-const EDGES: EdgeKind[] = ['wall', 'door', 'secret', 'window'];
+type Tool = 'room' | 'floor' | 'height' | 'edge' | 'thing' | 'mark' | 'erase' | 'pan' | 'select';
+const TOOLS: [Tool, typeof Hand][] = [['room', SquareDashed], ['floor', Paintbrush], ['height', Mountain], ['edge', BrickWall], ['thing', Sofa], ['mark', Bomb], ['erase', Eraser], ['pan', Hand], ['select', Copy]];
+const EDGES: EdgeKind[] = ['wall', 'door', 'gate', 'secret', 'window'];
 type Pt = { x: number; y: number };
-/** schwebendes Kartenstück: liegt schon sichtbar auf der Karte (base), ist aber noch nicht eingesetzt */
-type Float = PlanAt & { piece: MapPlan; base: MapPlan; /** beim Verschieben bleiben die Kennungen der Objekte */ keep: boolean; room: string | null };
+/** schwebendes Kartenstück: liegt schon sichtbar auf der Karte (base), ist aber noch nicht eingesetzt; from = verschobener Bereich, sonst eine Kopie */
+type Float = PlanAt & { piece: MapPlan; base: MapPlan; from: PlanRect | null; room: string | null };
 type PlanAt = { i: number; j: number };
 type View = { k: number; x: number; y: number };
+type Erased = 'mark' | 'thing' | 'edge' | 'ramp' | 'floor' | null;
 type Gesture =
   | { kind: 'room'; a: Pt; b: Pt }
   | { kind: 'floor' | 'height'; base: MapPlan; last: Pt }
   | { kind: 'ramp'; base: MapPlan; set: RampKind | null }
   | { kind: 'wall'; a: Pt; b: Pt; from: Pt }
-  | { kind: 'erase'; base: MapPlan; what: 'thing' | 'edge' | 'ramp' | 'floor' | null }
+  | { kind: 'erase'; base: MapPlan; what: Erased }
+  | { kind: 'mark'; base: MapPlan; id: string; from: Pt; dx: number; dy: number }
   | { kind: 'move'; base: MapPlan; id: string; dx: number; dy: number }
   | { kind: 'pan'; sx: number; sy: number; v: View }
   | { kind: 'hero' }
@@ -50,7 +54,7 @@ export function MapBuilder({ storyId, initial, name, indoor, skies, onClose, onS
   const [live, setLive] = useState<MapPlan | null>(null);
   const [area, setArea] = useState<PlanRect | null>(null);
   const [float, setFloat] = useState<Float | null>(null);
-  const floated = useMemo(() => float && pastePiece(float.base, float.piece, float.i, float.j, float.keep), [float]);
+  const floated = useMemo(() => float && (float.from ? movePiece(float.base, float.from, float) : pastePiece(float.base, float.piece, float.i, float.j)), [float]);
   const plan = live ?? floated ?? hist.now;
   const [tool, setTool] = useState<Tool>('room');
   const [floor, setFloor] = useState<Floor>('s');
@@ -64,6 +68,12 @@ export function MapBuilder({ storyId, initial, name, indoor, skies, onClose, onS
   const [thing, setThing] = useState<string>('table');
   const [rot, setRot] = useState(0);
   const [sel, setSel] = useState<string | null>(null);
+  /** Hebel, dessen Ziele gerade gewählt werden */
+  const [wire, setWire] = useState<string | null>(null);
+  const [mark, setMark] = useState<'trap' | 'note'>('trap');
+  /** offener Dialog einer (neuen) Falle oder Notiz */
+  const [trapEdit, setTrapEdit] = useState<MapTrap | null>(null);
+  const [noteEdit, setNoteEdit] = useState<MapNote | null>(null);
   const [gesture, setGesture] = useState<Gesture | null>(null);
   const [view, setView] = useState<View | null>(null);
   const [done, setDone] = useState(false);
@@ -85,6 +95,7 @@ export function MapBuilder({ storyId, initial, name, indoor, skies, onClose, onS
   const [play, setPlay] = useState(false);
   const [hero, setHero] = useState<Pt>({ x: 0, y: 0 });
   const [open, setOpen] = useState<Set<string>>(new Set());
+  const [off, setOff] = useState<Set<string>>(new Set());
   const [dark, setDark] = useState(false);
   const [seen, setSeen] = useState<{ cells: boolean[]; detail: FogDetail }>({ cells: [], detail: new Map() });
   const veil = useRef<{ fog: HTMLCanvasElement; layer: HTMLCanvasElement; shade: HTMLCanvasElement } | null>(null);
@@ -159,7 +170,7 @@ export function MapBuilder({ storyId, initial, name, indoor, skies, onClose, onS
   /** schwebendes Stück einsetzen; falsch, wenn die Karte dafür zu voll ist */
   const settle = () => {
     if (!float || !floated) return true;
-    if (floated.things.length > PIECE_MAX_THINGS || floated.lines.length > PIECE_MAX_LINES) {
+    if (floated.things.length > PIECE_MAX_THINGS || floated.lines.length > PIECE_MAX_LINES || (floated.traps?.length ?? 0) > PIECE_MAX_TRAPS || (floated.notes?.length ?? 0) > PIECE_MAX_NOTES) {
       toast.error(t('maps.builder.area.tooMuch'));
       return false;
     }
@@ -171,7 +182,7 @@ export function MapBuilder({ storyId, initial, name, indoor, skies, onClose, onS
   const lift = (piece: MapPlan, at: PlanAt, room: string | null = null) => {
     if (!pieceFits(hist.now, piece)) return void toast.error(t('maps.builder.area.tooBig'));
     setArea(null);
-    setFloat({ piece, base: hist.now, keep: false, room, ...clampPiece(hist.now, piece, at) });
+    setFloat({ piece, base: hist.now, from: null, room, ...clampPiece(hist.now, piece, at) });
   };
   /** in die Mitte des sichtbaren Ausschnitts */
   const liftCentre = (piece: MapPlan, room: string | null = null) => {
@@ -184,14 +195,14 @@ export function MapBuilder({ storyId, initial, name, indoor, skies, onClose, onS
     lift(clip.current, { i: area.i + 1, j: area.j + 1 });
   };
   const rotateArea = () => {
-    const from = float ?? (area && { piece: cutPiece(hist.now, area), base: clearPiece(hist.now, area), i: area.i, j: area.j, keep: true, room: null });
+    const from = float ?? (area && { piece: cutPiece(hist.now, area), i: area.i, j: area.j });
     if (!from) return;
     const piece = rotatePiece(from.piece);
     if (!pieceFits(hist.now, piece)) return void toast.error(t('maps.builder.area.tooBig'));
     // um die Mitte drehen
     const at = clampPiece(hist.now, piece, { i: from.i + Math.floor((from.piece.cols - piece.cols) / 2), j: from.j + Math.floor((from.piece.rows - piece.rows) / 2) });
     if (float) return setFloat({ ...float, piece, ...at });
-    commit(pastePiece(from.base, piece, at.i, at.j, true));
+    commit(movePiece(hist.now, area!, at, true));
     setArea({ ...at, w: piece.cols, h: piece.rows });
   };
   const deleteArea = () => (area && commit(clearPiece(hist.now, area)), setArea(null));
@@ -263,13 +274,15 @@ export function MapBuilder({ storyId, initial, name, indoor, skies, onClose, onS
   // ---- Probespiel: dieselbe Sichtberechnung wie auf den fertigen Karten
   const made = useMemo(() => derivePlan(plan), [plan]);
   const walls = useMemo<MapWall[]>(() => made.walls.map((w) => (open.has(w.id) ? { ...w, open: true } : w)), [made, open]);
+  const lamps = useMemo(() => made.lights.filter((l) => !off.has(l.id)), [made, off]);
+  const levers = useMemo(() => planLevers(plan), [plan]);
   const visible = useMemo(() => {
     if (!play) return null;
     const relief = planRelief(plan);
     const day = indoor && !dark ? computeDaylight(planGrid(plan), walls, 'bright', skies) : null;
-    const args: Parameters<typeof computeVisibility> = [planGrid(plan), walls, dark ? 'dark' : 'bright', [{ x: hero.x / plan.cols, y: hero.y / plan.rows, darkvision: 0 }], made.lights, day, relief];
-    return { shade: day ? roomShade(planGrid(plan), walls, day, made.lights, relief) : [], cells: computeVisibility(...args), area: computeSightArea(...args) };
-  }, [play, plan, walls, dark, hero, made, indoor, skies]);
+    const args: Parameters<typeof computeVisibility> = [planGrid(plan), walls, dark ? 'dark' : 'bright', [{ x: hero.x / plan.cols, y: hero.y / plan.rows, darkvision: 0 }], lamps, day, relief];
+    return { shade: day ? roomShade(planGrid(plan), walls, day, lamps, relief) : [], cells: computeVisibility(...args), area: computeSightArea(...args) };
+  }, [play, plan, walls, dark, hero, lamps, indoor, skies]);
   useEffect(() => {
     if (visible)
       setSeen((s) => {
@@ -290,12 +303,19 @@ export function MapBuilder({ storyId, initial, name, indoor, skies, onClose, onS
         }
     setHero(best);
     setOpen(new Set());
+    setOff(new Set());
     setSeen({ cells: [], detail: new Map() });
     setSel(null);
     // am Handy näher heran, sonst ist die Figur kaum zu greifen
     if (view && view.k < 30) setView({ k: 32, x: size.w / 2 - best.x * 32, y: size.h / 2 - best.y * 32 });
     setPlay(true);
   };
+
+  useEffect(() => setWire(null), [sel]);
+  const picked = hist.now.things.find((t) => t.id === sel);
+  const lever = tool === 'thing' && picked && thingInfo(plan, picked.type).lever ? plan.things.find((x) => x.id === picked.id) : undefined;
+  const wiring = !!lever && wire === lever.id;
+  const targets = useMemo(() => (lever ? leverTargets(plan) : []), [plan, lever]);
 
   // ---- Zeichnen
   useEffect(() => {
@@ -414,6 +434,20 @@ export function MapBuilder({ storyId, initial, name, indoor, skies, onClose, onS
         if (t) {
           const s = sizeOf(plan, t);
           frame(t.i, t.j, s.w, s.h);
+          // Hebel: Linien zu allem, was er schaltet; beim Verbinden auch alles, was noch wählbar ist
+          if (lever) {
+            const from = { x: t.i + s.w / 2, y: t.j + s.h / 2 };
+            const on = targets.filter((x) => lever.lever?.targets.includes(x.id));
+            for (const x of on) line(from, x);
+            for (const x of wiring ? targets : on) {
+              c.beginPath(), c.arc(x.x, x.y, Math.max(0.3, 11 * px), 0, 7);
+              c.fillStyle = on.includes(x) ? hot : 'rgba(255,248,230,.6)';
+              c.fill();
+              c.strokeStyle = '#1b130b';
+              c.lineWidth = 2.5 * px;
+              c.stroke();
+            }
+          }
         }
       } else if (visible) {
         for (const w of walls) {
@@ -451,7 +485,7 @@ export function MapBuilder({ storyId, initial, name, indoor, skies, onClose, onS
       }
     });
     return () => cancelAnimationFrame(id);
-  }, [plan, view, size, gesture, hover, tool, brush, rise, edge, thing, own, rot, sel, play, visible, seen, hero, walls, area, float, i18n.language]);
+  }, [plan, view, size, gesture, hover, tool, brush, rise, edge, thing, own, rot, sel, lever, targets, wiring, play, visible, seen, hero, walls, area, float, i18n.language]);
 
   // ---- Zeiger
   const local = (e: { clientX: number; clientY: number }): Pt => {
@@ -468,8 +502,18 @@ export function MapBuilder({ storyId, initial, name, indoor, skies, onClose, onS
     if (brush === 1) return paintAt(base, p.x, p.y, floor);
     return paintFloor(base, Math.floor(p.x) - o, Math.floor(p.y) - o, brush, brush, floor);
   };
-  const eraseAt = (base: MapPlan, p: Pt, what: 'thing' | 'edge' | 'ramp' | 'floor' | null): [MapPlan, typeof what] => {
+  /** Falle oder Notiz unter dem Zeiger, die oberste zuerst */
+  const markAt = (base: MapPlan, p: Pt, max = Math.max(0.45, 16 / view!.k)) => [...(base.traps ?? []), ...(base.notes ?? [])].reverse().find((m) => Math.hypot(m.x - p.x, m.y - p.y) <= max);
+  const dropMark = (base: MapPlan, id: string): MapPlan => ({ ...base, traps: base.traps?.filter((m) => m.id !== id), notes: base.notes?.filter((m) => m.id !== id) });
+  const shiftMark = (base: MapPlan, id: string, p: Pt): MapPlan => {
+    const x = Math.max(0, Math.min(plan.cols, p.x)), y = Math.max(0, Math.min(plan.rows, p.y));
+    const cell = clampCell(p);
+    return { ...base, traps: base.traps?.map((m) => (m.id === id ? { ...m, x: cell.x + 0.5, y: cell.y + 0.5 } : m)), notes: base.notes?.map((m) => (m.id === id ? { ...m, x, y } : m)) };
+  };
+  const eraseAt = (base: MapPlan, p: Pt, what: Erased): [MapPlan, Erased] => {
     if (!inside(p)) return [base, what];
+    const m = what === null || what === 'mark' ? markAt(base, p, 0.45) : undefined;
+    if (m) return [dropMark(base, m.id), 'mark'];
     const k = edgeNear(base, p.x, p.y, 0.2, true);
     const slant = k ? null : lineNear(base, p.x, p.y, 0.2);
     if (slant && (what === null || what === 'edge') && !(what === null && thingAt(base, p.x, p.y))) return [removeLine(base, slant.line), 'edge'];
@@ -538,6 +582,17 @@ export function MapBuilder({ storyId, initial, name, indoor, skies, onClose, onS
       const [n, what] = eraseAt(base, p, null);
       setLive(n);
       setGesture({ kind: 'erase', base, what });
+    } else if (tool === 'mark') {
+      const m = markAt(base, p);
+      if (m) return setGesture({ kind: 'mark', base, id: m.id, from: s, dx: p.x - m.x, dy: p.y - m.y });
+      const id = Date.now().toString(36), cell = clampCell(p);
+      if (mark === 'note') return (base.notes?.length ?? 0) >= 200 ? void toast.error(t('maps.builder.marksFull')) : setNoteEdit({ id: `no${id}`, x: p.x, y: p.y, title: '', text: '' });
+      if ((base.traps?.length ?? 0) >= 100) return void toast.error(t('maps.builder.marksFull'));
+      setTrapEdit({ id: `tr${id}`, x: cell.x + 0.5, y: cell.y + 0.5, radius: 0, label: '', note: '', armed: true, once: true, ability: null, dc: null });
+    } else if (lever && wiring) {
+      const near = targets.map((x) => ({ x, d: Math.hypot(x.x - p.x, x.y - p.y) })).sort((a, b) => a.d - b.d)[0];
+      if (near && near.d <= Math.max(0.6, 20 / view.k)) commit(toggleTarget(base, lever.id, near.x.id));
+      else setGesture({ kind: 'pan', sx: s.x, sy: s.y, v: view });
     } else if (tool === 'thing') {
       const t = thingAt(base, p.x, p.y);
       // Teppiche und Treppen sind Unterlage: darauf lässt sich weiter aufstellen, solange sie nicht gewählt sind
@@ -569,7 +624,7 @@ export function MapBuilder({ storyId, initial, name, indoor, skies, onClose, onS
     } else if (gesture.kind === 'room' || gesture.kind === 'area') setGesture({ ...gesture, b: clampCell(p) });
     else if (gesture.kind === 'carry') {
       // erst wenn wirklich gezogen wird, löst sich der Bereich von der Karte
-      const f = float ?? { piece: cutPiece(hist.now, area!), base: clearPiece(hist.now, area!), keep: true, room: null, i: area!.i, j: area!.j };
+      const f = float ?? { piece: cutPiece(hist.now, area!), base: hist.now, from: area!, room: null, i: area!.i, j: area!.j };
       const at = clampPiece(hist.now, f.piece, { i: Math.round(p.x - gesture.dx), j: Math.round(p.y - gesture.dy) });
       if (at.i !== f.i || at.j !== f.j) setFloat({ ...f, ...at });
     }
@@ -588,6 +643,8 @@ export function MapBuilder({ storyId, initial, name, indoor, skies, onClose, onS
       const [n, what] = eraseAt(live ?? gesture.base, p, gesture.what);
       if (n !== live) setLive(n);
       if (what !== gesture.what) setGesture({ ...gesture, what });
+    } else if (gesture.kind === 'mark') {
+      if (live || Math.hypot(s.x - gesture.from.x, s.y - gesture.from.y) > 5) setLive(shiftMark(gesture.base, gesture.id, { x: p.x - gesture.dx, y: p.y - gesture.dy }));
     } else if (gesture.kind === 'move') {
       const i = Math.round(p.x - gesture.dx), j = Math.round(p.y - gesture.dy);
       const t = plan.things.find((x) => x.id === gesture.id);
@@ -616,14 +673,18 @@ export function MapBuilder({ storyId, initial, name, indoor, skies, onClose, onS
       // nur getippt: die Mauer an dieser Stelle bekommt die gewählte Art
       commit(gesture.a.x === b.x && gesture.a.y === b.y ? restyleAt(hist.now, gesture.from, style) : addWall(hist.now, gesture.a, b, style));
     } else if (live) commit(live);
+    else if (gesture.kind === 'mark') {
+      // nur getippt: bearbeiten
+      setTrapEdit(hist.now.traps?.find((m) => m.id === gesture.id) ?? null);
+      setNoteEdit(hist.now.notes?.find((m) => m.id === gesture.id) ?? null);
+    }
     setLive(null);
     setGesture(null);
   };
 
-  const picked = hist.now.things.find((t) => t.id === sel);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if ((e.target as HTMLElement).closest('input,select,textarea,[role=dialog],[role=alertdialog]') || done || leave || object) return;
+      if ((e.target as HTMLElement).closest('input,select,textarea,[role=dialog],[role=alertdialog]') || done || leave || object || trapEdit || noteEdit) return;
       const mod = e.ctrlKey || e.metaKey;
       if (mod && e.key.toLowerCase() === 'z') (e.preventDefault(), e.shiftKey ? redo() : undo());
       else if (mod && e.key.toLowerCase() === 'y') (e.preventDefault(), redo());
@@ -639,13 +700,14 @@ export function MapBuilder({ storyId, initial, name, indoor, skies, onClose, onS
       }
       else if (e.key.toLowerCase() === 'r') picked ? commit(changeThing(hist.now, picked.id, { rot: (picked.rot + 1) % 4 })) : setRot((r) => (r + 1) % 4);
       else if ((e.key === 'Delete' || e.key === 'Backspace') && picked) (commit(removeThing(hist.now, picked.id)), setSel(null));
-      else if (e.key === 'Escape') (setSel(null), float ? setFloat(null) : setArea(null));
+      else if (e.key === 'Escape') wiring ? setWire(null) : (setSel(null), float ? setFloat(null) : setArea(null));
       else if (TOOLS[Number(e.key) - 1]) pickTool(TOOLS[Number(e.key) - 1][0]);
     };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
   });
 
+  const shown = useMemo(() => splitMarks(plan), [plan]);
   const floorsRow = (
     <Tiles label={t('maps.builder.tools.floor')}>
       {(Object.keys(FLOORS) as Floor[]).filter((f) => f !== '.').map((f) => (
@@ -658,7 +720,7 @@ export function MapBuilder({ storyId, initial, name, indoor, skies, onClose, onS
   // Besonderheit der gewählten Boden- oder Mauerart steht anstelle der Bedienhilfe, das spart am Handy Platz
   const onFloor = tool === 'floor' || (tool === 'room' && roomPart === 'floor');
   const onWall = (tool === 'edge' && edge === 'wall') || (tool === 'room' && roomPart === 'wall');
-  const hint = onFloor && 'hard' in FLOORS[floor] ? 'hardFloor' : onWall && seeThrough(style) ? 'seeThrough' : tool === 'height' && rise !== 'paint' ? `rampHints.${rise}` : tool === 'select' && (float || area) ? `area.${float ? 'floatHint' : 'areaHint'}` : `hints.${tool}`;
+  const hint = onFloor && 'hard' in FLOORS[floor] ? 'hardFloor' : onWall && seeThrough(style) ? 'seeThrough' : tool === 'height' && rise !== 'paint' ? `rampHints.${rise}` : tool === 'mark' ? `markHints.${mark}` : tool === 'select' && (float || area) ? `area.${float ? 'floatHint' : 'areaHint'}` : `hints.${tool}`;
   const wallsRow = (
       <Tiles label={t('maps.builder.wallStyle')}>
         {WALL_STYLE_KEYS.map((k) => (
@@ -697,9 +759,12 @@ export function MapBuilder({ storyId, initial, name, indoor, skies, onClose, onS
         <Chips label={t('maps.wallMode')} items={EDGES.map((k) => [k, t(`maps.wallModes.${k}`)] as const)} value={edge} onPick={setEdge} />
         {edge === 'wall' && wallsRow}
       </>
+    ) : tool === 'mark' ? (
+      <Chips label={t('maps.builder.markKind')} items={[['trap', t('maps.trap.trap')], ['note', t('maps.mapNote.note')]]} value={mark} onPick={setMark} />
     ) : tool === 'thing' ? (
       <>
-        <ThingPalette
+        {lever && <LeverPanel plan={plan} lever={lever} wiring={wiring} onWire={(on) => setWire(on ? lever.id : null)} onPlayers={(players) => commit(setLever(hist.now, lever.id, { players }))} />}
+        {!wiring && <ThingPalette
           own={own}
           types={ownTypes}
           value={thing}
@@ -720,7 +785,7 @@ export function MapBuilder({ storyId, initial, name, indoor, skies, onClose, onS
               )}
             </>
           }
-        />
+        />}
       </>
     ) : tool === 'select' ? (
       <AreaPanel
@@ -780,16 +845,16 @@ export function MapBuilder({ storyId, initial, name, indoor, skies, onClose, onS
           </div>
         ) : (
           <aside className="flex max-h-[46%] shrink-0 flex-col-reverse border-t border-parchment-400/60 dark:border-night-700 lg:max-h-none lg:w-80 lg:flex-col lg:border-r lg:border-t-0">
-            <div role="radiogroup" aria-label={t('maps.tool')} className="grid shrink-0 grid-cols-8 gap-0.5 p-1.5 lg:grid-cols-4 lg:gap-1 lg:p-2">
+            <div role="radiogroup" aria-label={t('maps.tool')} className="flex shrink-0 gap-0.5 overflow-x-auto p-1.5 lg:grid lg:grid-cols-4 lg:gap-1 lg:p-2">
               {TOOLS.map(([k, I]) => (
-                <button key={k} type="button" role="radio" aria-checked={tool === k} onClick={() => pickTool(k)} className={`flex min-h-[3.25rem] flex-col items-center justify-center gap-0.5 rounded-lg text-[11px] font-semibold leading-tight sm:text-[13px] ${tool === k ? 'bg-parchment-800 text-parchment-50 dark:bg-parchment-300 dark:text-ink' : 'hover:bg-parchment-200/80 dark:hover:bg-night-700'}`}>
+                <button key={k} type="button" role="radio" aria-checked={tool === k} onClick={() => pickTool(k)} className={`flex min-h-[3.25rem] min-w-[3.2rem] flex-1 flex-col items-center justify-center gap-0.5 rounded-lg py-1 text-[11px] font-semibold leading-tight sm:text-[13px] ${tool === k ? 'bg-parchment-800 text-parchment-50 dark:bg-parchment-300 dark:text-ink' : 'hover:bg-parchment-200/80 dark:hover:bg-night-700'}`}>
                   <I className="h-5 w-5" />
                   {t(`maps.builder.tools.${k}`)}
                 </button>
               ))}
             </div>
             <div className="flex min-h-0 flex-col gap-2 overflow-y-auto px-2 pt-2 lg:flex-1 lg:border-t lg:border-parchment-400/60 lg:p-3 lg:dark:border-night-700">
-              <p className={`text-sm leading-snug lg:mb-1 ${tool === 'thing' ? 'hidden lg:block' : ''}`}>{t(`maps.builder.${hint}`)}</p>
+              <p className={`text-sm leading-snug lg:mb-1 ${wiring ? 'hidden' : tool === 'thing' ? 'hidden lg:block' : ''}`}>{t(`maps.builder.${hint}`)}</p>
               {options}
             </div>
           </aside>
@@ -807,6 +872,13 @@ export function MapBuilder({ storyId, initial, name, indoor, skies, onClose, onS
             data-testid="builder-stage"
           >
             <canvas ref={screen} className="block h-full w-full" role="img" aria-label={`${name}, ${plan.cols} × ${plan.rows}`} />
+            {view && !play && !!(plan.traps?.length || plan.notes?.length) && (
+              // nur Anzeige: getippt und gezogen wird auf der Zeichenfläche
+              <div inert className={`pointer-events-none absolute ${tool === 'mark' || tool === 'erase' ? '' : 'opacity-60'}`} style={{ left: view.x, top: view.y, width: plan.cols * view.k, height: plan.rows * view.k }}>
+                <TrapsLayer map={{ ...planGrid(plan), traps: shown.traps ?? [] }} editing onEdit={() => {}} />
+                <NotesLayer map={{ notes: shown.notes ?? [] }} editing onEdit={() => {}} />
+              </div>
+            )}
           </div>
           {play &&
             view &&
@@ -821,14 +893,34 @@ export function MapBuilder({ storyId, initial, name, indoor, skies, onClose, onS
                     key={w.id}
                     type="button"
                     onClick={() => setOpen((o) => { const n = new Set(o); if (!n.delete(w.id)) n.add(w.id); return n; })}
-                    className={`absolute grid h-9 w-9 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 border-white text-white shadow-lg ${w.open ? 'bg-emerald-700' : w.secret ? 'bg-purple-700' : 'bg-amber-800'}`}
+                    className={`absolute grid h-9 w-9 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 border-white text-white shadow-lg ${w.open ? 'bg-emerald-700' : w.secret ? 'bg-purple-700' : w.gate ? 'bg-slate-600' : 'bg-amber-800'}`}
                     style={{ left: view.x + x * view.k, top: view.y + y * view.k }}
-                    aria-label={`${t(w.secret ? 'maps.secretDoor' : 'maps.door')}: ${t(w.open ? 'maps.doorOpen' : 'maps.doorClosed')}`}
+                    aria-label={`${t(w.secret ? 'maps.secretDoor' : w.gate ? 'maps.gate' : 'maps.door')}: ${t(w.open ? 'maps.doorOpen' : 'maps.doorClosed')}`}
                   >
-                    {w.open ? <DoorOpen className="h-4 w-4" /> : <DoorClosed className="h-4 w-4" />}
+                    {w.open ? <DoorOpen className="h-4 w-4" /> : w.gate ? <Fence className="h-4 w-4" /> : <DoorClosed className="h-4 w-4" />}
                   </button>
                 );
               })}
+          {play &&
+            view &&
+            levers
+              .filter((l) => seen.cells[Math.floor(l.y * plan.rows) * plan.cols + Math.floor(l.x * plan.cols)])
+              .map((l) => (
+                <button
+                  key={l.id}
+                  type="button"
+                  onClick={() => {
+                    const next = pullLever(l.targets, walls, made.lights.map((x) => ({ ...x, on: !off.has(x.id) })));
+                    setOpen(new Set(next.walls.filter((w) => w.open).map((w) => w.id)));
+                    setOff(new Set(next.lights.filter((x) => !x.on).map((x) => x.id)));
+                  }}
+                  className="absolute grid h-9 w-9 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 border-white bg-sky-800 text-white shadow-lg"
+                  style={{ left: view.x + l.x * plan.cols * view.k, top: view.y + l.y * plan.rows * view.k }}
+                  aria-label={`${t('maps.lever.pull')}: ${thingName(l.type)}`}
+                >
+                  <Joystick className="h-4 w-4" />
+                </button>
+              ))}
           <div className="absolute right-2 top-2 flex flex-col overflow-hidden rounded-lg bg-parchment-50 text-ink shadow-lg dark:bg-night-800 dark:text-parchment-100">
             {([[Plus, t('maps.zoomIn'), () => zoomAt(1.3, { x: size.w / 2, y: size.h / 2 })], [Minus, t('maps.zoomOut'), () => zoomAt(1 / 1.3, { x: size.w / 2, y: size.h / 2 })], [Maximize, t('maps.builder.fit'), () => setView(fitTo(size))]] as const).map(([I, l, f]) => (
               <button key={l} type="button" className="grid h-11 w-11 place-items-center hover:bg-parchment-200 dark:hover:bg-night-700" onClick={f} aria-label={l} title={l}>
@@ -838,6 +930,8 @@ export function MapBuilder({ storyId, initial, name, indoor, skies, onClose, onS
           </div>
         </div>
       </div>
+      {trapEdit && <TrapDialog trap={trapEdit} onClose={() => setTrapEdit(null)} onSave={(m) => (commit({ ...hist.now, traps: put(hist.now.traps, m) }), setTrapEdit(null))} onDelete={() => (commit(dropMark(hist.now, trapEdit.id)), setTrapEdit(null))} />}
+      {noteEdit && <NoteDialog note={noteEdit} editing onClose={() => setNoteEdit(null)} onSave={(m) => (commit({ ...hist.now, notes: put(hist.now.notes, m) }), setNoteEdit(null))} onDelete={() => (commit(dropMark(hist.now, noteEdit.id)), setNoteEdit(null))} />}
       {done && <DoneDialog plan={hist.now} name={name} saving={saving} onSave={save} onClose={() => !saving && setDone(false)} />}
       <ConfirmDialog open={leave} title={t('maps.builder.leaveTitle')} message={t('maps.builder.leaveText')} confirmLabel={t('maps.builder.discard')} onCancel={() => setLeave(false)} onConfirm={onClose} />
     </div>
@@ -847,6 +941,7 @@ export function MapBuilder({ storyId, initial, name, indoor, skies, onClose, onS
   );
 }
 
+const put = <T extends { id: string }>(l: T[] = [], m: T): T[] => (l.some((x) => x.id === m.id) ? l.map((x) => (x.id === m.id ? m : x)) : [...l, m]);
 const rectOf = (a: Pt, b: Pt) => ({ i: Math.min(a.x, b.x), j: Math.min(a.y, b.y), w: Math.abs(a.x - b.x) + 1, h: Math.abs(a.y - b.y) + 1 });
 
 /** Stelle für Tür oder Fenster: eine schräge Mauer in Reichweite, sonst die nächste Feldkante */
@@ -866,15 +961,19 @@ function wallSpot(p: MapPlan, q: Pt): { line?: MapPlan['lines'][number]; at: num
 function DoneDialog({ plan, name, saving, onSave, onClose }: { plan: MapPlan; name: string; saving: boolean; onSave: () => void; onClose: () => void }) {
   const { t } = useTranslation();
   const d = useMemo(() => derivePlan(plan), [plan]);
-  const doors = (secret: boolean) => d.walls.filter((w) => w.kind === 'door' && w.secret === secret).length;
+  const doors = (secret: boolean) => d.walls.filter((w) => w.kind === 'door' && !w.gate && w.secret === secret).length;
   const rows = ([
     ['doors', doors(false)],
+    ['gates', d.walls.filter((w) => w.gate).length],
     ['secrets', doors(true)],
     ['windows', d.walls.filter((w) => w.kind === 'window').length],
     ['lights', d.lights.length],
     ['terrain', d.hardCells],
     ['levels', new Set(plan.heights.replace(/0/g, '')).size],
     ['ramps', Object.keys(plan.ramps).length],
+    ['levers', planLevers(plan).length],
+    ['traps', plan.traps?.length ?? 0],
+    ['notes', plan.notes?.length ?? 0],
   ] as const).filter(([, n]) => n > 0);
   return (
     <Modal open title={name} onClose={onClose} size="max-w-lg">

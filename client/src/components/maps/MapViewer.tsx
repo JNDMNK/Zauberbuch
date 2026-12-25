@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Bomb, Package, StickyNote, Sun, BrickWall, Brush, CircleUser, DoorClosed, DoorOpen, Eraser, Grid3x3, Lock, Ruler, Eye, EyeOff, Hand, MapPin, Minus, ScanEye, Plus, Presentation, Pencil, Radio, Signpost, Mountain, Flame, Pin, Users, Scan, Settings2, Shapes, Trash2, X } from 'lucide-react';
+import { Bomb, Package, StickyNote, Sun, BrickWall, Brush, CircleUser, DoorClosed, DoorOpen, Eraser, Fence, Grid3x3, Lock, Ruler, Eye, EyeOff, Hand, MapPin, Minus, ScanEye, Plus, Presentation, Pencil, Radio, Signpost, Mountain, Flame, Pin, Users, Scan, Settings2, Shapes, Trash2, X } from 'lucide-react';
 import { useLiveEventRaw } from '../../hooks/useLiveEvents';
-import { MAP_COLORS, METERS_PER_CELL, gridDistance, cellAt, cellIndexAt, findRooms, toCell, decodeFog, encodeFog, gridOf, snapToGrid, reachableCells, reliefOf, templateCells, templateOrigin, templatePath, tokenCells, tokenDistanceM, TEMPLATE_SHAPES, TEMPLATE_DEFAULT_SIZE, spellArea, spellRangeMeters, type TemplateShape, type MapGrid, type MapMarker, type MapToken, type MapWall, type MapLink, type MapTrap, type MapNote, type DisplayState, type Condition, type StoryMapDto } from '@zauberbuch/shared';
+import { MAP_COLORS, METERS_PER_CELL, gridDistance, cellAt, cellIndexAt, findRooms, toCell, decodeFog, encodeFog, gridOf, snapToGrid, reachableCells, reliefOf, templateCells, templateOrigin, templatePath, tokenCells, tokenDistanceM, TEMPLATE_SHAPES, TEMPLATE_DEFAULT_SIZE, spellArea, spellRangeMeters, type TemplateShape, type MapGrid, type MapMarker, type MapToken, type MapWall, type MapLeverDto, type MapLink, type MapTrap, type MapNote, type DisplayState, type Condition, type StoryMapDto } from '@zauberbuch/shared';
 import { api } from '../../lib/api';
 import { errorMessage } from '../../lib/errors';
 import { useToast } from '../../context/ToastContext';
@@ -14,7 +14,7 @@ import { gridBoxStyle } from './gridStyle';
 import { DmFog, RoomShade } from './SightFog';
 import { LiquidLayer } from './LiquidLayer';
 import { CONDITION_ICONS } from './conditionIcons';
-import { LightsLayer, LinkDialog, LinksLayer, NoteDialog, NotesLayer, PinDialog, PinsLayer, type PinDraft, SharedTemplates, TemplateShapes, TerrainOverlay, TrapDialog, TrapsLayer } from './MapLayers';
+import { LeversLayer, LightsLayer, LinkDialog, LinksLayer, NoteDialog, NotesLayer, PinDialog, PinsLayer, type PinDraft, SharedTemplates, TemplateShapes, TerrainOverlay, TrapDialog, TrapsLayer } from './MapLayers';
 import { ContainerDialog, ContainersLayer, newContainer, showContainer, useContainers, type EditContainer } from './Containers';
 import { SightLineLayer, SightPanel, useSight, type SightPick } from './SightLine';
 import { useAuth } from '../../context/AuthContext';
@@ -277,7 +277,7 @@ export function MapViewer({
   const clamp01 = (p: Pt): Pt => ({ x: Math.min(1, Math.max(0, p.x)), y: Math.min(1, Math.max(0, p.y)) });
   const newId = () => `w${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
   const addWalls = (segs: { a: Pt; b: Pt; kind: MapWall['kind']; secret?: boolean }[]) => {
-    const add = segs.filter((sg) => Math.abs(sg.a.x - sg.b.x) + Math.abs(sg.a.y - sg.b.y) > 1e-4).map((sg) => ({ id: newId(), x1: sg.a.x, y1: sg.a.y, x2: sg.b.x, y2: sg.b.y, kind: sg.kind, open: false, locked: false, secret: !!sg.secret }));
+    const add = segs.filter((sg) => Math.abs(sg.a.x - sg.b.x) + Math.abs(sg.a.y - sg.b.y) > 1e-4).map((sg) => ({ id: newId(), x1: sg.a.x, y1: sg.a.y, x2: sg.b.x, y2: sg.b.y, kind: sg.kind, open: false, locked: false, secret: !!sg.secret, gate: false }));
     if (add.length) void save({ walls: [...map.walls, ...add] });
   };
   const eraseNear = (p: Pt) => {
@@ -304,6 +304,17 @@ export function MapViewer({
       toast.error(errorMessage(t, err));
     }
   };
+  const pullLever = async (l: MapLeverDto) => {
+    try {
+      onChange?.((await api.pullLever(map.id, l.id)).map);
+      toast.show(t('maps.lever.pulled'));
+    } catch (err) {
+      toast.error(errorMessage(t, err));
+    }
+  };
+  useLiveEventRaw((e) => {
+    if (e.type === 'lever_pulled' && e.mapId === map.id && manage && !display) toast.show(t('maps.lever.pulledBy', { token: e.token, name: e.name || t('maps.lever.lever') }));
+  });
   /** Messen: Start und Ende (Anteile), nur lokal */
   const [measure, setMeasure] = useState<{ a: { x: number; y: number }; b: { x: number; y: number } } | null>(null);
   /** Sichtlinie: erst die blickende Figur, dann das Ziel anklicken */
@@ -1191,6 +1202,7 @@ export function MapViewer({
           {manage && !display && <TrapsLayer map={map} editing={tool === 'trap'} onEdit={setTrapEdit} />}
           {manage && !display && <NotesLayer map={map} editing={tool === 'note'} onEdit={setNoteEdit} />}
           {manage && !display && <LightsLayer map={map} editing={tool === 'light'} onToggle={(l) => void save({ lights: map.lights.map((x) => (x.id === l.id ? { ...x, on: !x.on } : x)) })} onRemove={(l) => void save({ lights: map.lights.filter((x) => x.id !== l.id) })} />}
+          {!display && <LeversLayer map={map} active={tool === 'view'} onPull={(l) => void pullLever(l)} />}
           {!display && <PinsLayer map={map} onOpen={setPinEdit} />}
           {!display && <LinksLayer map={map} manage={manage} editing={manage && tool === 'link'} inCombat={!!encounterId} onEdit={setLinkEdit} onTravel={(l, c) => void travel(l, c)} onOpenMap={onOpenMap} onMove={(l, x, y) => void moveLink(l, x, y)} />}
           {manage && map.indoor && tool === 'walls' &&
@@ -1608,7 +1620,7 @@ function segDist(p: Pt, a: Pt, b: Pt, aspect: number) {
 /** Mauern (nur DM), Fenster und Türen; Türen sind anklickbar (öffnen, mit Umschalt ab-/aufschließen) */
 function WallsLayer({ walls, manage, editing, preview, room, onDoor }: { walls: MapWall[]; manage: boolean; editing: boolean; preview: { a: Pt; b: Pt; kind: WallMode } | null; room: { a: Pt; b: Pt } | null; onDoor?: (w: MapWall, lock: boolean) => void }) {
   const { t } = useTranslation();
-  const stroke = (w: Pick<MapWall, 'kind' | 'open'> & { secret?: boolean }) => (w.kind === 'window' ? '#38bdf8' : w.kind === 'door' ? (w.secret && !w.open ? '#a855f7' : w.open ? '#22c55e' : '#b45309') : '#dc2626');
+  const stroke = (w: Pick<MapWall, 'kind' | 'open'> & { secret?: boolean; gate?: boolean }) => (w.kind === 'window' ? '#38bdf8' : w.kind === 'door' ? (w.secret && !w.open ? '#a855f7' : w.open ? '#22c55e' : w.gate ? '#64748b' : '#b45309') : '#dc2626');
   return (
     <>
       <svg className="pointer-events-none absolute inset-0 z-[4] h-full w-full" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
@@ -1627,14 +1639,14 @@ function WallsLayer({ walls, manage, editing, preview, room, onDoor }: { walls: 
             <button
               key={`b${w.id}`}
               type="button"
-              className={`absolute z-[6] flex h-6 w-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white shadow ${w.secret && !w.open ? 'bg-purple-600' : w.open ? 'bg-emerald-600' : 'bg-amber-700'} text-white`}
+              className={`absolute z-[6] flex h-6 w-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white shadow ${w.secret && !w.open ? 'bg-purple-600' : w.open ? 'bg-emerald-600' : w.gate ? 'bg-slate-600' : 'bg-amber-700'} text-white`}
               style={{ left: `${((w.x1 + w.x2) / 2) * 100}%`, top: `${((w.y1 + w.y2) / 2) * 100}%` }}
               onPointerDown={(e) => e.stopPropagation()}
               onClick={(e) => onDoor(w, manage && e.shiftKey)}
-              title={`${w.secret ? `${t('maps.secretDoor')} · ` : ''}${w.open ? t('maps.doorOpen') : t('maps.doorClosed')}${w.locked ? ` · ${t('maps.doorLocked')}` : ''}${manage ? ` – ${t('maps.doorHintDm')}` : ''}`}
-              aria-label={`${t('maps.door')}: ${w.open ? t('maps.doorOpen') : t('maps.doorClosed')}${w.locked ? `, ${t('maps.doorLocked')}` : ''}`}
+              title={`${w.secret ? `${t('maps.secretDoor')} · ` : w.gate ? `${t('maps.gate')} · ` : ''}${w.open ? t('maps.doorOpen') : t('maps.doorClosed')}${w.locked ? ` · ${t('maps.doorLocked')}` : ''}${manage ? ` – ${t('maps.doorHintDm')}` : ''}`}
+              aria-label={`${t(w.gate ? 'maps.gate' : 'maps.door')}: ${w.open ? t('maps.doorOpen') : t('maps.doorClosed')}${w.locked ? `, ${t('maps.doorLocked')}` : ''}`}
             >
-              {w.locked ? <Lock className="h-3 w-3" /> : w.open ? <DoorOpen className="h-3.5 w-3.5" /> : <DoorClosed className="h-3.5 w-3.5" />}
+              {w.locked ? <Lock className="h-3 w-3" /> : w.open ? <DoorOpen className="h-3.5 w-3.5" /> : w.gate ? <Fence className="h-3.5 w-3.5" /> : <DoorClosed className="h-3.5 w-3.5" />}
             </button>
           ))}
     </>

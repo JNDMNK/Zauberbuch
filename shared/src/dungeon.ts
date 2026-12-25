@@ -203,7 +203,7 @@ function attempt({ cols, rows, style, rooms: own = [] }: DungeonOptions, r: Rand
         if (kind === 'window') return;
         // Türen einer Vorlage zuerst; in eigenen Räumen lieber nicht in der Ecke
         const along = d % 2 ? [c - 1, c + 1] : [c - cols, c + cols];
-        const cost = kind === 'door' ? 0 : kind === 'secret' ? 12 : q.piece ? 16 : along.every((a) => q.cells.has(a)) ? 6 : 14;
+        const cost = kind === 'door' || kind === 'gate' ? 0 : kind === 'secret' ? 12 : q.piece ? 16 : along.every((a) => q.cells.has(a)) ? 6 : 14;
         const old = q.exits.get(n);
         if (!old || cost < old.cost) q.exits.set(n, { key, inside: c, cost });
       });

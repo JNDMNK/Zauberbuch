@@ -6,7 +6,7 @@ const N = 20;
 const g = gridOf({ cols: N, rows: N });
 let n = 0;
 const at = (i: number, j: number, size = 1) => ({ id: `t${n++}`, x: (i + size / 2) / N, y: (j + size / 2) / N, size });
-const wall = (x1: number, y1: number, x2: number, y2: number, kind: MapWall['kind'] = 'wall'): MapWall => ({ id: `w${n++}`, x1: x1 / N, y1: y1 / N, x2: x2 / N, y2: y2 / N, kind, open: false, locked: false, secret: false });
+const wall = (x1: number, y1: number, x2: number, y2: number, kind: MapWall['kind'] = 'wall'): MapWall => ({ id: `w${n++}`, x1: x1 / N, y1: y1 / N, x2: x2 / N, y2: y2 / N, kind, open: false, locked: false, secret: false, gate: false });
 
 describe('Deckung', () => {
   it('freie Fläche: keine Deckung; Mauer dazwischen: volle Deckung in beide Richtungen', () => {

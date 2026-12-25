@@ -1,5 +1,5 @@
 import type { MapGrid, MapWall } from './maps';
-import { METERS_PER_CELL } from './maps';
+import { METERS_PER_CELL, blocksStep } from './maps';
 import { climbs, levelGround, stepWalls, type Relief } from './relief';
 import { blockerIndex, lineOfSight, toCell } from './vision';
 
@@ -41,8 +41,8 @@ export function tokenCells(g: MapGrid, t: P & { size?: number }): number[] {
 export function reachableCells(g: MapGrid, walls: MapWall[], token: P & { size?: number }, speedM: number, passable?: (index: number) => boolean, difficult?: (index: number) => boolean, relief: Relief | null = null): Map<number, number> {
   const budget = Math.floor(speedM / METERS_PER_CELL + 1e-9);
   const size = token.size ?? 1;
-  // Fenster lassen Blicke durch, aber niemanden hindurchgehen
-  const idx = blockerIndex(g, stepWalls(g, walls.map((w) => (w.kind === 'window' ? { ...w, kind: 'wall' as const } : w)), relief));
+  // Fenster und Gittertore lassen Blicke durch, aber niemanden hindurchgehen
+  const idx = blockerIndex(g, stepWalls(g, walls.map((w) => (blocksStep(w) ? { ...w, kind: 'wall' as const } : w)), relief));
   const level = relief && levelGround(g, relief, size);
   const climb = relief && climbs(relief, size);
   const start = tokenAnchor(g, token);

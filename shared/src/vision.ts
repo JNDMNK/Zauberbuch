@@ -1,5 +1,5 @@
 import type { MapGrid, MapWall } from './maps';
-import { METERS_PER_CELL } from './maps';
+import { METERS_PER_CELL, blocksSight } from './maps';
 import type { Daylight } from './daylight';
 import { perHeight, type Relief } from './relief';
 
@@ -44,7 +44,7 @@ function crosses(a: P, b: P, c: P, d: P) {
 /** Sichtblockierende Strecken in Rasterkoordinaten (Felder), nach Feldern einsortiert */
 export function blockerIndex(g: MapGrid, walls: MapWall[]) {
   const segs = walls
-    .filter((w) => w.kind === 'wall' || (w.kind === 'door' && !w.open))
+    .filter(blocksSight)
     .map((w) => ({ a: toCell(g, w.x1, w.y1), b: toCell(g, w.x2, w.y2) }));
   const buckets = new Map<number, number[]>();
   segs.forEach((s, i) => {

@@ -500,6 +500,7 @@ export const api = {
   updateMapPlan: (id: string, input: { plan: MapPlan; imageUrl: string }) => request<{ map: StoryMapDto }>('PUT', `/api/maps/${id}/plan`, input),
   setMapGrid: (id: string, input: { cell: number; offsetX: number; offsetY: number; aspect: number }) => request<{ map: StoryMapDto }>('PUT', `/api/maps/${id}/grid`, input),
   toggleDoor: (id: string, wallId: string, input: { open: boolean; locked?: boolean }) => request<{ map: StoryMapDto }>('PUT', `/api/maps/${id}/doors/${wallId}`, input),
+  pullLever: (id: string, leverId: string) => request<{ map: StoryMapDto }>('POST', `/api/maps/${id}/levers/${leverId}/pull`),
   moveMapToken: (id: string, tokenId: string, x: number, y: number) => request<{ map: StoryMapDto }>('PUT', `/api/maps/${id}/tokens/${tokenId}`, { x, y }),
   mapSight: (id: string, from: string, to: string, signal?: AbortSignal) => request<{ sight: SightDto }>('GET', `/api/maps/${id}/sight?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`, undefined, signal),
   pingMap: (id: string, x: number, y: number) => request<void>('POST', `/api/maps/${id}/ping`, { x, y }),

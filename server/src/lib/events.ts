@@ -57,6 +57,8 @@ export type LiveEvent =
   /** Gelegenheitsangriff möglich (Figur hat die Reichweite von Gegnern verlassen) */
   /** nur DM: Falle ausgelöst */
   | { type: 'trap_triggered'; storyId: string; mapId: string; trapId: string; label: string; note: string; token: string; x: number; y: number }
+  /** nur DM: ein Spieler hat einen Hebel umgelegt (name leer = eingebautes Objekt) */
+  | { type: 'lever_pulled'; storyId: string; mapId: string; name: string; token: string; x: number; y: number }
   | { type: 'opportunity'; storyId: string; mapId: string; tokenId: string; mover: string; attackers: { tokenId: string; name: string }[] };
 
 interface Client {

@@ -3,7 +3,7 @@ import { z } from 'zod';
 /**
  * Objekte für den Karten-Editor.
  * w × h in Feldern; light = helles Licht in Metern; blocks = versperrt Sicht und Weg; flat = liegt unter den anderen;
- * tall = ragt über die anderen; container = kann Gegenstände enthalten
+ * tall = ragt über die anderen; container = kann Gegenstände enthalten; lever = schaltet Türen, Gittertore und Lichter
  */
 export interface ThingInfo {
   w: number;
@@ -13,6 +13,7 @@ export interface ThingInfo {
   flat?: boolean;
   tall?: boolean;
   container?: boolean;
+  lever?: boolean;
 }
 export const THING_GROUPS = ['furniture', 'storage', 'light', 'craft', 'dungeon', 'nature', 'outside'] as const;
 export type ThingGroup = (typeof THING_GROUPS)[number];
@@ -97,7 +98,7 @@ export const THINGS = {
   grate: { w: 1, h: 1, group: 'dungeon', flat: true },
   pit: { w: 2, h: 2, group: 'dungeon', flat: true },
   spikes: { w: 1, h: 1, group: 'dungeon', flat: true },
-  lever: { w: 1, h: 1, group: 'dungeon' },
+  lever: { w: 1, h: 1, group: 'dungeon', lever: true },
   chains: { w: 1, h: 1, group: 'dungeon', flat: true },
   cage: { w: 2, h: 2, group: 'dungeon' },
   rack: { w: 1, h: 2, group: 'dungeon' },
@@ -265,6 +266,7 @@ export const ownThingSchema = z.object({
   blocks: z.boolean().default(false),
   flat: z.boolean().default(false),
   container: z.boolean().default(false),
+  lever: z.boolean().default(false),
   parts: z.array(partSchema).min(1).max(OWN_MAX_PARTS),
 });
 export type OwnThing = z.output<typeof ownThingSchema>;

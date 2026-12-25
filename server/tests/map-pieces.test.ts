@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { BUILT_IN_ROOMS, DUNGEON_STYLES, PLAN_MAX_LIGHTS, PLAN_MAX_WALLS, addRoom, addThing, addWall, clampPiece, clearPiece, cutPiece, derivePlan, emptyPlan, floorAt, floorAtPoint, generateDungeon, mapPlanSchema, ownThingSchema, paintAt, paintFloor, pastePiece, planGrid, planPieceSchema, reachableCells, rotatePiece, samplePlans, setEdges, setHeight, setOwn, setRamp, toggleHole, type MapPlan } from '@zauberbuch/shared';
+import { BUILT_IN_ROOMS, DUNGEON_STYLES, PLAN_MAX_LIGHTS, PLAN_MAX_WALLS, addRoom, addThing, addWall, clampPiece, clearPiece, cutPiece, derivePlan, emptyPlan, floorAt, floorAtPoint, generateDungeon, leverTargets, mapPlanSchema, movePiece, toggleTarget, ownThingSchema, paintAt, paintFloor, pastePiece, planGrid, planPieceSchema, reachableCells, rotatePiece, samplePlans, setEdges, setHeight, setOwn, setRamp, toggleHole, type MapPlan } from '@zauberbuch/shared';
 import { CSRF, createUser, prisma, resetDb } from './helpers';
 
 /** ohne Kennungen, die beim Einsetzen neu vergeben werden */
@@ -44,6 +44,44 @@ describe('Bereich kopieren', () => {
     }
     const sorted = (p: MapPlan) => ({ ...plain(p), lines: p.lines, cuts: Object.entries(p.cuts).sort() });
     expect(sorted(q)).toEqual(sorted(piece));
+  });
+
+  it('Hebel, Fallen und Notizen kommen mit und schalten danach dasselbe', () => {
+    let p = addThing(addThing(addThing(addThing(rich(), 'lever', 4, 3), 'torch', 7, 5), 'lever', 11, 10), 'torch', 12, 1);
+    p = setEdges(addRoom(p, 10, 8, 3, 3, 's'), ['h11,8'], 'gate');
+    const [inner, outer] = p.things.filter((t) => t.type === 'lever').map((t) => t.id);
+    const all = leverTargets(p).map((x) => x.id);
+    expect(all).toHaveLength(5);
+    for (const id of all) p = toggleTarget(toggleTarget(p, inner, id), outer, id);
+    const trap = { id: 'tr1', x: 5.5, y: 4.5, radius: 1, label: 'Grube', note: '', armed: false, once: true, ability: null, dc: null };
+    p = { ...p, traps: [trap, { ...trap, id: 'tr2', x: 0.5 }], notes: [{ id: 'no1', x: 3.2, y: 3.4, title: 'Wache', text: 'schläft' }] };
+    const r = { i: 2, j: 2, w: 7, h: 5 }, piece = cutPiece(p, r);
+    const spots = (q: MapPlan, id: string) => leverTargets(q).filter((x) => q.things.find((t) => t.id === id)!.lever!.targets.includes(x.id));
+    // im Stück nur, was mitkommt: zwei Türen und ein Licht, auch gedreht
+    let turned = piece;
+    for (let n = 0; n < 4; n++) {
+      expect(spots(turned, inner).map((x) => x.kind).sort()).toEqual(['door', 'door', 'light']);
+      turned = rotatePiece(turned);
+    }
+    expect([piece.traps?.map((m) => [m.id, m.x, m.y]), piece.notes?.length]).toEqual([[['tr1', 3.5, 2.5]], 1]);
+    expect(planPieceSchema.safeParse(piece).success).toBe(true);
+    // Kopie: eigene Kennungen, eigene Türen und Lichter, Falle wieder scharf
+    const copy = pastePiece(p, piece, 0, 7);
+    const twin = copy.things.filter((t) => t.type === 'lever').pop()!;
+    expect(spots(copy, twin.id).every((x) => x.y >= 6.9 && x.x <= 7)).toBe(true);
+    expect(spots(copy, twin.id)).toHaveLength(3);
+    expect(spots(copy, inner)).toHaveLength(5);
+    expect(copy.traps?.map((m) => [m.x, m.y, m.armed])).toEqual([[5.5, 4.5, false], [0.5, 4.5, false], [3.5, 9.5, true]]);
+    expect(new Set(copy.traps?.map((m) => m.id)).size).toBe(3);
+    // Verschieben: beide Hebel schalten weiter alles, auch über den Rand hinweg
+    for (const turn of [false, true]) {
+      const moved = movePiece(p, r, { i: 0, j: 0 }, turn);
+      expect(moved.things.map((t) => t.id).sort()).toEqual(p.things.map((t) => t.id).sort());
+      for (const id of [inner, outer]) expect(spots(moved, id), `${turn}`).toHaveLength(5);
+      expect(moved.traps?.map((m) => m.id).sort()).toEqual(['tr1', 'tr2']);
+      expect(mapPlanSchema.safeParse(moved).success).toBe(true);
+    }
+    expect(clearPiece(p, r).traps?.map((m) => m.id)).toEqual(['tr2']);
   });
 
   it('leerer Fels ist durchsichtig, Türen in gemeinsamen Mauern bleiben', () => {

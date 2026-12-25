@@ -1,5 +1,5 @@
 import type { MapGrid, MapWall } from './maps';
-import { METERS_PER_CELL } from './maps';
+import { METERS_PER_CELL, blocksSight, blocksStep } from './maps';
 import type { Daylight } from './daylight';
 import { perHeight, sightWalls, tokenHeight, type Relief } from './relief';
 import { blockerIndex, lineOfSight, toCell, type Lighting, type LightSource } from './vision';
@@ -71,7 +71,7 @@ export function coverBetween(g: MapGrid, walls: MapWall[], from: SightToken, to:
   const solid = blockerIndex(g, sightWalls(g, walls, relief, height));
   const windows = blockerIndex(
     g,
-    walls.filter((w) => w.kind === 'window').map((w) => ({ ...w, kind: 'wall' as const })),
+    walls.filter((w) => blocksStep(w) && !blocksSight(w)).map((w) => ({ ...w, kind: 'wall' as const })),
   );
   const fromCells = footprint(g, from);
   const toCells = footprint(g, to);

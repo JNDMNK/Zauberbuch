@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { cliffAt, floorAt, lineLength, newThingId, parseEdge, planPieceSchema, sameSeg, samplePlans, sizeOf, tidyPlan, type Floor, type MapPlan, type PlanLine } from './mapPlan';
+import { cliffAt, floorAt, leverTargets, lineLength, newThingId, parseEdge, planPieceSchema, sameSeg, samplePlans, sizeOf, tidyPlan, type Floor, type MapPlan, type PlanLine } from './mapPlan';
 
 /**
  * Stücke eines Bauplans: ausschneiden, drehen, einsetzen. Ein Stück ist selbst ein (kleiner) Bauplan und nimmt alles mit,
@@ -12,6 +12,8 @@ type Seg = { x1: number; y1: number; x2: number; y2: number };
 export const ROOM_MAX_COUNT = 200;
 export const PIECE_MAX_THINGS = 500;
 export const PIECE_MAX_LINES = 300;
+export const PIECE_MAX_TRAPS = 100;
+export const PIECE_MAX_NOTES = 200;
 export const roomTemplateSchema = z.object({ name: z.string().trim().min(1).max(60), plan: planPieceSchema });
 export const roomRenameSchema = roomTemplateSchema.pick({ name: true });
 export type RoomTemplate = z.output<typeof roomTemplateSchema>;
@@ -36,13 +38,50 @@ const shiftSeg = <T extends Seg>(l: T, x: number, y: number): T => ({ ...l, x1: 
 const mapKeys = <V>(o: Record<string, V>, f: (k: string) => string) => Object.fromEntries(Object.entries(o).map(([k, v]) => [f(k), v]));
 const pick = <V>(o: Record<string, V>, f: (k: string, v: V) => boolean) => Object.fromEntries(Object.entries(o).filter(([k, v]) => f(k, v)));
 
+type Mark = { x: number; y: number };
+const markIn = (m: Mark, r: PlanRect) => m.x >= r.i && m.y >= r.j && m.x < r.i + r.w && m.y < r.j + r.h;
+/** Fallen und Notizen gemeinsam ändern; ein fehlendes Feld bleibt weg (die Karte behält dann ihre) */
+const marks = (p: MapPlan, f: <T extends Mark>(l: T[]) => T[]): Partial<MapPlan> => ({ ...(p.traps && { traps: f(p.traps) }), ...(p.notes && { notes: f(p.notes) }) });
+
+/** Was ein Hebel schaltet, steht als Kennung darin. Wohin eine Kante, eine schräge Mauer oder ein Licht umzieht; null = gehört nicht dazu */
+type Moves = { edge: (k: string) => string | null; seg: (l: Seg) => (Seg & { swap: boolean }) | null; light: (id: string) => string | null };
+function moveTarget(id: string, to: Moves): string | null {
+  const e = /^plan-([hv]\d+,\d+)$/.exec(id);
+  if (e) {
+    const k = to.edge(e[1]);
+    return k && `plan-${k}`;
+  }
+  const h = /^plan-l(\d+)\.(\d+)\.(\d+)\.(\d+)-h(\d+)$/.exec(id);
+  if (h) {
+    const [x1, y1, x2, y2, at] = h.slice(1).map(Number);
+    const l = { x1, y1, x2, y2 }, s = to.seg(l);
+    return s && `plan-l${s.x1}.${s.y1}.${s.x2}.${s.y2}-h${s.swap ? Math.round(lineLength(l) * 100 - at) : at}`;
+  }
+  const light = to.light(id.slice(5));
+  return light && `plan-${light}`;
+}
+const rewire = <T extends MapPlan['things'][number]>(t: T, to: Moves): T => (t.lever ? { ...t, lever: { ...t.lever, targets: t.lever.targets.map((x) => moveTarget(x, to)).filter((x) => x !== null) } } : t);
+const shiftEdge = (k: string, x: number, y: number) => {
+  const e = parseEdge(k);
+  return `${e.dir}${e.i + x},${e.j + y}`;
+};
+/** Vierteldrehung eines R Felder hohen Stücks. Linien laufen immer von links nach rechts; dreht sich die Richtung um, tauschen auch die Seiten */
+const turnEdge = (k: string, R: number) => {
+  const e = parseEdge(k);
+  return e.dir === 'h' ? `v${R - e.j},${e.i}` : `h${R - 1 - e.j},${e.i}`;
+};
+const turnSeg = (l: Seg, R: number) => {
+  const q = { x1: R - l.y1, y1: l.x1, x2: R - l.y2, y2: l.x2 };
+  return q.x1 < q.x2 ? { ...q, swap: false } : { x1: q.x2, y1: q.y2, x2: q.x1, y2: q.y1, swap: true };
+};
+
 /** Bereich als eigenes Stück, samt den Mauern an seinem Rand */
 export function cutPiece(p: MapPlan, r: PlanRect): MapPlan {
   const rows = (s: string) => Array.from({ length: r.h }, (_, j) => s.slice((r.j + j) * p.cols + r.i, (r.j + j) * p.cols + r.i + r.w)).join('');
-  const edge = (k: string) => {
-    const e = parseEdge(k);
-    return `${e.dir}${e.i - r.i},${e.j - r.j}`;
-  };
+  const edge = (k: string) => shiftEdge(k, -r.i, -r.j);
+  // Hebel behalten nur, was mitkommt
+  const inside = thingsIn(p, r), ids = new Set(inside.map((t) => t.id));
+  const to: Moves = { edge: (k) => (edgeIn(k, r) ? edge(k) : null), seg: (l) => (segIn(l, r) ? { ...shiftSeg(l, -r.i, -r.j), swap: false } : null), light: (id) => (ids.has(id) ? id : null) };
   const heights = p.heights ? rows(p.heights) : '';
   return tidyPlan({
     ...p,
@@ -60,7 +99,8 @@ export function cutPiece(p: MapPlan, r: PlanRect): MapPlan {
         return [`${i - r.i},${j - r.j}`, shiftSeg(c, -r.i, -r.j)];
       }),
     ),
-    things: thingsIn(p, r).map((t) => ({ ...t, i: t.i - r.i, j: t.j - r.j })),
+    things: inside.map((t) => rewire({ ...t, i: t.i - r.i, j: t.j - r.j }, to)),
+    ...marks(p, (l) => l.filter((m) => markIn(m, r)).map((m) => ({ ...m, x: m.x - r.i, y: m.y - r.j }))),
   });
 }
 
@@ -95,6 +135,7 @@ export function clearPiece(p: MapPlan, r: PlanRect): MapPlan {
     lines: p.lines.filter((l) => !segIn(l, r)),
     cuts: Object.fromEntries(Object.entries(p.cuts).filter(([k, c]) => !(cellIn(k, r) && segIn(c, r))).map(([k, c]) => [k, cellIn(k, r) ? { ...c, b: ground } : c])),
     things: p.things.filter((t) => !gone.has(t.id)),
+    ...marks(p, (l) => l.filter((m) => !markIn(m, r))),
   };
   return { ...next, ramps: pick(p.ramps, (k) => !!cliffAt(next, k)) };
 }
@@ -107,15 +148,8 @@ export function rotatePiece(p: MapPlan): MapPlan {
     for (let j = 0; j < p.cols; j++) for (let i = 0; i < R; i++) out += s[(R - 1 - i) * p.cols + j];
     return out;
   };
-  const edge = (k: string) => {
-    const e = parseEdge(k);
-    return e.dir === 'h' ? `v${R - e.j},${e.i}` : `h${R - 1 - e.j},${e.i}`;
-  };
-  // Linien laufen immer von links nach rechts; dreht sich die Richtung um, tauschen auch die Seiten
-  const seg = (l: Seg) => {
-    const q = { x1: R - l.y1, y1: l.x1, x2: R - l.y2, y2: l.x2 };
-    return q.x1 < q.x2 ? { ...q, swap: false } : { x1: q.x2, y1: q.y2, x2: q.x1, y2: q.y1, swap: true };
-  };
+  const edge = (k: string) => turnEdge(k, R), seg = (l: Seg) => turnSeg(l, R);
+  const to: Moves = { edge, seg, light: (id) => id };
   const floor = turn(p.floor).split('');
   const cuts: MapPlan['cuts'] = {};
   for (const [k, c] of Object.entries(p.cuts)) {
@@ -140,7 +174,8 @@ export function rotatePiece(p: MapPlan): MapPlan {
       const len = lineLength(l);
       return { ...l, ...s, holes: swap ? l.holes.map((h) => ({ ...h, at: Math.round((len - h.at) * 100) / 100 })).reverse() : l.holes };
     }),
-    things: p.things.map((t) => ({ ...t, i: R - t.j - sizeOf(p, t).h, j: t.i, rot: (t.rot + 1) % 4 })),
+    things: p.things.map((t) => rewire({ ...t, i: R - t.j - sizeOf(p, t).h, j: t.i, rot: (t.rot + 1) % 4 }, to)),
+    ...marks(p, (l) => l.map((m) => ({ ...m, x: R - m.y, y: m.x }))),
   };
 }
 
@@ -148,7 +183,7 @@ export const pieceFits = (p: MapPlan, piece: MapPlan) => piece.cols <= p.cols &&
 /** nächste Stelle, an der das Stück ganz auf der Karte liegt */
 export const clampPiece = (p: MapPlan, piece: MapPlan, at: { i: number; j: number }) => ({ i: Math.max(0, Math.min(p.cols - piece.cols, at.i)), j: Math.max(0, Math.min(p.rows - piece.rows, at.j)) });
 
-/** Stück einsetzen (muss ganz auf die Karte passen); keepIds beim Verschieben, damit der Inhalt von Truhen mitkommt */
+/** Stück einsetzen (muss ganz auf die Karte passen); keepIds behält die Kennungen der Objekte */
 export function pastePiece(p: MapPlan, piece: MapPlan, i0: number, j0: number, keepIds = false): MapPlan {
   const solid = (i: number, j: number) => i >= 0 && j >= 0 && i < piece.cols && j < piece.rows && (floorAt(piece, i, j) !== '.' || (piece.cuts[`${i},${j}`]?.b ?? '.') !== '.');
   const floor = p.floor.split(''), heights = (p.heights || '0'.repeat(p.cols * p.rows)).split('');
@@ -189,6 +224,11 @@ export function pastePiece(p: MapPlan, piece: MapPlan, i0: number, j0: number, k
     for (let y = 0; y < s.h; y++) for (let x = 0; x < s.w; x++) if (solid(t.i + x - i0, t.j + y - j0)) return true;
     return false;
   };
+  // Kopien bekommen eigene Kennungen, ihre Hebel schalten die Kopien der Türen und Lichter
+  const ids = new Map(piece.things.map((t) => [t.id, keepIds ? t.id : newThingId()]));
+  const to: Moves = { edge: (k) => shiftEdge(k, i0, j0), seg: (l) => ({ ...shiftSeg(l, i0, j0), swap: false }), light: (id) => ids.get(id) ?? null };
+  const placed = <T extends Mark & { id: string }>(l: T[] = []) => l.map((m) => ({ ...m, id: keepIds ? m.id : `m${newThingId()}`, x: m.x + i0, y: m.y + j0 }));
+  const traps = placed(piece.traps).map((m) => (keepIds ? m : { ...m, armed: true })), notes = placed(piece.notes);
   const joined = heights.join('');
   const next: MapPlan = {
     ...p,
@@ -198,12 +238,48 @@ export function pastePiece(p: MapPlan, piece: MapPlan, i0: number, j0: number, k
     styles,
     cuts,
     lines: [...p.lines.filter((l) => !covered(l) && !piece.lines.some((x) => sameSeg(shiftSeg(x, i0, j0), l))), ...piece.lines.map((l) => shiftSeg(l, i0, j0))],
-    things: [...p.things.filter((t) => !under(t)), ...piece.things.map((t) => ({ ...t, id: keepIds ? t.id : newThingId(), i: t.i + i0, j: t.j + j0 }))],
+    things: [...p.things.filter((t) => !under(t)), ...piece.things.map((t) => rewire({ ...t, id: ids.get(t.id)!, i: t.i + i0, j: t.j + j0 }, to))],
+    // Fallen und Notizen an der Stelle bleiben, Texte des DMs verschwinden nicht nebenbei
+    ...(traps.length ? { traps: [...(p.traps ?? []), ...traps] } : {}),
+    ...(notes.length ? { notes: [...(p.notes ?? []), ...notes] } : {}),
     // steht dasselbe eigene Objekt schon auf der Karte, gilt dessen Fassung
     own: { ...piece.own, ...p.own },
   };
-  const ramps = { ...p.ramps, ...mapKeys(piece.ramps, (k) => { const e = parseEdge(k); return `${e.dir}${e.i + i0},${e.j + j0}`; }) };
+  const ramps = { ...p.ramps, ...mapKeys(piece.ramps, (k) => shiftEdge(k, i0, j0)) };
   return { ...next, ramps: pick(ramps, (k) => !!cliffAt(next, k)) };
+}
+
+/**
+ * Bereich verschieben, wahlweise mit einer Vierteldrehung. Objekte behalten ihre Kennung, damit der Inhalt von Truhen
+ * mitkommt, und Hebel ihre Verbindungen, auch über den Rand des Bereichs hinweg.
+ */
+export function movePiece(p: MapPlan, r: PlanRect, at: { i: number; j: number }, turn = false): MapPlan {
+  const cut = cutPiece(p, r);
+  const out = pastePiece(clearPiece(p, r), turn ? rotatePiece(cut) : cut, at.i, at.j, true);
+  if (!p.things.some((t) => t.lever)) return out;
+  const to: Moves = {
+    edge: (k) => {
+      if (!edgeIn(k, r)) return k;
+      const own = shiftEdge(k, -r.i, -r.j);
+      return shiftEdge(turn ? turnEdge(own, r.h) : own, at.i, at.j);
+    },
+    seg: (l) => {
+      if (!segIn(l, r)) return { ...l, swap: false };
+      const own = { ...shiftSeg(l, -r.i, -r.j), swap: false };
+      return shiftSeg(turn ? turnSeg(own, r.h) : own, at.i, at.j);
+    },
+    light: (id) => id,
+  };
+  const before = new Map(p.things.map((t) => [t.id, t])), alive = new Set(leverTargets(out).map((x) => x.id));
+  return {
+    ...out,
+    things: out.things.map((t) => {
+      const lever = before.get(t.id)?.lever;
+      if (!lever) return t;
+      const moved = rewire({ ...t, lever }, to);
+      return { ...moved, lever: { ...lever, targets: moved.lever!.targets.filter((x) => alive.has(x)) } };
+    }),
+  };
 }
 
 /** mitgelieferte Räume, aus den Beispielkarten geschnitten */
