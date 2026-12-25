@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEven
 import { useTranslation } from 'react-i18next';
 import { Bomb, Package, StickyNote, Sun, BrickWall, Brush, CircleUser, DoorClosed, DoorOpen, Eraser, Grid3x3, Lock, Ruler, Eye, EyeOff, Hand, MapPin, Minus, ScanEye, Plus, Presentation, Pencil, Radio, Signpost, Mountain, Flame, Pin, Users, Scan, Settings2, Shapes, Trash2, X } from 'lucide-react';
 import { useLiveEventRaw } from '../../hooks/useLiveEvents';
-import { MAP_COLORS, METERS_PER_CELL, gridDistance, cellAt, cellIndexAt, findRooms, toCell, decodeFog, encodeFog, gridOf, snapToGrid, reachableCells, templateCells, templateOrigin, templatePath, tokenCells, tokenDistanceM, TEMPLATE_SHAPES, TEMPLATE_DEFAULT_SIZE, spellArea, spellRangeMeters, type TemplateShape, type MapGrid, type MapMarker, type MapToken, type MapWall, type MapLink, type MapTrap, type MapNote, type DisplayState, type Condition, type StoryMapDto } from '@zauberbuch/shared';
+import { MAP_COLORS, METERS_PER_CELL, gridDistance, cellAt, cellIndexAt, findRooms, toCell, decodeFog, encodeFog, gridOf, snapToGrid, reachableCells, reliefOf, templateCells, templateOrigin, templatePath, tokenCells, tokenDistanceM, TEMPLATE_SHAPES, TEMPLATE_DEFAULT_SIZE, spellArea, spellRangeMeters, type TemplateShape, type MapGrid, type MapMarker, type MapToken, type MapWall, type MapLink, type MapTrap, type MapNote, type DisplayState, type Condition, type StoryMapDto } from '@zauberbuch/shared';
 import { api } from '../../lib/api';
 import { errorMessage } from '../../lib/errors';
 import { useToast } from '../../context/ToastContext';
@@ -253,9 +253,9 @@ export function MapViewer({
   const activeSpeed = activeInfo?.speed != null ? Math.max(0, activeInfo.speed - (activeInfo.moved ?? 0)) : null;
   const moveFor = showMove && activeTok && activeSpeed && (manage || activeTok.mine || display) && !drag ? activeTok : null;
   const reach = useMemo(
-    () => (moveFor && activeSpeed ? reachableCells(g, map.walls, moveFor, activeSpeed, !manage && map.fogEnabled ? (k) => !!cells[k] : undefined, terrainCells.some(Boolean) ? (k) => !!terrainCells[k] : undefined) : null),
+    () => (moveFor && activeSpeed ? reachableCells(g, map.walls, moveFor, activeSpeed, !manage && map.fogEnabled ? (k) => !!cells[k] : undefined, terrainCells.some(Boolean) ? (k) => !!terrainCells[k] : undefined, reliefOf(map)) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [g, map.walls, moveFor?.x, moveFor?.y, moveFor?.size, activeSpeed, manage, map.fogEnabled, cells, terrainCells],
+    [g, map.walls, moveFor?.x, moveFor?.y, moveFor?.size, activeSpeed, manage, map.fogEnabled, cells, terrainCells, map.heights, map.ramps],
   );
   const edges = useEdgeMap(manage && tool === 'walls' && edgeSnap ? map.imageUrl : null);
   /** Punkt einrasten: an Kanten im Bild (wenn gewählt), sonst an Rasterecken (wenn kalibriert) */

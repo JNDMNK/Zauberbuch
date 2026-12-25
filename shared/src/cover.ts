@@ -1,6 +1,7 @@
 import type { MapGrid, MapWall } from './maps';
 import { METERS_PER_CELL } from './maps';
 import type { Daylight } from './daylight';
+import { perHeight, sightWalls, tokenHeight, type Relief } from './relief';
 import { blockerIndex, lineOfSight, toCell, type Lighting, type LightSource } from './vision';
 import { tokenAnchor, tokenDistanceM } from './tactics';
 
@@ -57,14 +58,17 @@ function hitsBox(a: P, b: P, x0: number, y0: number, x1: number, y1: number) {
 export interface CoverResult {
   cover: Cover;
   /** woher die Deckung kommt */
-  reason: 'wall' | 'window' | 'creature' | null;
+  reason: 'wall' | 'window' | 'creature' | 'cliff' | null;
   /** Kennungen der Figuren, die im Weg stehen */
   creatures: string[];
 }
 
 /** Deckung, die `to` gegenüber `from` hat; `others` = mögliche Hindernisse (Figuren) */
-export function coverBetween(g: MapGrid, walls: MapWall[], from: SightToken, to: SightToken, others: SightToken[] = []): CoverResult {
-  const solid = blockerIndex(g, walls);
+export function coverBetween(g: MapGrid, walls: MapWall[], from: SightToken, to: SightToken, others: SightToken[] = [], relief: Relief | null = null): CoverResult {
+  const height = tokenHeight(g, relief, from);
+  // wer höher steht, ist von unten nicht zu sehen
+  if (tokenHeight(g, relief, to) > height) return { cover: 'total', reason: 'cliff', creatures: [] };
+  const solid = blockerIndex(g, sightWalls(g, walls, relief, height));
   const windows = blockerIndex(
     g,
     walls.filter((w) => w.kind === 'window').map((w) => ({ ...w, kind: 'wall' as const })),
@@ -115,17 +119,17 @@ export function coverBetween(g: MapGrid, walls: MapWall[], from: SightToken, to:
 }
 
 /** Helligkeit am Ort einer Figur: Kartenlicht bzw. Tageslicht im Raum, dazu Lichtquellen (hell bis r, dämmrig bis 2r) mit freier Linie */
-export function lightAt(g: MapGrid, walls: MapWall[], lighting: Lighting, lights: LightSource[], p: P, day: Daylight | null = null): Lighting {
+export function lightAt(g: MapGrid, walls: MapWall[], lighting: Lighting, lights: LightSource[], p: P, day: Daylight | null = null, relief: Relief | null = null): Lighting {
   const c = toCell(g, p.x, p.y);
   let level: Lighting = day ? day.at(c) : lighting;
   if (level === 'bright') return 'bright';
-  const idx = blockerIndex(g, walls);
+  const idxAt = perHeight(g, walls, relief, (w) => blockerIndex(g, w));
   for (const l of lights) {
     if (l.bright <= 0) continue;
     const s = toCell(g, l.x, l.y);
     const d = Math.hypot(c.x - s.x, c.y - s.y) * METERS_PER_CELL;
     const half = METERS_PER_CELL / 2;
-    if (d > l.bright * 2 + half || !lineOfSight(idx, s, c)) continue;
+    if (d > l.bright * 2 + half || !lineOfSight(idxAt(s), s, c)) continue;
     if (d <= l.bright + half) return 'bright';
     level = 'dim';
   }
@@ -148,8 +152,8 @@ export interface SightDto {
   back: SightDirection;
 }
 
-export function sightBetween(g: MapGrid, walls: MapWall[], from: SightToken, to: SightToken, others: SightToken[], light: Lighting, darkvision: number | null): SightDirection {
-  const c = coverBetween(g, walls, from, to, others);
+export function sightBetween(g: MapGrid, walls: MapWall[], from: SightToken, to: SightToken, others: SightToken[], light: Lighting, darkvision: number | null, relief: Relief | null = null): SightDirection {
+  const c = coverBetween(g, walls, from, to, others, relief);
   if (c.cover === 'total') return { ...c, sees: false, blockedBy: 'cover', light };
   if (light !== 'dark') return { ...c, sees: true, blockedBy: null, light };
   if (darkvision === null) return { ...c, sees: null, blockedBy: null, light };

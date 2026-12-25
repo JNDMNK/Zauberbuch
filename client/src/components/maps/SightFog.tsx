@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef } from 'react';
-import { FOG_SUB, computeDaylight, decodeFogDetail, exploredMask, gridOf, roomShade, shadeSvg, sightPath, type FogDetail, type ShadeLayer, type StoryMapDto, type MapGrid, type SightArea } from '@zauberbuch/shared';
+import { FOG_SUB, computeDaylight, decodeFogDetail, exploredMask, gridOf, reliefOf, roomShade, shadeSvg, sightPath, type FogDetail, type ShadeLayer, type StoryMapDto, type MapGrid, type SightArea } from '@zauberbuch/shared';
 import { gridBoxStyle } from './gridStyle';
 
 /** Schleier in Teilfeld-Auflösung: `hidden` über Unerkundetem, `seen` über Erkundetem (Deckkraft 0–1) */
@@ -55,9 +55,9 @@ export function RoomShade({ map }: { map: StoryMapDto }) {
   const html = useMemo(() => {
     const day = map.indoor ? computeDaylight(g, map.walls, map.lighting, map.skies) : null;
     const lamps = [...map.tokens.filter((x) => x.light > 0).map((x) => ({ x: x.x, y: x.y, bright: x.light })), ...map.lights.filter((x) => x.on)];
-    return day && shadeSvg(roomShade(g, map.walls, day, lamps), id);
+    return day && shadeSvg(roomShade(g, map.walls, day, lamps, reliefOf(map)), id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [map.indoor, map.walls, map.lighting, map.skies, map.tokens, map.lights, map.cols, map.rows, map.gridX0, map.gridY0, map.cell, map.aspect, id]);
+  }, [map.indoor, map.walls, map.lighting, map.skies, map.tokens, map.lights, map.heights, map.cols, map.rows, map.gridX0, map.gridY0, map.cell, map.aspect, id]);
   if (!html) return null;
   // nur Zahlen aus shadeSvg, kein Text von außen
   return <svg className="pointer-events-none absolute" style={gridBoxStyle(g)} viewBox={`0 0 ${g.cols} ${g.rows}`} preserveAspectRatio="none" aria-hidden="true" data-testid="room-shade" dangerouslySetInnerHTML={{ __html: html }} />;

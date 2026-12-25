@@ -1,5 +1,6 @@
 import type { MapGrid, MapWall } from './maps';
 import { METERS_PER_CELL } from './maps';
+import { climbs, levelGround, stepWalls, type Relief } from './relief';
 import { blockerIndex, lineOfSight, toCell } from './vision';
 
 /**
@@ -34,16 +35,20 @@ export function tokenCells(g: MapGrid, t: P & { size?: number }): number[] {
  * Erreichbare Felder mit einer Bewegungsrate (Meter): kürzeste Wege über die acht Nachbarfelder (schwieriges Gelände
  * kostet doppelt), Mauern und
  * Fenster und geschlossene Türen versperren den Schritt. `passable` schränkt zusätzlich ein (z. B. nur aufgedeckte Felder).
+ * Kliffkanten (`relief`) versperren den Schritt in beide Richtungen, außer an Aufgängen; Klettern kostet ein Feld mehr.
  * Ergebnis: Feldindex → benötigte Felder (für Größe > 1 inklusive der belegten Zellen).
  */
-export function reachableCells(g: MapGrid, walls: MapWall[], token: P & { size?: number }, speedM: number, passable?: (index: number) => boolean, difficult?: (index: number) => boolean): Map<number, number> {
+export function reachableCells(g: MapGrid, walls: MapWall[], token: P & { size?: number }, speedM: number, passable?: (index: number) => boolean, difficult?: (index: number) => boolean, relief: Relief | null = null): Map<number, number> {
   const budget = Math.floor(speedM / METERS_PER_CELL + 1e-9);
   const size = token.size ?? 1;
   // Fenster lassen Blicke durch, aber niemanden hindurchgehen
-  const idx = blockerIndex(g, walls.map((w) => (w.kind === 'window' ? { ...w, kind: 'wall' as const } : w)));
+  const idx = blockerIndex(g, stepWalls(g, walls.map((w) => (w.kind === 'window' ? { ...w, kind: 'wall' as const } : w)), relief));
+  const level = relief && levelGround(g, relief, size);
+  const climb = relief && climbs(relief, size);
   const start = tokenAnchor(g, token);
   const fits = (i: number, j: number) => {
     if (i < 0 || j < 0 || i + size > g.cols || j + size > g.rows) return false;
+    if (level && !level(i, j)) return false;
     if (!passable) return true;
     for (let dj = 0; dj < size; dj++) for (let di = 0; di < size; di++) if (!passable((j + dj) * g.cols + i + di)) return false;
     return true;
@@ -55,7 +60,7 @@ export function reachableCells(g: MapGrid, walls: MapWall[], token: P & { size?:
     return 1;
   };
   const dist = new Map<number, number>([[start.j * g.cols + start.i, 0]]);
-  // Kosten sind 1 oder 2 → Warteschlange je Kostenstufe
+  // Kosten sind 1 bis 3 → Warteschlange je Kostenstufe
   const buckets: { i: number; j: number }[][] = [[start]];
   const half = size / 2;
   for (let d = 0; d <= budget; d++) {
@@ -67,7 +72,7 @@ export function reachableCells(g: MapGrid, walls: MapWall[], token: P & { size?:
           const i = c.i + di;
           const j = c.j + dj;
           if (!fits(i, j)) continue;
-          const nd = d + stepCost(i, j);
+          const nd = d + stepCost(i, j) + (climb?.(c.i, c.j, di, dj) ? 1 : 0);
           const k = j * g.cols + i;
           if (nd > budget || (dist.has(k) && dist.get(k)! <= nd)) continue;
           if (!lineOfSight(idx, { x: c.i + half, y: c.j + half }, { x: i + half, y: j + half })) continue;

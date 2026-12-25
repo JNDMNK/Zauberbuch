@@ -823,11 +823,15 @@ DM: A Aufdecken · H Verdecken · N Markierung, in der Vorbereitung zusätzlich 
 ein fertiges Bild (Dungeon-, Stadt- oder Weltkarte), **„Selbst bauen“** öffnet den Karten-Editor.
 
 **Karten-Editor:** Start mit leerer Karte (16 × 12 bis 50 × 36 Felder, Untergrund wählbar) oder einem Beispiel
-(Taverne, Gruft). Werkzeuge (Tasten 1 bis 6):
+(Taverne, Gruft, Felsenpass). Werkzeuge (Tasten 1 bis 7):
 
 - **Raum:** Rechteck aufziehen, Boden und Mauern entstehen zusammen, wahlweise mit **schrägen Ecken**. Räume nebeneinander
   teilen sich die Mauer. „Bodenart“ und „Mauerart“ schalten die Auswahl um.
 - **Boden:** 30 Böden mit Pinsel, vom Marmor über Teppich und Höhle bis Sumpf, Säure und Abgrund. Teilt eine schräge Mauer ein Feld, füllt der Pinsel 1 × 1 nur die Seite unter dem Zeiger.
+- **Höhe:** Berge, Hügel und Kliffs. Eine **Stufe von 0 (Grund) bis 6** wählen und auf die Felder malen. Wo zwei Höhen
+  aneinandergrenzen, entsteht von selbst eine Felswand. An eine Kliffkante setzt ein Tipp **Rampe, Treppe oder
+  Kletterstelle**, Ziehen setzt mehrere nebeneinander, ein zweiter Tipp entfernt sie. Solange das Werkzeug gewählt ist,
+  steht auf jedem erhöhten Feld seine Stufe.
 - **Mauer:** von Punkt zu Punkt ziehen, **gerade oder in jedem Winkel schräg**. Türen, Geheimtüren und Fenster kommen per Tipp
   auf eine Mauer, auch auf eine schräge. Noch ein Tipp macht wieder Mauer daraus.
   **17 Mauerarten:** Stein, dunkler Stein, Sandstein, Ziegel, Marmor, Holz, Fachwerk, Palisade, Fels, Hecke, Eis und Knochen
@@ -848,6 +852,14 @@ Statuen, Felsen und ähnliche Objekte versperren Sicht und Weg. Danach verhält 
 Bild als Mauer gezeichnet. **„Weiterbauen“** ändert die Karte später: Nebel, Figuren, Fallen, Notizen, offene Türen und
 von Hand ergänzte Mauern bleiben. Größe und Raster sind fest. Alle Böden und Objekte zeichnet die App selbst, es sind
 keine fremden Grafiken enthalten.
+
+**Höhenstufen im Spiel:** Wer höher steht, sieht hinunter und über alles hinweg, was gleich hoch oder niedriger ist. Von
+unten sieht niemand, was oben liegt, weder den Boden noch Figuren, auch nicht an einem Aufgang; ein Berg verdeckt
+außerdem, was dahinter liegt. Dasselbe gilt für Licht: Eine Fackel im Tal beleuchtet den Berg nicht. Mauern versperren
+die Sicht weiterhin auf jeder Höhe. Die Bewegungsanzeige führt nur über Aufgänge hinauf und hinunter, der Schritt über
+eine **Kletterstelle kostet doppelt**. Ziehen lassen sich Figuren trotzdem überallhin, etwa beim Fliegen oder Springen.
+Das Werkzeug „Sichtlinie“ nennt „steht höher“ als Grund. Große Figuren zählen mit ihrer höchsten Stufe. Früher gebaute
+Karten bleiben flach, bis der DM über „Weiterbauen“ Höhen malt; hochgeladene Kartenbilder haben keine Höhen.
 
 **Bewegtes Wasser:** Auf selbst gebauten Karten bewegen sich **Wasser, tiefes Wasser, Lava und Säure**, beim DM, bei den
 Spielern und auf der Tisch-Anzeige. Das gilt auch für früher gebaute Karten, neu speichern ist nicht nötig. Boote, Mauern und Ufer stehen still,

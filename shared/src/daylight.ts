@@ -1,6 +1,7 @@
 import type { MapGrid, MapWall } from './maps';
 import { METERS_PER_CELL } from './maps';
 import { WALL_DEPTH, blockers, lightPolygons, reach, sightPath, type SightPolygon } from './sightArea';
+import type { Relief } from './relief';
 import { blockerIndex, lineOfSight, toCell, type Lighting, type LightSource } from './vision';
 
 /**
@@ -246,9 +247,9 @@ export interface ShadeLayer {
 }
 
 /** Schatten fürs Kartenbild: dämmrige und dunkle Räume, ausgespart Lichtkegel und der Schein der Lichtquellen */
-export function roomShade(g: MapGrid, walls: MapWall[], day: Daylight, lights: LightSource[]): ShadeLayer[] {
+export function roomShade(g: MapGrid, walls: MapWall[], day: Daylight, lights: LightSource[], relief: Relief | null = null): ShadeLayer[] {
   const on = lights.filter((l) => l.bright > 0);
-  const glow = (k: number) => lightPolygons(g, walls, on.map((l) => ({ x: l.x, y: l.y, radius: (l.bright * k) / METERS_PER_CELL }))).map(clockwise);
+  const glow = (k: number) => lightPolygons(g, walls, on.map((l) => ({ x: l.x, y: l.y, radius: (l.bright * k) / METERS_PER_CELL })), relief).map(clockwise);
   return [
     { area: [...day.dimRooms, ...day.darkRooms], cut: [...day.beams.filter((b) => b.level === 'bright').map((b) => b.shape), ...glow(1)], alpha: 0.34 },
     { area: day.darkRooms, cut: [...day.beams.map((b) => b.shape), ...glow(2)], alpha: 0.4 },

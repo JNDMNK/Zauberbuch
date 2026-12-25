@@ -63,6 +63,7 @@ function Direction({ map, fromId, toId, d }: { map: StoryMapDto; fromId: string;
   const parts = [
     d.sees === null ? t('maps.sight.unknown') : d.sees ? t('maps.sight.sees') : t(d.blockedBy === 'dark' ? 'maps.sight.tooDark' : 'maps.sight.noLine'),
     d.cover !== 'total' && (d.cover === 'none' ? t('maps.sight.cover.none') : `${t(`maps.sight.cover.${d.cover}`)} (${t('maps.sight.bonus', { bonus })})`),
+    d.reason === 'cliff' && t('maps.sight.cliff'),
     d.reason === 'window' && t('maps.sight.window'),
     d.reason === 'creature' && t('maps.sight.creature', { names: d.creatures.map(name).join(', ') }),
     d.cover === 'total' && t('maps.sight.noTarget'),

@@ -1,6 +1,7 @@
 import type { MapGrid, MapWall } from './maps';
 import { METERS_PER_CELL } from './maps';
 import type { Daylight } from './daylight';
+import { perHeight, type Relief } from './relief';
 
 /**
  * Sicht auf Karten (SRD 5.1): helles und dämmriges Licht → sichtbar, soweit die Sichtlinie reicht; Dunkelheit → nur mit
@@ -114,23 +115,24 @@ function beyondSlants(idx: Index, i: number, j: number): P[] {
   return out;
 }
 
-/** Sichtbare Felder für eine Gruppe von Betrachtern; `day` = Tageslicht in Räumen (daylight.ts), sonst gilt `lighting` überall */
-export function computeVisibility(g: MapGrid, walls: MapWall[], lighting: Lighting, viewers: Viewer[], lights: LightSource[], day: Daylight | null = null): boolean[] {
+/** Sichtbare Felder für eine Gruppe von Betrachtern; `day` = Tageslicht in Räumen (daylight.ts), sonst gilt `lighting` überall; `relief` = Höhenstufen (relief.ts) */
+export function computeVisibility(g: MapGrid, walls: MapWall[], lighting: Lighting, viewers: Viewer[], lights: LightSource[], day: Daylight | null = null, relief: Relief | null = null): boolean[] {
   const out = new Array<boolean>(g.cols * g.rows).fill(false);
   if (viewers.length === 0) return out;
-  const idx = blockerIndex(g, walls);
+  const idxAt = perHeight(g, walls, relief, (w) => blockerIndex(g, w));
   const vs = viewers.map((v) => ({ p: toCell(g, v.x, v.y), dv: v.darkvision / METERS_PER_CELL }));
   const ls = lights.filter((l) => l.bright > 0).map((l) => ({ p: toCell(g, l.x, l.y), r: (l.bright * 2) / METERS_PER_CELL }));
   // Beleuchtung je Feld (nur nötig, wo es dunkel sein kann)
   const canBeDark = lighting === 'dark' || !!day;
   const litCache = new Map<number, boolean>();
-  const lit = (c: P) => (!!day && day.at(c) !== 'dark') || ls.some((l) => Math.hypot(c.x - l.p.x, c.y - l.p.y) <= l.r + 0.5 && lineOfSight(idx, l.p, c));
+  const lit = (c: P) => (!!day && day.at(c) !== 'dark') || ls.some((l) => Math.hypot(c.x - l.p.x, c.y - l.p.y) <= l.r + 0.5 && lineOfSight(idxAt(l.p), l.p, c));
   const litCentre = (i: number, c: P) => {
     if (!litCache.has(i)) litCache.set(i, lit(c));
     return litCache.get(i)!;
   };
   const slantCache = new Map<number, P[]>();
   for (const v of vs) {
+    const idx = idxAt(v.p);
     const range = lighting === 'dark' && !day ? Math.max(v.dv, ...ls.map((l) => Math.hypot(l.p.x - v.p.x, l.p.y - v.p.y) + l.r)) : MAX_RANGE_CELLS;
     const r = Math.min(MAX_RANGE_CELLS, Math.ceil(range) + 1);
     const i0 = Math.max(0, Math.floor(v.p.x - r));

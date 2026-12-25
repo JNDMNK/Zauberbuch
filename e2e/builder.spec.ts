@@ -162,3 +162,36 @@ test('Objekte: suchen, im Baukasten selbst bauen, aufstellen und ändern', async
   expect(Object.values(map.plan!.own)).toMatchObject([{ name: label, w: 2, h: 1, container: true, blocks: true, parts: [{ shape: 'rect', mat: 'gold' }, { shape: 'thing', thing: 'candles' }] }]);
   expect(map.walls).toHaveLength(4);
 });
+
+test('Höhen: Berg malen, Treppe und Kletterstelle setzen, speichern', async ({ page }) => {
+  await login(page, ADMIN.username, ADMIN.password);
+  const { story } = await storyWithPlayer(page, unique('Berge'));
+  await page.goto(`/dm/${story.id}/maps`);
+  await page.getByRole('button', { name: 'Neue Karte' }).click();
+  await page.getByRole('button', { name: /Selbst bauen/ }).click();
+  await page.getByLabel('Name', { exact: true }).fill('Bergpass');
+  await page.getByRole('radio', { name: 'Gras', exact: true }).click();
+  await page.getByRole('button', { name: 'Leere Karte bauen' }).click();
+  await page.getByRole('radio', { name: 'Höhe', exact: true }).click();
+  await page.getByRole('radio', { name: '5 × 5' }).click();
+  const g = await grid(page, 24, 17);
+  await g.drag([4.5, 4.5], [10.5, 4.5]);
+  await page.getByRole('radio', { name: '2', exact: true }).click();
+  await page.getByRole('radio', { name: '3 × 3' }).click();
+  await g.tap(5.5, 4.5);
+  await page.getByRole('radio', { name: 'Treppe', exact: true }).click();
+  await g.drag([8.5, 7.1], [9.5, 7.1]);
+  await page.getByRole('radio', { name: 'Kletterstelle' }).click();
+  await g.tap(7.1, 4.5);
+  await g.tap(20.5, 12.5);
+  await expect(page.getByText('Hier ist keine Kliffkante.')).toBeVisible();
+  await page.getByRole('button', { name: 'Fertig' }).click();
+  await expect(page.getByRole('dialog')).toContainText('2 Höhenstufen');
+  await expect(page.getByRole('dialog')).toContainText('3 Aufgänge');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await expect(page.getByTestId('map-builder')).toHaveCount(0);
+  const [map] = await mapsOf(page, story.id);
+  expect(map.heights.split('').filter((h) => h === '1')).toHaveLength(46);
+  expect(map.heights.split('').filter((h) => h === '2')).toHaveLength(9);
+  expect(map.ramps).toEqual({ 'h8,7': 'stairs', 'h9,7': 'stairs', 'v7,4': 'climb' });
+});

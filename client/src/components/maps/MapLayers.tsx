@@ -1,7 +1,7 @@
 import { useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Bomb, Flame, FlameKindling, Lock, Pin, Signpost, StickyNote, Trash2, X } from 'lucide-react';
-import { MAP_COLORS, METERS_PER_CELL, gridOf, lightPolygons, sightPath, toCell, templatePath, type MapGrid, type MapPinDto, type MapLight, type MapLink, type MapNote, type MapTrap, type StoryMapDto } from '@zauberbuch/shared';
+import { MAP_COLORS, METERS_PER_CELL, gridOf, lightPolygons, reliefOf, sightPath, toCell, templatePath, type MapGrid, type MapPinDto, type MapLight, type MapLink, type MapNote, type MapTrap, type StoryMapDto } from '@zauberbuch/shared';
 import { Modal } from '../Modal';
 import { gridBoxStyle } from './gridStyle';
 import { withWidth } from '../../lib/imageSize';
@@ -221,10 +221,10 @@ export function LightsLayer({ map, editing, onToggle, onRemove }: { map: StoryMa
   const { g, glow } = useMemo(() => {
     const g = gridOf(map);
     const on = map.lights.filter((l) => l.on && l.bright > 0).map((l) => ({ id: l.id, x: l.x, y: l.y, radius: (l.bright * 2) / METERS_PER_CELL }));
-    const shapes = lightPolygons(g, map.walls, on);
+    const shapes = lightPolygons(g, map.walls, on, reliefOf(map));
     return { g, glow: on.map((l, n) => ({ ...l, c: toCell(g, l.x, l.y), d: sightPath([shapes[n]]) })) };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [map.lights, map.walls, map.cols, map.rows, map.gridX0, map.gridY0, map.cell, map.aspect]);
+  }, [map.lights, map.walls, map.heights, map.cols, map.rows, map.gridX0, map.gridY0, map.cell, map.aspect]);
   return (
     <>
       <svg className="pointer-events-none absolute z-[2]" style={gridBoxStyle(g)} viewBox={`0 0 ${g.cols} ${g.rows}`} preserveAspectRatio="none" aria-hidden="true" data-testid="light-glow">
