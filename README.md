@@ -842,12 +842,18 @@ erzeugt eine fertige Karte zum Weiterbauen.
   verschieben, löschen (Entf). Die **Suche** findet auch verwandte Wörter (z. B. „Schatz“), Gruppen grenzen die Auswahl ein.
 - **Eigene Objekte:** „Neu bauen“ öffnet den **Objekt-Baukasten**. Dort setzt du Formen aus 18 Materialien und vorhandene
   Objekte zusammen (ziehen, vergrößern, drehen, Reihenfolge) und legst Größe (bis 6 × 6 Felder), Licht, Hindernis, flach am
-  Boden, Behälter und Hebel fest. Der Stift nimmt ein eingebautes Objekt als Vorlage oder ändert ein eigenes. Die Sammlung teilen
+  Boden, Behälter, Hebel und Durchgang fest. Der Stift nimmt ein eingebautes Objekt als Vorlage oder ändert ein eigenes. Die Sammlung teilen
   sich alle Dungeon Master. Jede Karte enthält eine Kopie: Ändern wirkt auf die gerade offene Karte, andere Karten und
   gelöschte Objekte bleiben dort, wie sie sind.
 - **Hebel:** einen aufgestellten Hebel antippen, **„Verbinden“** wählen und auf Türen, Gittertore, Geheimtüren und Lichter
   tippen; Linien zeigen, was er schaltet. Je Hebel legst du fest, ob **Spieler ihn umlegen dürfen**. Eigene Objekte werden
   im Baukasten mit „Hebel oder Schalter“ dazu, etwa ein Bücherregal vor einer Geheimtür.
+- **Treppen, Leitern und Co. verlinken:** Nach dem Aufstellen (oder per Tipp auf ein vorhandenes Objekt) **„Zielkarte
+  festlegen“** wählen: Karte, Ankunftspunkt und auf Wunsch der **Rückweg**. Auf selbst gebauten Zielkarten rastet der
+  Ankunftspunkt auf Treppen und Leitern ein, und der Rückweg hängt dort gleich an der passenden. Das geht mit Treppen,
+  Wendeltreppen, Leitern, Falltüren, Gitterrosten, Gruben, Brunnen, Portalen und Teleportkreisen, bei eigenen Objekten mit
+  „Treppe oder Durchgang“. Es sind dieselben Übergänge wie in der Kartenansicht; verschiebst du die Treppe, ziehen beide
+  Richtungen mit. Kopien und Raumvorlagen haben kein Ziel. Die Zielkarte muss es schon geben.
 - **Fallen, Notizen:** Fallen und Raumnotizen schon beim Bauen setzen, verschieben und bearbeiten. Es sind dieselben wie in
   der Kartenansicht: Was dort eingetragen wurde, erscheint auch im Editor, und umgekehrt.
 - **Bereich:** Rahmen um ein Stück Karte ziehen, dann **verschieben** (einfach ziehen), **kopieren, drehen, löschen** oder
@@ -979,7 +985,7 @@ eingepasst.
 
 **Kartenebenen (Übergänge):** Mit **„Übergang“** (Bearbeiten-Menü, Taste U) setzt der DM eine Treppe, Tür oder einen
 Höhleneingang, der zu einer **anderen Karte** führt – mit **Ankunftspunkt** (Klick ins Vorschaubild der Zielkarte) und
-auf Wunsch gleich dem **Rückweg**. Übergänge lassen sich im Werkzeug „Übergang“ **per Ziehen verschieben** (auch der
+auf Wunsch gleich dem **Rückweg**. Auf selbst gebauten Karten geht das für Treppen und Leitern schon im Karten-Editor. Übergänge lassen sich im Werkzeug „Übergang“ **per Ziehen verschieben** (auch der
 automatisch angelegte Rückweg); der Ankunftspunkt des Gegenstücks auf der anderen Karte zieht mit. Ein Klick auf den
 Übergang bietet **„Gruppe hinüberführen“** (alle Spielerfiguren wechseln auf die Zielkarte rund um den Ankunftspunkt;
 die Zielkarte wird freigegeben) und in der Kampfhilfe als Hauptknopf **„Mit dem ganzen Kampf hinüber“** (auch die

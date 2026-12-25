@@ -3,7 +3,8 @@ import { z } from 'zod';
 /**
  * Objekte für den Karten-Editor.
  * w × h in Feldern; light = helles Licht in Metern; blocks = versperrt Sicht und Weg; flat = liegt unter den anderen;
- * tall = ragt über die anderen; container = kann Gegenstände enthalten; lever = schaltet Türen, Gittertore und Lichter
+ * tall = ragt über die anderen; container = kann Gegenstände enthalten; lever = schaltet Türen, Gittertore und Lichter;
+ * passage = kann auf eine andere Karte führen (Treppe, Leiter, Falltür)
  */
 export interface ThingInfo {
   w: number;
@@ -14,6 +15,7 @@ export interface ThingInfo {
   tall?: boolean;
   container?: boolean;
   lever?: boolean;
+  passage?: boolean;
 }
 export const THING_GROUPS = ['furniture', 'storage', 'light', 'craft', 'dungeon', 'nature', 'outside'] as const;
 export type ThingGroup = (typeof THING_GROUPS)[number];
@@ -29,7 +31,7 @@ export const THINGS = {
   chest: { w: 1, h: 1, group: 'storage', container: true },
   barrel: { w: 1, h: 1, group: 'storage', container: true },
   crate: { w: 1, h: 1, group: 'storage', container: true },
-  stairs: { w: 1, h: 2, group: 'dungeon', flat: true },
+  stairs: { w: 1, h: 2, group: 'dungeon', flat: true, passage: true },
   torch: { w: 1, h: 1, group: 'light', light: 6 },
   candles: { w: 1, h: 1, group: 'light', light: 1.5 },
   fire: { w: 1, h: 1, group: 'light', light: 6 },
@@ -37,7 +39,7 @@ export const THINGS = {
   statue: { w: 1, h: 1, group: 'dungeon', blocks: true },
   altar: { w: 2, h: 1, group: 'dungeon' },
   tomb: { w: 1, h: 2, group: 'storage', container: true },
-  well: { w: 2, h: 2, group: 'outside' },
+  well: { w: 2, h: 2, group: 'outside', passage: true },
   tree: { w: 2, h: 2, group: 'nature', tall: true },
   bush: { w: 1, h: 1, group: 'nature' },
   rock: { w: 1, h: 1, group: 'nature', blocks: true },
@@ -90,13 +92,13 @@ export const THINGS = {
   globe: { w: 1, h: 1, group: 'craft' },
   orb: { w: 1, h: 1, group: 'craft' },
   ritual: { w: 3, h: 3, group: 'craft', flat: true },
-  portal: { w: 2, h: 2, group: 'craft', light: 3 },
+  portal: { w: 2, h: 2, group: 'craft', light: 3, passage: true },
   // Verlies
-  spiral: { w: 2, h: 2, group: 'dungeon', flat: true },
-  ladder: { w: 1, h: 1, group: 'dungeon', flat: true },
-  trapdoor: { w: 1, h: 1, group: 'dungeon', flat: true },
-  grate: { w: 1, h: 1, group: 'dungeon', flat: true },
-  pit: { w: 2, h: 2, group: 'dungeon', flat: true },
+  spiral: { w: 2, h: 2, group: 'dungeon', flat: true, passage: true },
+  ladder: { w: 1, h: 1, group: 'dungeon', flat: true, passage: true },
+  trapdoor: { w: 1, h: 1, group: 'dungeon', flat: true, passage: true },
+  grate: { w: 1, h: 1, group: 'dungeon', flat: true, passage: true },
+  pit: { w: 2, h: 2, group: 'dungeon', flat: true, passage: true },
   spikes: { w: 1, h: 1, group: 'dungeon', flat: true },
   lever: { w: 1, h: 1, group: 'dungeon', lever: true },
   chains: { w: 1, h: 1, group: 'dungeon', flat: true },
@@ -180,10 +182,10 @@ export const THINGS = {
   tanning: { w: 1, h: 1, group: 'craft' },
   telescope: { w: 1, h: 1, group: 'craft' },
   runestone: { w: 1, h: 1, group: 'craft', blocks: true },
-  teleporter: { w: 2, h: 2, group: 'craft', flat: true, light: 1.5 },
+  teleporter: { w: 2, h: 2, group: 'craft', flat: true, light: 1.5, passage: true },
   sacrifice: { w: 2, h: 1, group: 'craft' },
   // Verlies
-  widestairs: { w: 2, h: 2, group: 'dungeon', flat: true },
+  widestairs: { w: 2, h: 2, group: 'dungeon', flat: true, passage: true },
   plate: { w: 1, h: 1, group: 'dungeon', flat: true },
   crack: { w: 2, h: 1, group: 'dungeon', flat: true },
   debris: { w: 2, h: 2, group: 'dungeon' },
@@ -267,6 +269,7 @@ export const ownThingSchema = z.object({
   flat: z.boolean().default(false),
   container: z.boolean().default(false),
   lever: z.boolean().default(false),
+  passage: z.boolean().default(false),
   parts: z.array(partSchema).min(1).max(OWN_MAX_PARTS),
 });
 export type OwnThing = z.output<typeof ownThingSchema>;
