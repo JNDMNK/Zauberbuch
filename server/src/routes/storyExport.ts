@@ -1,5 +1,6 @@
 import express, { Router } from "express";
 import { randomBytes } from "node:crypto";
+import { MAX_CONTAINERS, containerSaveSchema } from "@zauberbuch/shared";
 import { prisma } from "../lib/prisma";
 import { badRequest, conflict, forbidden, notFound } from "../lib/errors";
 import { requireAuth } from "../middleware/auth";
@@ -167,7 +168,10 @@ storyExportRouter.get("/stories/:storyId/export", async (req, res) => {
   ] = await Promise.all([
     prisma.dmNoteImage.findMany({ where }),
     prisma.dmNote.findMany({ where, orderBy: { position: "asc" } }),
-    prisma.storyMap.findMany({ where }),
+    prisma.storyMap.findMany({
+      where,
+      include: { containers: { include: { items: { orderBy: { position: "asc" } } } } },
+    }),
     prisma.storyCalendar.findUnique({ where }),
     prisma.calendarEvent.findMany({ where }),
     prisma.handout.findMany({ where }),
@@ -210,9 +214,26 @@ storyExportRouter.get("/stories/:storyId/export", async (req, res) => {
       : null,
     images: images.map((r) => pick(r, SPECS.images)),
     notes: notes.map((r) => pick(r, SPECS.notes)),
-    maps: maps.map((r) =>
-      pick({ ...r, tokens: cleanTokens(r.tokens) }, SPECS.maps),
-    ),
+    maps: maps.map((r) => ({
+      ...pick({ ...r, tokens: cleanTokens(r.tokens) }, SPECS.maps),
+      // Behälter mit Inhalt; für wen sie offen sind und wer etwas nahm, gehört zur Runde
+      containers: r.containers.map(
+        ({ thingId, name, note, x, y, pp, gp, ep, sp, cp, items }) => ({
+          thingId,
+          name,
+          note,
+          x,
+          y,
+          coins: { pp, gp, ep, sp, cp },
+          items: items.map(({ name, qty, magicItemId, catalogId }) => ({
+            name,
+            qty,
+            magicItemId,
+            catalogId,
+          })),
+        }),
+      ),
+    })),
     events: events.map((r) => pick(r, SPECS.events)),
     handouts: handouts.map((r) => pick(r, SPECS.handouts)),
     npcs: npcs.map((r) => pick(r, SPECS.npcs)),
@@ -393,6 +414,26 @@ async function importInto(storyId: string, body: unknown) {
       reputation: Math.max(-3, Math.min(3, Number(r.reputation ?? 0))),
     }));
   clean.plans = clean.plans.filter((r) => has(r, "title"));
+  // Behälter der Karten (ältere Dateien haben keine)
+  const kept = new Set(clean.maps.map((r) => r.id));
+  const containers = rows.maps.flatMap((r) => {
+    const mapId = ids.get(r.id as string)!;
+    const seen = new Set<string>();
+    const raw: unknown[] =
+      kept.has(mapId) && Array.isArray(r.containers) ? r.containers : [];
+    return raw.slice(0, MAX_CONTAINERS).flatMap((c) => {
+      const v = containerSaveSchema.safeParse(c);
+      if (!v.success) return [];
+      const { name, note, x, y, coins, items } = v.data;
+      const thingId =
+        v.data.thingId && !seen.has(v.data.thingId) ? v.data.thingId : null;
+      if (thingId) seen.add(thingId);
+      const create = items.map((i, position) => ({ ...i, position }));
+      return [
+        { mapId, thingId, name, note, x, y, ...coins, items: { create } },
+      ];
+    });
+  });
   // 3. schreiben (in einer Transaktion; Bretter vor Quests wegen Fremdschlüssel)
   const cal =
     data.calendar && typeof data.calendar === "object"
@@ -426,6 +467,7 @@ async function importInto(storyId: string, body: unknown) {
             data: clean[t].slice(i, i + 200) as never[],
           });
       }
+      for (const data of containers) await tx.mapContainer.create({ data });
       if (calendar)
         await tx.storyCalendar.create({
           data: {

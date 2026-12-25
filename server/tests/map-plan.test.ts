@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { addRoom, addThing, addWall, computeVisibility, decodeFog, derivePlan, edgeNear, emptyPlan, encodeFog, floorAtPoint, lineNear, mapPlanSchema, paintAt, paintFloor, planGrid, reachableCells, removeLine, samplePlans, setEdges, toggleHole, type MapPlan, type MapWall } from '@zauberbuch/shared';
+import { addRoom, addThing, addWall, changeThing, planContainers, setOwn, tidyPlan, computeVisibility, decodeFog, derivePlan, edgeNear, emptyPlan, encodeFog, floorAtPoint, lineNear, mapPlanSchema, paintAt, paintFloor, planGrid, reachableCells, removeLine, samplePlans, setEdges, toggleHole, type MapPlan, type MapWall } from '@zauberbuch/shared';
 import { CSRF, createUser, prisma, resetDb } from './helpers';
 
 const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
@@ -146,5 +146,25 @@ describe('Selbst gebaute Karten speichern', () => {
     const map = (await dm.agent.post(`/api/maps/stories/${story.id}`).set(CSRF).send({ name: 'Bild', imageUrl: await image(), cols: 10, rows: 10 })).body.map;
     expect(map.plan).toBeNull();
     expect((await dm.agent.put(`/api/maps/${map.id}/plan`).set(CSRF).send({ plan: emptyPlan(10, 10), imageUrl: map.imageUrl })).status).toBe(409);
+  });
+});
+
+describe('Behälter im Bauplan', () => {
+  it('planContainers liefert eingebaute und eigene Behälter mit fester id', () => {
+    const def = { name: 'Runentruhe', w: 2, h: 1, light: 0, blocks: false, flat: false, container: true, parts: [{ shape: 'rect' as const, mat: 'wood' as const, x: 1, y: 0.5, w: 1.6, h: 0.7, a: 0 }] };
+    let p = setOwn(emptyPlan(10, 10, 's'), 'abc', def);
+    p = addThing(addThing(addThing(p, 'chest', 1, 1), 'table', 3, 3), 'own-abc', 4, 6, 1);
+    expect(mapPlanSchema.safeParse(p).success).toBe(true);
+    const [chest, own] = planContainers(p);
+    expect(chest).toMatchObject({ type: 'chest', name: '', x: 0.15, y: 0.15, w: 1, h: 1 });
+    expect(own).toMatchObject({ type: 'own-abc', name: 'Runentruhe', w: 1, h: 2 });
+    p = changeThing(p, own.id, { i: 0, j: 0, rot: 0 });
+    expect(planContainers(p)[1]).toMatchObject({ id: own.id, x: 0.1, y: 0.05, w: 2, h: 1 });
+    // unbekannte Objekte werden abgelehnt, alte Pläne ohne eigene Objekte bleiben gültig
+    expect(mapPlanSchema.safeParse({ ...p, own: {} }).success).toBe(false);
+    const { own: _own, ...old } = addThing(emptyPlan(5, 5), 'chair', 1, 1);
+    expect(mapPlanSchema.parse(old).own).toEqual({});
+    expect(tidyPlan(p).own).toHaveProperty('abc');
+    expect(tidyPlan({ ...p, things: [] }).own).toEqual({});
   });
 });

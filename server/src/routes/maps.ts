@@ -15,6 +15,7 @@ import { storyRole } from '../lib/stories';
 import { moveToTrash } from '../lib/trash';
 import { publishToDisplays, publishToStory } from '../lib/events';
 import { freeSpot, occupy } from '../lib/mapCombat';
+import { syncContainers } from '../lib/containers';
 import { randomBytes } from 'node:crypto';
 
 /**
@@ -381,6 +382,7 @@ mapsRouter.put('/:id/plan', async (req, res) => {
   const hard = decodeFog(d.terrain, n);
   const terrain = encodeFog(decodeFog(m.terrain, n).map((v, i) => hard[i] || (v && !before[i])));
   const updated = await prisma.storyMap.update({ where: { id: m.id }, data: { ...d.base, imageUrl, walls: JSON.stringify(walls), lights: JSON.stringify(lights), terrain } });
+  await syncContainers(m.id, plan);
   // das vorige Bild hat der Editor selbst erzeugt; ohne Aufräumen wüchse die Datenbank mit jedem Speichern
   if (imageUrl !== m.imageUrl && !(await prisma.storyMap.count({ where: { imageUrl: m.imageUrl } }))) await prisma.dmNoteImage.deleteMany({ where: { id: imageIdOf(m.imageUrl), storyId: m.storyId, public: false } });
   const explored = await updateExplored(updated);

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { encodeFog, type MapGrid, type MapLight, type MapWall } from './maps';
+import { THINGS, isThingType, ownIdOf, ownThingSchema, ownType, type OwnThing, type ThingInfo } from './mapThings';
 
 /**
  * Bauplan einer selbst gebauten Karte. Aus ihm entstehen das Kartenbild (im Browser gezeichnet) und alles, was die
@@ -22,42 +23,12 @@ export type Floor = keyof typeof FLOORS;
 
 export type EdgeKind = 'wall' | 'door' | 'secret' | 'window';
 
-/** w × h in Feldern; light = helles Licht in Metern; blocks = versperrt Sicht und Weg; flat = liegt unter den anderen */
-export const THINGS = {
-  table: { w: 2, h: 1 },
-  round: { w: 1, h: 1 },
-  chair: { w: 1, h: 1 },
-  counter: { w: 3, h: 1 },
-  bed: { w: 1, h: 2 },
-  shelf: { w: 2, h: 1 },
-  rug: { w: 3, h: 2, flat: true },
-  chest: { w: 1, h: 1 },
-  barrel: { w: 1, h: 1 },
-  crate: { w: 1, h: 1 },
-  stairs: { w: 1, h: 2, flat: true },
-  torch: { w: 1, h: 1, light: 6 },
-  candles: { w: 1, h: 1, light: 1.5 },
-  fire: { w: 1, h: 1, light: 6 },
-  pillar: { w: 1, h: 1, blocks: true },
-  statue: { w: 1, h: 1, blocks: true },
-  altar: { w: 2, h: 1 },
-  tomb: { w: 1, h: 2 },
-  well: { w: 2, h: 2 },
-  tree: { w: 2, h: 2 },
-  bush: { w: 1, h: 1 },
-  rock: { w: 1, h: 1, blocks: true },
-  bones: { w: 1, h: 1, flat: true },
-} as const satisfies Record<string, { w: number; h: number; light?: number; blocks?: boolean; flat?: boolean }>;
-export type ThingType = keyof typeof THINGS;
-type ThingInfo = { w: number; h: number; light?: number; blocks?: boolean; flat?: boolean };
-export const thingInfo = (t: ThingType): ThingInfo => THINGS[t];
-
-const THING_TYPES = Object.keys(THINGS) as [ThingType, ...ThingType[]];
 export const PLAN_MAX = 60;
 const pos = z.number().int().min(0).max(PLAN_MAX);
 const thingSchema = z.object({
   id: z.string().regex(/^[a-z0-9]{1,20}$/),
-  type: z.enum(THING_TYPES),
+  /** eingebautes Objekt oder „own-<id>“ */
+  type: z.string().max(60),
   /** obere linke Ecke in Feldern */
   i: pos,
   j: pos,
@@ -90,7 +61,10 @@ export const mapPlanSchema = z
     lines: z.array(lineSchema).max(300).default([]),
     cuts: z.record(z.string().regex(/^\d{1,2},\d{1,2}$/), cutSchema).default({}),
     things: z.array(thingSchema).max(500),
+    /** eigene Objekte, die auf dieser Karte stehen */
+    own: z.record(z.string().regex(/^[a-z0-9]{1,40}$/), ownThingSchema).default({}),
   })
+  .refine((p) => p.things.every((t) => (ownIdOf(t.type) ? Object.hasOwn(p.own, ownIdOf(t.type)!) : isThingType(t.type))), { message: 'Unknown object' })
   .refine((p) => p.floor.length === p.cols * p.rows, { message: 'Floor does not match size' });
 export type MapPlan = z.output<typeof mapPlanSchema>;
 /** Grenzen der Karten (von Hand gesetzte Mauern und Lichter sollen daneben noch Platz haben) */
@@ -135,7 +109,7 @@ function cellsCut(p: MapPlan, l: Seg): [number, number][] {
 let seq = 0;
 const newId = () => `t${Date.now().toString(36)}${(seq++).toString(36)}`;
 
-export const emptyPlan = (cols: number, rows: number, floor: Floor = '.'): MapPlan => ({ v: 1, cols, rows, floor: floor.repeat(cols * rows), edges: {}, lines: [], cuts: {}, things: [] });
+export const emptyPlan = (cols: number, rows: number, floor: Floor = '.'): MapPlan => ({ v: 1, cols, rows, floor: floor.repeat(cols * rows), edges: {}, lines: [], cuts: {}, things: [], own: {} });
 
 export const floorAt = (p: MapPlan, i: number, j: number): Floor => (i < 0 || j < 0 || i >= p.cols || j >= p.rows ? '.' : (p.floor[j * p.cols + i] as Floor));
 
@@ -145,8 +119,17 @@ export function floorAtPoint(p: MapPlan, x: number, y: number): Floor {
   return cut && !firstSide(cut, x, y) ? (cut.b as Floor) : floorAt(p, i, j);
 }
 
+type Owned = Pick<MapPlan, 'own'>;
+/** Eigenschaften eines eingebauten oder eigenen Objekts */
+export function thingInfo(p: Owned, type: string): ThingInfo {
+  const id = ownIdOf(type);
+  return (id ? p.own[id] : isThingType(type) ? THINGS[type] : null) ?? { w: 1, h: 1 };
+}
 /** Größe eines Objekts in Feldern nach der Drehung */
-export const sizeOf = (t: Pick<Thing, 'type' | 'rot'>) => (t.rot % 2 ? { w: THINGS[t.type].h, h: THINGS[t.type].w } : { w: THINGS[t.type].w, h: THINGS[t.type].h });
+export function sizeOf(p: Owned, t: Pick<Thing, 'type' | 'rot'>) {
+  const { w, h } = thingInfo(p, t.type);
+  return t.rot % 2 ? { w: h, h: w } : { w, h };
+}
 
 export function paintFloor(p: MapPlan, i0: number, j0: number, w: number, h: number, f: Floor): MapPlan {
   const a = p.floor.split('');
@@ -279,21 +262,49 @@ export function edgeNear(p: MapPlan, x: number, y: number, max = 0.5, onlyExisti
 
 export function thingAt(p: MapPlan, x: number, y: number): Thing | null {
   const hit = p.things.filter((t) => {
-    const s = sizeOf(t);
+    const s = sizeOf(p, t);
     return x >= t.i && y >= t.j && x < t.i + s.w && y < t.j + s.h;
   });
-  return hit.filter((t) => !thingInfo(t.type).flat).pop() ?? hit.pop() ?? null;
+  return hit.filter((t) => !thingInfo(p, t.type).flat).pop() ?? hit.pop() ?? null;
 }
 
 const clampThing = (p: MapPlan, t: Thing): Thing => {
-  const s = sizeOf(t);
+  const s = sizeOf(p, t);
   return { ...t, i: Math.max(0, Math.min(p.cols - s.w, t.i)), j: Math.max(0, Math.min(p.rows - s.h, t.j)) };
 };
-export function addThing(p: MapPlan, type: ThingType, i: number, j: number, rot = 0): MapPlan {
+export function addThing(p: MapPlan, type: string, i: number, j: number, rot = 0): MapPlan {
   return { ...p, things: [...p.things, clampThing(p, { id: newId(), type, i, j, rot })] };
 }
 export const changeThing = (p: MapPlan, id: string, c: Partial<Thing>): MapPlan => ({ ...p, things: p.things.map((t) => (t.id === id ? clampThing(p, { ...t, ...c }) : t)) });
 export const removeThing = (p: MapPlan, id: string): MapPlan => ({ ...p, things: p.things.filter((t) => t.id !== id) });
+
+/** eigenes Objekt in den Bauplan aufnehmen oder dort ändern (alle aufgestellten ändern sich mit) */
+export function setOwn(p: MapPlan, id: string, def: OwnThing): MapPlan {
+  const n = { ...p, own: { ...p.own, [id]: def } };
+  return { ...n, things: n.things.map((t) => (t.type === ownType(id) ? clampThing(n, t) : t)) };
+}
+/** Kopien eigener Objekte entfernen, die nirgends mehr stehen */
+export function tidyPlan(p: MapPlan): MapPlan {
+  const used = new Set(p.things.map((t) => t.type));
+  return { ...p, own: Object.fromEntries(Object.entries(p.own).filter(([id]) => used.has(ownType(id)))) };
+}
+
+/** Objekte, in die Gegenstände passen; id bleibt beim Verschieben und Weiterbauen gleich, x und y = Mitte als Anteil 0–1 */
+export interface PlanContainer {
+  id: string;
+  type: string;
+  /** Name eines eigenen Objekts, bei eingebauten leer (dann maps.builder.things.<type>) */
+  name: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+export const planContainers = (p: MapPlan): PlanContainer[] =>
+  p.things.filter((t) => thingInfo(p, t.type).container).map((t) => {
+    const s = sizeOf(p, t);
+    return { id: t.id, type: t.type, name: p.own[ownIdOf(t.type) ?? '']?.name ?? '', x: (t.i + s.w / 2) / p.cols, y: (t.j + s.h / 2) / p.rows, ...s };
+  });
 
 export const parseEdge = (k: string) => {
   const [i, j] = k.slice(1).split(',').map(Number);
@@ -376,13 +387,13 @@ export function derivePlan(p: MapPlan): { walls: MapWall[]; lights: MapLight[]; 
   for (const l of p.lines) derivedLine(p, l).forEach((w) => push(w.id, w.x1, w.y1, w.x2, w.y2, w.kind, w.secret));
   const lights: MapLight[] = [];
   for (const t of p.things) {
-    const info = thingInfo(t.type);
-    const s = sizeOf(t);
+    const info = thingInfo(p, t.type);
+    const s = sizeOf(p, t);
     const cx = t.i + s.w / 2, cy = t.j + s.h / 2;
     if (info.light) lights.push({ id: `plan-${t.id}`, x: X(cx), y: Y(cy), bright: info.light, on: true, label: '' });
     if (info.blocks) {
-      const r = 0.3;
-      const c: [number, number][] = [[cx - r, cy - r], [cx + r, cy - r], [cx + r, cy + r], [cx - r, cy + r]];
+      const rx = s.w / 2 - 0.2, ry = s.h / 2 - 0.2;
+      const c: [number, number][] = [[cx - rx, cy - ry], [cx + rx, cy - ry], [cx + rx, cy + ry], [cx - rx, cy + ry]];
       c.forEach((a, n) => push(`plan-${t.id}-${n}`, a[0], a[1], c[(n + 1) % 4][0], c[(n + 1) % 4][1], 'wall'));
     }
   }
@@ -402,7 +413,7 @@ const run = (p: MapPlan, steps: Step[]) => steps.reduce((x, f) => f(x), p);
 const room = (i: number, j: number, w: number, h: number, f: Floor, bevel = false): Step => (p) => addRoom(p, i, j, w, h, f, bevel);
 const fill = (i: number, j: number, w: number, h: number, f: Floor): Step => (p) => paintFloor(p, i, j, w, h, f);
 const edge = (kind: EdgeKind | null, ...k: string[]): Step => (p) => setEdges(p, k, kind);
-const put = (type: ThingType, i: number, j: number, rot = 0): Step => (p) => addThing(p, type, i, j, rot);
+const put = (type: string, i: number, j: number, rot = 0): Step => (p) => addThing(p, type, i, j, rot);
 
 export const samplePlans: Record<'tavern' | 'crypt', () => MapPlan> = {
   tavern: () =>

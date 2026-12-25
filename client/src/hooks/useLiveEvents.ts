@@ -22,6 +22,7 @@ export type LiveEvent =
   | { type: 'travel'; storyId: string }
   | { type: 'calendar'; storyId: string }
   | { type: 'maps'; storyId: string }
+  | { type: 'containers'; storyId: string; mapId: string; containerId: string; open?: boolean }
   | { type: 'npcs'; storyId: string }
   | { type: 'relations'; storyId: string }
   | { type: 'quests'; storyId: string }

@@ -249,6 +249,8 @@ export async function distributeLoot(
     return e ? e.sheet.identity.name || e.c.name || '—' : '';
   };
   const coinText = (c: Partial<Coins>) => COIN_KEYS.filter((k) => (c[k] ?? 0) > 0).map((k) => `${c[k]} ${k.toUpperCase()}`).join(', ');
+  // ein Bogen fasst 300 Zeilen; mehr ließe sich nicht mehr laden
+  for (const [id, e] of sheets) if (e.sheet.inventory.length + loot.items.filter((i) => i.target === id).length > 300) throw badRequest('party_inventory_full', 'Inventory is full');
   // Münzen
   const hasCoins = COIN_KEYS.some((k) => loot.coins[k] > 0);
   let partyCoins: Coins = { pp: 0, gp: 0, ep: 0, sp: 0, cp: 0 };
@@ -298,14 +300,21 @@ export async function distributeLoot(
       continue;
     }
     const e = sheets.get(item.target)!;
+    let rest = item.qty;
     if (mag) {
-      // magischer Gegenstand: Besitz (erscheint unter „Magische Gegenstände“ im Bogen)
-      await prisma.magicItemHolder.upsert({ where: { itemId_characterId: { itemId: mag.id, characterId: e.c.id } }, create: { itemId: mag.id, characterId: e.c.id }, update: {} });
-    } else {
+      // magischer Gegenstand: Besitz (erscheint unter „Magische Gegenstände“ im Bogen); besitzen kann man ihn nur
+      // einmal, weitere Stücke (z. B. drei Heiltränke) kommen ins Inventar
+      const key = { itemId: mag.id, characterId: e.c.id };
+      if (!(await prisma.magicItemHolder.count({ where: key }))) {
+        await prisma.magicItemHolder.create({ data: key });
+        rest--;
+      }
+    }
+    if (rest > 0) {
       const inv = e.sheet.inventory;
       const same = inv.find((x) => x.name === item.name && (x.ref ?? null) === (cat?.id ?? null));
-      if (same) same.qty = Math.min(100000, same.qty + item.qty);
-      else inv.push({ name: item.name, qty: item.qty, weight: cat?.weight ?? 0, ref: cat?.id ?? null });
+      if (same) same.qty = Math.min(100000, same.qty + rest);
+      else inv.push({ name: item.name, qty: rest, weight: cat?.weight ?? mag?.weight ?? 0, ref: cat?.id ?? null });
     }
     e.gained.push(`${item.qty > 1 ? `${item.qty}× ` : ''}${item.name}`);
     summary.push({ name: item.name, qty: item.qty, to: nameOf(item.target) });

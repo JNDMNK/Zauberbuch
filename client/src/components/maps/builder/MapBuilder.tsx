@@ -246,13 +246,13 @@ export function MapBuilder({ initial, name, onClose, onSave }: { initial: MapPla
             c.fillStyle = hot;
             c.beginPath(), c.arc(Math.round(hover.x), Math.round(hover.y), 6 * px, 0, 7), c.fill();
           } else if (tool === 'thing' && !thingAt(plan, hover.x, hover.y)) {
-            const s = sizeOf({ type: thing, rot });
+            const s = sizeOf(plan, { type: thing, rot });
             frame(Math.min(plan.cols - s.w, Math.floor(hover.x)), Math.min(plan.rows - s.h, Math.floor(hover.y)), s.w, s.h);
           }
         }
         const t = sel && plan.things.find((x) => x.id === sel);
         if (t) {
-          const s = sizeOf(t);
+          const s = sizeOf(plan, t);
           frame(t.i, t.j, s.w, s.h);
         }
       } else if (visible) {
@@ -350,7 +350,7 @@ export function MapBuilder({ initial, name, onClose, onSave }: { initial: MapPla
     } else if (tool === 'thing') {
       const t = thingAt(base, p.x, p.y);
       // Teppiche und Treppen sind Unterlage: darauf lässt sich weiter aufstellen, solange sie nicht gewählt sind
-      if (t && !(thingInfo(t.type).flat && t.id !== sel && !thingInfo(thing).flat)) (setSel(t.id), setGesture({ kind: 'move', base, id: t.id, dx: p.x - t.i, dy: p.y - t.j }));
+      if (t && !(thingInfo(base, t.type).flat && t.id !== sel && !thingInfo(base, thing).flat)) (setSel(t.id), setGesture({ kind: 'move', base, id: t.id, dx: p.x - t.i, dy: p.y - t.j }));
       else if (sel) setSel(null);
       else commit(addThing(base, thing, Math.floor(p.x), Math.floor(p.y), rot));
     }
