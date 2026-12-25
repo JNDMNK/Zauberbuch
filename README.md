@@ -970,7 +970,9 @@ eine andere Figur, steht neben ihrem Namen der **Abstand** zur Figur am Zug (Kan
 beim gewählten Ziel immer. Das Werkzeug **„Schablone“** (für alle) legt Zauberflächen auf die Karte: **Kugel/Radius**
 (Rasterkreuzung anklicken), **Kegel** (Ursprung drücken und in Richtung ziehen; am Ende so breit wie lang),
 **Linie** (1,5 m breit) und **Würfel**, Größe wählbar (Vorgaben wie Feuerball 6 m, Brennende Hände 4,5 m, Blitz 30 m,
-Donnerwoge 4,5 m). Getroffene Felder werden orange, betroffene Figuren hervorgehoben und mit Namen aufgelistet.
+Donnerwoge 4,5 m). Die Fläche
+erscheint orange als echte Form (Kreis, Kegel, Balken, Quadrat), betroffene Figuren werden hervorgehoben und mit Namen
+aufgelistet. Getroffen ist eine Figur, wenn die Mitte eines ihrer Felder in der Fläche liegt.
 Schablonen sind nur lokal sichtbar.
 
 **Sichtlinie und Deckung:** Das Werkzeug **„Sichtlinie“** (Taste S, für alle) prüft zwei Figuren: erst anklicken, wer

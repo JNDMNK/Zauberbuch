@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEven
 import { useTranslation } from 'react-i18next';
 import { Bomb, Package, StickyNote, BrickWall, Brush, CircleUser, DoorClosed, DoorOpen, Eraser, Grid3x3, Lock, Ruler, Eye, EyeOff, Hand, MapPin, Minus, ScanEye, Plus, Presentation, Pencil, Radio, Signpost, Mountain, Flame, Pin, Users, Scan, Settings2, Shapes, Trash2, X } from 'lucide-react';
 import { useLiveEventRaw } from '../../hooks/useLiveEvents';
-import { MAP_COLORS, METERS_PER_CELL, gridDistance, cellAt, cellIndexAt, decodeFog, encodeFog, gridOf, snapToGrid, reachableCells, templateCells, templateOrigin, tokenCells, tokenDistanceM, TEMPLATE_SHAPES, TEMPLATE_DEFAULT_SIZE, spellArea, spellRangeMeters, type TemplateShape, type MapGrid, type MapMarker, type MapToken, type MapWall, type MapLink, type MapTrap, type MapNote, type DisplayState, type Condition, type StoryMapDto } from '@zauberbuch/shared';
+import { MAP_COLORS, METERS_PER_CELL, gridDistance, cellAt, cellIndexAt, decodeFog, encodeFog, gridOf, snapToGrid, reachableCells, templateCells, templateOrigin, templatePath, tokenCells, tokenDistanceM, TEMPLATE_SHAPES, TEMPLATE_DEFAULT_SIZE, spellArea, spellRangeMeters, type TemplateShape, type MapGrid, type MapMarker, type MapToken, type MapWall, type MapLink, type MapTrap, type MapNote, type DisplayState, type Condition, type StoryMapDto } from '@zauberbuch/shared';
 import { api } from '../../lib/api';
 import { errorMessage } from '../../lib/errors';
 import { useToast } from '../../context/ToastContext';
@@ -13,7 +13,7 @@ import { screenWidth, withWidth } from '../../lib/imageSize';
 import { gridBoxStyle } from './gridStyle';
 import { DmFog } from './SightFog';
 import { CONDITION_ICONS } from './conditionIcons';
-import { LightsLayer, LinkDialog, LinksLayer, NoteDialog, NotesLayer, PinDialog, PinsLayer, type PinDraft, SharedTemplates, TerrainOverlay, TrapDialog, TrapsLayer } from './MapLayers';
+import { LightsLayer, LinkDialog, LinksLayer, NoteDialog, NotesLayer, PinDialog, PinsLayer, type PinDraft, SharedTemplates, TemplateShapes, TerrainOverlay, TrapDialog, TrapsLayer } from './MapLayers';
 import { ContainerDialog, ContainersLayer, newContainer, showContainer, useContainers, type EditContainer } from './Containers';
 import { SightLineLayer, SightPanel, useSight, type SightPick } from './SightLine';
 import { useAuth } from '../../context/AuthContext';
@@ -1030,13 +1030,14 @@ export function MapViewer({
           {showGrid && map.calibrated && tool !== 'grid' && <GridLines g={g} />}
           <TerrainOverlay map={map} cells={terrainCells} />
           <SharedTemplates map={map} userId={user?.id ?? null} manage={manage} onRemove={(id) => void api.removeTemplate(map.id, id).then((r) => onChange?.(r.map), (err) => toast.error(errorMessage(t, err)))} />
-          {(reach || (tplCells && tool === 'template')) && (
+          {reach && (
             <div className="pointer-events-none absolute z-[4] grid" style={gridBoxStyle(g)} aria-hidden="true" data-testid="map-overlay">
               {Array.from({ length: count }, (_, i) => (
-                <div key={i} className={tool === 'template' && tplCells?.has(i) ? 'bg-orange-500/45 outline outline-1 outline-orange-600/60' : reach?.has(i) ? 'bg-emerald-400/25' : ''} data-reach={reach?.has(i) ? '' : undefined} data-tpl={tool === 'template' && tplCells?.has(i) ? '' : undefined} />
+                <div key={i} className={reach.has(i) ? 'bg-emerald-400/25' : ''} data-reach={reach.has(i) ? '' : undefined} />
               ))}
             </div>
           )}
+          {tool === 'template' && tpl && <TemplateShapes g={g} paths={[templatePath(g, tplShape, tpl.origin, tpl.target, tplSize)]} className="fill-orange-500/45 stroke-orange-600" testId="template-shape" />}
           {tool === 'template' && tpl && (
             <span className="pointer-events-none absolute z-[6] h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-orange-600" style={{ left: `${tpl.origin.x * 100}%`, top: `${tpl.origin.y * 100}%` }} aria-hidden="true" />
           )}
