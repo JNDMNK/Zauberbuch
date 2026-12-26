@@ -11,10 +11,13 @@ import { ShowOnDisplayButton } from '../display/DisplayControls';
 import { DropdownMenu as MapMenu, MENU_ITEM } from '../DropdownMenu';
 import { screenWidth, withWidth } from '../../lib/imageSize';
 import { gridBoxStyle } from './gridStyle';
-import { DmFog, RoomShade } from './SightFog';
+import { DmFog } from './SightFog';
 import { HazardBox } from './HazardBox';
 import { MapPopover } from './MapPopover';
 import { LiquidLayer } from './LiquidLayer';
+import { MoodLayer } from './MoodLayer';
+import { useStoredFlag } from '../../hooks/useStoredFlag';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { CONDITION_ICONS } from './conditionIcons';
 import { LeversLayer, LightsLayer, LinkDialog, LinksLayer, NoteDialog, NotesLayer, PinDialog, PinsLayer, type PinDraft, SharedTemplates, StartsLayer, TemplateShapes, TerrainOverlay, TrapDialog, TrapsLayer } from './MapLayers';
 import { ContainerDialog, ContainersLayer, newContainer, showContainer, useContainers, type EditContainer } from './Containers';
@@ -138,6 +141,9 @@ export function MapViewer({
   const [terrainCells, setTerrainCells] = useState(() => decodeFog(map.terrain, count));
   useEffect(() => setTerrainCells(decodeFog(map.terrain, count)), [map.terrain, count]);
   const [tool, setTool] = useState<Tool>('view');
+  /** Flammen, Wasser, Bäume, gleitende Figuren: pro Gerät abschaltbar, bei „Bewegung reduzieren“ immer aus */
+  const [motion, setMotion] = useStoredFlag('zb-map-motion', true);
+  const still = useReducedMotion() || !motion;
   const [brush, setBrush] = useState(1);
   const [zoom, setZoom] = useState(1);
   // Auflösung des Kartenbilds: nach Bildschirm und Zoom (nur aufwärts, damit beim Herauszoomen nichts neu lädt)
@@ -209,6 +215,17 @@ export function MapViewer({
   const [pings, setPings] = useState<Ping[]>([]);
   /** gerade gezogene Figur (Position lokal, gespeichert beim Loslassen) */
   const [drag, setDrag] = useState<{ id: string; x: number; y: number; moved: boolean } | null>(null);
+  /** losgelassene Figur: bleibt am Ziel stehen, bis der Server geantwortet hat (sonst glitte sie kurz zurück) */
+  const [dropped, setDropped] = useState<{ id: string; x: number; y: number } | null>(null);
+  /** Figuren gleiten auf ihr neues Feld: je weiter, desto länger */
+  const places = useRef(new Map<string, { x: number; y: number; ms: number }>());
+  const glideMs = (id: string, p: Pt) => {
+    const old = places.current.get(`${map.id}:${id}`);
+    if (old && old.x === p.x && old.y === p.y) return old.ms;
+    const ms = old ? Math.round(Math.min(900, 220 + gridDistance(g, old, p) * 90)) : 0;
+    places.current.set(`${map.id}:${id}`, { x: p.x, y: p.y, ms });
+    return ms;
+  };
   const stage = useRef<HTMLDivElement>(null);
   /** Mauern zeichnen: Art, letzter Punkt der Linie, Vorschau, Raum-Rechteck, an Kanten einrasten */
   const [wallMode, setWallMode] = useState<WallMode>('wall');
@@ -673,9 +690,12 @@ export function MapViewer({
     }
     try {
       const snapped = snapToGrid(g, d.x, d.y, tk.size ?? 1);
+      setDropped({ id: tk.id, ...snapped });
       onChange?.((await api.moveMapToken(map.id, tk.id, snapped.x, snapped.y)).map);
     } catch (err) {
       toast.error(errorMessage(t, err));
+    } finally {
+      setDropped((x) => (x?.id === tk.id ? null : x));
     }
   };
 
@@ -827,6 +847,15 @@ export function MapViewer({
                   <span className="block text-xs text-parchment-700 dark:text-parchment-400">{t('maps.indoorHint')}</span>
                 </span>
               </label>
+              {map.indoor && map.plan && (
+                <label className="flex items-start gap-2 pl-5">
+                  <input type="checkbox" className="mt-1" checked={map.roofs} onChange={(e) => void save({ roofs: e.target.checked })} />
+                  <span>
+                    {t('maps.roofs')}
+                    <span className="block text-xs text-parchment-700 dark:text-parchment-400">{t(map.autoFog && fogOn ? 'maps.roofsHint' : 'maps.roofsNeedFog')}</span>
+                  </span>
+                </label>
+              )}
               {storyId && <MapAmbienceControls storyId={storyId} map={map} onSave={(patch) => void save(patch)} />}
               {fogOn && <p className="text-xs text-parchment-700 dark:text-parchment-400">{t('maps.dmFogHint')}</p>}
               <hr className="border-parchment-400/50 dark:border-night-700" />
@@ -838,6 +867,10 @@ export function MapViewer({
               {t('maps.showGrid')}
             </label>
           )}
+          <label className="flex items-center gap-2" title={t('maps.motionHint')}>
+            <input type="checkbox" checked={motion} onChange={(e) => setMotion(e.target.checked)} />
+            {t('maps.motion')}
+          </label>
           {showMoveOption && activeTok && activeSpeed && (
             <label className="flex items-center gap-2" title={t('maps.moveHint')}>
               <input type="checkbox" checked={showMove} onChange={(e) => setShowMove(e.target.checked)} />
@@ -1120,6 +1153,8 @@ export function MapViewer({
           className={`relative select-none ${display || fit || zoom < 1 ? 'mx-auto' : ''}`}
           style={{ width: display ? `min(100%, calc(${fitHeight} / ${imgAspect || 0.66}))` : fit ? `min(100%, calc((${maxH} - ${tall ? TALL_PAD : '0px'} - 2px) / ${imgAspect || 0.66}))` : `${zoom * 100}%` }}
         >
+          {/* eigene Ebene, damit das Licht nur das Bild abdunkelt */}
+          <div className="relative isolate" data-map-image="">
           {/* große Karten: erst eine kleine Vorschau, darüber die für dieses Gerät passende Auflösung */}
           <img src={withWidth(map.imageUrl, 480)} alt={map.name} className="block w-full" draggable={false} ref={(el) => {
               if (el?.complete && el.naturalWidth) setImgAspect((a) => (Math.abs(a - el.naturalHeight / el.naturalWidth) > 1e-6 ? el.naturalHeight / el.naturalWidth : a));
@@ -1128,8 +1163,10 @@ export function MapViewer({
           />
           {hiLoaded && hiLoaded !== hiUrl && <img src={hiLoaded} alt="" aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full" draggable={false} />}
           <img src={hiUrl} alt="" aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full transition-opacity duration-300" style={{ opacity: hiLoaded === hiUrl ? 1 : 0 }} draggable={false} onLoad={() => setHiLoaded(hiUrl)} data-testid="map-image-hi" />
-          {map.liquids && hiLoaded && <LiquidLayer liquids={map.liquids} cols={map.cols} rows={map.rows} src={hiLoaded} />}
-          {manage && map.indoor && <RoomShade map={map} />}
+          {!still && (map.liquids || !!map.nature?.trees.length) && hiLoaded && <LiquidLayer liquids={map.liquids} trees={map.nature?.trees ?? []} cols={map.cols} rows={map.rows} src={hiLoaded} />}
+          {/* beim Zeichnen und Ausrichten zählt das Bild, nicht die Stimmung */}
+          {tool !== 'grid' && (tool !== 'walls' || wallMode === 'sky') && <MoodLayer map={map} still={still} />}
+          </div>
           {/* Nebel: deckend für Spieler, halbdurchsichtig für den DM */}
           {fogOn && manage && <DmFog g={g} cells={cells} detail={map.fogDetail} painted={painted.current} sight={partyPreview ? map.sight : null} />}
           {fogOn && !manage && <FogOverlay map={map} />}
@@ -1138,8 +1175,9 @@ export function MapViewer({
               {t('display.allDark')}
             </p>
           )}
+          {display && map.dry && <div className="pointer-events-none absolute" style={gridBoxStyle(g)} data-dry-box="" />}
           {showGrid && map.calibrated && tool !== 'grid' && <GridLines g={g} />}
-          <TerrainOverlay map={map} cells={terrainCells} />
+          <TerrainOverlay map={map} cells={terrainCells} all={tool === 'terrain'} />
           <SharedTemplates map={map} userId={user?.id ?? null} manage={manage} onRemove={(id) => void api.removeTemplate(map.id, id).then((r) => onChange?.(r.map), (err) => toast.error(errorMessage(t, err)))} />
           {reach && (
             <div className="pointer-events-none absolute z-[4] grid" style={gridBoxStyle(g)} aria-hidden="true" data-testid="map-overlay">
@@ -1189,7 +1227,8 @@ export function MapViewer({
             style={{ touchAction: tool !== 'view' ? 'none' : 'pan-x pan-y' }}
           />
           {map.tokens.map((tk) => {
-            const pos = drag?.id === tk.id ? drag : tk;
+            const dragged = drag?.id === tk.id, pos = dragged ? drag : dropped?.id === tk.id ? dropped : tk;
+            const glide = still || dragged ? 0 : glideMs(tk.id, pos);
             const movable = (manage || tk.mine) && tool !== 'ping' && tool !== 'measure' && tool !== 'template' && tool !== 'sight';
             const info = tk.combatantId ? combat?.[tk.combatantId] : undefined;
             const selected = !!tk.combatantId && tk.combatantId === selectedCombatantId;
@@ -1212,7 +1251,7 @@ export function MapViewer({
                 onPointerUp={() => void tokenUp(tk)}
                 onPointerCancel={() => setDrag(null)}
                 className={`group absolute z-[5] -translate-x-1/2 -translate-y-1/2 ${tool === 'template' || tool === 'measure' || display ? 'pointer-events-none' : tool === 'sight' ? 'cursor-pointer' : movable || onSelectCombatant ? 'cursor-grab active:cursor-grabbing' : tool === 'view' ? 'cursor-pointer' : 'pointer-events-none'} ${drag?.id === tk.id ? 'z-20 scale-110' : peek === tk.id ? 'z-20' : ''} ${info?.status === 'down' ? 'grayscale' : ''}`}
-                style={{ left: `${pos.x * 100}%`, top: `${pos.y * 100}%`, width: `${tokenPct(tk.size ?? 1)}%`, touchAction: 'none' }}
+                style={{ left: `${pos.x * 100}%`, top: `${pos.y * 100}%`, width: `${tokenPct(tk.size ?? 1)}%`, touchAction: 'none', transition: glide ? `left ${glide}ms ease-in-out, top ${glide}ms ease-in-out` : 'none' }}
                 aria-label={`${t('maps.token')}: ${tk.label}`}
                 title={foreign.includes(tk) ? `${tk.label} – ${t('maps.foreignToken')}` : tk.label}
               >

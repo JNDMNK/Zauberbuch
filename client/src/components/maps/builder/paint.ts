@@ -2,6 +2,7 @@ import { THINGS, derivePlan, floorAt, floorAtPoint, halfCell, isThingType, light
 import { S, canvas, rng, type Ctx } from './sketch';
 import { DRAW } from './things';
 import { SOFT, isWet, tile } from './tiles';
+import { contact, ground, sunShadows } from './ground';
 import { drawRelief } from './relief';
 import { drawStyle, shadowed, walls } from './walls';
 import { drawOwn } from './own';
@@ -124,8 +125,11 @@ export function renderPlan(p: MapPlan, px: number, target?: HTMLCanvasElement, g
   const c = cv.getContext('2d')!;
   const k = px / S;
   c.setTransform(k, 0, 0, k, 0, 0);
+  const solid = derivePlan(p).walls;
   floors(c, p);
+  ground(c, p);
   drawRelief(c, p, k);
+  contact(c, p, solid);
   if (grid) {
     c.strokeStyle = 'rgba(20,14,8,.2)';
     c.lineWidth = 1.4;
@@ -141,7 +145,7 @@ export function renderPlan(p: MapPlan, px: number, target?: HTMLCanvasElement, g
   const g = planGrid(p);
   const lamps = p.things.filter((t) => shines(p, t.type));
   const centre = (t: Thing) => { const s = sizeOf(p, t); return { x: (t.i + s.w / 2) / p.cols, y: (t.j + s.h / 2) / p.rows, radius: 1.5 + Math.max(s.w, s.h) / 2 }; };
-  const shapes = lamps.length ? lightPolygons(g, derivePlan(p).walls, lamps.map(centre), planRelief(p)) : [];
+  const shapes = lamps.length ? lightPolygons(g, solid, lamps.map(centre), planRelief(p)) : [];
   const falls = new Map(lamps.map((t, n) => [t, shapes[n]]));
   const place = (t: Thing) => {
     const shape = falls.get(t);
@@ -154,6 +158,7 @@ export function renderPlan(p: MapPlan, px: number, target?: HTMLCanvasElement, g
     c.restore();
   };
   for (const t of p.things) if (thingInfo(p, t.type).flat) place(t);
+  sunShadows(c, p, solid);
   walls(c, p, k);
   const tall = (t: Thing) => (thingInfo(p, t.type).tall ? 1 : 0);
   for (const t of [...p.things].sort((a, b) => tall(a) - tall(b))) if (!thingInfo(p, t.type).flat) place(t);

@@ -215,7 +215,7 @@ export function DisplayPage() {
           </main>
         </>
       )}
-      {data && <WeatherLayer kind={data.ambience.weather} />}
+      {data && <WeatherLayer kind={data.ambience.weather} map={data.map} />}
       {data?.ambience.timer && <TimerOverlay label={data.ambience.timer.label} endsAt={data.ambience.timer.endsAt} />}
       {enc && data && data.ambience.turnSeconds > 0 && !enc.ended && enc.turnCombatantId && <TurnClock key={enc.turnCombatantId + ':' + enc.round} seconds={data.ambience.turnSeconds} name={enc.combatants.find((c) => c.id === enc.turnCombatantId)?.name ?? ''} />}
       {data && <AmbiencePlayer url={data.ambience.soundUrl} playing={data.ambience.playing} loop={data.ambience.loop} volume={data.ambience.volume} />}

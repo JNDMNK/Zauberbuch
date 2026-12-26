@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import sharp from 'sharp';
-import { addRoom, computeDaylight, computeSightArea, computeVisibility, areaMask, derivePlan, emptyPlan, findRooms, FOG_SUB, gridOf, lightAt, planGrid, samplePlans, setEdges, addWall, type MapWall, type WallStyle } from '@zauberbuch/shared';
+import { addRoom, computeDaylight, computeSightArea, computeVisibility, areaMask, derivePlan, emptyPlan, findRooms, FOG_SUB, LIGHT_PX, gridOf, lightAt, planGrid, samplePlans, setEdges, addWall, type MapWall, type WallStyle } from '@zauberbuch/shared';
 import { CSRF, createUser, resetDb } from './helpers';
 
 // 12 × 10 Felder; Haus von (2,2) bis (8,8)
@@ -122,7 +122,7 @@ describe('Karten mit überdachten Räumen', () => {
   beforeEach(async () => {
     await resetDb();
   });
-  it('neue Karten haben überdachte Räume; Spieler sehen im Dunkeln nichts und bekommen Schatten ins Bild', async () => {
+  it('neue Karten haben überdachte Räume; Spieler sehen im Dunkeln nichts und bekommen Schatten übers Bild', async () => {
     const white = `data:image/png;base64,${(await sharp({ create: { width: 480, height: 400, channels: 3, background: '#fff' } }).png().toBuffer()).toString('base64')}`;
     const dm = await createUser('meister', 'dungeonmaster');
     const frodo = await createUser('frodo');
@@ -135,8 +135,10 @@ describe('Karten mit überdachten Räumen', () => {
     const mine = async () => (await frodo.agent.get(`/api/maps/stories/${story.id}`)).body.maps[0];
     const names = async () => (await mine()).tokens.map((t: { label: string }) => t.label).sort();
     const tone = async (i: number, j: number) => {
-      const { data } = await sharp((await frodo.agent.get((await mine()).imageUrl)).body).greyscale().raw().toBuffer({ resolveWithObject: true });
-      return data[(j * 40 + 20) * 480 + i * 40 + 20];
+      // im Browser liegt das Licht multipliziert über dem Bild
+      const m = await mine();
+      const at = async (url: string, k: number) => (url ? (await sharp((await frodo.agent.get(url)).body).greyscale().raw().toBuffer())[(j * k + k / 2) * 12 * k + i * k + k / 2] : 255);
+      return ((await at(m.imageUrl, 40)) * (await at(m.lightUrl, LIGHT_PX))) / 255;
     };
     const walls = house('door');
     await put({ shown: true, autoFog: true, walls, tokens: [{ id: 'f', ...at(4, 4), label: 'Frodo', characterId: ch.id }, { id: 'o', ...at(6, 6), label: 'Ork' }] });
@@ -147,7 +149,7 @@ describe('Karten mit überdachten Räumen', () => {
     expect(await tone(3, 4)).toBeGreaterThan(245);
     expect(await tone(6, 6)).toBeLessThan(190);
     expect(await tone(6, 6)).toBeGreaterThan(140);
-    // ohne Nebel sind die Schatten ebenfalls im Bild
+    // ohne Nebel sind die Schatten ebenfalls da
     await put({ fogEnabled: false });
     expect(await tone(6, 6)).toBeLessThan(190);
     expect(await tone(0, 0)).toBeGreaterThan(245);

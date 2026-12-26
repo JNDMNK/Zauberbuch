@@ -1,6 +1,6 @@
 import { Router, type Request } from 'express';
 import type { StoryMap } from '@prisma/client';
-import { MAX_LINKS, arrivesAt, bindLinks, planPassages, wayPassage, type Passage, type PlacedLink, characterSheetSchema, computeVisibility, computeSightArea, addExplored, encodeFogDetail, decodeFogDetail, exploredMask, sightPath, FOG_SUB, type SightArea, computeDaylight, roomShade, shadeSvg, type Daylight, type LightSource, type MapSky, mapSkySchema, lightAt, sightBetween, type SightDto, gridDistance, cellAt, tokenDistanceM, tokenCells, letterBoard, letterSpot, LETTER_REACH, mapLetterSchema, type LetterKind, type MapLetter, type MapLetterDto, mapTrapSchema, mapNoteSchema, type MapTrap, type MapNote, METERS_PER_CELL, darkvisionFromText, encodeFog, type Lighting, cellIndexAt, cellRect, computeGrid, decodeFog, gridOf, mapGridSchema, mapWallSchema, doorToggleSchema, snapToGrid, type MapWall, type MapGrid, mapCreateSchema, mapMarkerSchema, mapPingSchema, mapTokenMoveSchema, mapTokenSchema, mapUpdateSchema, mapLinkSchema, mapLightSchema, mapTemplateShareSchema, mapPinInputSchema, type MapPinDto, mapTravelSchema, type MapLink, type MapLight, type MapTemplateDto, type MapMarker, type MapToken, type StoryMapDto, type MapPlan, PLAN_MAX_LIGHTS, PLAN_MAX_WALLS, derivePlan, isPlanPart, parseEdge, planLiquids, planRelief, planLevers, splitMarks, pullLever, canReach, type MapLeverDto, type MapBoardDto, BOARD_REACH, planBoards, type Relief, mapPlanSaveSchema, mapDuplicateSchema, mapPlanSchema, reframe, resizePlan, type PlanResize, type CombatNotice, hazardApplySchema } from '@zauberbuch/shared';
+import { MAX_LINKS, arrivesAt, bindLinks, planPassages, wayPassage, type Passage, type PlacedLink, characterSheetSchema, computeVisibility, computeSightArea, addExplored, encodeFogDetail, decodeFogDetail, exploredMask, sightPath, FOG_SUB, type SightArea, computeDaylight, type Daylight, type LightSource, type MapSky, mapSkySchema, lightAt, sightBetween, type SightDto, gridDistance, cellAt, tokenDistanceM, tokenCells, letterBoard, letterSpot, LETTER_REACH, mapLetterSchema, type LetterKind, type MapLetter, type MapLetterDto, mapTrapSchema, mapNoteSchema, type MapTrap, type MapNote, METERS_PER_CELL, darkvisionFromText, encodeFog, type Lighting, cellIndexAt, cellRect, computeGrid, decodeFog, gridOf, mapGridSchema, mapWallSchema, doorToggleSchema, snapToGrid, type MapWall, type MapGrid, mapCreateSchema, mapMarkerSchema, mapPingSchema, mapTokenMoveSchema, mapTokenSchema, mapUpdateSchema, mapLinkSchema, mapLightSchema, mapTemplateShareSchema, mapPinInputSchema, type MapPinDto, mapTravelSchema, type MapLink, type MapLight, type MapTemplateDto, type MapMarker, type MapToken, type StoryMapDto, type MapPlan, PLAN_MAX_LIGHTS, PLAN_MAX_WALLS, derivePlan, isPlanPart, parseEdge, planLiquids, planRelief, planLevers, splitMarks, pullLever, canReach, type MapLeverDto, type MapBoardDto, BOARD_REACH, planBoards, type Relief, mapPlanSaveSchema, mapDuplicateSchema, mapPlanSchema, reframe, resizePlan, type PlanResize, type CombatNotice, hazardApplySchema } from '@zauberbuch/shared';
 import { createHash } from 'node:crypto';
 import sharp from 'sharp';
 import { z } from 'zod';
@@ -21,6 +21,8 @@ import { withUndo } from '../lib/combatUndo';
 import { applyHp, setHidden } from './combat';
 import { syncContainers } from '../lib/containers';
 import { randomBytes } from 'node:crypto';
+import { lightImage, remember, roofOverlay, type ClosedRoof } from '../lib/mapMood';
+import { buildingsOf, glowOf, glowRadius, natureOf, roofedCells, roofedRooms, roughFloor, toCell, type MapGlow, type Roofed } from '@zauberbuch/shared';
 
 /**
  * Karten je Geschichte (Infotafel → Karten): DMs laden Karten hoch, setzen Markierungen und decken den Nebel des
@@ -287,7 +289,74 @@ interface Sight {
 }
 
 /** Tageslicht in Räumen, falls die Karte überdachte Räume hat (immer mit allen Mauern, auch unentdeckten) */
-const daylightOf = (m: StoryMap): Daylight | null => (m.indoor ? computeDaylight(gridOf(m), wallsOf(m), (m.lighting as Lighting) || 'bright', skiesOf(m)) : null);
+const daylightOf = (m: StoryMap): Daylight | null => (m.indoor ? days(version(m), () => computeDaylight(gridOf(m), wallsOf(m), (m.lighting as Lighting) || 'bright', skiesOf(m))) : null);
+const days = remember<Daylight | null>(60);
+/** Schlüssel für alles, was nur an Mauern, Licht und Raster der Karte hängt */
+const version = (m: StoryMap) => sha([m.id, m.walls, m.lighting, m.skies, m.cols, m.rows, m.cell, m.gridX0, m.gridY0].join('|'));
+const sha = (s: string) => createHash('sha1').update(s).digest('hex');
+
+// ---------------------------------------------------------------- Stimmung: Licht, Dächer, Natur
+
+const roomSets = remember<Roofed>(60);
+const roofedOf = (m: StoryMap): Roofed | null => (m.indoor ? roomSets(version(m), () => roofedRooms(gridOf(m), wallsOf(m), skiesOf(m))) : null);
+
+/** Dächer, die gerade zu sind: Die Gruppe steht auf der Karte, aber niemand im Gebäude, und jemand war schon in seiner Nähe */
+function closedRoofs(m: StoryMap, vis: Sight | null): ClosedRoof[] {
+  if (!m.roofs || !vis) return [];
+  const plan = planOf(m), roofed = plan && roofedOf(m), g = gridOf(m);
+  const party = new Set(tokensOf(m).filter((t) => t.characterId).map((t) => cellIndexAt(g, t.x, t.y)));
+  if (!roofed || !party.size) return [];
+  const fog = decodeFog(m.fog, m.cols * m.rows);
+  return buildingsOf(plan, roofed)
+    .filter((b) => !b.cells.some((n) => party.has(n)) && b.around.some((n) => fog[n]))
+    .map((building) => ({ building, now: building.around.some((n) => vis.cells[n]) }));
+}
+/** Felder unter geschlossenen Dächern, in die gerade niemand hineinsieht */
+const coveredBy = (closed: ClosedRoof[], vis: Sight | null) => new Set(closed.flatMap((r) => r.building.cells).filter((n) => !vis?.cells[n]));
+
+/** Leuchtendes: brennende Lichter und getragene Fackeln */
+function glowsOf(m: StoryMap): MapGlow[] {
+  const g = gridOf(m), plan = planOf(m), day = daylightOf(m), sky = (m.lighting || 'bright') === 'bright';
+  const at = (x: number, y: number, bright: number, type: string, rot = 0): MapGlow => {
+    const p = toCell(g, x, y);
+    return { x: p.x, y: p.y, r: glowRadius(bright), type, rot, ...((day ? day.at(p) === 'bright' : sky) && { day: true }) };
+  };
+  return [
+    ...lightsOf(m).filter((l) => l.on && l.bright > 0).map((l) => { const { type, rot } = glowOf(plan, l.id); return at(l.x, l.y, l.bright, type, rot); }),
+    ...tokensOf(m).filter((t) => (t.light ?? 0) > 0).map((t) => at(t.x, t.y, t.light, 'token')),
+  ];
+}
+const needsLight = (m: StoryMap) => (m.lighting || 'bright') !== 'bright' || (m.indoor && wallsOf(m).length > 0);
+const lightKey = (m: StoryMap, dm: boolean, vis: Sight | null) =>
+  sha([version(m), m.indoor, m.roofs, m.lights, sha(m.plan ?? ''), JSON.stringify(tokensOf(m).filter((t) => t.light || t.characterId).map((t) => [t.x, t.y, t.light, !!t.characterId])), dm ? 'dm' : `${m.fogEnabled}:${m.fog}:${m.fogDetail}:${vis ? JSON.stringify(vis.area) : ''}`].join('|'));
+const lightImages = remember<Promise<Buffer>>(60);
+const lightFor = (m: StoryMap, dm: boolean, vis: Sight | null) =>
+  lightImages(lightKey(m, dm, vis), () => {
+    const parts = decodeFogDetail(m.fogDetail);
+    return lightImage({
+      g: gridOf(m), walls: wallsOf(m), lighting: (m.lighting as Lighting) || 'bright', day: daylightOf(m), glows: glowsOf(m), relief: reliefIn(m), dm,
+      only: dm || !m.fogEnabled ? null : vis ? { cells: vis.cells, area: vis.area } : { cells: decodeFog(m.fog, m.cols * m.rows).map((v, n) => v || parts.has(n)) },
+      roofed: roofedOf(m), roofs: dm ? [] : closedRoofs(m, vis),
+    });
+  });
+
+function moodFor(m: StoryMap, dm: boolean, vis: Sight | null, covered: Set<number>): Pick<StoryMapDto, 'lightUrl' | 'glows' | 'nature' | 'dry' | 'covered' | 'roughFloor'> {
+  const plan = planOf(m), roofed = roofedOf(m), g = gridOf(m), count = m.cols * m.rows;
+  const fog = decodeFog(m.fog, count), parts = decodeFogDetail(m.fogDetail);
+  const known = (n: number) => dm || !m.fogEnabled || fog[n] || parts.has(n);
+  const inside = roofed && roofedCells(roofed);
+  // im automatischen Nebel nur, was gerade zu sehen ist: sonst verriete die Flamme, dass anderswo ein Licht anging
+  const seen = (x: number, y: number) => { const n = Math.floor(y) * m.cols + Math.floor(x); return dm || (vis ? vis.cells[n] : known(n)); };
+  const dry = inside && Array.from({ length: count }, (_, n) => (inside[n] || plan?.floor[n] === '.') && known(n) && !covered.has(n));
+  return {
+    lightUrl: needsLight(m) ? `/api/maps/${m.id}/light?v=${lightKey(m, dm, vis).slice(0, 16)}` : '',
+    glows: glowsOf(m).filter((l) => l.x >= 0 && l.y >= 0 && l.x < g.cols && l.y < g.rows && seen(l.x, l.y)),
+    nature: plan && natureOf(plan, inside, known),
+    dry: !dm && dry?.some(Boolean) ? encodeFog(dry) : '',
+    covered: covered.size ? encodeFog(Array.from({ length: count }, (_, n) => covered.has(n))) : '',
+    roughFloor: plan && m.terrain ? roughFloor(plan, dm ? m.terrain : playerTerrain(m)) : '',
+  };
+}
 /** brennende Lichtquellen: getragene und feste */
 const lampsOf = (m: StoryMap): LightSource[] => [...tokensOf(m).filter((t) => (t.light ?? 0) > 0).map((t) => ({ x: t.x, y: t.y, bright: t.light })), ...lightsOf(m).filter((l) => l.on).map((l) => ({ x: l.x, y: l.y, bright: l.bright }))];
 
@@ -408,7 +477,11 @@ async function withLetterTitles(dto: StoryMapDto, storyId: string, dm: boolean):
 
 const toDto = async (m: StoryMap, dm: boolean, own: Set<string> = new Set(), vis: Sight | null = null, userId = '') => withLetterTitles(await withBoardNames(await withLinkNames(await withPortraits(baseDto(m, dm, own, vis, userId), '/api/maps'), m.storyId, dm), m.storyId), m.storyId, dm);
 
-const baseDto = (m: StoryMap, dm: boolean, own: Set<string> = new Set(), vis: Sight | null = null, userId = ''): StoryMapDto => ({
+const baseDto = (m: StoryMap, dm: boolean, own: Set<string> = new Set(), vis: Sight | null = null, userId = ''): StoryMapDto => {
+  const covered = dm ? new Set<number>() : coveredBy(closedRoofs(m, vis), vis);
+  // unter einem geschlossenen Dach steht für Spieler nichts mehr herum, auch wenn sie den Raum schon kennen
+  const outside = covered.size ? { ...m, fog: encodeFog(decodeFog(m.fog, m.cols * m.rows).map((v, n) => v && !covered.has(n))), fogDetail: encodeFogDetail(new Map([...decodeFogDetail(m.fogDetail)].filter(([n]) => !covered.has(n)))) } : m;
+  return {
   id: m.id,
   name: m.name,
   // DMs sehen das Original, Spieler ein Bild mit eingebranntem Nebel (das Original bleibt verborgen)
@@ -424,28 +497,30 @@ const baseDto = (m: StoryMap, dm: boolean, own: Set<string> = new Set(), vis: Si
   fog: m.fog,
   fogDetail: m.fogDetail,
   // Spieler: nur sichtbare Markierungen in aufgedeckten Bereichen, ohne DM-Notiz
-  markers: dm ? markersOf(m) : playerMarkers(m),
+  markers: dm ? markersOf(m) : playerMarkers(outside),
   tokens: tokensFor(m, dm, own, vis),
-  walls: dm ? wallsOf(m) : playerWalls(m),
+  walls: dm ? wallsOf(m) : playerWalls(outside),
   autoFog: m.autoFog,
   lighting: (m.lighting as Lighting) || 'bright',
   indoor: dm && m.indoor,
   skies: dm ? skiesOf(m) : [],
+  roofs: dm && m.roofs,
+  ...moodFor(m, dm, vis, covered),
   visible: vis ? encodeFog(vis.cells) : '',
   // Spieler: steckt schon im Bild
   sight: null,
-  links: (dm ? linksOf(m) : playerLinks(m)).map((l) => ({ ...l, targetName: '' })),
+  links: (dm ? linksOf(m) : playerLinks(outside)).map((l) => ({ ...l, targetName: '' })),
   templates: templatesOf(m),
-  terrain: dm ? m.terrain : playerTerrain(m),
-  liquids: liquidsOf(m, dm),
+  terrain: dm ? m.terrain : playerTerrain(outside),
+  liquids: liquidsOf(outside, dm),
   ...reliefFor(m, dm),
   lights: dm ? lightsOf(m) : [],
   traps: dm ? trapsOf(m) : [],
   notes: dm ? notesOf(m) : [],
-  letters: mapLetters(m, dm),
+  letters: mapLetters(outside, dm),
   starts: dm ? startsOf(m) : [],
-  levers: dm ? leversOf(m) : playerLevers(m),
-  boards: boardsOf(m, dm),
+  levers: dm ? leversOf(m) : playerLevers(outside),
+  boards: boardsOf(outside, dm),
   hazards: dm ? hazardsOf(m).filter((h) => tokensOf(m).some((t) => t.id === h.tokenId)) : [],
   pins: pinsFor(m, userId),
   building: m.building,
@@ -455,7 +530,8 @@ const baseDto = (m: StoryMap, dm: boolean, own: Set<string> = new Set(), vis: Si
   weather: dm ? ((m.weather || 'keep') as StoryMapDto['weather']) : 'keep',
   plan: dm ? planOf(m) : null,
   updatedAt: m.updatedAt.toISOString(),
-});
+  };
+};
 
 
 mapsRouter.get('/stories/:storyId', async (req, res) => {
@@ -515,7 +591,7 @@ mapsRouter.post('/stories/:storyId/built', async (req, res) => {
   const links = (d.links || d.ways) && (await withTarget(storyId, null, [...(d.links ?? []), ...(d.ways ?? [])]));
   if (links) requireRoom(links);
   const walls = d.walls.map((w) => (w.kind === 'door' && d.locked?.has(w.id) ? { ...w, locked: true } : w));
-  const m = await prisma.storyMap.create({ data: { storyId, name, imageUrl, ...d.base, ...(links && { links: linksJson(links) }), indoor: true, autoFog: true, walls: JSON.stringify(walls), lights: JSON.stringify(d.lights), terrain: d.terrain } });
+  const m = await prisma.storyMap.create({ data: { storyId, name, imageUrl, ...d.base, ...(links && { links: linksJson(links) }), indoor: true, roofs: true, autoFog: true, walls: JSON.stringify(walls), lights: JSON.stringify(d.lights), terrain: d.terrain } });
   if (links?.length) await connectBack(m, plan, links);
   publishToStory(storyId, { type: 'maps', storyId });
   res.status(201).json({ map: await toDto(m, true, undefined, null, req.user!.id) });
@@ -727,6 +803,7 @@ mapsRouter.put('/:id', async (req, res) => {
       ...(input.autoFog !== undefined ? { autoFog: input.autoFog } : {}),
       ...(input.lighting !== undefined ? { lighting: input.lighting } : {}),
       ...(input.indoor !== undefined ? { indoor: input.indoor } : {}),
+      ...(input.roofs !== undefined ? { roofs: input.roofs } : {}),
       ...(input.skies !== undefined ? { skies: JSON.stringify(input.skies) } : {}),
       ...(input.links !== undefined ? { links: JSON.stringify(input.links) } : {}),
       ...(input.lights !== undefined ? { lights: JSON.stringify(input.lights) } : {}),
@@ -786,8 +863,8 @@ const FOG_COLOR = '#0b0806';
 const FOG_DIM = 0.72;
 
 /** Verdeckte Felder schwarz einbrennen (benachbarte Felder einer Zeile als ein Rechteck) */
-export async function bakeFog(image: Buffer, g: MapGrid, fog: string, area: SightArea | null = null, detail = ''): Promise<Buffer> {
-  if (area || detail) return bakeSight(image, g, fog, area, detail);
+export async function bakeFog(image: Buffer, g: MapGrid, fog: string, area: SightArea | null = null, detail = '', roof: Buffer | null = null): Promise<Buffer> {
+  if (area || detail) return bakeSight(image, g, fog, area, detail, roof);
   const meta = await sharp(image).metadata();
   const w = meta.width ?? 0;
   const h = meta.height ?? 0;
@@ -815,13 +892,13 @@ export async function bakeFog(image: Buffer, g: MapGrid, fog: string, area: Sigh
   const svg = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" shape-rendering="crispEdges"><g fill="${FOG_COLOR}">${rects.join('')}</g></svg>`);
   return burnIn(image, svg);
 }
-const burnIn = (image: Buffer, svg: Buffer) => sharp(image).composite([{ input: svg, top: 0, left: 0 }]).flatten({ background: FOG_COLOR }).jpeg({ quality: 82, mozjpeg: true }).toBuffer();
+const burnIn = (image: Buffer, ...svgs: Buffer[]) => sharp(image).composite(svgs.map((input) => ({ input, top: 0, left: 0 }))).flatten({ background: FOG_COLOR }).jpeg({ quality: 82, mozjpeg: true }).toBuffer();
 
 /**
  * Automatischer Nebel: Unerkundetes schwarz, Erkundetes abgedunkelt, der Sichtbereich frei – mit geraden Kanten statt
  * ganzer Felder. Das Erkundete liegt in Teilfeldern vor und wird beim Vergrößern geglättet.
  */
-async function bakeSight(image: Buffer, g: MapGrid, fog: string, area: SightArea | null, detail: string): Promise<Buffer> {
+async function bakeSight(image: Buffer, g: MapGrid, fog: string, area: SightArea | null, detail: string, roof: Buffer | null): Promise<Buffer> {
   const { width: w = 0, height: h = 0 } = await sharp(image).metadata();
   const W = g.cols * FOG_SUB, H = g.rows * FOG_SUB;
   const seen = exploredMask(g, decodeFog(fog, g.cols * g.rows), decodeFogDetail(detail));
@@ -845,33 +922,24 @@ async function bakeSight(image: Buffer, g: MapGrid, fog: string, area: SightArea
   const veil = `<image x="${fx(-e)}" y="${fy(-e)}" width="${fx(g.cols + e) - fx(-e)}" height="${fy(g.rows + e) - fy(-e)}" preserveAspectRatio="none" xlink:href="data:image/png;base64,${png}"/>`;
   const both = area && area.far.length > 0 && area.lit.length > 0;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${w}" height="${h}"><defs>${both ? `<clipPath id="lit"><path d="${sightPath(area.lit, fx, fy)}"/></clipPath>` : ''}<mask id="unseen" maskUnits="userSpaceOnUse" x="0" y="0" width="${w}" height="${h}"><rect width="${w}" height="${h}" fill="#fff"/>${area ? `<path d="${sightPath(area.near, fx, fy)}"/>` : ''}${both ? `<path clip-path="url(#lit)" d="${sightPath(area.far, fx, fy)}"/>` : ''}</mask></defs><g mask="url(#unseen)">${veil}</g></svg>`;
-  return burnIn(image, Buffer.from(svg));
+  return burnIn(image, Buffer.from(svg), ...(roof ? [roof] : []));
 }
 
-/** Schatten in dämmrigen und dunklen Räumen einbrennen; bei automatischem Nebel nur, wo gerade hingesehen wird (sonst verriete Erinnertes, dass anderswo eine Tür aufging) */
-async function bakeShade(image: Buffer, m: StoryMap, area: SightArea | null): Promise<Buffer | null> {
-  const day = daylightOf(m);
-  if (!day) return null;
-  const { width: w = 0, height: h = 0 } = await sharp(image).metadata();
-  const g = gridOf(m);
-  const fx = (x: number) => (g.gridX0 + x * g.cell) * w;
-  const fy = (y: number) => ((g.gridY0 + y * g.cell) / g.aspect) * h;
-  const shade = shadeSvg(roomShade(g, wallsOf(m), day, lampsOf(m), reliefIn(m)), 'shade', fx, fy);
-  const seen = area && `<clipPath id="lit"><path d="${sightPath(area.lit, fx, fy)}"/></clipPath><mask id="seen" maskUnits="userSpaceOnUse" x="0" y="0" width="${w}" height="${h}"><path fill="#fff" d="${sightPath(area.near, fx, fy)}"/><path fill="#fff" clip-path="url(#lit)" d="${sightPath(area.far, fx, fy)}"/></mask>`;
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">${seen ? `<defs>${seen}</defs><g mask="url(#seen)">${shade}</g>` : shade}</svg>`;
-  return sharp(image).composite([{ input: Buffer.from(svg), top: 0, left: 0 }]).png({ compressionLevel: 1 }).toBuffer();
-}
-
-/** Spielerbild mit eingebranntem Nebel und Schatten (vis = aktuelle Sicht bei automatischem Nebel) */
+/** Spielerbild mit eingebranntem Nebel und Dächern; das Licht kommt als eigenes Bild darüber (vis = aktuelle Sicht bei automatischem Nebel) */
 async function playerImage(m: StoryMap, vis: Sight | null): Promise<{ type: string; data: Buffer } | null> {
   const original = await originalImage(m);
   if (!original) return null;
   const key = `${m.id}:${m.updatedAt.getTime()}:${playerKey(m, vis)}`;
   let baked = cache.get(key);
   if (!baked) {
-    const lit = await bakeShade(original.data, m, vis?.area ?? null);
-    if (!m.fogEnabled && !lit) return original;
-    baked = m.fogEnabled ? await bakeFog(lit ?? original.data, gridOf(m), m.fog, vis?.area, m.fogDetail) : lit!;
+    if (!m.fogEnabled) return original;
+    const closed = closedRoofs(m, vis);
+    let roof: Buffer | null = null;
+    if (closed.length && vis) {
+      const { width = 0, height = 0 } = await sharp(original.data).metadata();
+      roof = await roofOverlay(`${version(m)}:${sha(m.plan ?? '')}`, planOf(m)!, wallsOf(m), roofedOf(m)!, closed, vis.area, width, height);
+    }
+    baked = await bakeFog(original.data, gridOf(m), m.fog, vis?.area, m.fogDetail, roof);
     for (const k of cache.keys()) if (k.startsWith(`${m.id}:`) && !k.startsWith(`${m.id}:${m.updatedAt.getTime()}:`)) cache.delete(k);
     cache.set(key, baked);
     while (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value!);
@@ -885,12 +953,16 @@ async function playerImage(m: StoryMap, vis: Sight | null): Promise<{ type: stri
 export async function displayMapDto(m: StoryMap, base: string): Promise<StoryMapDto> {
   const vis = m.autoFog && m.fogEnabled ? await visibilityOf(m, 'party') : null;
   const dto = await withLetterTitles(await withLinkNames(await withPortraits(baseDto(m, false, new Set(), vis), base), m.storyId, false), m.storyId, false);
-  return { ...dto, boards: [], imageUrl: `${base}/maps/${m.id}/image${dto.imageUrl.slice(dto.imageUrl.indexOf('?'))}` };
+  return { ...dto, boards: [], lightUrl: dto.lightUrl && `${base}/maps/${m.id}/light${dto.lightUrl.slice(dto.lightUrl.indexOf('?'))}`, imageUrl: `${base}/maps/${m.id}/image${dto.imageUrl.slice(dto.imageUrl.indexOf('?'))}` };
 }
 
 export async function displayMapImage(m: StoryMap, width?: number) {
   const vis = m.autoFog && m.fogEnabled ? await visibilityOf(m, 'party') : null;
   return sizedImage(playerKey(m, vis), width, () => playerImage(m, vis));
+}
+
+export async function displayMapLight(m: StoryMap) {
+  return lightFor(m, false, m.autoFog && m.fogEnabled ? await visibilityOf(m, 'party') : null);
 }
 
 const playerKey = (m: StoryMap, vis: Sight | null) => `p:${m.id}:${m.updatedAt.getTime()}:${createHash('sha1').update(`${m.fogEnabled}:${m.fog}:${m.fogDetail}:${vis ? JSON.stringify(vis.area) : ''}`).digest('hex')}`;
@@ -906,6 +978,18 @@ mapsRouter.get('/:id/image', async (req, res) => {
   res.setHeader('Cache-Control', 'private, max-age=31536000, immutable');
   res.setHeader('Content-Type', img.type);
   res.send(img.data);
+});
+
+/** Lichtstimmung als kleines Bild; Spielern nur dort, wo sie gerade hinsehen */
+mapsRouter.get('/:id/light', async (req, res) => {
+  const m = await prisma.storyMap.findUnique({ where: { id: String(req.params.id) } });
+  if (!m) throw notFound();
+  const dm = await access(req, m.storyId);
+  if (!dm && !m.shown) throw notFound();
+  const img = await lightFor(m, dm, !dm && m.autoFog && m.fogEnabled ? await visibilityOf(m, await ownCharacterIds(req.user!.id)) : null);
+  res.setHeader('Cache-Control', 'private, max-age=31536000, immutable');
+  res.setHeader('Content-Type', 'image/png');
+  res.send(img);
 });
 
 /** Raster an die aufgedruckte Karte anpassen (DM); der Nebel wird dabei zurückgesetzt, Figuren rasten neu ein */

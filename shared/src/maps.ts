@@ -3,6 +3,7 @@ import type { MapHazard } from './hazards';
 import type { SightArea } from './sightArea';
 import type { MapPlan } from './mapPlan';
 import type { Relief } from './relief';
+import type { MapGlow, MapNature } from './mood';
 import type { LetterKind } from './letters';
 
 /**
@@ -260,6 +261,7 @@ export const mapUpdateSchema = z
     lighting: z.enum(['bright', 'dim', 'dark']).optional(),
     /** geschlossene Räume haben ein Dach: Tageslicht nur durch Fenster und offene Türen (daylight.ts) */
     indoor: z.boolean().optional(),
+    roofs: z.boolean().optional(),
     /** Innenhöfe: je ein Punkt in einem geschlossenen Bereich ohne Dach */
     skies: z.array(mapSkySchema).max(100).optional(),
     /** Nebel: aufgedeckte Zellen als Base64-Bitfolge */
@@ -314,6 +316,18 @@ export interface StoryMapDto {
   /** Räume sind überdacht; Innenhöfe ohne Dach – nur für den DM (Spielern sind die Schatten ins Bild eingebrannt) */
   indoor: boolean;
   skies: MapSky[];
+  /** Dächer über Gebäuden, solange die Gruppe draußen ist – nur für den DM (Spielern stecken sie im Bild) */
+  roofs: boolean;
+  /** Bild mit Lichtstimmung zum Multiplizieren über das Raster, leer = überall gleich hell */
+  lightUrl: string;
+  /** Leuchtendes für Flammen und Flackern (Spieler: nur, was gerade zu sehen ist) */
+  glows: MapGlow[];
+  /** selbst gebaute Karten: Bäume, freier Himmel und Wiese (Spieler: nur erkundete Felder) */
+  nature: MapNature | null;
+  /** Felder, auf die kein Regen fällt (Spieler: nur erkundete), leer = überall freier Himmel */
+  dry: string;
+  /** Spieler: Felder unter einem geschlossenen Dach, dort stehen keine Symbole */
+  covered: string;
   /** automatischer Nebel: gerade sichtbare Felder des Betrachters (Base64-Bitfolge), sonst leer */
   visible: string;
   /** nur DM: Sichtbereich der Gruppe mit geraden Kanten (Spielern ist er ins Bild eingebrannt) */
@@ -324,6 +338,8 @@ export interface StoryMapDto {
   templates: MapTemplateDto[];
   /** schwieriges Gelände (Spieler: nur im aufgedeckten Bereich) */
   terrain: string;
+  /** davon: sieht man dem Boden schon an, ohne Schraffur */
+  roughFloor: string;
   /** selbst gebaute Karten: Flüssigkeit je Feld für die Bewegung (planLiquids; Spieler: nur erkundete Felder), sonst leer */
   liquids: string;
   /** Höhenstufen und Aufgänge selbst gebauter Karten, siehe Relief (Spieler: nur erkundete Felder), leer = flach */
