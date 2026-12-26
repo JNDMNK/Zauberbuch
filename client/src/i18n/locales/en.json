@@ -3282,7 +3282,8 @@
         "height": "Height",
         "edge": "Wall",
         "thing": "Objects",
-        "mark": "Traps, notes, start places",
+        "mark": "Traps, notes, letters",
+        "place": "Transitions, start places",
         "erase": "Eraser",
         "pan": "Move",
         "select": "Area"
@@ -3293,7 +3294,7 @@
         "height": "Pick a level and paint it onto the squares. Whoever stands higher can look down, but nobody can see up from below.",
         "edge": "Drag from point to point, straight or diagonal. Tap a wall to change its type, or to add a door or window.",
         "thing": "Tap a free square to place an object. Tap an object to select it, drag to move it.",
-        "erase": "Removes whatever you hit first: trap, note, letter, start place, object, wall, way up, or floor with its height.",
+        "erase": "Removes whatever you hit first: trap, note, letter, start place, transition, object, wall, way up, or floor with its height.",
         "pan": "Move the map. Two fingers always move and zoom.",
         "select": "Drag a frame around part of the map, or place a template."
       },
@@ -3302,9 +3303,11 @@
         "note": "Tap a spot to place a room note. Tap a note to edit it, drag to move it. Only you can see it.",
         "letter": "Tap a table, a notice board or any other spot to place a letter or note there. Tap it to edit, drag to move it. Players can read it from close by.",
         "party": "Tap squares where the party and its allies start. Tap again to remove a place, drag to move it. A fight on this map puts its tokens here; only you see the places.",
-        "foe": "Tap squares where the enemies start. Tap again to remove a place, drag to move it. A fight on this map puts its tokens here; only you see the places."
+        "foe": "Tap squares where the enemies start. Tap again to remove a place, drag to move it. A fight on this map puts its tokens here; only you see the places.",
+        "way": "Tap a spot that leads to another map, such as the end of a road or a town gate. Tap a transition or stairs to set the target, drag a transition to move it."
       },
-      "markKind": "Trap, note, letter or start place",
+      "markKind": "Trap, note or letter",
+      "placeKind": "Transition or start place",
       "marksFull": "A map cannot hold any more.",
       "heightMode": "Height or way up",
       "level": "Height level",
@@ -4027,7 +4030,9 @@
           "letters_one": "{{count}} letter or note",
           "letters_other": "{{count}} letters and notes",
           "starts_one": "{{count}} start place",
-          "starts_other": "{{count}} start places"
+          "starts_other": "{{count}} start places",
+          "ways_one": "{{count}} transition",
+          "ways_other": "{{count}} transitions"
         }
       },
       "draft": {
