@@ -95,3 +95,69 @@ test('Treppe im Editor verlinken, Rückweg an der Leiter, mit dem Kampf hinüber
   await page.getByRole('button', { name: 'Mit dem ganzen Kampf hinüber' }).click();
   await expect(page.getByRole('button', { name: 'Übergang: Schenke' })).toBeVisible();
 });
+
+test('Übergang auf freier Strecke und Startplätze im Editor festlegen', async ({ page }) => {
+  await login(page, ADMIN.username, ADMIN.password);
+  const { story } = await storyWithPlayer(page, unique('Wege'));
+  const mapOf = async (name: string) => (await call<{ maps: StoryMapDto[] }>(page.request, 'GET', `/api/maps/stories/${story.id}`)).maps.find((m) => m.name === name)!;
+  await build(page, story.id, 'Stadt');
+  await save(page);
+  await page.getByRole('button', { name: 'Alle Karten' }).click();
+  await expect(page.getByRole('button', { name: 'Neue Karte' })).toBeVisible();
+  await build(page, story.id, 'Landstraße');
+  await page.getByRole('radio', { name: 'Übergänge, Startplätze' }).click();
+  await tap(page, 22.3, 8.6);
+  const dialog = page.getByRole('dialog'), signs = page.getByTestId('builder-links');
+  await expect(dialog).toContainText('Übergang anlegen');
+  await dialog.getByLabel('Beschriftung').fill('Zur Stadt');
+  await expect(dialog.getByRole('checkbox')).toBeChecked();
+  await dialog.getByRole('button', { name: 'Speichern' }).click();
+  await expect(signs).toContainText('Zur Stadt');
+  // ein Tipp darauf bearbeitet ihn, statt einen zweiten zu setzen
+  await tap(page, 22.5, 8.5);
+  await expect(dialog).toContainText('Übergang bearbeiten');
+  await expect(dialog.getByRole('checkbox')).toBeChecked();
+  await page.keyboard.press('Escape');
+  // ziehen
+  const b = (await page.getByTestId('builder-stage').boundingBox())!, k = Math.min((b.width - 24) / COLS, (b.height - 24) / ROWS);
+  const at = (x: number, y: number) => [b.x + (b.width - COLS * k) / 2 + x * k, b.y + (b.height - ROWS * k) / 2 + y * k] as const;
+  await page.mouse.move(...at(22.5, 8.5));
+  await page.mouse.down();
+  await page.mouse.move(...at(22.5, 4.5), { steps: 5 });
+  await page.mouse.up();
+  await page.getByRole('radio', { name: 'Startplatz Gruppe' }).click();
+  await tap(page, 3.5, 8.5);
+  await page.getByRole('radio', { name: 'Startplatz Gegner' }).click();
+  await tap(page, 12.5, 8.5);
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/uebergang-editor.png` });
+  // ein zweiter Übergang, gleich wieder wegradiert
+  await page.getByRole('radio', { name: 'Übergang', exact: true }).click();
+  await tap(page, 6.5, 2.5);
+  await dialog.getByRole('button', { name: 'Speichern' }).click();
+  await expect(signs.locator('[aria-label], button')).toHaveCount(2);
+  await page.keyboard.press('8');
+  await tap(page, 6.5, 2.5);
+  await expect(signs.locator('[aria-label], button')).toHaveCount(1);
+  await page.keyboard.press('0');
+  await expect(page.getByRole('radio', { name: 'Bereich' })).toBeChecked();
+  await page.getByRole('button', { name: 'Fertig' }).click();
+  await expect(dialog).toContainText('1 Übergang');
+  await expect(dialog).toContainText('2 Startplätze');
+  await dialog.getByRole('button', { name: 'Speichern', exact: true }).click();
+  await expect(page.getByTestId('map-builder')).toHaveCount(0);
+
+  const road = await mapOf('Landstraße'), town = await mapOf('Stadt');
+  expect(road.links).toMatchObject([{ label: 'Zur Stadt', targetMapId: town.id }]);
+  expect(road.links[0].x * COLS).toBeCloseTo(22.5, 5);
+  expect(road.links[0].y * ROWS).toBeCloseTo(4.5, 5);
+  expect(road.starts.map((s) => s.side).sort()).toEqual(['foe', 'party']);
+  expect(town.links).toMatchObject([{ targetMapId: road.id, tx: road.links[0].x, ty: road.links[0].y }]);
+
+  // am Spieltisch hinüber, mit der ganzen Gruppe im Kampf
+  const { encounter } = await call(page.request, 'POST', '/api/combat/encounters', { storyId: story.id, name: 'Wegelagerer' });
+  await call(page.request, 'PATCH', `/api/combat/encounters/${encounter.id}`, { mapId: road.id });
+  await page.goto(`/combat/${encounter.id}`);
+  await page.getByRole('button', { name: /^Übergang: / }).click();
+  await page.getByRole('button', { name: 'Mit dem ganzen Kampf hinüber' }).click();
+  await expect(page.getByRole('button', { name: 'Übergang: Landstraße' })).toBeVisible();
+});
