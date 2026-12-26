@@ -1102,7 +1102,9 @@
       "wildShapeEnded": "{{name}} reverts to normal form ({{form}} dropped to 0 HP).",
       "concentrationRequested": "{{name}} must maintain concentration{{spell}} – prompt sent to the player (DC {{dc}}).",
       "concentrationKept": "{{name}} keeps concentration{{spell}}: {{total}} vs DC {{dc}}.",
-      "concentrationFailed": "{{name}} loses concentration{{spell}}: {{total}} vs DC {{dc}}."
+      "concentrationFailed": "{{name}} loses concentration{{spell}}: {{total}} vs DC {{dc}}.",
+      "recharged": "{{name}}: {{ability}} has recharged (d6: {{roll}}).",
+      "notRecharged": "{{name}}: {{ability}} does not recharge (d6: {{roll}})."
     },
     "initiativeBonus": "Initiative bonus",
     "initiativeBonusShort": "Init +",
@@ -1159,6 +1161,27 @@
     "legendary": {
       "actions": "Legendary actions",
       "resistances": "Legendary resistances"
+    },
+    "hidden": {
+      "badge": "Hidden",
+      "hint": "Players see {{name}} neither in the combat list nor on the map.",
+      "reveal": "Reveal",
+      "hide": "Hide from players",
+      "revealAll_one": "Reveal the hidden one",
+      "revealAll_other": "Reveal all {{count}}",
+      "label": "Start hidden",
+      "labelHint": "Players learn nothing until you reveal them: not in the combat list, not on the map, not in the log. For ambushes and reinforcements."
+    },
+    "abilities": {
+      "title": "Limited abilities",
+      "recharge": "Recharge {{n}}–6",
+      "recharge6": "Recharge 6",
+      "day": "{{count}}/day",
+      "state": "{{name}}: {{left}} of {{max}} left",
+      "add": "Add ability",
+      "name": "Ability name",
+      "limit": "How often",
+      "remove": "Remove {{name}}"
     }
   },
   "notifications": {
@@ -2672,7 +2695,10 @@
     "concentrationKeptHidden": "{{name}} keeps concentration",
     "concentrationFailedHidden": "{{name}} fails the concentration check",
     "loadOlder": "Load older entries",
-    "undo": "↩ Undone: {{what}}"
+    "undo": "↩ Undone: {{what}}",
+    "recharged": "{{name}}: {{ability}} has recharged (d6: {{roll}})",
+    "notRecharged": "{{name}}: {{ability}} does not recharge (d6: {{roll}})",
+    "secretHint": "Only you see this entry"
   },
   "xp": {
     "button": "Award XP",
@@ -2867,7 +2893,8 @@
       "pin": "Note pin",
       "sight": "Line of sight",
       "container": "Container",
-      "letter": "Letter or note"
+      "letter": "Letter or note",
+      "start": "Start places"
     },
     "brush": "Brush",
     "revealAll": "Reveal all",
@@ -3255,7 +3282,7 @@
         "height": "Height",
         "edge": "Wall",
         "thing": "Objects",
-        "mark": "Traps, notes, letters",
+        "mark": "Traps, notes, start places",
         "erase": "Eraser",
         "pan": "Move",
         "select": "Area"
@@ -3266,16 +3293,18 @@
         "height": "Pick a level and paint it onto the squares. Whoever stands higher can look down, but nobody can see up from below.",
         "edge": "Drag from point to point, straight or diagonal. Tap a wall to change its type, or to add a door or window.",
         "thing": "Tap a free square to place an object. Tap an object to select it, drag to move it.",
-        "erase": "Removes whatever you hit first: trap, note, letter, object, wall, way up, or floor with its height.",
+        "erase": "Removes whatever you hit first: trap, note, letter, start place, object, wall, way up, or floor with its height.",
         "pan": "Move the map. Two fingers always move and zoom.",
         "select": "Drag a frame around part of the map, or place a template."
       },
       "markHints": {
         "trap": "Tap a square to set a trap there. Tap a trap to edit it, drag to move it. Only you can see it.",
         "note": "Tap a spot to place a room note. Tap a note to edit it, drag to move it. Only you can see it.",
-        "letter": "Tap a table, a notice board or any other spot to place a letter or note there. Tap it to edit, drag to move it. Players can read it from close by."
+        "letter": "Tap a table, a notice board or any other spot to place a letter or note there. Tap it to edit, drag to move it. Players can read it from close by.",
+        "party": "Tap squares where the party and its allies start. Tap again to remove a place, drag to move it. A fight on this map puts its tokens here; only you see the places.",
+        "foe": "Tap squares where the enemies start. Tap again to remove a place, drag to move it. A fight on this map puts its tokens here; only you see the places."
       },
-      "markKind": "Trap, note or letter",
+      "markKind": "Trap, note, letter or start place",
       "marksFull": "A map cannot hold any more.",
       "heightMode": "Height or way up",
       "level": "Height level",
@@ -3341,7 +3370,9 @@
         "locked_one": "{{count}} locked",
         "locked_other": "{{count}} locked",
         "loot_one": "{{count}} filled container",
-        "loot_other": "{{count}} filled containers"
+        "loot_other": "{{count}} filled containers",
+        "starts_one": "{{count}} start place",
+        "starts_other": "{{count}} start places"
       },
       "leaveTitle": "Save changes?",
       "leaveText": "The map has changes that are not saved yet.",
@@ -3994,7 +4025,9 @@
           "notes_one": "{{count}} room note",
           "notes_other": "{{count}} room notes",
           "letters_one": "{{count}} letter or note",
-          "letters_other": "{{count}} letters and notes"
+          "letters_other": "{{count}} letters and notes",
+          "starts_one": "{{count}} start place",
+          "starts_other": "{{count}} start places"
         }
       },
       "draft": {
@@ -4054,9 +4087,20 @@
       "title": "Duplicate map",
       "copyOf": "{{name}} (copy)",
       "loot": "Copy the contents of containers too",
-      "hint": "Walls, objects, traps, notes and letters come along. Tokens and revealed areas do not. Players only see the copy once you share it.",
+      "hint": "Walls, objects, traps, notes, letters and start places come along. Tokens and revealed areas do not. Players only see the copy once you share it.",
       "do": "Create copy",
       "done": "“{{name}}” has been created."
+    },
+    "start": {
+      "party": "Party start",
+      "foe": "Enemy start",
+      "side": "Who starts here?",
+      "sides": {
+        "party": "Party",
+        "foe": "Enemies"
+      },
+      "hint": "Tap a square to set a start place, tap again to remove it. A fight on this map puts its tokens there. Only you see the places.",
+      "full": "No more start places fit on one map."
     }
   },
   "recap": {
@@ -4571,7 +4615,11 @@
     },
     "hiddenForPlayers": "The DM hasn't shared the map yet.",
     "notShown": "Players see the map once it is shared under Board → Maps.",
-    "noMaps": "No maps in this story yet (Board → Maps)."
+    "noMaps": "No maps in this story yet (Board → Maps).",
+    "place": "Move to start places",
+    "placeTitle": "Move all tokens?",
+    "placeText": "The fight is already running. All tokens whose side has start places leave their current position.",
+    "placed": "All tokens are on their start places."
   },
   "display": {
     "title": "Table display",

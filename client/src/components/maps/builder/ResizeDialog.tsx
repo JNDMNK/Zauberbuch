@@ -22,7 +22,7 @@ export function ResizeDialog({ plan, onApply, onClose }: { plan: MapPlan; onAppl
     const w = plan.cols + v.left + v.right, h = plan.rows + v.top + v.bottom;
     if (w >= PLAN_MIN && h >= PLAN_MIN && w <= PLAN_MAX && h <= PLAN_MAX) setBy(v);
   };
-  const lost = (['things', 'traps', 'notes', 'letters'] as const).flatMap((k) => {
+  const lost = (['things', 'traps', 'notes', 'letters', 'starts'] as const).flatMap((k) => {
     const count = (plan[k]?.length ?? 0) - (next[k]?.length ?? 0);
     return count > 0 ? [s(`lost.${k}`, { count })] : [];
   });

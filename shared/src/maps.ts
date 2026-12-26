@@ -141,6 +141,13 @@ export const mapNoteSchema = z.object({
 });
 export type MapNote = z.infer<typeof mapNoteSchema>;
 
+/** Startplatz (nur DM): hier stellt ein Kampf auf dieser Karte seine Figuren auf, die Gruppe (mit Verbündeten) oder die Gegner */
+export const START_SIDES = ['party', 'foe'] as const;
+export type StartSide = (typeof START_SIDES)[number];
+export const MAX_STARTS = 60;
+export const mapStartSchema = z.object({ id: z.string().min(1).max(40), x: unit, y: unit, side: z.enum(START_SIDES) });
+export type MapStart = z.infer<typeof mapStartSchema>;
+
 /** Brief oder Zettel, der auf der Karte liegt oder hängt; der Text steht im Brief selbst (letters.ts) */
 export const mapLetterSchema = z.object({
   id: z.string().min(1).max(40),
@@ -264,6 +271,7 @@ export const mapUpdateSchema = z
     traps: z.array(mapTrapSchema).max(100).optional(),
     notes: z.array(mapNoteSchema).max(200).optional(),
     letters: z.array(mapLetterSchema).max(MAX_MAP_LETTERS).optional(),
+    starts: z.array(mapStartSchema).max(MAX_STARTS).optional(),
     /** schwieriges Gelände: Zellen als Base64-Bitfolge */
     terrain: z.string().max(8000).optional(),
     /** Stockwerke: gleicher Gebäudename = eine Karte mit Ebenen */
@@ -328,6 +336,8 @@ export interface StoryMapDto {
   /** Fallen und Raumnotizen – nur für den DM */
   traps: MapTrap[];
   notes: MapNote[];
+  /** Startplätze für den Kampf – nur für den DM */
+  starts: MapStart[];
   /** Briefe und Zettel (Spieler: nur im aufgedeckten Bereich, ohne Überschrift) */
   letters: MapLetterDto[];
   /** verbundene Hebel (Spieler: nur solche, die sie umlegen dürfen, im aufgedeckten Bereich) */

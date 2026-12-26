@@ -3,6 +3,9 @@ import { Router, type Request } from 'express';
 import { z } from 'zod';
 import type { Character, CombatLog, Combatant, Encounter, EncounterTemplate, Prisma, Story, User } from '@prisma/client';
 import {
+  limitedAbilities,
+  parseAbilities,
+  type LimitedAbility,
   applyWildShapeHp,
   concentrationDc,
   boardSearchText,
@@ -68,13 +71,13 @@ import { distributeLoot } from './party';
 import { requestConcentration } from './rollRequests';
 import { recordDiceStat } from './dice';
 import { encounterMapChanged } from '../lib/ambience';
-import { removeEncounterTokens, syncEncounterTokens } from '../lib/mapCombat';
+import { moveToStarts, removeEncounterTokens, showTokens, syncEncounterTokens } from '../lib/mapCombat';
 import { currentGameNight, presentIds } from '../lib/gameNight';
 import { prisma } from '../lib/prisma';
 import { validate } from '../lib/validate';
 import { badRequest, forbidden, notFound, conflict } from '../lib/errors';
 import { requireAuth } from '../middleware/auth';
-import { storyRole, visibleStoryWhere } from '../lib/stories';
+import { dmStoryIds, storyRole, visibleStoryWhere } from '../lib/stories';
 import { publishToStory, publishToUsers, showRollOnDisplay } from '../lib/events';
 import { logCombat, logHpChange } from '../lib/combatLog';
 import { notifyUsers } from '../lib/notifications';
@@ -106,6 +109,21 @@ combatRouter.use((req, res, next) => {
   next();
 });
 const isDm = (req: Request) => encDm.get(req) === true;
+/** Verborgene Teilnehmer gibt es für Spieler nicht: nicht in der Liste, nicht am Zug, nicht im Protokoll */
+const seen = <T extends { hidden: boolean }>(req: Request, l: T[]) => (isDm(req) ? l : l.filter((c) => !c.hidden));
+
+/** Begrenzte Fähigkeiten laut Werteblock (JSON für Combatant.abilities) */
+export const abilitiesFrom = (stats: string | null | undefined): string => JSON.stringify(stats ? limitedAbilities(monsterStatsSchema.parse(safeJson(stats))) : []);
+
+/** Beitritt und Initiative protokollieren; Verborgene stehen in eigenen Einträgen nur für den DM */
+async function logJoin(encounterId: string, round: number, list: { name: string; hidden: boolean }[], rolls: (InitiativeRoll & { hidden?: boolean })[] = []) {
+  for (const secret of [false, true]) {
+    const names = list.filter((c) => c.hidden === secret).map((c) => c.name);
+    const mine = rolls.filter((r) => !!r.hidden === secret).map(({ hidden: _h, ...r }) => r);
+    if (names.length) await logCombat(encounterId, 'join', { names }, { round, secret });
+    if (mine.length) await logCombat(encounterId, 'initiative', { rolls: mine }, { round, secret });
+  }
+}
 
 type CombatantWithCharacter = Combatant & { character: (Character & { user: Pick<User, 'id' | 'username'> }) | null; template?: { stats: string } | null };
 type EncounterFull = Encounter & { story: Pick<Story, 'name' | 'advancement'>; combatants: CombatantWithCharacter[] };
@@ -179,6 +197,8 @@ function saveRequestDto(req: Request, e: EncounterFull): SaveRequestDto | null {
   const sr = savedRequest(e.saveRequest);
   if (!sr) return null;
   const dm = isDm(req);
+  // betrifft die Anforderung nur Verborgene, erfahren Spieler nichts davon
+  if (!dm && !sr.entries.some((x) => e.combatants.some((c) => c.id === x.combatantId && !c.hidden))) return null;
   return {
     id: sr.id,
     ability: sr.ability,
@@ -189,7 +209,7 @@ function saveRequestDto(req: Request, e: EncounterFull): SaveRequestDto | null {
     autoApply: !!sr.autoApply,
     entries: sr.entries.flatMap((x) => {
       const c = e.combatants.find((k) => k.id === x.combatantId);
-      if (!c) return [];
+      if (!c || (c.hidden && !dm)) return [];
       const hidden = c.kind !== 'character' && c.hideStats && !dm;
       const own = c.kind === 'character' && c.character?.userId === req.user!.id;
       const name = c.kind === 'character' && c.character ? parseSheet(c.character.data).identity.name || c.character.name : c.name;
@@ -273,14 +293,15 @@ export async function applyHp(c: Combatant, delta: number): Promise<CombatNotice
     }
   }
   await prisma.combatant.update({ where: { id: c.id }, data });
-  await logHpChange(c.encounterId, c.name, c.hpCurrent, hpCurrent, { hidden: c.hideStats });
+  const secret = c.hidden;
+  await logHpChange(c.encounterId, c.name, c.hpCurrent, hpCurrent, { hidden: c.hideStats, secret });
   for (const n of notices) {
-    if (n.type === 'concentrationCheck') await logCombat(c.encounterId, 'concentration_check', { name: n.name, dc: n.dc, note: n.note }, { hidden: c.hideStats });
+    if (n.type === 'concentrationCheck') await logCombat(c.encounterId, 'concentration_check', { name: n.name, dc: n.dc, note: n.note }, { hidden: c.hideStats, secret });
     if (n.type === 'concentrationRoll') {
-      await logCombat(c.encounterId, 'concentration_save', { name: n.name, total: n.total ?? undefined, dc: n.dc, success: !!n.success, note: n.note }, { hidden: c.hideStats });
-      if (!n.success) await logCombat(c.encounterId, 'concentration_lost', { name: n.name, note: n.note });
+      await logCombat(c.encounterId, 'concentration_save', { name: n.name, total: n.total ?? undefined, dc: n.dc, success: !!n.success, note: n.note }, { hidden: c.hideStats, secret });
+      if (!n.success) await logCombat(c.encounterId, 'concentration_lost', { name: n.name, note: n.note }, { secret });
     }
-    if (n.type === 'concentrationLost') await logCombat(c.encounterId, 'concentration_lost', { name: n.name, note: n.note });
+    if (n.type === 'concentrationLost') await logCombat(c.encounterId, 'concentration_lost', { name: n.name, note: n.note }, { secret });
   }
   return notices;
 }
@@ -341,6 +362,8 @@ function toCombatantDto(req: Request, c: CombatantWithCharacter): CombatantDto {
       plan: own || isDm(req) ? turnPlanOf(c.turnPlan) : null,
       canPlan: own,
       legendary: null,
+      hidden: false,
+      abilities: [],
     };
   }
   const hidden = c.hideStats && !isDm(req);
@@ -377,6 +400,8 @@ function toCombatantDto(req: Request, c: CombatantWithCharacter): CombatantDto {
     plan: null,
     canPlan: false,
     legendary: isDm(req) && (c.legendaryMax || c.resistMax) ? { max: c.legendaryMax, used: c.legendaryUsed, resistMax: c.resistMax, resistUsed: c.resistUsed } : null,
+    hidden: c.hidden,
+    abilities: isDm(req) ? parseAbilities(c.abilities) : [],
   };
 }
 
@@ -395,10 +420,10 @@ function toSummary(e: Encounter & { story: Pick<Story, 'name'>; _count?: { comba
 
 function toEncounterDto(req: Request, e: EncounterFull): EncounterDto {
   return {
-    ...toSummary(e),
-    turnCombatantId: e.turnCombatantId,
+    ...toSummary({ ...e, combatants: seen(req, e.combatants) }),
+    turnCombatantId: seen(req, e.combatants).some((c) => c.id === e.turnCombatantId) ? e.turnCombatantId : null,
     mapId: e.mapId,
-    combatants: e.combatants.map((c) => toCombatantDto(req, c)),
+    combatants: seen(req, e.combatants).map((c) => toCombatantDto(req, c)),
     saveRequest: saveRequestDto(req, e),
     undo: null,
     advancement: e.story.advancement === 'milestone' ? 'milestone' : 'xp',
@@ -469,7 +494,10 @@ combatRouter.get('/encounters', async (req, res) => {
     include: { story: { select: { name: true } }, _count: { select: { combatants: true } } },
     orderBy: [{ ended: 'asc' }, { updatedAt: 'desc' }],
   });
-  res.json({ encounters: list.map(toSummary) });
+  // Spieler sollen auch an der Zahl nicht merken, dass sich jemand verbirgt
+  const dmOf = new Set(await dmStoryIds(req.user!));
+  const hidden = new Map((await prisma.combatant.groupBy({ by: ['encounterId'], where: { hidden: true, encounterId: { in: list.filter((e) => !dmOf.has(e.storyId)).map((e) => e.id) } }, _count: true })).map((x) => [x.encounterId, x._count]));
+  res.json({ encounters: list.map((e) => toSummary({ ...e, _count: { combatants: e._count.combatants - (hidden.get(e.id) ?? 0) } })) });
 });
 
 /** Anzahl laufender Kämpfe (Markierung im Menü) */
@@ -591,28 +619,24 @@ async function changeTurn(req: Request, id: string, direction: 1 | -1): Promise<
       if (kept.length + expired.length > 0) await prisma.combatant.update({ where: { id: ended.c.id }, data: { conditions: JSON.stringify(kept) } });
       // sein vorgeplanter Zug ist damit erledigt
       if (ended.c.turnPlan) await prisma.combatant.update({ where: { id: ended.c.id }, data: { turnPlan: '' } });
-      for (const x of expired) notices.push({ type: 'expired', name: ended.dto.name, condition: x.condition, note: x.note });
+      for (const x of expired) {
+        notices.push({ type: 'expired', name: ended.dto.name, condition: x.condition, note: x.note });
+        await logCombat(e.id, 'expired', { name: ended.dto.name, condition: x.condition, note: x.note }, { round, secret: ended.c.hidden });
+      }
     }
   }
   await prisma.encounter.update({ where: { id: e.id }, data: { turnCombatantId: next, round } });
   // Zu Beginn des eigenen Zugs: Aktion, Bonusaktion, Reaktion und Bewegung frisch; legendäre Aktionen wieder voll
   if (direction === 1) await prisma.combatant.update({ where: { id: next }, data: { turnState: JSON.stringify(FRESH_TURN), legendaryUsed: 0 } });
-  for (const n of notices) if (n.type === 'expired') await logCombat(e.id, 'expired', { name: n.name, condition: n.condition, note: n.note }, { round });
-  await logCombat(e.id, 'turn', { name: order.find((o) => o.c.id === next)?.dto.name ?? '', back: direction === -1 }, { round });
+  const cur = order.find((o) => o.c.id === next)!;
+  await logCombat(e.id, 'turn', { name: cur.dto.name, back: direction === -1 }, { round, secret: cur.c.hidden });
+  if (direction === 1) notices.push(...(await rollRecharge(cur.c, round)));
   // Ansage: wer ist dran, wer folgt (Handy des Spielers vibriert, Tisch-Anzeige blendet groß ein)
   if (!e.ended) {
     const at = order.findIndex((o) => o.c.id === next);
-    let following: (typeof order)[number] | null = null;
-    for (let step = 1; step < order.length; step++) {
-      const cand = order[(at + step) % order.length];
-      if (eligible.includes(cand) && cand.c.id !== next) {
-        following = cand;
-        break;
-      }
-    }
-    const cur = order[at];
-    publishToStory(e.storyId, {
-      type: 'turn',
+    const after = order.map((_, step) => order[(at + step) % order.length]).slice(1).filter((o) => eligible.includes(o));
+    const announce = (following: (typeof order)[number] | undefined) => ({
+      type: 'turn' as const,
       storyId: e.storyId,
       encounterId: e.id,
       round,
@@ -621,11 +645,56 @@ async function changeTurn(req: Request, id: string, direction: 1 | -1): Promise<
       nextName: following?.dto.name ?? null,
       nextUserId: following && following.c.kind === 'character' ? (following.c.character?.userId ?? null) : null,
     });
+    const shown = after.find((o) => !o.c.hidden);
+    if (!cur.c.hidden && shown === after[0]) publishToStory(e.storyId, announce(after[0]));
+    else {
+      publishToStory(e.storyId, announce(after[0]), 'dm');
+      if (!cur.c.hidden) publishToStory(e.storyId, announce(shown), 'player');
+    }
     // beginnt der Zug in Lava oder Säure: Schadensvorschlag für den DM
     if (direction === 1 && e.mapId) await hazardOnTurn(e.mapId, cur.c);
   }
   return notices;
 }
+
+/** Aufladung zu Zugbeginn: für jede verbrauchte Fähigkeit ein W6 (nur der DM erfährt davon) */
+async function rollRecharge(c: Combatant, round: number): Promise<CombatNotice[]> {
+  const notices: Extract<CombatNotice, { type: 'recharge' }>[] = [];
+  const next = parseAbilities(c.abilities).map((a): LimitedAbility => {
+    if (a.recharge === null || !a.used) return a;
+    const roll = randomInt(1, 7);
+    notices.push({ type: 'recharge', name: c.name, ability: a.name, roll, success: roll >= a.recharge });
+    return roll >= a.recharge ? { ...a, used: 0 } : a;
+  });
+  if (!notices.length) return [];
+  await prisma.combatant.update({ where: { id: c.id }, data: { abilities: JSON.stringify(next) } });
+  for (const { name, ability, roll, success } of notices) await logCombat(c.encounterId, 'recharge', { name, ability, roll, success }, { round, secret: true });
+  return notices;
+}
+
+/** Alle Verborgenen auf einmal aufdecken (Hinterhalt, Verstärkung) */
+combatRouter.post('/encounters/:id/reveal', async (req, res) => {
+  const e = await loadEncounter(req, String(req.params.id), { manage: true });
+  const names = e.combatants.filter((c) => c.hidden).map((c) => c.name);
+  if (names.length) await withUndo(e.id, 'edit', names.join(', '), () => setHidden(e.id, e.combatants.filter((c) => c.hidden), false));
+  await touch(e.id);
+  await sendEncounter(req, res, e.id);
+});
+
+/** Verbergen oder aufdecken, samt Figuren; beim Aufdecken „betreten“ sie für alle den Kampf */
+export async function setHidden(encounterId: string, list: Pick<Combatant, 'id' | 'name'>[], hidden: boolean) {
+  const ids = list.map((c) => c.id);
+  await prisma.combatant.updateMany({ where: { id: { in: ids } }, data: { hidden } });
+  await showTokens(encounterId, ids, !hidden);
+  if (!hidden) await logCombat(encounterId, 'join', { names: list.map((c) => c.name) });
+}
+
+/** Alle Figuren auf die Startplätze der verknüpften Karte stellen */
+combatRouter.post('/encounters/:id/place', async (req, res) => {
+  const e = await loadEncounter(req, String(req.params.id), { manage: true });
+  await moveToStarts(e.id);
+  await sendEncounter(req, res, e.id);
+});
 
 /** Zug-Tracker: Aktion, Bonusaktion, Reaktion abhaken (DM oder Besitzer des Charakters) */
 combatRouter.post('/combatants/:id/turn-state', async (req, res) => {
@@ -742,20 +811,20 @@ combatRouter.post('/encounters/:id/initiative', async (req, res) => {
   const e = await loadEncounter(req, String(req.params.id), { manage: true });
   const { which } = validate(rollInitiativeSchema, req.body);
   const targets = e.combatants.filter((c) => c.kind !== 'character' && (which === 'all' || c.initiative === null));
-  const rolls: InitiativeRoll[] = [];
+  const rolls: (InitiativeRoll & { hidden: boolean })[] = [];
   await withUndo(e.id, 'initiative', '', async () => {
     for (const c of targets) {
       const roll = rollD20();
       const total = clampInitiative(roll + c.initiativeBonus);
       await prisma.combatant.update({ where: { id: c.id }, data: { initiative: total } });
-      rolls.push({ name: c.name, roll, bonus: c.initiativeBonus, total });
+      rolls.push({ name: c.name, roll, bonus: c.initiativeBonus, total, hidden: c.hidden });
     }
     if (targets.length) {
       await touch(e.id);
-      await logCombat(e.id, 'initiative', { rolls }, { round: e.round });
+      await logJoin(e.id, e.round, [], rolls);
     }
   });
-  await sendEncounter(req, res, e.id, [{ type: 'initiative', rolls }]);
+  await sendEncounter(req, res, e.id, [{ type: 'initiative', rolls: rolls.map(({ hidden: _h, ...r }) => r) }]);
 });
 
 /** Initiative anfordern (DM): Spieler, deren Charaktere noch keine Initiative haben, bekommen die Aufforderung */
@@ -899,6 +968,8 @@ combatRouter.post('/encounters/:id/monsters', async (req, res) => {
         initiativeBonus: input.initiativeBonus,
         cr: cr.slice(0, 10),
         hideStats: input.hideStats,
+        hidden: input.hidden,
+        abilities: abilitiesFrom(tpl0?.stats),
         attack: input.attack,
         description: input.description,
         damageDice: input.damageDice,
@@ -906,8 +977,7 @@ combatRouter.post('/encounters/:id/monsters', async (req, res) => {
         templateId,
       })),
     });
-    await logCombat(e.id, 'join', { names }, { round: e.round });
-    if (rolls.length) await logCombat(e.id, 'initiative', { rolls }, { round: e.round });
+    await logJoin(e.id, e.round, names.map((name) => ({ name, hidden: input.hidden })), rolls.map((r) => ({ ...r, hidden: input.hidden })));
   });
   await touch(e.id);
   await syncEncounterTokens(e.id);
@@ -944,6 +1014,7 @@ combatRouter.post('/encounters/:id/template', async (req, res) => {
       initiativeBonus: Math.max(-10, Math.min(20, c.initiativeBonus)),
       cr: c.cr,
       hideStats: c.hideStats,
+      hidden: c.hidden,
       allied: c.kind === 'ally',
       attack: c.attack,
       description: c.description,
@@ -952,6 +1023,7 @@ combatRouter.post('/encounters/:id/template', async (req, res) => {
       tactics: c.tactics,
       legendaryMax: c.legendaryMax,
       resistMax: c.resistMax,
+      abilities: parseAbilities(c.abilities).map((a) => ({ ...a, used: 0 })),
       templateId: c.templateId,
     });
     const same = groups.find((x) => JSON.stringify({ ...x, count: 1 }) === JSON.stringify(g));
@@ -970,7 +1042,7 @@ async function addTemplate(e: { id: string; round: number; combatants: { name: s
   const { groups } = templateDto(t);
   const total = groups.reduce((n, g) => n + g.count, 0);
   if (e.combatants.length + total > MAX_COMBATANTS) throw badRequest('too_many_combatants', `At most ${MAX_COMBATANTS} combatants`);
-  const known = new Set((await prisma.monsterTemplate.findMany({ where: { id: { in: groups.flatMap((g) => (g.templateId ? [g.templateId] : [])) } }, select: { id: true } })).map((x) => x.id));
+  const known = new Map((await prisma.monsterTemplate.findMany({ where: { id: { in: groups.flatMap((g) => (g.templateId ? [g.templateId] : [])) } }, select: { id: true, stats: true } })).map((x) => [x.id, x.stats]));
   const taken = new Set(e.combatants.map((c) => c.name));
   const rolls: InitiativeRoll[] = [];
   const data: Prisma.CombatantCreateManyInput[] = [];
@@ -998,6 +1070,9 @@ async function addTemplate(e: { id: string; round: number; combatants: { name: s
         initiativeBonus: g.initiativeBonus,
         cr: g.cr,
         hideStats: g.hideStats,
+        hidden: g.hidden,
+        // ältere Vorlagen kennen die Liste noch nicht
+        abilities: g.abilities ? JSON.stringify(g.abilities) : abilitiesFrom(known.get(g.templateId ?? '')),
         attack: g.attack,
         description: g.description,
         damageDice: g.damageDice,
@@ -1010,8 +1085,7 @@ async function addTemplate(e: { id: string; round: number; combatants: { name: s
     }
   }
   await prisma.combatant.createMany({ data });
-  await logCombat(e.id, 'join', { names: data.map((d) => d.name ?? '') }, { round: e.round });
-  await logCombat(e.id, 'initiative', { rolls }, { round: e.round });
+  await logJoin(e.id, e.round, data.map((d) => ({ name: d.name ?? '', hidden: !!d.hidden })), rolls.map((r, i) => ({ ...r, hidden: !!data[i].hidden })));
   return rolls;
 }
 
@@ -1047,7 +1121,7 @@ async function patchCombatant(id: string, input: CombatantUpdate) {
   const data: Prisma.CombatantUpdateInput = {};
   if (input.initiative !== undefined) data.initiative = input.initiative;
   if (input.conditions !== undefined) data.conditions = JSON.stringify(normalizeConditions(input.conditions));
-  const monsterFields = ['name', 'ac', 'initiativeBonus', 'cr', 'hpMax', 'hpCurrent', 'hideStats', 'attack', 'description', 'damageDice', 'damageType', 'legendaryMax', 'legendaryUsed', 'resistMax', 'resistUsed'] as const;
+  const monsterFields = ['name', 'ac', 'initiativeBonus', 'cr', 'hpMax', 'hpCurrent', 'hideStats', 'attack', 'description', 'damageDice', 'damageType', 'legendaryMax', 'legendaryUsed', 'resistMax', 'resistUsed', 'hidden', 'abilities'] as const;
   if (c.kind === 'character' && c.characterId && input.conditions !== undefined && !normalizeConditions(input.conditions).some((x) => x.condition === 'concentrating')) {
     // Entfernt der DM die (aus dem Bogen stammende) Konzentration, endet sie auch im Charakterbogen
     const ch = await prisma.character.findUnique({ where: { id: c.characterId }, select: { data: true, userId: true, editors: { select: { userId: true } } } });
@@ -1067,6 +1141,7 @@ async function patchCombatant(id: string, input: CombatantUpdate) {
     if (input.initiativeBonus !== undefined) data.initiativeBonus = input.initiativeBonus;
     if (input.cr !== undefined) data.cr = input.cr;
     if (input.hideStats !== undefined) data.hideStats = input.hideStats;
+    if (input.abilities !== undefined) data.abilities = JSON.stringify(input.abilities.map((a) => ({ ...a, used: Math.min(a.used ?? 0, a.max) })));
     if (input.legendaryMax !== undefined) data.legendaryMax = input.legendaryMax;
     if (input.legendaryUsed !== undefined) data.legendaryUsed = Math.min(input.legendaryUsed, input.legendaryMax ?? c.legendaryMax);
     if (input.resistMax !== undefined) data.resistMax = input.resistMax;
@@ -1086,14 +1161,16 @@ async function patchCombatant(id: string, input: CombatantUpdate) {
     if (input.hpCurrent !== undefined || input.hpMax !== undefined) data.hpCurrent = Math.min(input.hpCurrent ?? c.hpCurrent, hpMax);
   }
   await prisma.combatant.update({ where: { id: c.id }, data });
+  const secret = input.hidden ?? c.hidden;
+  if (c.kind !== 'character' && input.hidden !== undefined && input.hidden !== c.hidden) await setHidden(c.encounterId, [{ id: c.id, name: input.name ?? c.name }], input.hidden);
   if (input.conditions !== undefined) {
     const before = parseConditions(c.conditions);
     const after = normalizeConditions(input.conditions);
     const name = await combatantName(c);
-    for (const a of after) if (!before.some((b) => b.condition === a.condition)) await logCombat(c.encounterId, 'condition_on', { name, condition: a.condition, rounds: a.rounds, note: a.note });
-    for (const b of before) if (!after.some((a) => a.condition === b.condition)) await logCombat(c.encounterId, 'condition_off', { name, condition: b.condition });
+    for (const a of after) if (!before.some((b) => b.condition === a.condition)) await logCombat(c.encounterId, 'condition_on', { name, condition: a.condition, rounds: a.rounds, note: a.note }, { secret });
+    for (const b of before) if (!after.some((a) => a.condition === b.condition)) await logCombat(c.encounterId, 'condition_off', { name, condition: b.condition }, { secret });
   }
-  if (c.kind !== 'character' && data.hpCurrent !== undefined) await logHpChange(c.encounterId, input.name ?? c.name, c.hpCurrent, data.hpCurrent as number, { hidden: input.hideStats ?? c.hideStats });
+  if (c.kind !== 'character' && data.hpCurrent !== undefined) await logHpChange(c.encounterId, input.name ?? c.name, c.hpCurrent, data.hpCurrent as number, { hidden: input.hideStats ?? c.hideStats, secret });
 }
 
 /** Schaden/Heilung für Monster, begrenzt auf 0 … LP-Maximum */
@@ -1168,7 +1245,7 @@ combatRouter.delete('/combatants/:id', async (req, res) => {
   const leftName = await combatantName(c);
   await withUndo(c.encounterId, 'remove', leftName, async () => {
     await prisma.combatant.delete({ where: { id: c.id } });
-    await logCombat(c.encounterId, 'leave', { name: leftName });
+    await logCombat(c.encounterId, 'leave', { name: leftName }, { secret: c.hidden });
     await prisma.encounter.updateMany({ where: { id: c.encounterId, turnCombatantId: c.id }, data: { turnCombatantId: null } });
   });
   await touch(c.encounterId);
@@ -1194,7 +1271,7 @@ const logDto = (l: CombatLog, dm: boolean): CombatLogDto => {
   }
   // verdeckte Monster: Spieler sehen „getroffen“, aber keine Zahlen
   if (l.hidden && !dm) data = { ...data, amount: null, from: null, to: null, dc: null };
-  return { id: l.id, round: l.round, kind: l.kind as CombatLogDto['kind'], data, hidden: l.hidden, createdAt: l.createdAt.toISOString() };
+  return { id: l.id, round: l.round, kind: l.kind as CombatLogDto['kind'], data, hidden: l.hidden, secret: l.secret, createdAt: l.createdAt.toISOString() };
 };
 
 /** Protokoll samt Würfen der Geschichte während des Kampfes (verdeckte Würfe nur für DMs bzw. die Würfelnden) */
@@ -1209,7 +1286,7 @@ combatRouter.get('/encounters/:id/log', async (req, res) => {
   const cursor = typeof req.query.before === 'string' ? await prisma.combatLog.findFirst({ where: { id: req.query.before, encounterId: e.id } }) : null;
   const take = all ? 2000 : COMBAT_LOG_PAGE;
   const rows = await prisma.combatLog.findMany({
-    where: { encounterId: e.id },
+    where: { encounterId: e.id, ...(dm ? {} : { secret: false }) },
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     ...(cursor ? { cursor: { id: cursor.id }, skip: 1 } : {}),
     take: take + 1,

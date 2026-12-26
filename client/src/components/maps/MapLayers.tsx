@@ -1,6 +1,6 @@
 import { useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Bomb, Flame, FlameKindling, Joystick, Lock, Pin, Signpost, StickyNote, Trash2, X } from 'lucide-react';
+import { Bomb, Flame, FlameKindling, Joystick, Lock, Pin, Signpost, Skull, StickyNote, Trash2, Users, X } from 'lucide-react';
 import { MAP_COLORS, METERS_PER_CELL, bindLinks, gridOf, onPassage, planPassages, lightPolygons, reliefOf, sightPath, toCell, templatePath, type MapGrid, type MapLeverDto, type MapPinDto, type MapLight, type MapLink, type MapNote, type MapTrap, type StoryMapDto } from '@zauberbuch/shared';
 import { Modal } from '../Modal';
 import { MapPopover } from './MapPopover';
@@ -348,6 +348,31 @@ export function TrapsLayer({ map, editing, onEdit }: { map: MapGrid & Pick<Story
               <Bomb className="h-3.5 w-3.5" />
             </button>
           </div>
+        );
+      })}
+    </>
+  );
+}
+
+/** Startplätze für den Kampf (nur DM); getippt wird auf die Karte darunter */
+export function StartsLayer({ map, className = '' }: { map: MapGrid & Pick<StoryMapDto, 'starts'>; className?: string }) {
+  const { t } = useTranslation();
+  const g = gridOf(map);
+  return (
+    <>
+      {map.starts.map((s) => {
+        const Icon = s.side === 'party' ? Users : Skull;
+        return (
+          <span
+            key={s.id}
+            role="img"
+            aria-label={t(`maps.start.${s.side}`)}
+            className={`pointer-events-none absolute z-[2] flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-md border-2 border-dashed ${s.side === 'party' ? 'border-sky-300 bg-sky-800/70' : 'border-red-300 bg-red-900/70'} text-white ${className}`}
+            style={{ left: `${s.x * 100}%`, top: `${s.y * 100}%`, width: `${g.cell * 88}%`, aspectRatio: '1' }}
+            data-testid={`start-${s.side}`}
+          >
+            <Icon className="h-3/5 w-3/5" />
+          </span>
         );
       })}
     </>

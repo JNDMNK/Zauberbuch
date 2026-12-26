@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { blocksSight, encodeFog, MAX_MAP_LETTERS, cellAt, mapLetterSchema, mapLinkSchema, mapNoteSchema, mapTrapSchema, type MapGrid, type MapLight, type MapLeverDto, type MapBoardDto, type MapLetter, type MapLink, type MapNote, type MapToken, type MapTrap, type MapWall } from './maps';
+import { blocksSight, encodeFog, MAX_MAP_LETTERS, MAX_STARTS, mapStartSchema, type MapStart, type StartSide, cellAt, mapLetterSchema, mapLinkSchema, mapNoteSchema, mapTrapSchema, type MapGrid, type MapLight, type MapLeverDto, type MapBoardDto, type MapLetter, type MapLink, type MapNote, type MapToken, type MapTrap, type MapWall } from './maps';
 import { blockerIndex, lineOfSight } from './vision';
 import { tokenAnchor } from './tactics';
 import { MAX_HEIGHT, RAMP_KINDS, reliefOf, type RampKind, type Relief } from './relief';
@@ -126,6 +126,7 @@ const field = z.number().min(0).max(PLAN_MAX);
 const planTrapSchema = mapTrapSchema.extend({ x: field, y: field });
 const planNoteSchema = mapNoteSchema.extend({ x: field, y: field });
 const planLetterSchema = mapLetterSchema.extend({ x: field, y: field });
+const planStartSchema = mapStartSchema.extend({ x: field, y: field });
 /** Übergang im Editor: id = Kennung des Objekts (Treppe, Leiter), das zur Zielkarte führt; back = beim Speichern dort einen Rückweg anlegen */
 const planLinkSchema = mapLinkSchema.omit({ id: true, x: true, y: true }).extend({ id: z.string().regex(/^[a-z0-9]{1,20}$/), back: z.boolean().optional() });
 export type PlanLink = z.output<typeof planLinkSchema>;
@@ -156,12 +157,13 @@ const planShape = z.object({
   /** eigene Objekte, die auf dieser Karte stehen */
   own: z.record(z.string().regex(/^[a-z0-9]{1,40}$/), ownThingSchema).default({}),
   /**
-   * Fallen, Raumnotizen, Briefe und Übergänge stehen nur im Editor und beim Speichern im Bauplan. Gespeichert werden sie in
-   * StoryMap.traps, notes, letters und links, weil der DM sie auch auf der Karte ändert. Fehlt das Feld, bleiben sie dort, wie sie sind.
+   * Fallen, Raumnotizen, Briefe, Startplätze und Übergänge stehen nur im Editor und beim Speichern im Bauplan. Gespeichert werden sie in
+   * StoryMap.traps, notes, letters, starts und links, weil der DM sie auch auf der Karte ändert. Fehlt das Feld, bleiben sie dort, wie sie sind.
    */
   traps: z.array(planTrapSchema).max(100).optional(),
   notes: z.array(planNoteSchema).max(200).optional(),
   letters: z.array(planLetterSchema).max(MAX_MAP_LETTERS).optional(),
+  starts: z.array(planStartSchema).max(MAX_STARTS).optional(),
   links: z.array(planLinkSchema).max(MAX_LINKS).optional(),
   /** abgeschlossene Türen (Kennungen aus derivePlan); gespeichert wird der Zustand in StoryMap.walls */
   locked: z.array(partId).max(PLAN_MAX_WALLS).optional(),
@@ -625,23 +627,24 @@ export const setLink = (p: MapPlan, id: string, link: Omit<PlanLink, 'id'> | nul
 
 /** Übergang aus dem Bauplan, fertig für die Karte */
 export type PlacedLink = MapLink & { back?: boolean };
-export type PlanMarks = { traps: MapTrap[]; notes: MapNote[]; letters: MapLetter[] };
+export type PlanMarks = { traps: MapTrap[]; notes: MapNote[]; letters: MapLetter[]; starts: MapStart[] };
 const scaled = <T extends { x: number; y: number }>(l: T[], x: number, y: number, max: number) => l.map((m) => ({ ...m, x: Math.min(max, m.x * x), y: Math.min(max, m.y * y) }));
 /** Bauplan zum Bearbeiten öffnen: mit den Fallen, Notizen und Übergängen, die auf der Karte stehen */
-export const withMarks = (p: MapPlan, m: Omit<PlanMarks, 'letters'> & { letters?: MapLetter[]; links?: MapLink[]; walls?: MapWall[] }): MapPlan => ({
+export const withMarks = (p: MapPlan, m: Omit<PlanMarks, 'letters' | 'starts'> & { letters?: MapLetter[]; starts?: MapStart[]; links?: MapLink[]; walls?: MapWall[] }): MapPlan => ({
   ...p,
   traps: scaled(m.traps, p.cols, p.rows, PLAN_MAX),
   notes: scaled(m.notes, p.cols, p.rows, PLAN_MAX),
   letters: scaled((m.letters ?? []).map(({ id, x, y, letterId }) => ({ id, x, y, letterId })), p.cols, p.rows, PLAN_MAX),
+  starts: scaled(m.starts ?? [], p.cols, p.rows, PLAN_MAX),
   ...(m.links && { links: bindLinks(p, m.links).filter(isPlanPart).map(({ id, targetMapId, tx, ty, label }) => ({ id: id.slice(5), targetMapId, tx, ty, label })) }),
   ...(m.walls && { locked: m.walls.filter((w) => w.locked && isPlanPart(w)).map((w) => w.id) }),
 });
 /** Gegenstück beim Speichern: Bauplan ohne Fallen, Notizen, Übergänge und Schlösser, diese wieder in Anteilen des Bildes */
-export function splitMarks({ traps, notes, letters, links, locked, loot: _loot, shift: _shift, ...plan }: MapPlan): { plan: MapPlan; links?: PlacedLink[]; locked?: string[] } & Partial<PlanMarks> {
+export function splitMarks({ traps, notes, letters, starts, links, locked, loot: _loot, shift: _shift, ...plan }: MapPlan): { plan: MapPlan; links?: PlacedLink[]; locked?: string[] } & Partial<PlanMarks> {
   const at = new Map(links && planPassages(plan).map((q) => [q.id, q]));
   // Übergänge gelöschter Treppen fallen weg
   const placed = links?.flatMap((l) => (at.has(l.id) ? [{ ...l, id: `plan-${l.id}`, x: at.get(l.id)!.x, y: at.get(l.id)!.y }] : []));
-  return { plan, ...(placed && { links: placed }), ...(locked && { locked }), ...(traps && { traps: scaled(traps, 1 / plan.cols, 1 / plan.rows, 1) }), ...(notes && { notes: scaled(notes, 1 / plan.cols, 1 / plan.rows, 1) }), ...(letters && { letters: scaled(letters, 1 / plan.cols, 1 / plan.rows, 1) }) };
+  return { plan, ...(placed && { links: placed }), ...(locked && { locked }), ...(traps && { traps: scaled(traps, 1 / plan.cols, 1 / plan.rows, 1) }), ...(notes && { notes: scaled(notes, 1 / plan.cols, 1 / plan.rows, 1) }), ...(letters && { letters: scaled(letters, 1 / plan.cols, 1 / plan.rows, 1) }), ...(starts && { starts: scaled(starts, 1 / plan.cols, 1 / plan.rows, 1) }) };
 }
 /** Was sich auf der Karte geändert hat, während der Editor offen war (z. B. eine ausgelöste Falle), bleibt erhalten */
 export function mergeMarks<T extends { id: string }>(before: T[], mine: T[], live: T[]): T[] {
@@ -763,6 +766,7 @@ const fill = (i: number, j: number, w: number, h: number, f: Floor): Step => (p)
 const edge = (kind: EdgeKind | null, ...k: string[]): Step => (p) => setEdges(p, k, kind);
 const put = (type: string, i: number, j: number, rot = 0): Step => (p) => addThing(p, type, i, j, rot);
 const lift = (i: number, j: number, w: number, h: number, level: number): Step => (p) => setHeight(p, i, j, w, h, level);
+const begin = (side: StartSide, ...at: [number, number][]): Step => (p) => ({ ...p, starts: [...(p.starts ?? []), ...at.map(([i, j], n) => ({ id: `s${side}${n}`, x: i + 0.5, y: j + 0.5, side }))] });
 const climb = (kind: RampKind, ...k: string[]): Step => (p) => k.reduce((q, x) => setRamp(q, x, kind), p);
 
 /** Beispiele zum Start */
@@ -779,6 +783,7 @@ export const samplePlans: Record<'tavern' | 'crypt' | 'pass', () => MapPlan> = {
       put('fire', 15, 2), put('crate', 17, 5), put('crate', 16, 5), put('table', 14, 4),
       put('bed', 14, 6), put('bed', 16, 6), put('chest', 17, 9), put('candles', 15, 11), put('rug', 14, 9),
       put('tree', 0, 1), put('tree', 1, 10), put('tree', 19, 10), put('bush', 19, 7), put('bush', 22, 8), put('well', 20, 12), put('rock', 23, 6), put('barrel', 18, 5), put('tree', 0, 5), put('bush', 7, 13),
+      begin('party', [8, 13], [9, 13], [10, 13], [11, 13]), begin('foe', [6, 6], [8, 6], [4, 6], [11, 9]),
     ]),
   crypt: () =>
     // der Hebel an der Ostwand öffnet die Geheimtür zur Schatzkammer
@@ -791,6 +796,7 @@ export const samplePlans: Record<'tavern' | 'crypt' | 'pass', () => MapPlan> = {
       put('chest', 13, 1), put('chest', 14, 1), put('candles', 12, 3),
       put('tomb', 20, 5), put('tomb', 22, 5), put('tomb', 20, 10), put('tomb', 22, 10), put('bones', 21, 7), put('torch', 21, 11),
       put('bones', 5, 14), put('bones', 9, 15), put('rock', 10, 13), put('lever', 17, 9),
+      begin('party', [2, 8], [2, 7], [2, 9], [3, 8], [3, 7], [3, 9]), begin('foe', [21, 8], [16, 6], [11, 11], [16, 11], [21, 9], [11, 6]),
     ])),
   pass: () =>
     run(emptyPlan(24, 17, 'g'), [
@@ -799,5 +805,6 @@ export const samplePlans: Record<'tavern' | 'crypt' | 'pass', () => MapPlan> = {
       fill(3, 0, 10, 5, 'v'), fill(5, 0, 6, 3, 'n'), fill(4, 13, 7, 4, 'v'),
       climb('ramp', 'h13,6', 'h14,6', 'h12,11', 'h13,11'), climb('stairs', 'v13,2', 'h7,3', 'v11,14'), climb('climb', 'v5,1', 'h22,5'),
       put('fire', 7, 1), put('tent', 5, 14), put('bush', 1, 3), put('rock', 14, 1), put('tree', 2, 14), put('tree', 12, 15), put('tree', 22, 2), put('bush', 21, 14), put('tree', 15, 10), put('rock', 16, 4), put('bush', 0, 9), put('tree', 20, 9),
+      begin('party', [1, 7], [1, 8], [2, 7], [2, 8], [3, 7], [3, 8]), begin('foe', [20, 7], [20, 8], [7, 2], [10, 14], [21, 7], [22, 2]),
     ]),
 };

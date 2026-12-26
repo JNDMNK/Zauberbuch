@@ -62,11 +62,12 @@ describe('Größe des Bauplans ändern', () => {
 
   it('Änderungen am Spieltisch kommen auch in die verschobene Karte', () => {
     const trap = { id: 'f', x: 3.5, y: 3.5, radius: 0, label: 'Grube', note: '', armed: true, once: true, ability: null, dc: null };
-    const before: MapPlan = { ...house(), traps: [trap], notes: [], letters: [], links: [], locked: ['plan-h3,1'] };
-    const live: MapPlan = { ...before, traps: [{ ...trap, armed: false }], notes: [{ id: 'neu', x: 1, y: 1, title: 'x', text: '' }, { id: 'weg', x: 11.5, y: 7, title: 'y', text: '' }], locked: [] };
+    const before: MapPlan = { ...house(), traps: [trap], notes: [], letters: [], starts: [], links: [], locked: ['plan-h3,1'] };
+    const live: MapPlan = { ...before, traps: [{ ...trap, armed: false }], notes: [{ id: 'neu', x: 1, y: 1, title: 'x', text: '' }, { id: 'weg', x: 11.5, y: 7, title: 'y', text: '' }], starts: [{ id: 's', x: 2.5, y: 2.5, side: 'party' }, { id: 'weg', x: 11.5, y: 2.5, side: 'foe' }], locked: [] };
     const m = mergeLive(before, resizePlan(before, { left: 2, top: 0, right: -3, bottom: 0 }), live);
     expect(m.traps).toMatchObject([{ id: 'f', x: 5.5, armed: false }]);
     expect(m.notes).toMatchObject([{ id: 'neu', x: 3 }]);
+    expect(m.starts).toEqual([{ id: 's', x: 4.5, y: 2.5, side: 'party' }]);
     expect(m.locked).toEqual([]);
   });
 });
@@ -137,6 +138,20 @@ describe('Karten: Größe, Kopie, Schlösser', () => {
     // ein zweiter Editor mit dem alten Stand überschreibt die neue Größe nicht
     expect((await s.save(plan, { x: 2, y: 0, cols: 12, rows: 8 })).status).toBe(400);
     expect((await s.save(withMarks(now.plan!, now))).status).toBe(400);
+  });
+
+  it('Startplätze wandern mit und kommen in die Kopie', async () => {
+    const s = await setup();
+    await s.put({ starts: [{ id: 'p', x: 2.5 / 12, y: 2.5 / 8, side: 'party' }, { id: 'g', x: 11.5 / 12, y: 2.5 / 8, side: 'foe' }] });
+    const now = await s.get();
+    const by = { x: 2, y: 0, cols: 12, rows: 8 };
+    const { starts, ...older } = resizePlan(withMarks(now.plan!, now), { left: 2, top: 0, right: -4, bottom: 0 });
+    expect(starts).toEqual([{ id: 'p', x: 4.5, y: 2.5, side: 'party' }]);
+    // auch von einer Seite, die sie noch nicht mitschickt
+    const { map } = (await s.save(older, by)).body;
+    expect(map.starts).toMatchObject([{ id: 'p', side: 'party' }]);
+    expect([map.starts[0].x, map.starts[0].y]).toEqual([expect.closeTo(0.45), expect.closeTo(2.5 / 8)]);
+    expect((await s.dm.agent.post(`${s.url}/duplicate`).set(CSRF).send({ name: 'Kopie' })).body.map.starts).toEqual(map.starts);
   });
 
   it('Schlösser aus dem Editor; ohne Angabe bleiben die der Karte', async () => {

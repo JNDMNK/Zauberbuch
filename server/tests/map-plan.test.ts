@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { FLOORS, WALL_STYLE_KEYS, seeThrough, styleOf, addRoom, addThing, addWall, changeThing, planContainers, setOwn, swapOwn, ownThingSchema, tidyPlan, computeVisibility, decodeFog, derivePlan, edgeNear, emptyPlan, encodeFog, floorAtPoint, lineNear, mapPlanSchema, paintAt, paintFloor, planGrid, planLiquids, reachableCells, removeLine, samplePlans, setEdges, toggleHole, type MapPlan, type MapWall } from '@zauberbuch/shared';
+import { FLOORS, WALL_STYLE_KEYS, seeThrough, styleOf, addRoom, addThing, addWall, changeThing, planContainers, setOwn, swapOwn, ownThingSchema, tidyPlan, computeVisibility, decodeFog, derivePlan, edgeNear, emptyPlan, encodeFog, floorAtPoint, lineNear, mapPlanSchema, paintAt, paintFloor, planGrid, planLiquids, reachableCells, removeLine, samplePlans, splitMarks, setEdges, toggleHole, type MapPlan, type MapWall } from '@zauberbuch/shared';
 import { CSRF, createUser, prisma, resetDb } from './helpers';
 
 const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
@@ -141,12 +141,15 @@ describe('Selbst gebaute Karten speichern', () => {
 
   it('anlegen: nur DM, Mauern und Raster aus dem Plan, Spieler sehen den Plan nicht', async () => {
     const { dm, frodo, story, image } = await setup();
-    const plan = samplePlans.crypt();
-    const body = { name: 'Gruft', plan, imageUrl: await image() };
+    // Startplätze stehen nach dem Speichern neben dem Plan
+    const sample = samplePlans.crypt();
+    const { plan, starts } = splitMarks(sample);
+    const body = { name: 'Gruft', plan: sample, imageUrl: await image() };
     expect((await frodo.agent.post(`/api/maps/stories/${story.id}/built`).set(CSRF).send(body)).status).toBe(403);
     const r = await dm.agent.post(`/api/maps/stories/${story.id}/built`).set(CSRF).send(body);
     expect(r.status).toBe(201);
     expect(r.body.map).toMatchObject({ cols: 24, rows: 17, calibrated: true, plan });
+    expect(r.body.map.starts).toHaveLength(starts!.length);
     expect(r.body.map.walls).toHaveLength(derivePlan(plan).walls.length);
     await dm.agent.put(`/api/maps/${r.body.map.id}`).set(CSRF).send({ shown: true, fogEnabled: false });
     const pm = (await frodo.agent.get(`/api/maps/stories/${story.id}`)).body.maps[0];

@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Star, BookOpen, Eye, EyeOff, Handshake, Heart, Minus, Pencil, Plus, ScrollText, Shield, Skull, Swords, Tags, Trash2, UserRound, X , Brain, PawPrint } from 'lucide-react';
+import { Star, BookOpen, Eye, EyeOff, Handshake, Heart, Minus, Pencil, Plus, ScrollText, Shield, Skull, Swords, Tags, Trash2, UserRound, X , Brain, PawPrint, VenetianMask } from 'lucide-react';
 import { DamageInput, checkDamage, type DamageState } from '../DamageInput';
 import { DamageValue } from '../DamageValue';
-import { CONDITIONS, crToXp, type CombatantDto, type CombatantUpdate, type Condition, type ConditionEntry, type HealthStatus } from '@zauberbuch/shared';
+import { CONDITIONS, MAX_ABILITIES, crToXp, type LimitedAbility, type CombatantDto, type CombatantUpdate, type Condition, type ConditionEntry, type HealthStatus } from '@zauberbuch/shared';
 import { useWikiLinks } from '../wiki/WikiLinks';
 import { splitRolls } from '../../lib/monsterRolls';
 
@@ -96,6 +96,12 @@ export function CombatantCard({ c, active, manage, onUpdate, onHp, onRemove, onO
               {t('combat.openStatBlock')}
             </button>
           )}
+          {manage && c.hidden && (
+            <button type="button" className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-violet-900 px-2.5 py-0.5 text-xs font-semibold text-white hover:bg-violet-800 dark:bg-violet-300 dark:text-ink dark:hover:bg-violet-200" title={t('combat.hidden.hint', { name: c.name })} onClick={() => void onUpdate({ hidden: false })} data-testid="reveal">
+              <VenetianMask className="h-3.5 w-3.5" />
+              {t('combat.hidden.badge')} · <span className="underline underline-offset-2">{t('combat.hidden.reveal')}</span>
+            </button>
+          )}
           {c.owner && <p className="text-xs text-parchment-700 dark:text-parchment-400">{t('combat.playedBy', { name: c.owner })}</p>}
           {c.wildShape && (
             <span className="badge mt-0.5 bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200" data-testid="wild-shape-badge">
@@ -177,6 +183,7 @@ export function CombatantCard({ c, active, manage, onUpdate, onHp, onRemove, onO
       {active && <TurnTracker c={c} onTrack={onTrack} />}
       {planBox}
       {manage && isMonster && !editing && c.legendary && <LegendaryPips c={c} onUpdate={onUpdate} />}
+      {manage && isMonster && !editing && c.abilities.length > 0 && <AbilityPips c={c} onUpdate={onUpdate} />}
       {c.deathSaves && (c.hpCurrent ?? 1) <= 0 && <DeathSaves saves={c.deathSaves} canRoll={c.canDeathSave} manage={manage} onDeathSave={onDeathSave} />}
       {manage && isMonster && !editing && (c.attack || c.description || c.damage) && <DmNotes attack={c.attack} description={c.description} damage={c.damage} onRoll={onRoll} />}
       {manage && isMonster && editing && <MonsterEdit c={c} onCancel={() => setEditing(false)} onSave={async (d) => (await onUpdate(d), setEditing(false))} />}
@@ -221,6 +228,16 @@ export function CombatantCard({ c, active, manage, onUpdate, onHp, onRemove, onO
           )}
           {isMonster && (
             <>
+              <button
+                type="button"
+                className={`btn-icon ${c.hidden ? 'text-violet-800 dark:text-violet-300' : ''}`}
+                onClick={() => onUpdate({ hidden: !c.hidden })}
+                title={t(c.hidden ? 'combat.hidden.reveal' : 'combat.hidden.hide')}
+                aria-label={t('combat.hidden.hide')}
+                aria-pressed={c.hidden}
+              >
+                <VenetianMask className="h-4 w-4" />
+              </button>
               <button
                 type="button"
                 className="btn-icon"
@@ -355,11 +372,13 @@ function MonsterEdit({ c, onSave, onCancel }: { c: CombatantDto; onSave: (d: Com
   const [damage, setDamage] = useState<DamageState>({ dice: c.damage?.dice ?? '', type: c.damage?.type ?? '' });
   const [legMax, setLegMax] = useState(String(c.legendary?.max ?? 0));
   const [resMax, setResMax] = useState(String(c.legendary?.resistMax ?? 0));
+  const [abilities, setAbilities] = useState<LimitedAbility[]>(c.abilities);
   const dmg = checkDamage(damage);
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (dmg.error) return;
     void onSave({
+      abilities: abilities.map((a) => ({ ...a, name: a.name.trim(), used: Math.min(a.used, a.max) })).filter((a) => a.name),
       damageDice: dmg.value?.dice ?? null,
       damageType: dmg.value?.type ?? null,
       name: name.trim() || c.name,
@@ -415,6 +434,7 @@ function MonsterEdit({ c, onSave, onCancel }: { c: CombatantDto; onSave: (d: Com
           <input className="input !py-1 text-center" inputMode="numeric" value={resMax} onChange={(e) => setResMax(e.target.value.replace(/\D/g, '').slice(0, 1))} />
         </label>
       </div>
+      <AbilitiesEdit value={abilities} onChange={setAbilities} />
       <div className="flex justify-end gap-2">
         <button type="button" className="btn-secondary !py-1 text-sm" onClick={onCancel}>
           {t('common.cancel')}
@@ -654,6 +674,67 @@ function TurnTracker({ c, onTrack }: { c: CombatantDto; onTrack?: (input: { acti
 }
 
 /** Boss-Monster: legendäre Aktionen und Resistenzen als Punkte (Klick verbraucht bzw. gibt zurück) */
+const abilityLimit = (t: (k: string, o?: Record<string, unknown>) => string, a: Pick<LimitedAbility, 'max' | 'recharge'>) => (a.recharge === null ? t('combat.abilities.day', { count: a.max }) : a.recharge === 6 ? t('combat.abilities.recharge6') : t('combat.abilities.recharge', { n: a.recharge }));
+
+/** Begrenzte Fähigkeiten zum Abhaken: „Aufladung 5–6“ würfelt der Server zu Zugbeginn zurück, „2/Tag“ nicht */
+function AbilityPips({ c, onUpdate }: { c: CombatantDto; onUpdate: (d: CombatantUpdate) => Promise<void> }) {
+  const { t } = useTranslation();
+  const set = (n: number, used: number) => void onUpdate({ abilities: c.abilities.map((a, i) => (i === n ? { ...a, used } : a)) });
+  return (
+    <div className="rounded-lg bg-amber-50/70 px-2 py-1 dark:bg-amber-950/30" data-testid="abilities">
+      {c.abilities.map((a, n) => (
+        <div key={`${a.name}-${n}`} className="flex items-center text-sm">
+          <span className="min-w-0 flex-1 break-words">
+            <span className={a.used >= a.max ? 'text-parchment-700 line-through dark:text-parchment-400' : ''}>{a.name}</span>{' '}
+            <span className="whitespace-nowrap text-xs text-parchment-700 dark:text-parchment-400">({abilityLimit(t, a)})</span>
+          </span>
+          {Array.from({ length: a.max }, (_, i) => {
+            const left = a.max - a.used;
+            return (
+              <button key={i} type="button" className="flex h-7 w-7 shrink-0 items-center justify-center" onClick={() => set(n, i < left ? a.used + 1 : Math.max(0, a.used - 1))} aria-label={t('combat.abilities.state', { name: a.name, left, max: a.max })}>
+                <span className={`h-4 w-4 rounded-full border-2 border-amber-600 ${i < left ? 'bg-amber-500' : ''}`} />
+              </button>
+            );
+          })}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+const LIMITS = [...[5, 6, 4, 3, 2].map((recharge) => ({ max: 1, recharge })), ...[1, 2, 3, 4, 5].map((max) => ({ max, recharge: null }))];
+function AbilitiesEdit({ value, onChange }: { value: LimitedAbility[]; onChange: (l: LimitedAbility[]) => void }) {
+  const { t } = useTranslation();
+  const change = (n: number, d: Partial<LimitedAbility>) => onChange(value.map((a, i) => (i === n ? { ...a, ...d } : a)));
+  const key = (a: Pick<LimitedAbility, 'max' | 'recharge'>) => `${a.recharge ?? 'd'}-${a.max}`;
+  return (
+    <fieldset className="space-y-1">
+      <legend className="text-xs">{t('combat.abilities.title')}</legend>
+      {value.map((a, n) => (
+        <div key={n} className="flex items-center gap-1">
+          <input className="input min-w-0 flex-1 !py-1 text-sm" value={a.name} maxLength={80} onChange={(e) => change(n, { name: e.target.value })} placeholder={t('combat.abilities.name')} aria-label={t('combat.abilities.name')} />
+          <select className="input !w-auto !py-1 text-sm" value={key(a)} onChange={(e) => change(n, LIMITS.find((l) => key(l) === e.target.value) ?? {})} aria-label={t('combat.abilities.limit')}>
+            {(LIMITS.some((l) => key(l) === key(a)) ? LIMITS : [...LIMITS, a]).map((l) => (
+              <option key={key(l)} value={key(l)}>
+                {abilityLimit(t, l)}
+              </option>
+            ))}
+          </select>
+          <button type="button" className="btn-icon shrink-0" onClick={() => onChange(value.filter((_, i) => i !== n))} aria-label={t('combat.abilities.remove', { name: a.name })} title={t('combat.abilities.remove', { name: a.name })}>
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      ))}
+      {value.length < MAX_ABILITIES && (
+        <button type="button" className="btn-ghost !px-2 !py-0.5 text-xs" onClick={() => onChange([...value, { name: '', max: 1, used: 0, recharge: 5 }])}>
+          <Plus className="h-3.5 w-3.5" />
+          {t('combat.abilities.add')}
+        </button>
+      )}
+    </fieldset>
+  );
+}
+
 function LegendaryPips({ c, onUpdate }: { c: CombatantDto; onUpdate: (d: CombatantUpdate) => Promise<void> }) {
   const { t } = useTranslation();
   const l = c.legendary!;

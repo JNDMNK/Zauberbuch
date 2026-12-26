@@ -10,7 +10,7 @@ import { GroupRollDialog } from '../components/rolls/RollRequest';
 import { RandomEncounterDialog } from '../components/combat/RandomEncounter';
 import { EncounterTemplatesDialog } from '../components/combat/EncounterTemplates';
 import { useStoredFlag } from '../hooks/useStoredFlag';
-import { Send, Users, ArrowDownAZ, ArrowDownWideNarrow, ArrowLeft, BookMarked, BookCopy, ChevronLeft, Award, ChevronRight, Dices, Flag, Coins, Gauge, Handshake, Keyboard, Map as MapIcon, Pencil, Play, Plus, RotateCcw, Settings2, ShieldAlert, Skull, Trash2, Tv, Undo2, UserPlus, X } from 'lucide-react';
+import { Send, Users, ArrowDownAZ, ArrowDownWideNarrow, ArrowLeft, BookMarked, BookCopy, ChevronLeft, Award, ChevronRight, Dices, Flag, Coins, Gauge, Handshake, Keyboard, Map as MapIcon, Pencil, Play, Plus, RotateCcw, Settings2, ShieldAlert, Skull, Trash2, Tv, Undo2, UserPlus, VenetianMask, X } from 'lucide-react';
 import {
   compareByInitiative,
   gridOf,
@@ -114,7 +114,7 @@ export function EncounterPage() {
   }, [!enc]); // eslint-disable-line react-hooks/exhaustive-deps
   /** Hinweis nach „Kampf beenden“: Beute und EP nicht vergessen */
   const [wrapUp, setWrapUp] = useState(false);
-  const [confirm, setConfirm] = useState<{ kind: 'encounter' } | { kind: 'combatant'; c: CombatantDto } | null>(null);
+  const [confirm, setConfirm] = useState<{ kind: 'encounter' } | { kind: 'place' } | { kind: 'combatant'; c: CombatantDto } | null>(null);
   // Werteblock einer Vorlage aus der DM-Datenbank (nur DM)
   const [card, setCard] = useState<{ name: string; template: MonsterTemplateDto | null; error: unknown } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -355,6 +355,9 @@ export function EncounterPage() {
   const npcs = enc.combatants.filter((c) => c.kind !== 'character');
   const npcsMissing = npcs.filter((c) => c.initiative === null).length;
 
+  const hiddenCount = npcs.filter((c) => c.hidden).length;
+  const place = () => act(() => api.placeOnStarts(enc.id).then((r) => (toast.success(t('combatMap.placed')), r)));
+
   const toggleEnded = async () => {
     const ending = !enc.ended;
     await act(() => api.updateEncounter(enc.id, { ended: ending }));
@@ -366,6 +369,10 @@ export function EncounterPage() {
     if (!confirm) return;
     setBusy(true);
     try {
+      if (confirm.kind === 'place') {
+        await place();
+        return setConfirm(null);
+      }
       if (confirm.kind === 'encounter') {
         await api.deleteEncounter(enc.id);
         refreshCombatActive();
@@ -640,6 +647,12 @@ export function EncounterPage() {
                 ))}
               </div>
             )}
+            {manage && enc.mapId && !!linkedMap?.starts.length && enc.combatants.length > 0 && (
+              <button type="button" className="btn-secondary !px-2 !py-1 text-xs" onClick={() => (current ? setConfirm({ kind: 'place' }) : void place())} data-testid="place-on-starts">
+                <Flag className="h-3.5 w-3.5" />
+                {t('combatMap.place')}
+              </button>
+            )}
             {enc.mapId && mapState === 'hidden' && <span className="text-xs italic text-parchment-700 dark:text-parchment-400">{t('combatMap.hiddenForPlayers')}</span>}
             {manage && enc.mapId && linkedMap && !linkedMap.shown && <span className="text-xs text-amber-800 dark:text-amber-300">{t('combatMap.notShown')}</span>}
             {manage && storyMaps.length === 0 && <span className="text-xs italic text-parchment-700 dark:text-parchment-400">{t('combatMap.noMaps')}</span>}
@@ -663,6 +676,12 @@ export function EncounterPage() {
           <button type="button" className="btn-secondary !px-2 !py-0.5 text-xs" onClick={() => setDialog('save')} title={t('saves.templateHint')} data-testid="template-hits">
             <ShieldAlert className="h-3.5 w-3.5" />
             {t('saves.templateHits', { names: enc.combatants.filter((c) => templateHits.includes(c.id)).map((c) => c.name).join(', ') })}
+          </button>
+        )}
+        {manage && hiddenCount > 0 && (
+          <button type="button" className="btn-secondary !px-2 !py-1 text-xs" onClick={() => void act(() => api.revealAll(enc.id))} data-testid="reveal-all">
+            <VenetianMask className="h-3.5 w-3.5" />
+            {t('combat.hidden.revealAll', { count: hiddenCount })}
           </button>
         )}
         {manage && missingInitiative > 0 && <span className="text-amber-800 dark:text-amber-300">{t('combat.missingInitiative', { count: missingInitiative })}</span>}
@@ -725,7 +744,7 @@ export function EncounterPage() {
             displayState={{ kind: 'combat', id: enc.id }}
             maps={storyMaps}
             encounterId={enc.id}
-            initiative={[...enc.combatants].sort(compareByInitiative).filter((c) => c.initiative !== null).map((c) => ({ id: c.id, name: c.name, active: c.id === enc.turnCombatantId, down: c.status === 'down', kind: c.kind }))}
+            initiative={[...enc.combatants].sort(compareByInitiative).filter((c) => c.initiative !== null).map((c) => ({ id: c.id, name: c.name, active: c.id === enc.turnCombatantId, down: c.status === 'down', kind: c.kind, hidden: c.hidden }))}
             onTraveled={() => loadMap()}
             compact
             tall={view === 'map'}
@@ -853,8 +872,10 @@ export function EncounterPage() {
       )}
       <ConfirmDialog
         open={!!confirm}
-        title={confirm?.kind === 'encounter' ? t('combat.deleteTitle') : t('combat.removeTitle')}
-        message={confirm?.kind === 'encounter' ? t('combat.deleteText') : t('combat.removeText', { name: confirm?.kind === 'combatant' ? confirm.c.name : '' })}
+        title={confirm?.kind === 'place' ? t('combatMap.placeTitle') : confirm?.kind === 'encounter' ? t('combat.deleteTitle') : t('combat.removeTitle')}
+        message={confirm?.kind === 'place' ? t('combatMap.placeText') : confirm?.kind === 'encounter' ? t('combat.deleteText') : t('combat.removeText', { name: confirm?.kind === 'combatant' ? confirm.c.name : '' })}
+        confirmLabel={confirm?.kind === 'place' ? t('combatMap.place') : undefined}
+        danger={confirm?.kind !== 'place'}
         busy={busy}
         onConfirm={removeConfirmed}
         onCancel={() => setConfirm(null)}
@@ -998,6 +1019,7 @@ function AddMonsterDialog({ open, encId, storyId, allied = false, onClose, onDon
   const [description, setDescription] = useState('');
   const [damage, setDamage] = useState<DamageState>({ dice: '', type: '' });
   const [hide, setHide] = useState(true);
+  const [concealed, setConcealed] = useState(false);
   const [save, setSave] = useState(false);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
@@ -1018,6 +1040,7 @@ function AddMonsterDialog({ open, encId, storyId, allied = false, onClose, onDon
     setSave(false);
     // Verbündete sind standardmäßig offen sichtbar, Monster verdeckt
     setHide(!allied);
+    setConcealed(false);
     api
       .monsterTemplates(storyId)
       .then((r) => setTemplates(r.templates))
@@ -1054,6 +1077,7 @@ function AddMonsterDialog({ open, encId, storyId, allied = false, onClose, onDon
         cr: cr.trim(),
         rollInitiative: rollMode,
         hideStats: hide,
+        hidden: concealed,
         allied,
         attack: attack.trim(),
         description: description.trim(),
@@ -1202,6 +1226,13 @@ function AddMonsterDialog({ open, encId, storyId, allied = false, onClose, onDon
           <span>
             {t('combat.hideStatsLabel')}
             <span className="block text-xs opacity-75">{t('combat.hideStatsHint')}</span>
+          </span>
+        </label>
+        <label className="chip-check chip-check-block">
+          <input type="checkbox" checked={concealed} onChange={(e) => setConcealed(e.target.checked)} />
+          <span>
+            {t('combat.hidden.label')}
+            <span className="block text-xs opacity-75">{t('combat.hidden.labelHint')}</span>
           </span>
         </label>
         {!templateId && (

@@ -1102,7 +1102,9 @@
       "wildShapeEnded": "{{name}} verwandelt sich zurück ({{form}} auf 0 LP).",
       "concentrationRequested": "{{name}} muss die Konzentration halten{{spell}} – Aufforderung an den Spieler geschickt (SG {{dc}}).",
       "concentrationKept": "{{name}} hält die Konzentration{{spell}}: {{total}} gegen SG {{dc}}.",
-      "concentrationFailed": "{{name}} verliert die Konzentration{{spell}}: {{total}} gegen SG {{dc}}."
+      "concentrationFailed": "{{name}} verliert die Konzentration{{spell}}: {{total}} gegen SG {{dc}}.",
+      "recharged": "{{name}}: {{ability}} ist wieder aufgeladen (W6: {{roll}}).",
+      "notRecharged": "{{name}}: {{ability}} lädt nicht auf (W6: {{roll}})."
     },
     "initiativeBonus": "Initiativebonus",
     "initiativeBonusShort": "Ini +",
@@ -1159,6 +1161,27 @@
     "legendary": {
       "actions": "Legendäre Aktionen",
       "resistances": "Legendäre Resistenzen"
+    },
+    "hidden": {
+      "badge": "Verborgen",
+      "hint": "Spieler sehen {{name}} weder in der Kampfliste noch auf der Karte.",
+      "reveal": "Aufdecken",
+      "hide": "Vor Spielern verbergen",
+      "revealAll_one": "Verborgenen aufdecken",
+      "revealAll_other": "Alle {{count}} aufdecken",
+      "label": "Verborgen starten",
+      "labelHint": "Spieler erfahren nichts davon, bis du aufdeckst: nicht in der Kampfliste, nicht auf der Karte, nicht im Protokoll. Für Hinterhalte und Verstärkung."
+    },
+    "abilities": {
+      "title": "Begrenzte Fähigkeiten",
+      "recharge": "Aufladung {{n}}–6",
+      "recharge6": "Aufladung 6",
+      "day": "{{count}}/Tag",
+      "state": "{{name}}: {{left}} von {{max}} übrig",
+      "add": "Fähigkeit hinzufügen",
+      "name": "Name der Fähigkeit",
+      "limit": "Wie oft",
+      "remove": "{{name}} entfernen"
     }
   },
   "notifications": {
@@ -2672,7 +2695,10 @@
     "concentrationKeptHidden": "{{name}} hält die Konzentration",
     "concentrationFailedHidden": "{{name}} scheitert an der Konzentration",
     "loadOlder": "Ältere Einträge laden",
-    "undo": "↩ Zurückgenommen: {{what}}"
+    "undo": "↩ Zurückgenommen: {{what}}",
+    "recharged": "{{name}}: {{ability}} ist wieder aufgeladen (W6: {{roll}})",
+    "notRecharged": "{{name}}: {{ability}} lädt nicht auf (W6: {{roll}})",
+    "secretHint": "Nur du siehst diesen Eintrag"
   },
   "xp": {
     "button": "EP verteilen",
@@ -2867,7 +2893,8 @@
       "pin": "Notiz-Nadel",
       "sight": "Sichtlinie",
       "container": "Behälter",
-      "letter": "Brief oder Zettel"
+      "letter": "Brief oder Zettel",
+      "start": "Startplätze"
     },
     "brush": "Pinsel",
     "revealAll": "Alles aufdecken",
@@ -3255,7 +3282,7 @@
         "height": "Höhe",
         "edge": "Mauer",
         "thing": "Objekte",
-        "mark": "Fallen, Notizen, Briefe",
+        "mark": "Fallen, Notizen, Startplätze",
         "erase": "Radierer",
         "pan": "Bewegen",
         "select": "Bereich"
@@ -3266,16 +3293,18 @@
         "height": "Wähle eine Stufe und male sie auf die Felder. Wer höher steht, sieht hinunter, aber von unten sieht niemand hinauf.",
         "edge": "Ziehe von Punkt zu Punkt, gerade oder schräg. Ein Tipp auf eine Mauer ändert ihre Art. Türen und Fenster setzt du ebenfalls mit einem Tipp.",
         "thing": "Tippe auf ein freies Feld zum Aufstellen. Ein Tipp auf ein Objekt wählt es aus, Ziehen verschiebt es.",
-        "erase": "Entfernt, was du zuerst triffst: Falle, Notiz, Brief, Objekt, Mauer, Aufgang oder Boden samt Höhe.",
+        "erase": "Entfernt, was du zuerst triffst: Falle, Notiz, Brief, Startplatz, Objekt, Mauer, Aufgang oder Boden samt Höhe.",
         "pan": "Verschiebe die Karte. Zwei Finger verschieben und zoomen immer.",
         "select": "Ziehe einen Rahmen um ein Stück der Karte oder setze eine Vorlage ein."
       },
       "markHints": {
         "trap": "Tippe auf ein Feld, um dort eine Falle zu legen. Ein Tipp auf eine Falle bearbeitet sie, Ziehen verschiebt sie. Nur du siehst sie.",
         "note": "Tippe auf eine Stelle, um dort eine Raumnotiz zu setzen. Ein Tipp auf eine Notiz bearbeitet sie, Ziehen verschiebt sie. Nur du siehst sie.",
-        "letter": "Tippe auf einen Tisch, ein schwarzes Brett oder eine andere Stelle, um dort einen Brief oder Zettel hinzulegen. Ein Tipp darauf bearbeitet ihn, Ziehen verschiebt ihn. Spieler lesen ihn aus der Nähe."
+        "letter": "Tippe auf einen Tisch, ein schwarzes Brett oder eine andere Stelle, um dort einen Brief oder Zettel hinzulegen. Ein Tipp darauf bearbeitet ihn, Ziehen verschiebt ihn. Spieler lesen ihn aus der Nähe.",
+        "party": "Tippe auf Felder, um dort die Gruppe und ihre Verbündeten starten zu lassen. Noch ein Tipp entfernt den Platz, Ziehen verschiebt ihn. Ein Kampf auf dieser Karte stellt seine Figuren hier auf, nur du siehst die Plätze.",
+        "foe": "Tippe auf Felder, um dort die Gegner starten zu lassen. Noch ein Tipp entfernt den Platz, Ziehen verschiebt ihn. Ein Kampf auf dieser Karte stellt seine Figuren hier auf, nur du siehst die Plätze."
       },
-      "markKind": "Falle, Notiz oder Brief",
+      "markKind": "Falle, Notiz, Brief oder Startplatz",
       "marksFull": "Mehr passen nicht auf eine Karte.",
       "heightMode": "Höhe oder Aufgang",
       "level": "Höhenstufe",
@@ -3341,7 +3370,9 @@
         "locked_one": "{{count}} abgeschlossen",
         "locked_other": "{{count}} abgeschlossen",
         "loot_one": "{{count}} befüllter Behälter",
-        "loot_other": "{{count}} befüllte Behälter"
+        "loot_other": "{{count}} befüllte Behälter",
+        "starts_one": "{{count}} Startplatz",
+        "starts_other": "{{count}} Startplätze"
       },
       "leaveTitle": "Änderungen speichern?",
       "leaveText": "Die Karte hat Änderungen, die noch nicht gespeichert sind.",
@@ -3994,7 +4025,9 @@
           "notes_one": "{{count}} Raumnotiz",
           "notes_other": "{{count}} Raumnotizen",
           "letters_one": "{{count}} Brief oder Zettel",
-          "letters_other": "{{count}} Briefe und Zettel"
+          "letters_other": "{{count}} Briefe und Zettel",
+          "starts_one": "{{count}} Startplatz",
+          "starts_other": "{{count}} Startplätze"
         }
       },
       "draft": {
@@ -4054,9 +4087,20 @@
       "title": "Karte duplizieren",
       "copyOf": "{{name}} (Kopie)",
       "loot": "Inhalt der Behälter mitkopieren",
-      "hint": "Mauern, Objekte, Fallen, Notizen und Briefe kommen mit. Figuren und Aufgedecktes nicht. Spieler sehen die Kopie erst, wenn du sie freigibst.",
+      "hint": "Mauern, Objekte, Fallen, Notizen, Briefe und Startplätze kommen mit. Figuren und Aufgedecktes nicht. Spieler sehen die Kopie erst, wenn du sie freigibst.",
       "do": "Kopie anlegen",
       "done": "„{{name}}“ ist angelegt."
+    },
+    "start": {
+      "party": "Startplatz Gruppe",
+      "foe": "Startplatz Gegner",
+      "side": "Wer startet hier?",
+      "sides": {
+        "party": "Gruppe",
+        "foe": "Gegner"
+      },
+      "hint": "Tippe auf ein Feld, um dort einen Startplatz zu setzen, noch einmal, um ihn zu entfernen. Ein Kampf auf dieser Karte stellt seine Figuren dort auf. Nur du siehst die Plätze.",
+      "full": "Mehr Startplätze passen nicht auf eine Karte."
     }
   },
   "recap": {
@@ -4571,7 +4615,11 @@
     },
     "hiddenForPlayers": "Der DM hat die Karte noch nicht freigegeben.",
     "notShown": "Spieler sehen die Karte erst, wenn sie unter Infotafel → Karten freigegeben ist.",
-    "noMaps": "Noch keine Karten in dieser Geschichte (Infotafel → Karten)."
+    "noMaps": "Noch keine Karten in dieser Geschichte (Infotafel → Karten).",
+    "place": "Auf Startplätze stellen",
+    "placeTitle": "Alle Figuren umstellen?",
+    "placeText": "Der Kampf läuft schon. Alle Figuren mit Startplätzen ihrer Seite verlassen ihren jetzigen Platz.",
+    "placed": "Alle Figuren stehen auf ihren Startplätzen."
   },
   "display": {
     "title": "Tisch-Anzeige",

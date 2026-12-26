@@ -2,10 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, Bomb, BrickWall, Check, Copy, DoorClosed, DoorOpen, Eraser, Fence, Hand, Joystick, Lightbulb, Lock, Maximize, Minus, Moon, Mountain, Paintbrush, Pencil, Play, Plus, Redo2, RotateCw, Save, Scaling, Sofa, SquareDashed, Sun, Trash2, Undo2 } from 'lucide-react';
-import { containerEmpty, planContainers, planDoors, reframe, setLoot, tidyLocks, toggleLock, MAX_MAP_LETTERS, dragThing, type MapLetter, planBoards, setBoard, type QuestBoardDto, MAX_LINKS, arrivesAt, planPassages, setLink, type StoryMapDto, PIECE_MAX_LINES, PIECE_MAX_NOTES, PIECE_MAX_THINGS, PIECE_MAX_TRAPS, clampPiece, clearPiece, cutPiece, movePiece, pastePiece, pieceFits, rotatePiece, type PlanRect, type RoomTemplateDto, FLOORS, MAX_HEIGHT, RAMP_KINDS, cliffNear, levelOf, leverTargets, planLevers, planRelief, pullLever, setLever, toggleTarget, type MapNote, type MapTrap, setHeight, setRamp, type RampKind, WALL_STYLE_KEYS, seeThrough, addThing, addWall, addRoom, changeThing, addExplored, computeDaylight, roomShade, computeSightArea, computeVisibility, derivePlan, edgeNear, floorAt, lineLength, lineNear, onLine, ownIdOf, ownType, paintAt, paintFloor, parseEdge, planGrid, removeLine, removeThing, setEdges, setOwn, sizeOf, splitMarks, swapOwn, thingAt, thingInfo, tidyPlan, toggleHole, type EdgeKind, type Floor, type MapPlan, type MapSky, type MapWall, type WallStyle, type OwnThing, type OwnThingDto, type FogDetail, hazardDice, hazardOfFloor, setHazardDice } from '@zauberbuch/shared';
+import { containerEmpty, planContainers, planDoors, reframe, setLoot, tidyLocks, toggleLock, MAX_MAP_LETTERS, MAX_STARTS, type StartSide, dragThing, type MapLetter, planBoards, setBoard, type QuestBoardDto, MAX_LINKS, arrivesAt, planPassages, setLink, type StoryMapDto, PIECE_MAX_LINES, PIECE_MAX_NOTES, PIECE_MAX_THINGS, PIECE_MAX_TRAPS, clampPiece, clearPiece, cutPiece, movePiece, pastePiece, pieceFits, rotatePiece, type PlanRect, type RoomTemplateDto, FLOORS, MAX_HEIGHT, RAMP_KINDS, cliffNear, levelOf, leverTargets, planLevers, planRelief, pullLever, setLever, toggleTarget, type MapNote, type MapTrap, setHeight, setRamp, type RampKind, WALL_STYLE_KEYS, seeThrough, addThing, addWall, addRoom, changeThing, addExplored, computeDaylight, roomShade, computeSightArea, computeVisibility, derivePlan, edgeNear, floorAt, lineLength, lineNear, onLine, ownIdOf, ownType, paintAt, paintFloor, parseEdge, planGrid, removeLine, removeThing, setEdges, setOwn, sizeOf, splitMarks, swapOwn, thingAt, thingInfo, tidyPlan, toggleHole, type EdgeKind, type Floor, type MapPlan, type MapSky, type MapWall, type WallStyle, type OwnThing, type OwnThingDto, type FogDetail, hazardDice, hazardOfFloor, setHazardDice } from '@zauberbuch/shared';
 import { PlaceLetterDialog, useLetters } from '../../letters/LetterForms';
 import { PlanLetters } from '../../letters/LettersLayer';
-import { LinkDialog, LinksLayer, NoteDialog, NotesLayer, TrapDialog, TrapsLayer } from '../MapLayers';
+import { LinkDialog, LinksLayer, NoteDialog, NotesLayer, StartsLayer, TrapDialog, TrapsLayer } from '../MapLayers';
 import { cutSight, paintShade, paintVeil } from '../SightFog';
 import { errorMessage } from '../../../lib/errors';
 import { useToast } from '../../../context/ToastContext';
@@ -82,7 +82,8 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, ski
   const [sel, setSel] = useState<string | null>(null);
   /** Hebel, dessen Ziele gerade gewählt werden */
   const [wire, setWire] = useState<string | null>(null);
-  const [mark, setMark] = useState<'trap' | 'note' | 'letter'>('trap');
+  const [mark, setMark] = useState<'trap' | 'note' | 'letter' | StartSide>('trap');
+  const startSide = mark === 'party' || mark === 'foe' ? mark : null;
   /** offener Dialog einer (neuen) Falle, Notiz oder eines Briefs */
   const [trapEdit, setTrapEdit] = useState<MapTrap | null>(null);
   const [noteEdit, setNoteEdit] = useState<MapNote | null>(null);
@@ -245,7 +246,7 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, ski
   /** schwebendes Stück einsetzen; falsch, wenn die Karte dafür zu voll ist */
   const settle = () => {
     if (!float || !floated) return true;
-    if (floated.things.length > PIECE_MAX_THINGS || floated.lines.length > PIECE_MAX_LINES || (floated.traps?.length ?? 0) > PIECE_MAX_TRAPS || (floated.notes?.length ?? 0) > PIECE_MAX_NOTES || (floated.letters?.length ?? 0) > MAX_MAP_LETTERS) {
+    if (floated.things.length > PIECE_MAX_THINGS || floated.lines.length > PIECE_MAX_LINES || (floated.traps?.length ?? 0) > PIECE_MAX_TRAPS || (floated.notes?.length ?? 0) > PIECE_MAX_NOTES || (floated.letters?.length ?? 0) > MAX_MAP_LETTERS || (floated.starts?.length ?? 0) > MAX_STARTS) {
       toast.error(t('maps.builder.area.tooMuch'));
       return false;
     }
@@ -615,17 +616,18 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, ski
     if (brush === 1) return paintAt(base, p.x, p.y, floor);
     return paintFloor(base, Math.floor(p.x) - o, Math.floor(p.y) - o, brush, brush, floor);
   };
+  const startAt = (base: MapPlan, p: Pt) => base.starts?.find((m) => Math.floor(m.x) === Math.floor(p.x) && Math.floor(m.y) === Math.floor(p.y));
   /** Falle, Notiz oder Brief unter dem Zeiger, die oberste zuerst */
   const markAt = (base: MapPlan, p: Pt, max = Math.max(0.45, 16 / view!.k)) => [...(base.traps ?? []), ...(base.notes ?? []), ...(base.letters ?? [])].reverse().find((m) => Math.hypot(m.x - p.x, m.y - p.y) <= max);
-  const dropMark = (base: MapPlan, id: string): MapPlan => ({ ...base, traps: base.traps?.filter((m) => m.id !== id), notes: base.notes?.filter((m) => m.id !== id), letters: base.letters?.filter((m) => m.id !== id) });
+  const dropMark = (base: MapPlan, id: string): MapPlan => ({ ...base, traps: base.traps?.filter((m) => m.id !== id), notes: base.notes?.filter((m) => m.id !== id), letters: base.letters?.filter((m) => m.id !== id), starts: base.starts?.filter((m) => m.id !== id) });
   const shiftMark = (base: MapPlan, id: string, p: Pt): MapPlan => {
     const x = Math.max(0, Math.min(plan.cols, p.x)), y = Math.max(0, Math.min(plan.rows, p.y));
     const cell = clampCell(p);
-    return { ...base, traps: base.traps?.map((m) => (m.id === id ? { ...m, x: cell.x + 0.5, y: cell.y + 0.5 } : m)), notes: base.notes?.map((m) => (m.id === id ? { ...m, x, y } : m)), letters: base.letters?.map((m) => (m.id === id ? { ...m, x, y } : m)) };
+    return { ...base, traps: base.traps?.map((m) => (m.id === id ? { ...m, x: cell.x + 0.5, y: cell.y + 0.5 } : m)), starts: base.starts?.map((m) => (m.id === id ? { ...m, x: cell.x + 0.5, y: cell.y + 0.5 } : m)), notes: base.notes?.map((m) => (m.id === id ? { ...m, x, y } : m)), letters: base.letters?.map((m) => (m.id === id ? { ...m, x, y } : m)) };
   };
   const eraseAt = (base: MapPlan, p: Pt, what: Erased): [MapPlan, Erased] => {
     if (!inside(p)) return [base, what];
-    const m = what === null || what === 'mark' ? markAt(base, p, 0.45) : undefined;
+    const m = what === null || what === 'mark' ? (markAt(base, p, 0.45) ?? startAt(base, p)) : undefined;
     if (m) return [dropMark(base, m.id), 'mark'];
     const k = edgeNear(base, p.x, p.y, 0.2, true);
     const slant = k ? null : lineNear(base, p.x, p.y, 0.2);
@@ -700,9 +702,11 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, ski
       setLive(n);
       setGesture({ kind: 'erase', base, what });
     } else if (tool === 'mark') {
-      const m = markAt(base, p);
+      // Startplätze füllen ihr Feld; eine Falle darauf bleibt mit dem passenden Werkzeug erreichbar
+      const m = startSide ? startAt(base, p) : markAt(base, p);
       if (m) return setGesture({ kind: 'mark', base, id: m.id, from: s, dx: p.x - m.x, dy: p.y - m.y });
       const id = Date.now().toString(36), cell = clampCell(p);
+      if (startSide) return (base.starts?.length ?? 0) >= MAX_STARTS ? void toast.error(t('maps.start.full')) : commit({ ...base, starts: [...(base.starts ?? []), { id: `s${id}`, x: cell.x + 0.5, y: cell.y + 0.5, side: startSide }] });
       if (mark === 'note') return (base.notes?.length ?? 0) >= 200 ? void toast.error(t('maps.builder.marksFull')) : setNoteEdit({ id: `no${id}`, x: p.x, y: p.y, title: '', text: '' });
       if (mark === 'letter') return (base.letters?.length ?? 0) >= MAX_MAP_LETTERS ? void toast.error(t('maps.builder.marksFull')) : setLetterEdit({ id: `lt${id}`, x: p.x, y: p.y, letterId: '' });
       if ((base.traps?.length ?? 0) >= 100) return void toast.error(t('maps.builder.marksFull'));
@@ -795,7 +799,9 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, ski
       commit(gesture.a.x === b.x && gesture.a.y === b.y ? restyleAt(hist.now, gesture.from, style) : addWall(hist.now, gesture.a, b, style));
     } else if (live) commit(live);
     else if (gesture.kind === 'mark') {
-      // nur getippt: bearbeiten
+      const start = hist.now.starts?.find((m) => m.id === gesture.id);
+      // nur getippt: Startplatz entfernen oder der anderen Seite geben, alles andere bearbeiten
+      if (start) commit(start.side === mark || !startSide ? dropMark(hist.now, start.id) : { ...hist.now, starts: hist.now.starts!.map((m) => (m === start ? { ...m, side: startSide } : m)) });
       setTrapEdit(hist.now.traps?.find((m) => m.id === gesture.id) ?? null);
       setNoteEdit(hist.now.notes?.find((m) => m.id === gesture.id) ?? null);
       setLetterEdit(hist.now.letters?.find((m) => m.id === gesture.id) ?? null);
@@ -887,7 +893,7 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, ski
         {edge === 'wall' && wallsRow}
       </>
     ) : tool === 'mark' ? (
-      <Chips label={t('maps.builder.markKind')} items={[['trap', t('maps.trap.trap')], ['note', t('maps.mapNote.note')], ['letter', t('letters.letterOrNote')]]} value={mark} onPick={setMark} />
+      <Chips label={t('maps.builder.markKind')} items={[['trap', t('maps.trap.trap')], ['note', t('maps.mapNote.note')], ['letter', t('letters.letterOrNote')], ['party', t('maps.start.party')], ['foe', t('maps.start.foe')]]} value={mark} onPick={setMark} />
     ) : tool === 'thing' ? (
       <>
         {lever && <LeverPanel plan={plan} lever={lever} wiring={wiring} onWire={(on) => setWire(on ? lever.id : null)} onPlayers={(players) => commit(setLever(hist.now, lever.id, { players }))} />}
@@ -1017,9 +1023,10 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, ski
                 <LinksLayer map={{ links: shown.links.map((l) => ({ ...l, label: l.label || mapName(l.targetMapId), targetName: mapName(l.targetMapId) })) }} manage editing inCombat={false} onEdit={() => {}} onTravel={() => {}} />
               </div>
             )}
-            {view && !play && !!(plan.traps?.length || plan.notes?.length || plan.letters?.length) && (
+            {view && !play && !!(plan.traps?.length || plan.notes?.length || plan.letters?.length || plan.starts?.length) && (
               // nur Anzeige: getippt und gezogen wird auf der Zeichenfläche
               <div inert className={`pointer-events-none absolute ${tool === 'mark' || tool === 'erase' ? '' : 'opacity-60'}`} style={{ left: view.x, top: view.y, width: plan.cols * view.k, height: plan.rows * view.k }}>
+                <StartsLayer map={{ ...planGrid(plan), starts: shown.starts ?? [] }} />
                 <TrapsLayer map={{ ...planGrid(plan), traps: shown.traps ?? [] }} editing onEdit={() => {}} />
                 <NotesLayer map={{ notes: shown.notes ?? [] }} editing onEdit={() => {}} />
                 <PlanLetters letters={shown.letters ?? []} about={(id) => post?.letters.find((l) => l.id === id)} />
@@ -1161,6 +1168,7 @@ function DoneDialog({ plan, name, saving, onSave, onClose }: { plan: MapPlan; na
     ['traps', plan.traps?.length ?? 0],
     ['notes', plan.notes?.length ?? 0],
     ['letters', plan.letters?.length ?? 0],
+    ['starts', plan.starts?.length ?? 0],
   ] as const).filter(([, n]) => n > 0);
   return (
     <Modal open title={name} onClose={onClose} size="max-w-lg">

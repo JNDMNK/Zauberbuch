@@ -1,6 +1,8 @@
 import { z } from 'zod';
-import { cellAt, cellRect, gridOf, mapTokenSchema, monsterStatsSchema, sizeToCells, snapToGrid, type MapGrid, type MapToken } from '@zauberbuch/shared';
+import { cellAt, cellRect, gridOf, hazardOfFloor, mapPlanSchema, mapStartSchema, mapTokenSchema, mapWallSchema, monsterStatsSchema, planRelief, reachableCells, sizeToCells, snapToGrid, LIQUIDS, type MapGrid, type MapPlan, type MapStart, type MapToken, type StartSide } from '@zauberbuch/shared';
+import type { StoryMap } from '@prisma/client';
 import { prisma } from './prisma';
+import { badRequest } from './errors';
 import { publishToStory } from './events';
 import { updateExplored } from '../routes/maps';
 
@@ -13,12 +15,12 @@ const parseTokens = (raw: string): MapToken[] => {
 };
 
 /** Freies Feld nahe der Kartenmitte (spiralförmig), damit neue Figuren nicht übereinander stehen */
-export function freeSpot(g: MapGrid, taken: Set<string>, size: number, near?: { x: number; y: number }): { x: number; y: number } {
+export function freeSpot(g: MapGrid, taken: Set<string>, size: number, near?: { x: number; y: number }, ok?: (index: number) => boolean): { x: number; y: number } {
   const c = near ? cellAt(g, near.x, near.y) : null;
   const ci = c ? c.i : Math.floor(g.cols / 2);
   const cj = c ? c.j : Math.floor(g.rows / 2);
   const fits = (i: number, j: number) => {
-    for (let a = 0; a < size; a++) for (let b = 0; b < size; b++) if (i + a >= g.cols || j + b >= g.rows || i + a < 0 || j + b < 0 || taken.has(`${i + a},${j + b}`)) return false;
+    for (let a = 0; a < size; a++) for (let b = 0; b < size; b++) if (i + a >= g.cols || j + b >= g.rows || i + a < 0 || j + b < 0 || taken.has(`${i + a},${j + b}`) || (ok && !ok((j + b) * g.cols + i + a))) return false;
     return true;
   };
   for (let r = 0; r < Math.max(g.cols, g.rows); r++)
@@ -33,7 +35,8 @@ export function freeSpot(g: MapGrid, taken: Set<string>, size: number, near?: { 
         const br = cellRect(g, i + size - 1, j + size - 1);
         return snapToGrid(g, (tl.x0 + br.x1) / 2, (tl.y0 + br.y1) / 2, size);
       }
-  return { x: 0.5, y: 0.5 };
+  // nirgends guter Boden frei: dann irgendwo
+  return ok ? freeSpot(g, taken, size, near) : { x: 0.5, y: 0.5 };
 }
 
 /** belegte Felder einer Figur */
@@ -43,9 +46,108 @@ export function occupy(g: MapGrid, t: MapToken, taken: Set<string>) {
   for (let a = 0; a < t.size; a++) for (let b = 0; b < t.size; b++) taken.add(`${c.i + a},${c.j + b}`);
 }
 
+const list = <S extends z.ZodType>(raw: string, schema: S): z.output<S>[] => {
+  try {
+    return z.array(schema).parse(JSON.parse(raw));
+  } catch {
+    return [];
+  }
+};
+export const startsOf = (m: Pick<StoryMap, 'starts'>): MapStart[] => list(m.starts, mapStartSchema);
+export const sideOf = (kind: string): StartSide => (kind === 'monster' ? 'foe' : 'party');
+/** So weit (in Metern) reicht ein Startplatz, wenn mehr Figuren als Plätze da sind */
+const START_REACH = 18;
+
+/**
+ * Aufstellung auf einer Karte: eine Figur je Startplatz ihrer Seite, weitere daneben im selben Raum (nicht hinter Mauern
+ * oder geschlossenen Türen). Ohne Startplätze nahe der Kartenmitte. Fels, Wasser, Abgrund, Lava und Säure bleiben frei,
+ * außer der DM hat den Startplatz selbst dorthin gelegt.
+ */
+function placer(m: StoryMap, taken: Set<string>) {
+  const g = gridOf(m);
+  let plan: MapPlan | null = null;
+  try {
+    plan = m.plan ? mapPlanSchema.parse(JSON.parse(m.plan)) : null;
+  } catch {
+    plan = null;
+  }
+  const dry = (n: number) => {
+    const f = plan!.floor[n];
+    return f !== '.' && f !== 'N' && !(LIQUIDS as readonly string[]).includes(f) && !hazardOfFloor(f);
+  };
+  const ok = plan ? dry : undefined;
+  const walls = list(m.walls, mapWallSchema), relief = plan && planRelief(plan);
+  const starts = startsOf(m).map((s) => ({ ...s, used: 0, cell: cellAt(g, s.x, s.y) }));
+  const near = new Map<string, Map<number, number>>();
+  const around = (s: MapStart) => {
+    if (!near.has(s.id)) near.set(s.id, reachableCells(g, walls, { ...snapToGrid(g, s.x, s.y, 1), size: 1 }, START_REACH, ok, undefined, relief));
+    return near.get(s.id)!;
+  };
+  const isFree = (i: number, j: number) => i >= 0 && j >= 0 && i < g.cols && j < g.rows && !taken.has(`${i},${j}`);
+  return (side: StartSide, size: number): { x: number; y: number } => {
+    let best: { score: number; i: number; j: number; start: (typeof starts)[number] } | null = null;
+    const mine = starts.filter((s) => s.side === side && s.cell).sort((a, b) => a.used - b.used);
+    // der Normalfall zuerst: ein freier Platz für eine Figur, die auf ein Feld passt
+    const direct = size === 1 ? mine.find((s) => isFree(s.cell!.i, s.cell!.j)) : undefined;
+    if (direct) best = { score: 0, ...direct.cell!, start: direct };
+    else
+      for (const s of mine) {
+        const reach = around(s);
+        for (const k of reach.keys()) {
+          const i = k % g.cols, j = Math.floor(k / g.cols);
+          let score = Infinity;
+          for (let a = 0; a < size; a++)
+            for (let b = 0; b < size; b++) {
+              const d = isFree(i + a, j + b) ? reach.get((j + b) * g.cols + i + a) : undefined;
+              score = d === undefined ? NaN : Math.min(score, d);
+            }
+          // bei gleichem Weg das Feld, das dem Startplatz am nächsten liegt
+          score += Math.hypot(i + (size - 1) / 2 - s.cell!.i, j + (size - 1) / 2 - s.cell!.j) / 1000;
+          if (score < (best?.score ?? Infinity)) best = { score, i, j, start: s };
+        }
+      }
+    if (!best) return freeSpot(g, taken, size, mine[0], ok);
+    best.start.used++;
+    for (let a = 0; a < size; a++) for (let b = 0; b < size; b++) taken.add(`${best.i + a},${best.j + b}`);
+    const tl = cellRect(g, best.i, best.j), br = cellRect(g, best.i + size - 1, best.j + size - 1);
+    return snapToGrid(g, (tl.x0 + br.x1) / 2, (tl.y0 + br.y1) / 2, size);
+  };
+}
+
+/** Alle Figuren eines Kampfs auf die Startplätze ihrer Seite stellen; ohne Plätze bleibt eine Seite, wo sie ist */
+export async function moveToStarts(encounterId: string) {
+  await syncEncounterTokens(encounterId);
+  const e = await prisma.encounter.findUnique({ where: { id: encounterId }, include: { map: true, combatants: { orderBy: { createdAt: 'asc' }, select: { id: true, kind: true } } } });
+  const sides = new Set(e?.map ? startsOf(e.map).map((s) => s.side) : []);
+  if (!e?.map || !sides.size) throw badRequest('no_starts', 'The map has no start places');
+  const g = gridOf(e.map);
+  const tokens = parseTokens(e.map.tokens);
+  const side = new Map(e.combatants.filter((c) => sides.has(sideOf(c.kind))).map((c) => [c.id, sideOf(c.kind)]));
+  const taken = new Set<string>();
+  for (const t of tokens) if (!side.has(t.combatantId ?? '')) occupy(g, t, taken);
+  const place = placer(e.map, taken);
+  const at = new Map(e.combatants.flatMap((c) => {
+    const t = side.has(c.id) && tokens.find((x) => x.combatantId === c.id);
+    return t ? [[t.id, place(side.get(c.id)!, t.size)] as const] : [];
+  }));
+  await updateExplored(await prisma.storyMap.update({ where: { id: e.map.id }, data: { tokens: JSON.stringify(tokens.map((t) => ({ ...t, ...at.get(t.id) }))) } }));
+  publishToStory(e.storyId, { type: 'maps', storyId: e.storyId });
+}
+
+/** Figuren zu verborgenen bzw. aufgedeckten Teilnehmern passend aus- oder einblenden */
+export async function showTokens(encounterId: string, combatantIds: string[], visible: boolean) {
+  const e = await prisma.encounter.findUnique({ where: { id: encounterId }, select: { storyId: true, map: { select: { id: true, tokens: true } } } });
+  if (!e?.map || !combatantIds.length) return;
+  const tokens = parseTokens(e.map.tokens);
+  if (!tokens.some((t) => combatantIds.includes(t.combatantId ?? '') && t.visible !== visible)) return;
+  await prisma.storyMap.update({ where: { id: e.map.id }, data: { tokens: JSON.stringify(tokens.map((t) => (combatantIds.includes(t.combatantId ?? '') ? { ...t, visible } : t))) } });
+  publishToStory(e.storyId, { type: 'maps', storyId: e.storyId });
+}
+
 /**
  * Figuren eines Kampfs auf der verknüpften Karte abgleichen: fehlende Teilnehmer bekommen eine Figur (Spieler blau,
- * Verbündete grün, Monster rot; Größe aus der Monster-Datenbank), Figuren entfernter Teilnehmer verschwinden.
+ * Verbündete grün, Monster rot; Größe aus der Monster-Datenbank) auf einem Startplatz ihrer Seite, Figuren entfernter
+ * Teilnehmer verschwinden.
  */
 export async function syncEncounterTokens(encounterId: string) {
   const e = await prisma.encounter.findUnique({
@@ -61,6 +163,7 @@ export async function syncEncounterTokens(encounterId: string) {
   const kept = tokens.filter((t) => !t.combatantId || existing.has(t.combatantId));
   const taken = new Set<string>();
   for (const t of kept) occupy(g, t, taken);
+  const place = placer(e.map, taken);
   const have = new Set(kept.map((t) => t.combatantId).filter(Boolean));
   for (const c of e.combatants) {
     if (have.has(c.id)) continue;
@@ -79,8 +182,8 @@ export async function syncEncounterTokens(encounterId: string) {
         size = 1;
       }
     }
-    const pos = freeSpot(g, taken, size);
-    kept.push({ id: `c${c.id}`, ...pos, label: (name || '—').slice(0, 40), color: c.kind === 'character' ? 'blue' : c.kind === 'ally' ? 'green' : 'red', characterId: c.kind === 'character' ? c.characterId : null, visible: true, size, combatantId: c.id, light: 0, darkvision: 0 });
+    const pos = place(sideOf(c.kind), size);
+    kept.push({ id: `c${c.id}`, ...pos, label: (name || '—').slice(0, 40), color: c.kind === 'character' ? 'blue' : c.kind === 'ally' ? 'green' : 'red', characterId: c.kind === 'character' ? c.characterId : null, visible: !c.hidden, size, combatantId: c.id, light: 0, darkvision: 0 });
   }
   // automatischer Nebel: was die neuen Figuren sehen, ist gleich erkundet
   await updateExplored(await prisma.storyMap.update({ where: { id: e.map.id }, data: { tokens: JSON.stringify(kept) } }));
