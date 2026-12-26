@@ -39,7 +39,8 @@ RUN --mount=type=cache,target=/root/.npm \
 
 # ---------- Runtime ----------
 FROM base AS runtime
-ARG APP_VERSION=1.0.0
+# leer = oberster Eintrag aus server/src/changelog.json
+ARG APP_VERSION=
 LABEL org.opencontainers.image.title="Zauberbuch" \
       org.opencontainers.image.description="DnD 5e Spell Library – Zauber durchsuchen, filtern und im eigenen Zauberbuch sammeln" \
       org.opencontainers.image.version="${APP_VERSION}" \
