@@ -1,5 +1,19 @@
 [
   {
+    "version": "2.12.0",
+    "date": "2026-12-27",
+    "de": [
+      "Karten-Editor: Ecken von Mauern und Bergen runden, mit wählbarem Radius",
+      "Sicht, Licht, Böden und Dächer folgen der Rundung",
+      "Behoben: Nach dem Speichern konnte ein alter Entwurf übrig bleiben"
+    ],
+    "en": [
+      "Map editor: round the corners of walls and mountains, with a choice of radius",
+      "Sight, light, floors and roofs follow the curve",
+      "Fixed: an old draft could remain after saving"
+    ]
+  },
+  {
     "version": "2.11.0",
     "date": "2026-12-26",
     "de": [
