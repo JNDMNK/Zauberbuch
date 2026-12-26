@@ -3282,7 +3282,8 @@
         "height": "Höhe",
         "edge": "Mauer",
         "thing": "Objekte",
-        "mark": "Fallen, Notizen, Startplätze",
+        "mark": "Fallen, Notizen, Briefe",
+        "place": "Übergänge, Startplätze",
         "erase": "Radierer",
         "pan": "Bewegen",
         "select": "Bereich"
@@ -3293,7 +3294,7 @@
         "height": "Wähle eine Stufe und male sie auf die Felder. Wer höher steht, sieht hinunter, aber von unten sieht niemand hinauf.",
         "edge": "Ziehe von Punkt zu Punkt, gerade oder schräg. Ein Tipp auf eine Mauer ändert ihre Art. Türen und Fenster setzt du ebenfalls mit einem Tipp.",
         "thing": "Tippe auf ein freies Feld zum Aufstellen. Ein Tipp auf ein Objekt wählt es aus, Ziehen verschiebt es.",
-        "erase": "Entfernt, was du zuerst triffst: Falle, Notiz, Brief, Startplatz, Objekt, Mauer, Aufgang oder Boden samt Höhe.",
+        "erase": "Entfernt, was du zuerst triffst: Falle, Notiz, Brief, Startplatz, Übergang, Objekt, Mauer, Aufgang oder Boden samt Höhe.",
         "pan": "Verschiebe die Karte. Zwei Finger verschieben und zoomen immer.",
         "select": "Ziehe einen Rahmen um ein Stück der Karte oder setze eine Vorlage ein."
       },
@@ -3302,9 +3303,11 @@
         "note": "Tippe auf eine Stelle, um dort eine Raumnotiz zu setzen. Ein Tipp auf eine Notiz bearbeitet sie, Ziehen verschiebt sie. Nur du siehst sie.",
         "letter": "Tippe auf einen Tisch, ein schwarzes Brett oder eine andere Stelle, um dort einen Brief oder Zettel hinzulegen. Ein Tipp darauf bearbeitet ihn, Ziehen verschiebt ihn. Spieler lesen ihn aus der Nähe.",
         "party": "Tippe auf Felder, um dort die Gruppe und ihre Verbündeten starten zu lassen. Noch ein Tipp entfernt den Platz, Ziehen verschiebt ihn. Ein Kampf auf dieser Karte stellt seine Figuren hier auf, nur du siehst die Plätze.",
-        "foe": "Tippe auf Felder, um dort die Gegner starten zu lassen. Noch ein Tipp entfernt den Platz, Ziehen verschiebt ihn. Ein Kampf auf dieser Karte stellt seine Figuren hier auf, nur du siehst die Plätze."
+        "foe": "Tippe auf Felder, um dort die Gegner starten zu lassen. Noch ein Tipp entfernt den Platz, Ziehen verschiebt ihn. Ein Kampf auf dieser Karte stellt seine Figuren hier auf, nur du siehst die Plätze.",
+        "way": "Tippe auf eine Stelle, an der es auf eine andere Karte geht, etwa ans Ende eines Weges oder an ein Stadttor. Ein Tipp auf einen Übergang oder eine Treppe legt das Ziel fest, Ziehen verschiebt ihn."
       },
-      "markKind": "Falle, Notiz, Brief oder Startplatz",
+      "markKind": "Falle, Notiz oder Brief",
+      "placeKind": "Übergang oder Startplatz",
       "marksFull": "Mehr passen nicht auf eine Karte.",
       "heightMode": "Höhe oder Aufgang",
       "level": "Höhenstufe",
@@ -4027,7 +4030,9 @@
           "letters_one": "{{count}} Brief oder Zettel",
           "letters_other": "{{count}} Briefe und Zettel",
           "starts_one": "{{count}} Startplatz",
-          "starts_other": "{{count}} Startplätze"
+          "starts_other": "{{count}} Startplätze",
+          "ways_one": "{{count}} Übergang",
+          "ways_other": "{{count}} Übergänge"
         }
       },
       "draft": {

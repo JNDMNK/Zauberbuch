@@ -846,7 +846,7 @@ ein fertiges Bild (Dungeon-, Stadt- oder Weltkarte), **„Selbst bauen“** öff
 erzeugt eine fertige Karte zum Weiterbauen.
 
 **Karten-Editor:** Start mit leerer Karte (16 × 12 bis 50 × 36 Felder, Untergrund wählbar) oder einem Beispiel
-(Taverne, Gruft, Felsenpass). Werkzeuge (Tasten 1 bis 9):
+(Taverne, Gruft, Felsenpass). Werkzeuge (Tasten 1 bis 9 und 0):
 
 - **Raum:** Rechteck aufziehen, Boden und Mauern entstehen zusammen, wahlweise mit **schrägen Ecken**. Räume nebeneinander
   teilen sich die Mauer. „Bodenart“ und „Mauerart“ schalten die Auswahl um.
@@ -884,10 +884,14 @@ erzeugt eine fertige Karte zum Weiterbauen.
   der schwarzen Bretter auswählen, die unter Quests angelegt sind, und festlegen, ob **Spieler es selbst öffnen dürfen**.
   Kopien auf derselben Karte behalten die Verknüpfung, Raumvorlagen nicht. Eigene Objekte werden im Baukasten mit „Schwarzes
   Brett“ dazu.
-- **Fallen, Notizen, Briefe, Startplätze:** Fallen, Raumnotizen und [Briefe](#briefe-und-zettel) schon beim Bauen setzen, verschieben und bearbeiten. Es sind
+- **Fallen, Notizen, Briefe:** Fallen, Raumnotizen und [Briefe](#briefe-und-zettel) schon beim Bauen setzen, verschieben und bearbeiten. Es sind
   dieselben wie in der Kartenansicht: Was dort eingetragen wurde, erscheint auch im Editor, und umgekehrt. Ein Brief auf
   einem Tisch oder Brett wandert mit, wenn das Objekt verschoben wird. Kopien behalten Briefe, Raumvorlagen nicht.
-  **Startplätze** legen fest, wo ein [Kampf](#karte-im-kampf) die Gruppe und die Gegner aufstellt.
+- **Übergänge, Startplätze:** Ein **Übergang** auf freier Stelle führt ohne Treppe auf eine andere Karte, etwa am Ende eines
+  Weges, am Kartenrand oder an einem Stadttor. Antippen, Zielkarte (auch ein hochgeladenes Bild), Ankunftspunkt und auf Wunsch
+  den Rückweg wählen. Ein Tipp auf einen Übergang ändert ihn, Ziehen verschiebt ihn, und Wege, die dort ankommen, ziehen beim
+  Speichern mit. Ein Tipp auf eine Treppe legt deren Ziel fest. In der Kartenansicht gesetzte Übergänge erscheinen hier
+  ebenfalls. **Startplätze** legen fest, wo ein [Kampf](#karte-im-kampf) die Gruppe und die Gegner aufstellt.
 - **Bereich:** Rahmen um ein Stück Karte ziehen, dann **verschieben** (einfach ziehen), **kopieren, drehen, löschen** oder
   **als Vorlage speichern**. Mit kommt alles, was ganz im Rahmen liegt: Böden, Höhen, Mauern samt Rand, Türen, Objekte,
   Fallen und Notizen. Hebel bleiben mit allem verbunden, was mitkommt. Eine Kopie schwebt, bis „Einsetzen“ sie festmacht (Pfeiltasten schieben sie feldweise, R dreht, Esc bricht ab).
@@ -1060,7 +1064,7 @@ Rettungswurf-Aufforderung (würfeln oder eigenen Wert eintragen); standardmäßi
 entschärft (grau). **„Raumnotiz“** (Taste O) setzt Nadeln mit Titel und Text – ein Klick zeigt z. B. den Vorlesetext
 des Raums, ohne das Kampagnenbuch zu öffnen.
 
-**Startplätze (nur DM):** Mit dem Werkzeug **„Startplätze“** (Taste Y, im Karten-Editor unter „Fallen, Notizen,
+**Startplätze (nur DM):** Mit dem Werkzeug **„Startplätze“** (Taste Y, im Karten-Editor unter „Übergänge,
 Startplätze“) tippt der DM Felder an, auf denen die **Gruppe** (samt Verbündeten) oder die **Gegner** beginnen; noch ein
 Tipp entfernt den Platz. Die Beispielkarten bringen Startplätze mit. Spieler erfahren nichts davon.
 
@@ -1462,7 +1466,7 @@ zeigt der Filter **„Gemerkt“** nur diese (für jeden einzeln, auf allen Ger�
 Unter **DM-Bereich → Briefe & Zettel** schreibt der DM Briefe und Zettel mit Überschrift, Text (Markdown), Bild und
 Absender. Sie kommen auf zwei Wegen zu den Spielern:
 
-- **Auf der Karte:** Im Karten-Editor („Fallen, Notizen, Startplätze“) oder in der Kartenansicht (Werkzeug **„Brief oder
+- **Auf der Karte:** Im Karten-Editor („Fallen, Notizen, Briefe“) oder in der Kartenansicht (Werkzeug **„Brief oder
   Zettel“**, Taste Q, auch auf hochgeladenen Karten) auf einen Tisch, ein schwarzes Brett oder eine andere Stelle legen.
   Spieler sehen im aufgedeckten Bereich nur, dass dort etwas liegt. Lesen und mitnehmen können sie es, wenn ihre Figur
   höchstens 2 Felder entfernt steht und keine Mauer dazwischen ist. Hängt es an einem verknüpften Brett, das Spieler
