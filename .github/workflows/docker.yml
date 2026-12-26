@@ -6,6 +6,12 @@ name: Build & Push Docker Image
 # amd64 wird immer gebaut. arm64 optional: Repository-Variable BUILD_ARM64=true setzen
 # (Settings → Secrets and variables → Actions → Variables). arm64 wird nativ auf einem
 # ARM-Runner gebaut, nicht per QEMU – Prisma bricht unter Emulation ab.
+#
+# Nichts doppelt prüfen: Ist ein Lauf komplett grün, hinterlegt er ein Artefakt mit dem Namen
+# „geprueft-<Git-Tree>“. Ein Push auf main (oder ein Tag) mit genau demselben Dateistand
+# überspringt Typecheck, Tests und Browser-Tests und baut gleich das Image. Weicht der Stand ab
+# (z. B. weil inzwischen etwas anderes gemergt wurde), läuft alles. Von Hand gestartete Läufe
+# prüfen immer alles.
 
 on:
   push:
@@ -19,9 +25,15 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  # Kein zusätzliches „.dockerbuild“-Artefakt pro Build
+  DOCKER_BUILD_RECORD_UPLOAD: false
+
 jobs:
   test:
     name: Typecheck & Tests
+    needs: prepare
+    if: needs.prepare.outputs.tested != 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -33,10 +45,11 @@ jobs:
       - run: npx prisma generate --schema server/prisma/schema.prisma
       - run: npm run typecheck
       - run: npm test
-      - run: npm run build
 
   e2e:
     name: Browser-Tests (Playwright)
+    needs: prepare
+    if: needs.prepare.outputs.tested != 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -61,13 +74,38 @@ jobs:
   prepare:
     name: Vorbereitung
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
     outputs:
       image: ${{ steps.vars.outputs.image }}
       version: ${{ steps.vars.outputs.version }}
       matrix: ${{ steps.vars.outputs.matrix }}
       push: ${{ steps.vars.outputs.push }}
+      tree: ${{ steps.tree.outputs.tree }}
+      tested: ${{ steps.tree.outputs.tested }}
     steps:
       - uses: actions/checkout@v7
+      - name: Schon geprüft?
+        id: tree
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tree="$(git rev-parse 'HEAD^{tree}')"
+          echo "tree=${tree}" >> "$GITHUB_OUTPUT"
+          run=""
+          if [[ "${GITHUB_EVENT_NAME}" == "push" ]]; then
+            # Nur Läufe aus diesem Repository zählen, nicht aus Forks. Bei Fehlern: alles prüfen.
+            run="$(gh api "repos/${GITHUB_REPOSITORY}/actions/artifacts?name=geprueft-${tree}&per_page=100" \
+              --jq '[.artifacts[] | select(.expired | not) | .workflow_run
+                | select(.head_repository_id == .repository_id) | .id][0] // empty')" || run=""
+          fi
+          if [[ "${run}" =~ ^[0-9]+$ ]]; then
+            echo "tested=true" >> "$GITHUB_OUTPUT"
+            echo "Dieser Stand ist schon geprüft, Tests entfallen: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${run}" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "tested=false" >> "$GITHUB_OUTPUT"
+          fi
       - id: vars
         env:
           BUILD_ARM64: ${{ vars.BUILD_ARM64 }}
@@ -93,6 +131,11 @@ jobs:
   build:
     name: Image (${{ matrix.platform }})
     needs: [test, e2e, prepare]
+    # Übersprungene Tests sind nur in Ordnung, wenn derselbe Stand schon geprüft wurde
+    if: >-
+      !cancelled() && needs.prepare.result == 'success' &&
+      (needs.prepare.outputs.tested == 'true' ||
+      (needs.test.result == 'success' && needs.e2e.result == 'success'))
     runs-on: ${{ matrix.runner }}
     permissions:
       contents: read
@@ -120,8 +163,35 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Build (und Push per Digest)
+      - name: Build
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: ${{ matrix.platform }}
+          build-args: |
+            APP_VERSION=${{ needs.prepare.outputs.version }}
+          load: true
+          tags: zauberbuch:pruefung
+          provenance: false
+          sbom: false
+          cache-from: type=gha,scope=${{ steps.plat.outputs.pair }}
+          cache-to: type=gha,mode=max,scope=${{ steps.plat.outputs.pair }}
+
+      # Startet das fertige Image mit leerem Datenordner: Entrypoint, Migrationen, Server
+      - name: Image starten und prüfen
+        run: |
+          docker run -d --name pruefung zauberbuch:pruefung
+          for _ in $(seq 60); do
+            if docker exec pruefung wget -qO- http://127.0.0.1:8080/api/health; then exit 0; fi
+            sleep 1
+          done
+          docker logs pruefung
+          exit 1
+
+      # Kommt aus dem Zwischenspeicher des Schritts „Build“, baut also nichts neu
+      - name: Push per Digest
         id: build
+        if: needs.prepare.outputs.push == 'true'
         uses: docker/build-push-action@v7
         with:
           context: .
@@ -132,13 +202,11 @@ jobs:
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
             org.opencontainers.image.revision=${{ github.sha }}
             org.opencontainers.image.version=${{ needs.prepare.outputs.version }}
-          outputs: ${{ needs.prepare.outputs.push == 'true' && format('type=image,name={0},push-by-digest=true,name-canonical=true,push=true,oci-mediatypes=false', needs.prepare.outputs.image) || 'type=cacheonly' }}
+          outputs: type=image,name=${{ needs.prepare.outputs.image }},push-by-digest=true,name-canonical=true,push=true,oci-mediatypes=false
           # Klassisches Docker-Manifest ohne Attestierungen – die Update-Prüfung von Unraid
           # erkennt OCI-Indizes mit Provenance-Einträgen sonst nicht ("not available")
           provenance: false
           sbom: false
-          cache-from: type=gha,scope=${{ steps.plat.outputs.pair }}
-          cache-to: type=gha,mode=max,scope=${{ steps.plat.outputs.pair }}
 
       - name: Digest exportieren
         if: needs.prepare.outputs.push == 'true'
@@ -156,10 +224,21 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
+      - name: Stand als geprüft merken
+        if: needs.prepare.outputs.tested != 'true' && matrix.platform == 'linux/amd64'
+        run: echo "${GITHUB_SHA}" > "${RUNNER_TEMP}/geprueft.txt"
+      - uses: actions/upload-artifact@v7
+        if: needs.prepare.outputs.tested != 'true' && matrix.platform == 'linux/amd64'
+        with:
+          name: geprueft-${{ needs.prepare.outputs.tree }}
+          path: ${{ runner.temp }}/geprueft.txt
+          retention-days: 30
+          overwrite: true
+
   merge:
     name: Manifest & Tags
     needs: [prepare, build]
-    if: needs.prepare.outputs.push == 'true'
+    if: ${{ !cancelled() && needs.build.result == 'success' && needs.prepare.outputs.push == 'true' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
