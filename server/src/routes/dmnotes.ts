@@ -26,6 +26,7 @@ import { badRequest, forbidden, notFound } from '../lib/errors';
 import { requireAuth } from '../middleware/auth';
 import { createHandout } from './handouts';
 import { storyRole } from '../lib/stories';
+import { abilitiesFrom } from './combat';
 import { publishToStory, publishToUsers } from '../lib/events';
 import { announceNpc } from './npcs';
 import { notifyUsers } from '../lib/notifications';
@@ -334,6 +335,7 @@ dmNotesRouter.post('/:id/encounter', async (req, res) => {
       damageDice: t.damageDice,
       damageType: t.damageType,
       templateId: t.id,
+      abilities: abilitiesFrom(t.stats),
     }));
   });
   if (rows.length) await prisma.combatant.createMany({ data: rows.slice(0, 50) });

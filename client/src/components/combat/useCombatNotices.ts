@@ -13,7 +13,8 @@ export function useCombatNotices() {
       else if (n.type === 'initiative') {
         if (n.rolls.length === 0) toast.show(t('combat.initiativeNone'));
         else toast.show(`${t('combat.initiativeRolled')}: ${n.rolls.map((r) => `${r.name} ${r.total} (${r.roll}${r.bonus ? (r.bonus > 0 ? `+${r.bonus}` : r.bonus) : ''})`).join(', ')}`);
-      } else if (n.type === 'concentrationCheck') toast.show(t('combat.notice.concentrationCheck', { name: n.name, dc: n.dc, spell }));
+      } else if (n.type === 'recharge') (n.success ? toast.success : toast.show)(t(n.success ? 'combat.notice.recharged' : 'combat.notice.notRecharged', { name: n.name, ability: n.ability, roll: n.roll }));
+      else if (n.type === 'concentrationCheck') toast.show(t('combat.notice.concentrationCheck', { name: n.name, dc: n.dc, spell }));
       else if (n.type === 'concentrationLost') toast.show(t('combat.notice.concentrationLost', { name: n.name, spell }));
       else if (n.type === 'wildShapeEnded') toast.show(t('combat.notice.wildShapeEnded', { name: n.name, form: n.note }));
       else if (n.type === 'concentrationRoll') {

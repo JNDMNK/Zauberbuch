@@ -4,7 +4,7 @@ import { characterSheetSchema, mapTokenSchema, type CharacterSheet, type CombatL
 import { prisma } from './prisma';
 import { conflict, notFound } from './errors';
 import { logCombat } from './combatLog';
-import { syncEncounterTokens } from './mapCombat';
+import { showTokens, syncEncounterTokens } from './mapCombat';
 import { publishToStory, publishToUsers } from './events';
 
 /**
@@ -40,6 +40,8 @@ interface Diff {
   logs: string[];
   /** erster Eintrag für die Beschriftung */
   entry: CombatUndoDto['entry'];
+  /** Eintrag nur für den DM (verborgene Gegner) */
+  secret?: boolean;
   /** angeforderte Konzentrationswürfe (Wurf → Charakter und seine Konzentration vorher) */
   rolls: { id: string; characterId: string; concentration: unknown }[];
 }
@@ -113,6 +115,7 @@ async function diffOf(a: Snapshot, b: Snapshot): Promise<Diff | null> {
   if (d.logs.length) {
     const first = await prisma.combatLog.findFirst({ where: { id: { in: d.logs } }, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] });
     if (first) d.entry = { kind: first.kind as CombatLogKind, data: JSON.parse(first.data) as CombatLogDto['data'], hidden: first.hidden };
+    d.secret = first?.secret;
   }
   for (const [id, raw] of b.rolls) {
     if (a.rolls.has(id)) continue;
@@ -233,7 +236,13 @@ export async function undoLast(encounterId: string, undoId: string): Promise<voi
       if (back.length) await prisma.storyMap.update({ where: { id: e.mapId }, data: { tokens: JSON.stringify([...list, ...back]) } });
     }
     if (e.mapId && (d.added.length || again.length)) await syncEncounterTokens(encounterId);
-    await logCombat(encounterId, 'undo', { name: u.name, ...d.entry?.data, undone: d.entry?.kind ?? (u.kind as UndoKind) }, { hidden: d.entry?.hidden });
+    // verborgen oder wieder verborgen: Figur ausblenden, und der Name steht nur im Protokoll des DMs
+    const now = await prisma.combatant.findMany({ where: { encounterId }, select: { id: true, hidden: true } });
+    const flipped = Object.keys(d.combatants).filter((id) => 'hidden' in d.combatants[id]);
+    for (const hidden of [true, false]) await showTokens(encounterId, now.filter((c) => c.hidden === hidden && flipped.includes(c.id)).map((c) => c.id), !hidden);
+    const affected = new Set([...Object.keys(d.combatants), ...again.map((c) => c.id)]);
+    const secret = !!d.secret || now.some((c) => c.hidden && affected.has(c.id)) || d.added.some((id) => present.get(id)?.hidden);
+    await logCombat(encounterId, 'undo', { name: u.name, ...d.entry?.data, undone: d.entry?.kind ?? (u.kind as UndoKind) }, { hidden: d.entry?.hidden, secret });
     for (const id of touched) {
       const c = await prisma.character.findUnique({ where: { id }, select: { userId: true, editors: { select: { userId: true } } } });
       if (c) publishToUsers([c.userId, ...c.editors.map((x) => x.userId)], { type: 'character', characterId: id });

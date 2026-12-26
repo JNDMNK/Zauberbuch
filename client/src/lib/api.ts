@@ -393,6 +393,10 @@ export const api = {
   updateEncounter: (id: string, data: { name?: string; round?: number; turnCombatantId?: string | null; ended?: boolean; mapId?: string | null }) =>
     request<{ encounter: EncounterDto }>('PATCH', `/api/combat/encounters/${id}`, data),
   deleteEncounter: (id: string) => request<void>('DELETE', `/api/combat/encounters/${id}`),
+  /** alle verborgenen Teilnehmer aufdecken */
+  revealAll: (id: string) => request<{ encounter: EncounterDto }>('POST', `/api/combat/encounters/${id}/reveal`),
+  /** Figuren auf die Startplätze der Karte stellen */
+  placeOnStarts: (id: string) => request<{ encounter: EncounterDto }>('POST', `/api/combat/encounters/${id}/place`),
   encounterTurn: (id: string, direction: 1 | -1) => request<{ encounter: EncounterDto; notices?: CombatNotice[] }>('POST', `/api/combat/encounters/${id}/turn`, { direction }),
   addCombatCharacters: (id: string, characterIds: string[]) => request<{ encounter: EncounterDto }>('POST', `/api/combat/encounters/${id}/characters`, { characterIds }),
   randomEncounter: (input: { storyId: string; terrain: Terrain; difficulty: RandomDifficulty; builtin: boolean; database: boolean; levels?: number[] }) => request<{ levels: number[]; poolSize: number; suggestions: EncounterSuggestion[] }>('POST', '/api/combat/random-encounter', input),
@@ -558,7 +562,7 @@ export const api = {
   applyHazard: (id: string, hazardId: string, amount: number) => request<{ map: StoryMapDto; notices: CombatNotice[] }>('POST', `/api/maps/${id}/hazards/${hazardId}/apply`, { amount }),
   dismissHazard: (id: string, hazardId: string) => request<{ map: StoryMapDto }>('DELETE', `/api/maps/${id}/hazards/${hazardId}`),
   pingMap: (id: string, x: number, y: number) => request<void>('POST', `/api/maps/${id}/ping`, { x, y }),
-  updateMap: (id: string, input: { name?: string; shown?: boolean; fogEnabled?: boolean; fog?: string; fogPainted?: string; markers?: StoryMapDto['markers']; tokens?: MapToken[]; walls?: StoryMapDto['walls']; autoFog?: boolean; lighting?: StoryMapDto['lighting']; indoor?: boolean; skies?: StoryMapDto['skies']; links?: MapLink[]; lights?: MapLight[]; traps?: StoryMapDto['traps']; notes?: StoryMapDto['notes']; letters?: MapLetter[]; terrain?: string; building?: string; floor?: number; floorLabel?: string; soundId?: string | null; weather?: StoryMapDto['weather'] }) => request<{ map: StoryMapDto }>('PUT', `/api/maps/${id}`, input),
+  updateMap: (id: string, input: { name?: string; shown?: boolean; fogEnabled?: boolean; fog?: string; fogPainted?: string; markers?: StoryMapDto['markers']; starts?: StoryMapDto['starts']; tokens?: MapToken[]; walls?: StoryMapDto['walls']; autoFog?: boolean; lighting?: StoryMapDto['lighting']; indoor?: boolean; skies?: StoryMapDto['skies']; links?: MapLink[]; lights?: MapLight[]; traps?: StoryMapDto['traps']; notes?: StoryMapDto['notes']; letters?: MapLetter[]; terrain?: string; building?: string; floor?: number; floorLabel?: string; soundId?: string | null; weather?: StoryMapDto['weather'] }) => request<{ map: StoryMapDto }>('PUT', `/api/maps/${id}`, input),
   travelMap: (id: string, linkId: string, input: { party: boolean; encounterId?: string | null }) => request<{ map: StoryMapDto; moved: number }>('POST', `/api/maps/${id}/links/${linkId}/travel`, input),
   shareTemplate: (id: string, input: { shape: string; size: number; ox: number; oy: number; tx: number; ty: number; label?: string }) => request<{ map: StoryMapDto }>('POST', `/api/maps/${id}/templates`, input),
   addMapPin: (id: string, input: { x: number; y: number; label: string; color: string; shared: boolean }) => request<{ map: StoryMapDto }>('POST', `/api/maps/${id}/pins`, input),

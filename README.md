@@ -878,9 +878,10 @@ erzeugt eine fertige Karte zum Weiterbauen.
   der schwarzen Bretter auswählen, die unter Quests angelegt sind, und festlegen, ob **Spieler es selbst öffnen dürfen**.
   Kopien auf derselben Karte behalten die Verknüpfung, Raumvorlagen nicht. Eigene Objekte werden im Baukasten mit „Schwarzes
   Brett“ dazu.
-- **Fallen, Notizen, Briefe:** Fallen, Raumnotizen und [Briefe](#briefe-und-zettel) schon beim Bauen setzen, verschieben und bearbeiten. Es sind
+- **Fallen, Notizen, Briefe, Startplätze:** Fallen, Raumnotizen und [Briefe](#briefe-und-zettel) schon beim Bauen setzen, verschieben und bearbeiten. Es sind
   dieselben wie in der Kartenansicht: Was dort eingetragen wurde, erscheint auch im Editor, und umgekehrt. Ein Brief auf
   einem Tisch oder Brett wandert mit, wenn das Objekt verschoben wird. Kopien behalten Briefe, Raumvorlagen nicht.
+  **Startplätze** legen fest, wo ein [Kampf](#karte-im-kampf) die Gruppe und die Gegner aufstellt.
 - **Bereich:** Rahmen um ein Stück Karte ziehen, dann **verschieben** (einfach ziehen), **kopieren, drehen, löschen** oder
   **als Vorlage speichern**. Mit kommt alles, was ganz im Rahmen liegt: Böden, Höhen, Mauern samt Rand, Türen, Objekte,
   Fallen und Notizen. Hebel bleiben mit allem verbunden, was mitkommt. Eine Kopie schwebt, bis „Einsetzen“ sie festmacht (Pfeiltasten schieben sie feldweise, R dreht, Esc bricht ab).
@@ -1038,6 +1039,10 @@ Rettungswurf (Attribut + SG) an: Betritt eine Figur ihn, bekommt der DM eine Mel
 Rettungswurf-Aufforderung (würfeln oder eigenen Wert eintragen); standardmäßig löst sie nur einmal aus und ist danach
 entschärft (grau). **„Raumnotiz“** (Taste O) setzt Nadeln mit Titel und Text – ein Klick zeigt z. B. den Vorlesetext
 des Raums, ohne das Kampagnenbuch zu öffnen.
+
+**Startplätze (nur DM):** Mit dem Werkzeug **„Startplätze“** (Taste Y, im Karten-Editor unter „Fallen, Notizen,
+Startplätze“) tippt der DM Felder an, auf denen die **Gruppe** (samt Verbündeten) oder die **Gegner** beginnen; noch ein
+Tipp entfernt den Platz. Die Beispielkarten bringen Startplätze mit. Spieler erfahren nichts davon.
 
 **Behälter mit Beute (Truhen, Fässer, Schränke):** Auf selbst gebauten Karten sind Truhen, Fässer, Kisten, Regale und
 ähnliche Objekte von selbst Behälter: Der DM klickt sie in der Kartenansicht oder im Kampf an. Auf hochgeladenen Karten
@@ -1434,7 +1439,7 @@ zeigt der Filter **„Gemerkt“** nur diese (für jeden einzeln, auf allen Ger�
 Unter **DM-Bereich → Briefe & Zettel** schreibt der DM Briefe und Zettel mit Überschrift, Text (Markdown), Bild und
 Absender. Sie kommen auf zwei Wegen zu den Spielern:
 
-- **Auf der Karte:** Im Karten-Editor („Fallen, Notizen, Briefe“) oder in der Kartenansicht (Werkzeug **„Brief oder
+- **Auf der Karte:** Im Karten-Editor („Fallen, Notizen, Startplätze“) oder in der Kartenansicht (Werkzeug **„Brief oder
   Zettel“**, Taste Q, auch auf hochgeladenen Karten) auf einen Tisch, ein schwarzes Brett oder eine andere Stelle legen.
   Spieler sehen im aufgedeckten Bereich nur, dass dort etwas liegt. Lesen und mitnehmen können sie es, wenn ihre Figur
   höchstens 2 Felder entfernt steht und keine Mauer dazwischen ist. Hängt es an einem verknüpften Brett, das Spieler
@@ -1553,6 +1558,11 @@ Zustand wird je Browser gemerkt, ebenso bei der Schwierigkeit).
 - **Werte verbergen:** Pro Monster kann der DM RK und LP für Spieler ausblenden (Auge auf der Karte, beim Anlegen
   standardmäßig an). Spieler sehen dann nur „unverletzt / angeschlagen / schwer verletzt / besiegt“ – die Zahlen
   werden gar nicht erst an ihren Browser geschickt.
+- **Verborgene Gegner:** „Verborgen starten“ beim Hinzufügen oder die Maske auf der Kampfkarte lässt einen Gegner (oder
+  Verbündeten) für Spieler ganz verschwinden: nicht in der Kampfliste, nicht auf der Karte und der Tisch-Anzeige, nicht in
+  Zugansage, Protokoll oder Teilnehmerzahl. Ist er am Zug, sehen Spieler niemanden am Zug. **„Aufdecken“** auf der Karte
+  oder **„Alle aufdecken“** über den Kampfkarten zeigt ihn samt Figur, im Protokoll steht dann „Neu im Kampf“. Wer die Figur
+  auf der Karte aus- oder einblendet, verbirgt den Gegner damit auch im Kampf. Frühere Einträge bleiben beim DM.
 - **Runde & Zug:** „Kampf starten“ / „Nächster Zug“ / „Zurück“ springen in Initiative-Reihenfolge weiter (höchste
   zuerst, bei Gleichstand alphabetisch), besiegte Monster werden übersprungen, nach dem Letzten beginnt die
   nächste Runde. Wer am Zug ist, ist rot markiert.
@@ -1582,9 +1592,11 @@ Zustand wird je Browser gemerkt, ebenso bei der Schwierigkeit).
 
 In der Kampfhilfe wählt der DM unter **„Karte“** eine Karte der Geschichte. Für alle Teilnehmer werden automatisch
 **Figuren** aufgestellt (Spieler blau, Verbündete grün, Monster rot; Größe aus der Monster-Datenbank, z. B. riesig =
-3 × 3), neue Teilnehmer kommen dazu, entfernte verschwinden. Die Karte erscheint **neben den Kampfkarten**
+3 × 3), neue Teilnehmer kommen dazu, entfernte verschwinden. Hat die Karte **Startplätze**, steht dort je eine Figur ihrer
+Seite; weitere rücken im selben Raum daneben. Ohne Startplätze stehen alle nahe der Kartenmitte, auf selbst gebauten Karten
+nie in Fels, Wasser, Lava oder Säure. **„Auf Startplätze stellen“** holt später alle dorthin zurück. Die Karte erscheint **neben den Kampfkarten**
 (umschaltbar: nebeneinander, nur Karte, nur Kampfkarten). Auf den Figuren sieht man, **wer am Zug ist** (roter Ring),
-einen **TP-Balken** (bei verborgenen Monstern nur grob), die Zahl der **Zustände** und **Besiegte** grau mit
+einen **TP-Balken** (bei verborgenen Werten nur grob), die Zahl der **Zustände** und **Besiegte** grau mit
 Totenkopf. Ein Klick auf eine Figur macht sie zum Ziel der Tastenkürzel. Spieler sehen die Karte, sobald sie
 freigegeben ist, und ziehen ihre eigene Figur.
 
@@ -1617,6 +1629,11 @@ verbleibende Bewegung. Zu Beginn des eigenen Zugs ist alles wieder frei.
 **Boss-Monster:** Im Bearbeiten-Formular eines Monsters lassen sich **legendäre Aktionen** und **legendäre Resistenzen**
 (0–5) eintragen; sie erscheinen als Punkte zum Verbrauchen/Zurückgeben. Legendäre Aktionen füllen sich zu Beginn des
 Monster-Zugs wieder auf.
+
+**Begrenzte Fähigkeiten:** Steht im Werteblock „Feueratem (Aufladung 5–6)“ oder „Unsichtbarkeit (2/Tag)“ (auch „Recharge
+5–6“, „2/Day“ oder nach einer Rast), erscheint die Fähigkeit beim Hinzufügen als Punkte zum Abhaken auf der Kampfkarte. Ist
+eine **Aufladung** verbraucht, würfelt die App zu Beginn des Monster-Zugs einen W6 und meldet dem DM das Ergebnis; „pro Tag“
+bleibt verbraucht. Im Bearbeiten-Formular lassen sich Fähigkeiten ergänzen und ändern. Spieler sehen davon nichts.
 
 **Messen:** Mit dem Werkzeug **„Messen“** (für alle) zieht man eine Linie und sieht die Entfernung in Metern und Feldern
 (1 Feld = 1,5 m; diagonal zählt jedes Feld wie in den Grundregeln).
@@ -1702,7 +1719,8 @@ aus dem gemeinsamen Würfelverlauf erscheinen an der passenden Stelle (abschaltb
 Spieler nur „wird getroffen“, keine Zahlen.
 
 Der DM ergänzt **eigene Einträge** („Frodo trifft den Ork mit Stich“) und kann das Protokoll mit einem Klick als
-**Beitrag auf der Infotafel** veröffentlichen – ohne verdeckte Würfe und ohne Zahlen verdeckter Monster.
+**Beitrag auf der Infotafel** veröffentlichen – ohne verdeckte Würfe, ohne Zahlen verdeckter Monster und
+ohne Einträge zu verborgenen Gegnern.
 
 ### Monster-Aktionen würfeln
 
@@ -2337,6 +2355,7 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `GET`/`POST /api/map-rooms?storyId=` · `PUT`/`DELETE /api/map-rooms/:id?storyId=` | DM der angegebenen Geschichte | Raumvorlagen für den Karten-Editor, gemeinsam für alle DMs (`{ name, plan }`, plan = Bauplan des Ausschnitts; `PUT` ändert nur den Namen) |
 | `GET`/`POST /api/npcs/stories/:storyId` · `PUT`/`DELETE /api/npcs/:id` · `PUT /api/npcs/:id/note` | Mitglied | NPC-Verzeichnis: `{ name, role?, location?, attitude?, description?, imageUrl?, revealed? }`. DM: Einträge für alle (sichtbar wenn `revealed`); Spieler: private eigene Einträge (ohne Bild/Freigabe). Notiz `{ body }` privat je Mitglied. DM-Notizen: `POST /api/dm-notes/:id/share` mit `{ to: "npc" }`; `GET /api/npcs/:id/mentions` listet Beiträge/DM-Notizen mit `@[Name]` |
 | `PATCH /api/combat/encounters/:id` `{ mapId }` | DM | Karte verknüpfen (`null` = lösen); Figuren der Teilnehmer werden auf der Karte aufgestellt bzw. abgeglichen |
+| `POST /api/combat/encounters/:id/place` · `POST /api/combat/encounters/:id/reveal` | DM | alle Figuren auf die Startplätze der Karte stellen (`no_starts`, wenn sie keine hat) · alle verborgenen Teilnehmer aufdecken (einzeln: `PATCH /api/combat/combatants/:id` `{ hidden }`) |
 | `POST /api/combat/encounters/:id/loot` | DM | Beute verteilen `{ coins: { pp, gp, ep, sp, cp }, coinsTarget: party\|split\|<Charakter-ID>, splitAmong?, items: [{ name, qty, target, magicItemId?, catalogId? }] }` |
 | `POST /api/combat/combatants/:id/death-save` | Besitzer/DM | Todesrettungswurf `{ action: "roll" }` (bei 0 TP; Besitzer oder DM) bzw. Stand setzen `{ action: "set", successes, failures }` (DM) |
 | `GET /api/display/stories/:storyId` · `POST`/`DELETE …/token` · `PUT …/state` · `PUT …/rolls` | DM | Tisch-Anzeige: Link (`{ path, state, rolls }`) erzeugen/erneuern/widerrufen, Inhalt umschalten `{ kind: idle\|map\|combat\|handout\|board, id? }`, Würfelstatistik `{ kind: 'stats' }` bzw. Stimmungsbild `{ kind: 'scene', imageUrl, title, subtitle }`, Würfe einblenden `{ rolls }` (Live-Ereignis `display_roll` nur an Anzeigen) |
@@ -2489,7 +2508,7 @@ Browsern durch: Kampf (Schaden, Zugwechsel mit Ansage beim Spieler), Karte mit N
 nach dem Aufdecken an), Charakterbogen (automatisch speichern, nach Neuladen erhalten), Einladung per E-Mail (der
 Testserver schreibt Mails mit `SMTP_HOST=json` und `MAIL_OUTBOX_DIR` als `mails.jsonl`, der Test öffnet den Link und
 setzt das Passwort) sowie Laden und Reise. `e2e/gamenight.spec.ts` spielt einen ganzen Spielabend vom Start bis
-zum Sitzungsbericht. `e2e/sight.spec.ts` prüft die geraden Sichtkanten durch ein Fenster, `e2e/daylight.spec.ts` das Tageslicht in Räumen, `e2e/letters.spec.ts` Briefe vom Editor bis ins Inventar, `e2e/tools.spec.ts` Sichtlinie, Rückgängig, Meilensteine, Monster-Baukasten,
+zum Sitzungsbericht. `e2e/sight.spec.ts` prüft die geraden Sichtkanten durch ein Fenster, `e2e/daylight.spec.ts` das Tageslicht in Räumen, `e2e/letters.spec.ts` Briefe vom Editor bis ins Inventar, `e2e/starts-hidden.spec.ts` Startplätze, verborgene Gegner und Aufladung, `e2e/tools.spec.ts` Sichtlinie, Rückgängig, Meilensteine, Monster-Baukasten,
 Vorbereitungs-Check und Papierkorb. `e2e/mobile.spec.ts` prüft auf Handybreite, dass nichts seitlich übersteht,
 kein Titel neben Knöpfe gequetscht wird und Aufklappmenüs im Bild bleiben. Außerdem
 müssen Leiste, Kopfzeile, Fenster und Chat die sicheren Ränder des iPhones einhalten. In GitHub Actions läuft der Job „Browser-Tests“ bei jedem Push; das Image

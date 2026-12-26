@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Bomb, Mail, Package, StickyNote, Sun, BrickWall, Brush, CircleUser, DoorClosed, DoorOpen, Eraser, Fence, Grid3x3, Lock, Ruler, Eye, EyeOff, Hand, MapPin, Minus, ScanEye, Plus, Presentation, Pencil, Radio, Signpost, Mountain, Flame, Pin, Users, Scan, Settings2, Shapes, Trash2, X } from 'lucide-react';
+import { Bomb, Flag, VenetianMask, Mail, Package, StickyNote, Sun, BrickWall, Brush, CircleUser, DoorClosed, DoorOpen, Eraser, Fence, Grid3x3, Lock, Ruler, Eye, EyeOff, Hand, MapPin, Minus, ScanEye, Plus, Presentation, Pencil, Radio, Signpost, Mountain, Flame, Pin, Users, Scan, Settings2, Shapes, Trash2, X } from 'lucide-react';
 import { useLiveEvent, useLiveEventRaw } from '../../hooks/useLiveEvents';
-import { MAX_MAP_LETTERS, type MapLetter, MAP_COLORS, METERS_PER_CELL, gridDistance, cellAt, cellIndexAt, findRooms, toCell, decodeFog, encodeFog, gridOf, snapToGrid, reachableCells, reliefOf, templateCells, templateOrigin, templatePath, tokenCells, tokenDistanceM, TEMPLATE_SHAPES, TEMPLATE_DEFAULT_SIZE, spellArea, spellRangeMeters, type TemplateShape, type MapGrid, type MapMarker, type MapToken, type MapWall, type MapBoardDto, type MapLeverDto, type MapLink, type MapTrap, type MapNote, type DisplaySettingsDto, type DisplayState, type Condition, type StoryMapDto } from '@zauberbuch/shared';
+import { MAX_MAP_LETTERS, MAX_STARTS, START_SIDES, type StartSide, type MapLetter, MAP_COLORS, METERS_PER_CELL, gridDistance, cellAt, cellIndexAt, findRooms, toCell, decodeFog, encodeFog, gridOf, snapToGrid, reachableCells, reliefOf, templateCells, templateOrigin, templatePath, tokenCells, tokenDistanceM, TEMPLATE_SHAPES, TEMPLATE_DEFAULT_SIZE, spellArea, spellRangeMeters, type TemplateShape, type MapGrid, type MapMarker, type MapToken, type MapWall, type MapBoardDto, type MapLeverDto, type MapLink, type MapTrap, type MapNote, type DisplaySettingsDto, type DisplayState, type Condition, type StoryMapDto } from '@zauberbuch/shared';
 import { api } from '../../lib/api';
 import { errorMessage } from '../../lib/errors';
 import { useToast } from '../../context/ToastContext';
@@ -16,7 +16,7 @@ import { HazardBox } from './HazardBox';
 import { MapPopover } from './MapPopover';
 import { LiquidLayer } from './LiquidLayer';
 import { CONDITION_ICONS } from './conditionIcons';
-import { LeversLayer, LightsLayer, LinkDialog, LinksLayer, NoteDialog, NotesLayer, PinDialog, PinsLayer, type PinDraft, SharedTemplates, TemplateShapes, TerrainOverlay, TrapDialog, TrapsLayer } from './MapLayers';
+import { LeversLayer, LightsLayer, LinkDialog, LinksLayer, NoteDialog, NotesLayer, PinDialog, PinsLayer, type PinDraft, SharedTemplates, StartsLayer, TemplateShapes, TerrainOverlay, TrapDialog, TrapsLayer } from './MapLayers';
 import { ContainerDialog, ContainersLayer, newContainer, showContainer, useContainers, type EditContainer } from './Containers';
 import { LettersLayer } from '../letters/LettersLayer';
 import { PlaceLetterDialog } from '../letters/LetterForms';
@@ -37,7 +37,7 @@ const PIN_CLS: Record<MapMarker['color'], string> = {
 
 const TALL_PAD = '3.5rem';
 const ZOOM_STEPS = [0.25, 0.5, 0.75, 1, 1.5, 2, 2.5, 3, 3.5, 4];
-type Tool = 'container' | 'view' | 'reveal' | 'hide' | 'marker' | 'token' | 'ping' | 'grid' | 'measure' | 'walls' | 'template' | 'link' | 'terrain' | 'light' | 'trap' | 'note' | 'letter' | 'pin' | 'sight';
+type Tool = 'container' | 'view' | 'reveal' | 'hide' | 'marker' | 'token' | 'ping' | 'grid' | 'measure' | 'walls' | 'template' | 'link' | 'terrain' | 'light' | 'trap' | 'note' | 'letter' | 'pin' | 'sight' | 'start';
 const LIGHT_SIZES = [1.5, 6, 9, 12];
 const TEMPLATE_SIZES = [1.5, 3, 4.5, 6, 9, 12, 18, 30];
 type WallMode = 'wall' | 'door' | 'secret' | 'window' | 'room' | 'erase' | 'sky';
@@ -101,7 +101,7 @@ export function MapViewer({
   /** was „Auf Tisch-Anzeige“ schickt (Kampfhilfe: der ganze Kampf); sonst diese Karte */
   displayState?: DisplayState;
   /** Kampf: Zugreihenfolge für die Leiste über der Karte */
-  initiative?: { id: string; name: string; active: boolean; down: boolean; kind: 'character' | 'monster' | 'ally' }[];
+  initiative?: { id: string; name: string; active: boolean; down: boolean; kind: 'character' | 'monster' | 'ally'; hidden?: boolean }[];
   /** alle Karten der Geschichte (Ziele für Übergänge) */
   maps?: StoryMapDto[];
   /** Übergang: Zielkarte ansehen bzw. nach der Reise öffnen */
@@ -387,6 +387,7 @@ export function MapViewer({
   };
   /** Übergänge und Lichtquellen bearbeiten */
   const [linkEdit, setLinkEdit] = useState<MapLink | null>(null);
+  const [startSide, setStartSide] = useState<StartSide>('party');
   const [trapEdit, setTrapEdit] = useState<MapTrap | null>(null);
   const chests = useContainers(map, manage, !display);
   const [chestEdit, setChestEdit] = useState<EditContainer | null>(null);
@@ -530,6 +531,17 @@ export function MapViewer({
     if (manage && tool === 'link') {
       const p = relPos(e.clientX, e.clientY);
       setLinkEdit({ id: `l${Date.now().toString(36)}`, ...p, label: '', targetMapId: '', tx: 0.5, ty: 0.5 });
+      return;
+    }
+    if (manage && tool === 'start') {
+      const p = relPos(e.clientX, e.clientY);
+      const c = cellAt(g, p.x, p.y);
+      if (!c) return;
+      // je Feld ein Platz: noch einmal tippen entfernt ihn, mit der anderen Seite wechselt er
+      const here = map.starts.find((s) => { const at = cellAt(g, s.x, s.y); return at?.i === c.i && at.j === c.j; });
+      const rest = map.starts.filter((s) => s !== here);
+      if (rest.length >= MAX_STARTS) return void toast.error(t('maps.start.full'));
+      void save({ starts: here?.side === startSide ? rest : [...rest, { id: `s${Date.now().toString(36)}`, ...snapToGrid(g, p.x, p.y, 1), side: startSide }] });
       return;
     }
     if (manage && tool === 'trap') {
@@ -705,6 +717,7 @@ export function MapViewer({
               ['note', StickyNote, t('maps.tools.note'), 'O'],
               ...(storyId ? [['letter', Mail, t('maps.tools.letter'), 'Q'] as const] : []),
               ['container', Package, t('maps.tools.container'), 'B'],
+              ['start', Flag, t('maps.tools.start'), 'Y'],
               // selbst gebaute Karten bringen ihr Raster genau mit
               ...(map.plan ? [] : [['grid', Grid3x3, t('maps.tools.grid'), 'R'] as const]),
             ] as ToolDef[])),
@@ -990,6 +1003,17 @@ export function MapViewer({
         </label>
         {hint(t('maps.light.hint'))}
       </div>
+    ) : tool === 'start' && manage ? (
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        <div className="flex flex-wrap gap-1" role="radiogroup" aria-label={t('maps.start.side')}>
+          {START_SIDES.map((s) => (
+            <button key={s} type="button" role="radio" aria-checked={startSide === s} onClick={() => setStartSide(s)} className={`rounded-full border px-2 py-0.5 text-xs ${startSide === s ? 'border-parchment-800 bg-parchment-800 text-parchment-50 dark:border-parchment-300 dark:bg-parchment-300 dark:text-ink' : 'border-parchment-500/60 dark:border-night-700'}`}>
+              {t(`maps.start.sides.${s}`)}
+            </button>
+          ))}
+        </div>
+        {hint(t('maps.start.hint'))}
+      </div>
     ) : tool === 'trap' && manage ? (
       hint(t('maps.trap.hint'))
     ) : tool === 'note' && manage ? (
@@ -1060,13 +1084,14 @@ export function MapViewer({
                 <button
                   type="button"
                   onClick={() => onSelectCombatant?.(c.id)}
-                  className={`flex items-center gap-1 whitespace-nowrap rounded-full border py-0.5 pl-0.5 pr-2 ${c.active ? 'border-red-600 bg-red-600 text-white' : selectedCombatantId === c.id ? 'border-amber-500 bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200' : 'border-parchment-500/60 bg-parchment-50/80 dark:border-night-700 dark:bg-night-800/80'} ${c.down ? 'opacity-50 line-through' : ''}`}
+                  className={`flex items-center gap-1 whitespace-nowrap rounded-full border py-0.5 pl-0.5 pr-2 ${c.active ? 'border-red-600 bg-red-600 text-white' : selectedCombatantId === c.id ? 'border-amber-500 bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200' : 'border-parchment-500/60 bg-parchment-50/80 dark:border-night-700 dark:bg-night-800/80'} ${c.down ? 'opacity-50 line-through' : ''} ${c.hidden ? 'border-dashed' : ''}`}
                   aria-current={c.active ? 'true' : undefined}
                 >
                   <span className={`flex h-5 w-5 items-center justify-center overflow-hidden rounded-full text-[9px] font-bold text-white ${c.kind === 'character' ? 'bg-blue-600' : c.kind === 'ally' ? 'bg-emerald-600' : 'bg-red-700'}`}>
                     {tk?.portraitUrl ? <img src={tk.portraitUrl} alt="" className="h-full w-full object-cover" /> : c.name.slice(0, 2).toUpperCase()}
                   </span>
                   {c.name}
+                  {c.hidden && <VenetianMask className="h-3.5 w-3.5" aria-label={t('combat.hidden.badge')} />}
                 </button>
               </li>
             );
@@ -1228,6 +1253,8 @@ export function MapViewer({
             );
           })}
           {!display && <ContainersLayer map={map} list={chests.list} manage={manage} active={tool === 'view' || tool === 'container'} editing={manage && tool === 'container'} onOpen={(c) => (manage ? setChestEdit(c) : showContainer(c.id))} onMoved={chests.reload} />}
+          {/* im Kampf stehen dort schon die Figuren */}
+          {manage && !display && !battle && <StartsLayer map={map} className={tool === 'start' ? '' : 'opacity-50'} />}
           {manage && !display && <TrapsLayer map={map} editing={tool === 'trap'} onEdit={setTrapEdit} />}
           {manage && !display && <NotesLayer map={map} editing={tool === 'note'} onEdit={setNoteEdit} />}
           {manage && !display && <LightsLayer map={map} editing={tool === 'light'} onToggle={(l) => void save({ lights: map.lights.map((x) => (x.id === l.id ? { ...x, on: !x.on } : x)) })} onRemove={(l) => void save({ lights: map.lights.filter((x) => x.id !== l.id) })} />}

@@ -15,10 +15,10 @@ import { requireAuth } from '../middleware/auth';
 import { storyRole } from '../lib/stories';
 import { moveToTrash } from '../lib/trash';
 import { publishToDisplays, publishToStory } from '../lib/events';
-import { freeSpot, occupy } from '../lib/mapCombat';
+import { freeSpot, occupy, startsOf } from '../lib/mapCombat';
 import { damageCharacter, hazardOnMove, hazardTarget, hazardsOf, takeHazard } from '../lib/hazards';
 import { withUndo } from '../lib/combatUndo';
-import { applyHp } from './combat';
+import { applyHp, setHidden } from './combat';
 import { syncContainers } from '../lib/containers';
 import { randomBytes } from 'node:crypto';
 
@@ -443,6 +443,7 @@ const baseDto = (m: StoryMap, dm: boolean, own: Set<string> = new Set(), vis: Si
   traps: dm ? trapsOf(m) : [],
   notes: dm ? notesOf(m) : [],
   letters: mapLetters(m, dm),
+  starts: dm ? startsOf(m) : [],
   levers: dm ? leversOf(m) : playerLevers(m),
   boards: boardsOf(m, dm),
   hazards: dm ? hazardsOf(m).filter((h) => tokensOf(m).some((t) => t.id === h.tokenId)) : [],
@@ -491,11 +492,11 @@ mapsRouter.post('/stories/:storyId', async (req, res) => {
 
 /** Mauern, Türen, Lichter und Gelände aus dem Bauplan; das Raster steht damit genau fest */
 function fromPlan(edited: MapPlan) {
-  const { plan, traps, notes, letters, links } = splitMarks(edited);
+  const { plan, traps, notes, letters, starts, links } = splitMarks(edited);
   const d = derivePlan(plan);
   if (d.walls.length > PLAN_MAX_WALLS || d.lights.length > PLAN_MAX_LIGHTS) throw badRequest('map_plan_too_big', 'Map plan has too many walls or lights');
-  // Fallen, Notizen und Briefe fehlen bei Seiten, die noch mit der vorigen Fassung offen sind: dann bleiben sie unverändert
-  const marks = { ...(traps && { traps: JSON.stringify(traps) }), ...(notes && { notes: JSON.stringify(notes) }), ...(letters && { letters: JSON.stringify(letters) }) };
+  // Fallen, Notizen, Briefe und Startplätze fehlen bei Seiten, die noch mit der vorigen Fassung offen sind: dann bleiben sie unverändert
+  const marks = { ...(traps && { traps: JSON.stringify(traps) }), ...(notes && { notes: JSON.stringify(notes) }), ...(letters && { letters: JSON.stringify(letters) }), ...(starts && { starts: JSON.stringify(starts) }) };
   return { ...d, links, base: { ...marks, plan: JSON.stringify(plan), cols: plan.cols, rows: plan.rows, gridX0: 0, gridY0: 0, cell: 1 / plan.cols, aspect: plan.rows / plan.cols } };
 }
 const imageIdOf = (url: string) => /\/api\/dm-notes\/images\/([a-z0-9]+)/.exec(url)?.[1] ?? '';
@@ -630,6 +631,7 @@ mapsRouter.put('/:id', async (req, res) => {
       ...(input.traps !== undefined ? { traps: JSON.stringify(input.traps) } : {}),
       ...(input.notes !== undefined ? { notes: JSON.stringify(input.notes) } : {}),
       ...(input.letters !== undefined ? { letters: JSON.stringify(input.letters) } : {}),
+      ...(input.starts !== undefined ? { starts: JSON.stringify(input.starts) } : {}),
       ...(input.terrain !== undefined ? { terrain: input.terrain } : {}),
       ...(input.building !== undefined ? { building: input.building } : {}),
       ...(input.floor !== undefined ? { floor: input.floor } : {}),
@@ -639,10 +641,21 @@ mapsRouter.put('/:id', async (req, res) => {
     },
   });
   await mapAmbienceChanged(m, input);
+  if (input.tokens) await syncHidden(m, input.tokens);
   const explored = await updateExplored(updated);
   publishToStory(m.storyId, { type: 'maps', storyId: m.storyId });
   res.json({ map: await toDto(explored, true, undefined, null, req.user!.id) });
 });
+
+/** Figur eines Gegners auf der Karte aus- oder eingeblendet: Er ist damit auch im Kampf verborgen bzw. aufgedeckt */
+async function syncHidden(m: StoryMap, tokens: MapToken[]) {
+  const before = new Map(tokensOf(m).map((t) => [t.id, t.visible]));
+  const changed = new Map(tokens.flatMap((t) => (t.combatantId && before.has(t.id) && before.get(t.id) !== t.visible ? [[t.combatantId, !t.visible] as const] : [])));
+  if (!changed.size) return;
+  const rows = (await prisma.combatant.findMany({ where: { id: { in: [...changed.keys()] }, kind: { not: 'character' }, encounter: { storyId: m.storyId } } })).filter((c) => c.hidden !== changed.get(c.id));
+  for (const c of rows) await withUndo(c.encounterId, 'edit', c.name, () => setHidden(c.encounterId, [c], !c.hidden));
+  if (rows.length) publishToStory(m.storyId, { type: 'combat', storyId: m.storyId });
+}
 
 /** Karte bei allen Mitgliedern groß öffnen (gibt sie dabei frei) */
 mapsRouter.post('/:id/present', async (req, res) => {
@@ -802,7 +815,7 @@ mapsRouter.put('/:id/grid', async (req, res) => {
   const tokens = tokensOf(m).map((t) => ({ ...t, ...snapToGrid(g, t.x, t.y, t.size) }));
   const updated = await prisma.storyMap.update({
     where: { id: m.id },
-    data: { cols: g.cols, rows: g.rows, gridX0: g.gridX0, gridY0: g.gridY0, cell: g.cell, aspect: g.aspect, fog: '', fogDetail: '', tokens: JSON.stringify(tokens) },
+    data: { cols: g.cols, rows: g.rows, gridX0: g.gridX0, gridY0: g.gridY0, cell: g.cell, aspect: g.aspect, fog: '', fogDetail: '', tokens: JSON.stringify(tokens), starts: JSON.stringify(startsOf(m).map((s) => ({ ...s, ...snapToGrid(g, s.x, s.y, 1) }))) },
   });
   const explored = await updateExplored(updated);
   publishToStory(m.storyId, { type: 'maps', storyId: m.storyId });
@@ -844,10 +857,14 @@ mapsRouter.put('/:id/tokens/:tokenId', async (req, res) => {
   await hazardOnMove(m, token, { x, y });
   // Gelegenheitsangriff: verlässt die Figur die Reichweite (Nachbarfeld) eines Gegners, Hinweis an alle
   const opportunity = token.combatantId ? await opportunityAttackers(m, tokens, token, { x, y }) : [];
-  if (opportunity.length) publishToStory(m.storyId, { type: 'opportunity', storyId: m.storyId, mapId: m.id, tokenId: token.id, mover: token.label, attackers: opportunity });
+  // wen die Spieler nicht sehen, den verrät auch der Hinweis nicht
+  const known = opportunity.filter((a) => tokens.find((t) => t.id === a.tokenId)?.visible);
+  const hint = (attackers: typeof opportunity) => ({ type: 'opportunity' as const, storyId: m.storyId, mapId: m.id, tokenId: token.id, mover: token.label, attackers });
+  if (opportunity.length) publishToStory(m.storyId, hint(opportunity), 'dm');
+  if (known.length && token.visible) publishToStory(m.storyId, hint(known), 'player');
   publishToStory(m.storyId, { type: 'maps', storyId: m.storyId });
   // Fallen und Schadensvorschläge haben die Karte inzwischen womöglich geändert
-  res.json({ map: await dtoFor(req, dm ? await prisma.storyMap.findUniqueOrThrow({ where: { id: m.id } }) : explored, dm, own), opportunity });
+  res.json({ map: await dtoFor(req, dm ? await prisma.storyMap.findUniqueOrThrow({ where: { id: m.id } }) : explored, dm, own), opportunity: dm ? opportunity : known });
 });
 
 /** Schadensvorschlag (Lava, Säure) anwenden: im Kampf wie jeder Schaden (Protokoll, Rückgängig), sonst im Bogen */
