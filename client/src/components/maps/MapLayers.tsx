@@ -1,7 +1,7 @@
 import { useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Bomb, Flame, FlameKindling, Joystick, Lock, Pin, Signpost, Skull, StickyNote, Trash2, Users, X } from 'lucide-react';
-import { MAP_COLORS, METERS_PER_CELL, bindLinks, gridOf, onPassage, planPassages, lightPolygons, reliefOf, sightPath, toCell, templatePath, type MapGrid, type MapLeverDto, type MapPinDto, type MapLight, type MapLink, type MapNote, type MapTrap, type StoryMapDto } from '@zauberbuch/shared';
+import { MAP_COLORS, METERS_PER_CELL, decodeFog, bindLinks, gridOf, onPassage, planPassages, lightPolygons, reliefOf, sightPath, toCell, templatePath, type MapGrid, type MapLeverDto, type MapPinDto, type MapLight, type MapLink, type MapNote, type MapTrap, type StoryMapDto } from '@zauberbuch/shared';
 import { Modal } from '../Modal';
 import { MapPopover } from './MapPopover';
 import { gridBoxStyle } from './gridStyle';
@@ -225,7 +225,10 @@ export function LinkDialog({
 }
 
 /** schwieriges Gelände: schraffierte Felder */
-export function TerrainOverlay({ map, cells }: { map: StoryMapDto; cells: boolean[] }) {
+/** `all`: beim Malen auch dort schraffieren, wo der gezeichnete Boden (Wasser, Eis …) es schon zeigt */
+export function TerrainOverlay({ map, cells: marked, all }: { map: StoryMapDto; cells: boolean[]; all: boolean }) {
+  const drawn = all ? [] : decodeFog(map.roughFloor, marked.length);
+  const cells = marked.map((v, n) => v && !drawn[n]);
   if (!cells.some(Boolean)) return null;
   const g = gridOf(map);
   return (
@@ -251,7 +254,7 @@ export function LightsLayer({ map, editing, onToggle, onRemove }: { map: StoryMa
   }, [map.lights, map.walls, map.heights, map.cols, map.rows, map.gridX0, map.gridY0, map.cell, map.aspect]);
   return (
     <>
-      <svg className="pointer-events-none absolute z-[2]" style={gridBoxStyle(g)} viewBox={`0 0 ${g.cols} ${g.rows}`} preserveAspectRatio="none" aria-hidden="true" data-testid="light-glow">
+      <svg className={`pointer-events-none absolute z-[2] ${map.lightUrl && !editing ? 'opacity-0' : ''}`} style={gridBoxStyle(g)} viewBox={`0 0 ${g.cols} ${g.rows}`} preserveAspectRatio="none" aria-hidden="true" data-testid="light-glow">
         {glow.map((l, n) => (
           <g key={l.id}>
             <radialGradient id={`${uid}${n}`} gradientUnits="userSpaceOnUse" cx={l.c.x} cy={l.c.y} r={l.radius}>

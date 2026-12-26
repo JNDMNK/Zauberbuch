@@ -969,6 +969,24 @@ Spielern und auf der Tisch-Anzeige. Das gilt auch für früher gebaute Karten, n
 im Nebel bewegt sich nichts. Ist am Gerät „Bewegung reduzieren“ eingestellt (oder kann der Browser kein WebGL 2), bleibt
 das Bild stehen. Auf hochgeladenen Kartenbildern weiß die App nicht, wo Wasser ist, dort gibt es keine Bewegung.
 
+**Lebendige Karten:**
+
+- **Licht:** Lampen, Feuer und getragene Fackeln leuchten warm und nach außen schwächer, Kristalle, Portale und Pilze farbig. Bei *dämmrig* und *dunkel* ist
+  die ganze Karte entsprechend abgedunkelt (beim DM im Dunkeln etwas heller). Flammen flackern, Funken steigen auf. Das gilt
+  auch auf hochgeladenen Karten. Spieler sehen Lampen und Flammen nur, wo sie gerade hinsehen.
+- **Natur** (selbst gebaute Karten): Baumkronen wiegen sich, bei hellem Tag ziehen Wolkenschatten über alles unter freiem
+  Himmel, bei *dämmrig* und *dunkel* fliegen Glühwürmchen über Wiesen.
+- **Boden und Schatten:** Grasbüschel, Blumen, Schilf am Ufer, Wagenspuren und Moos, dazu Schatten von Häusern und Bäumen. Sie sind ins Bild
+  gezeichnet, frühere Karten bekommen sie nach erneutem Speichern über „Weiterbauen“.
+- **Dächer:** Mit **„Dächer von außen zeigen“** (Karten-Einstellungen, unter „Räume sind überdacht“) sehen Spieler und
+  Tisch-Anzeige selbst gebaute Häuser von außen mit Dach. Es verschwindet, sobald eine Figur der Gruppe hineingeht; durch Fenster und
+  offene Türen sieht man weiter hinein. Räume, die überwiegend im Fels liegen (Verlies, Höhle), bekommen keins. Nötig ist
+  der automatische Nebel. Neue gebaute Karten haben den Schalter an, frühere bleiben unverändert, bis der DM ihn einschaltet.
+- **Figuren gleiten** auf ihr neues Feld, statt zu springen.
+
+„Bewegung auf der Karte“ in den Karten-Einstellungen schaltet all das (auch das Wasser) für das eigene Gerät ab. Bei
+„Bewegung reduzieren“ im System steht ohnehin alles still, das Licht bleibt.
+
 Über jede Karte liegt ein
 Raster als **Nebel des Krieges**: Mit dem Pinsel **„Aufdecken“** (1, 3 × 3 oder 5 × 5 Felder) zieht der DM über die
 Bereiche, die die Gruppe entdeckt hat, mit **„Verdecken“** nimmt er sie zurück; **„Alles aufdecken/verdecken“** geht in
@@ -1096,7 +1114,8 @@ zeigt die Reichweite als gestrichelten Ring um die eigene Figur.
 allen (auch auf der Tisch-Anzeige) mit Namen dessen, der sie gelegt hat, bis sie entfernt wird (Spieler: eigene, DM:
 jede oder alle auf einmal).
 
-**Schwieriges Gelände:** Mit **„Gelände“** (Taste G) malt der DM Geröll, Sumpf oder Unterholz (schraffiert). Jeder Schritt
+**Schwieriges Gelände:** Mit **„Gelände“** (Taste G) malt der DM Geröll, Sumpf oder Unterholz (schraffiert). Wo der gebaute Boden es schon zeigt (Wasser, Eis, Geröll …),
+entfällt die Schraffur, außer der DM malt gerade Gelände. Jeder Schritt
 hinein kostet doppelt – die grüne Bewegungsanzeige im Kampf rechnet das mit ein. Spieler sehen Gelände im aufgedeckten
 Bereich.
 
@@ -1177,7 +1196,7 @@ braucht der automatische Nebel die Figur mindestens eines Spielercharakters auf 
   anhalten, Lautstärke, Wiederholen. Der TV blendet weich über; weil Browser Ton erst nach einem Klick erlauben,
   zeigt der TV beim ersten Mal „Ton einschalten“.
 - **Wetter und Stimmung:** Regen, Gewitter (mit Blitzen), Schnee, Nebel, Fackelschein oder Glut als animierte Ebene
-  über allem, was die Anzeige gerade zeigt (bei „Bewegung reduzieren“ im System deutlich ruhiger).
+  über allem, was die Anzeige gerade zeigt; Regen, Gewitter, Schnee und Nebel sparen überdachte Räume der Karte aus (bei „Bewegung reduzieren“ im System deutlich ruhiger).
 - **Würfe groß:** öffentliche Würfe aus dem Würfelverlauf, Todesrettungswürfe und angeforderte Rettungswürfe der
   Spieler erscheinen einige Sekunden groß auf dem TV (Name, Anlass, Ergebnis, natürliche 20/1, Erfolg/Fehlschlag).
   Verdeckte Würfe nie. Im Dialog abschaltbar („Würfe groß einblenden“).
@@ -2384,6 +2403,7 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `GET /api/display/stories/:storyId` · `POST`/`DELETE …/token` · `PUT …/state` · `PUT …/rolls` | DM | Tisch-Anzeige: Link (`{ path, state, rolls }`) erzeugen/erneuern/widerrufen, Inhalt umschalten `{ kind: idle\|map\|combat\|handout\|board, id? }`, Würfelstatistik `{ kind: 'stats' }` bzw. Stimmungsbild `{ kind: 'scene', imageUrl, title, subtitle }`, Würfe einblenden `{ rolls }` (Live-Ereignis `display_roll` nur an Anzeigen) |
 | `GET`/`POST /api/sounds/stories/:storyId` · `PATCH`/`DELETE /api/sounds/:id` · `GET /api/sounds/:id/file` · `PUT /api/display/stories/:storyId/ambience` · `GET /api/display/t/:token/sounds/:id` | DM (Datei für die Anzeige über den Link) | Audiodateien (Upload als Rohdaten mit `Content-Type: audio/…` und `?name=`, bis 20 MB, Range-Abruf); Ambiente `{ soundId, playing, loop, volume, weather: none\|rain\|storm\|snow\|fog\|flicker\|embers }` |
 | `GET /api/dm-notes/images/:id?w=` · `GET /api/maps/:id/image?w=` · `GET /api/display/t/:token/maps/:id/image?w=` | wie das Bild | verkleinerte Fassung (Breitenstufen 480/960/1600/2560, WebP); kleinere Bilder kommen unverändert |
+| `GET /api/maps/:id/light` · `GET /api/display/t/:token/maps/:id/light` | wie das Bild | Lichtstimmung als kleines PNG (12 Punkte je Feld), das der Browser über die Karte multipliziert; für Spieler nur dort, wo sie gerade hinsehen |
 | `GET /api/display/t/:token` · `…/events` · `…/maps/:id/image` · `…/handouts/:id/image` · `…/letters/:id/image` · `…/scene/:imageId` · `…/portraits/:characterId` | ohne Anmeldung (Link) | Inhalt der Tisch-Anzeige (Karte mit Gruppen-Sicht, Kampf wie für Spieler, Handout), Live-Signale (SSE) und Bilder – nur des gerade gezeigten Inhalts |
 | `GET /api/maps/portraits/:characterId` | Mitglied der Geschichte des Charakters | Charakterbild als Vorschaubild (WebP, 160 px) für Figuren; Figuren im Karten-DTO tragen dafür `portraitUrl` |
 | `GET`/`POST /api/quests/stories/:storyId` · `PUT`/`DELETE /api/quests/:id` · `POST /api/quests/:id/offer` · `…/withdraw` · `…/reveal` · `…/respond` · `POST /api/quests/stories/:storyId/boards` · `PUT`/`DELETE /api/quests/boards/:id` | Mitglied (Antworten: Spieler mit Angebot; sonst DM) | Quests mit Entwurf, Brett (`boardId`), Angebot `{ characterId?, until? }` (an alle bzw. geheim an einen Charakter, Frist als Spielwelt-Datum), Antwort `{ accept, reason? }`; Bretter `{ name, description, open }` – beim Öffnen kommen ignorierte Zettel zurück. Live-Ereignisse `quest_offer`/`quest_board` öffnen das Angebot bzw. Brett bei den Spielern; `POST /api/quests/:id/reward` `{ loot?, xp: [{ characterId, xp }] }` (DM) verteilt die Belohnung und schließt ab |
@@ -2406,7 +2426,7 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `POST /api/maps/:id/pins` · `PUT`/`DELETE /api/maps/:id/pins/:pinId` | Mitglied (Karte freigegeben) | Notiz-Nadeln `{ x, y, label, color, shared }`; ändern nur der Besitzer, löschen Besitzer oder DM (geteilte); `pins` im Karten-DTO enthält eigene und geteilte Nadeln |
 | `POST /api/maps/:id/templates` · `DELETE /api/maps/:id/templates[/:templateId]` · `POST /api/maps/:id/links/:linkId/travel` | Mitglied (Reise: DM) | Geteilte Schablonen `{ shape, size, ox, oy, tx, ty, label? }` (Spieler entfernen eigene, DM alle); Reise über einen Übergang `{ party, encounterId? }`. Übergänge `links`, Lichter `lights` und Gelände `terrain` (Bitfolge) ändert der DM über `PUT /api/maps/:id` |
 | `POST /api/combat/encounters/:id/save-request` · `…/save-request/roll` · `…/save-request/apply` · `DELETE …/save-request` · `POST /api/combat/combatants/:id/turn-state` | DM (Würfeln: Spieler für eigenen Charakter; Zug-Tracker: auch Besitzer) | Rettungswurf `{ ability, dc, label?, combatantIds }` → `saveRequest` im Kampf; würfeln `{ combatantId }`; anwenden `{ damage, halfOnSuccess }`. Zug-Tracker `{ action?, bonus?, reaction? }`, Bewegung zählt beim Figurenzug. `POST /api/combat/combatants/:id/hp` gilt jetzt auch für Spielercharaktere (DM). Legendäre Aktionen/Resistenzen über `PATCH /api/combat/combatants/:id` |
-| `GET`/`POST /api/maps/stories/:storyId` · `PUT`/`DELETE /api/maps/:id` · `POST /api/maps/:id/present` | Mitglied (ändern: DM) | Karten: anlegen `{ name, imageUrl, cols, rows }` (Bild aus dem DM-Notizen-Upload), ändern `{ name?, shown?, fogEnabled?, fog?, fogPainted?, markers? }` (Nebel als Base64-Bitfeld, `fogPainted` = mit dem Pinsel übermalte Felder, Markierungen `{ id, x, y, label, color, visible, note }`). Spieler erhalten nur freigegebene Karten und sichtbare Markierungen in aufgedeckten Bereichen ohne Notizen; `GET /api/maps/:id/image` liefert Spielern das Bild mit eingebranntem Nebel (JPEG), DMs das Original. Figuren `tokens: [{ id, x, y, label, color, characterId, visible }]` über `PUT /api/maps/:id`; `PUT /api/maps/:id/tokens/:tokenId` `{ x, y }` bewegt (DM oder Besitzer des Charakters); `POST /api/maps/:id/ping` `{ x, y }`; `PUT /api/maps/:id/grid` `{ cell, offsetX, offsetY, aspect }` kalibriert das Raster (Bildbreiten); Mauern `walls: [{ id, x1, y1, x2, y2, kind: wall\|door\|window, open, locked }]` über `PUT /api/maps/:id`, `PUT /api/maps/:id/doors/:wallId` `{ open, locked? }` öffnet Türen (Spieler: nur unverschlossene, sichtbare); `autoFog`, `lighting: bright\|dim\|dark` und Figuren-Felder `light`/`darkvision` (m) über `PUT /api/maps/:id` – die Antwort enthält `visible` (aktuell sichtbare Zellen; Spieler: eigene Figuren, DM: ganze Gruppe); Spieler erhalten `walls` nur im aufgedeckten Bereich. Kampfteilnehmer (`GET /api/combat/encounters/:id`) enthalten `speed` (m; Monster nur für den DM) |
+| `GET`/`POST /api/maps/stories/:storyId` · `PUT`/`DELETE /api/maps/:id` · `POST /api/maps/:id/present` | Mitglied (ändern: DM) | Karten: anlegen `{ name, imageUrl, cols, rows }` (Bild aus dem DM-Notizen-Upload), ändern `{ name?, shown?, fogEnabled?, fog?, fogPainted?, markers?, roofs? }` (Nebel als Base64-Bitfeld, `fogPainted` = mit dem Pinsel übermalte Felder, Markierungen `{ id, x, y, label, color, visible, note }`). Spieler erhalten nur freigegebene Karten und sichtbare Markierungen in aufgedeckten Bereichen ohne Notizen; `GET /api/maps/:id/image` liefert Spielern das Bild mit eingebranntem Nebel (JPEG), DMs das Original. Figuren `tokens: [{ id, x, y, label, color, characterId, visible }]` über `PUT /api/maps/:id`; `PUT /api/maps/:id/tokens/:tokenId` `{ x, y }` bewegt (DM oder Besitzer des Charakters); `POST /api/maps/:id/ping` `{ x, y }`; `PUT /api/maps/:id/grid` `{ cell, offsetX, offsetY, aspect }` kalibriert das Raster (Bildbreiten); Mauern `walls: [{ id, x1, y1, x2, y2, kind: wall\|door\|window, open, locked }]` über `PUT /api/maps/:id`, `PUT /api/maps/:id/doors/:wallId` `{ open, locked? }` öffnet Türen (Spieler: nur unverschlossene, sichtbare); `autoFog`, `lighting: bright\|dim\|dark` und Figuren-Felder `light`/`darkvision` (m) über `PUT /api/maps/:id` – die Antwort enthält `visible` (aktuell sichtbare Zellen; Spieler: eigene Figuren, DM: ganze Gruppe); Spieler erhalten `walls` nur im aufgedeckten Bereich. Kampfteilnehmer (`GET /api/combat/encounters/:id`) enthalten `speed` (m; Monster nur für den DM) |
 | `GET /api/quests/maps/:mapId/boards/:thingId` | DM; Spieler, wenn freigegeben und die eigene Figur höchstens 2 Felder entfernt steht | Verknüpftes schwarzes Brett einer selbst gebauten Karte mit seinen Zetteln lesen |
 | `POST /api/maps/:id/duplicate` | DM | Karte kopieren `{ name, loot }` (`loot` = Inhalt der Behälter mitnehmen, Standard ja), liefert die Kopie |
 | `POST /api/maps/:id/levers/:leverId/pull` | DM; Spieler, wenn freigegeben und die eigene Figur daneben steht | Hebel einer selbst gebauten Karte umlegen, liefert die Karte |
@@ -2532,7 +2552,7 @@ Browsern durch: Kampf (Schaden, Zugwechsel mit Ansage beim Spieler), Karte mit N
 nach dem Aufdecken an), Charakterbogen (automatisch speichern, nach Neuladen erhalten), Einladung per E-Mail (der
 Testserver schreibt Mails mit `SMTP_HOST=json` und `MAIL_OUTBOX_DIR` als `mails.jsonl`, der Test öffnet den Link und
 setzt das Passwort) sowie Laden und Reise. `e2e/gamenight.spec.ts` spielt einen ganzen Spielabend vom Start bis
-zum Sitzungsbericht. `e2e/sight.spec.ts` prüft die geraden Sichtkanten durch ein Fenster, `e2e/daylight.spec.ts` das Tageslicht in Räumen, `e2e/letters.spec.ts` Briefe vom Editor bis ins Inventar, `e2e/starts-hidden.spec.ts` Startplätze, verborgene Gegner und Aufladung, `e2e/tools.spec.ts` Sichtlinie, Rückgängig, Meilensteine, Monster-Baukasten,
+zum Sitzungsbericht. `e2e/sight.spec.ts` prüft die geraden Sichtkanten durch ein Fenster, `e2e/daylight.spec.ts` das Tageslicht in Räumen, `e2e/map-mood.spec.ts` Licht, Dächer, gleitende Figuren und Wetter nur draußen, `e2e/letters.spec.ts` Briefe vom Editor bis ins Inventar, `e2e/starts-hidden.spec.ts` Startplätze, verborgene Gegner und Aufladung, `e2e/tools.spec.ts` Sichtlinie, Rückgängig, Meilensteine, Monster-Baukasten,
 Vorbereitungs-Check und Papierkorb. `e2e/mobile.spec.ts` prüft auf Handybreite, dass nichts seitlich übersteht,
 kein Titel neben Knöpfe gequetscht wird und Aufklappmenüs im Bild bleiben. Außerdem
 müssen Leiste, Kopfzeile, Fenster und Chat die sicheren Ränder des iPhones einhalten. In GitHub Actions läuft der Job „Browser-Tests“ bei jedem Push; das Image

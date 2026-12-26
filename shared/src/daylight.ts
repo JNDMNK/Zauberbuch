@@ -18,15 +18,15 @@ export const DAYLIGHT_CELLS = 4;
 const SUB = 8;
 /** Prüfpunkt je Feld, knapp neben der Mitte: Schrägen zwischen Rasterecken laufen genau durch Feldmitten */
 const PX = 0.517, PY = 0.5071;
-const OUTSIDE = 0;
+export const OUTSIDE = 0;
 
 /**
  * Niedrige Mauern, Ruinen und Zäune aus dem Bauplan stehen wie Fenster in der Liste, tragen aber kein Dach.
  * Echte Fenster, Gitter und Energiewände haben andere Kennungen (siehe derivePlan).
  */
-const isLow = (w: MapWall) => w.kind === 'window' && /^plan-(w\d+|l[\d.]+-([aze]|w\d+))$/.test(w.id);
+export const isLow = (w: MapWall) => w.kind === 'window' && /^plan-(w\d+|l[\d.]+-([aze]|w\d+))$/.test(w.id);
 /** Säulen, Statuen usw. aus dem Bauplan umschließen keinen Raum */
-const isBody = (w: MapWall) => /^plan-[a-z0-9]+-[0-3]$/.test(w.id);
+export const isBody = (w: MapWall) => /^plan-[a-z0-9]+-[0-3]$/.test(w.id);
 
 export interface Rooms {
   /** Raum an einem Punkt (Rasterkoordinaten), 0 = draußen */
@@ -97,7 +97,7 @@ export function findRooms(g: MapGrid, walls: MapWall[]): Rooms {
   return { at, cells, split, count };
 }
 
-const inside = (poly: SightPolygon, p: P) => {
+export const inPolygon = (poly: SightPolygon, p: P) => {
   let odd = false;
   for (let n = 0, m = poly.length - 1; n < poly.length; m = n++) {
     const [x1, y1] = poly[n], [x2, y2] = poly[m];
@@ -183,7 +183,7 @@ export function computeDaylight(g: MapGrid, walls: MapWall[], lighting: Lighting
   return {
     at: (p) => {
       let best = level[rooms.at(p)];
-      for (const b of beams) if (LEVEL[b.level] > best && inside(b.shape, p)) best = LEVEL[b.level];
+      for (const b of beams) if (LEVEL[b.level] > best && inPolygon(b.shape, p)) best = LEVEL[b.level];
       return NAMES[best];
     },
     // etwas in die Mauern hinein, damit ihre gezeichnete Dicke nicht halb im Dunkeln liegt
@@ -201,7 +201,7 @@ function clockwise(p: SightPolygon): SightPolygon {
 }
 
 /** Fläche von Räumen als Rechtecke; Felder, durch die eine Mauer geht, in Teilstücken */
-function roomArea(g: MapGrid, rooms: Rooms, want: (room: number) => boolean, grow: number): SightPolygon[] {
+export function roomArea(g: MapGrid, rooms: Rooms, want: (room: number) => boolean, grow: number): SightPolygon[] {
   const out: SightPolygon[] = [];
   const rect = (x0: number, y0: number, x1: number, y1: number) => {
     const [a, b, c, d] = [Math.max(0, x0 - grow), Math.max(0, y0 - grow), Math.min(g.cols, x1 + grow), Math.min(g.rows, y1 + grow)];

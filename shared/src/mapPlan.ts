@@ -253,7 +253,7 @@ export function planLiquids(p: MapPlan, show: (n: number) => boolean = () => tru
 }
 
 /** Boden eines Feldes; bei schräg geteilten Feldern der Boden der größeren Seite */
-function mainFloor(p: MapPlan, n: number): Floor {
+export function mainFloor(p: MapPlan, n: number): Floor {
   const i = n % p.cols, j = Math.floor(n / p.cols), cut = p.cuts[`${i},${j}`];
   return (cut && area(halfCell(i, j, cut, true)) < 0.499 ? cut.b : p.floor[n]) as Floor;
 }

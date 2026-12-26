@@ -2990,6 +2990,11 @@
     },
     "indoor": "Räume sind überdacht",
     "indoorHint": "Tageslicht fällt nur durch Fenster und offene Türen in geschlossene Räume. Ohne Öffnung sind sie dunkel.",
+    "roofs": "Dächer von außen zeigen",
+    "roofsHint": "Spieler sehen Gebäude von außen mit Dach. Es verschwindet, sobald jemand aus der Gruppe hineingeht.",
+    "roofsNeedFog": "Dächer brauchen den automatischen Nebel, gerade sind sie nicht zu sehen.",
+    "motion": "Bewegung auf der Karte",
+    "motionHint": "Flammen, Wasser, Bäume und Wolken bewegen sich, Figuren gleiten. Gilt nur für dieses Gerät.",
     "sky": {
       "outside": "Hier ist schon freier Himmel. Der Bereich ist nicht rundum von Mauern umschlossen."
     },
