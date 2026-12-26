@@ -20,7 +20,7 @@ test('Gruft: Startplätze ändern, Kampf stellt auf, Hinterhalt aufdecken, Feuer
   await expect(stage).toBeVisible();
   await page.waitForTimeout(300);
   await expect(page.getByTestId('start-foe')).toHaveCount(6);
-  await page.getByRole('radio', { name: 'Fallen, Notizen, Startplätze' }).click();
+  await page.getByRole('radio', { name: 'Übergänge, Startplätze' }).click();
   await page.getByRole('radio', { name: 'Startplatz Gegner' }).click();
   const b = (await stage.boundingBox())!;
   const k = Math.min((b.width - 24) / 24, (b.height - 24) / 17);

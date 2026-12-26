@@ -130,6 +130,9 @@ const planStartSchema = mapStartSchema.extend({ x: field, y: field });
 /** Übergang im Editor: id = Kennung des Objekts (Treppe, Leiter), das zur Zielkarte führt; back = beim Speichern dort einen Rückweg anlegen */
 const planLinkSchema = mapLinkSchema.omit({ id: true, x: true, y: true }).extend({ id: z.string().regex(/^[a-z0-9]{1,20}$/), back: z.boolean().optional() });
 export type PlanLink = z.output<typeof planLinkSchema>;
+/** Übergang auf freier Strecke im Editor (Wegende, Kartenrand), ohne Treppe: x und y in Feldern */
+const planWaySchema = mapLinkSchema.extend({ x: field, y: field, back: z.boolean().optional() });
+export type PlanWay = z.output<typeof planWaySchema>;
 /** Inhalt eines Behälters im Editor: id = Kennung des Objekts, rev = Stand auf dem Server (null = noch keiner) */
 const planLootSchema = containerSaveSchema.pick({ name: true, note: true, coins: true, items: true, rev: true }).extend({ id: z.string().regex(/^[a-z0-9]{1,20}$/) });
 export type PlanLoot = z.output<typeof planLootSchema>;
@@ -165,6 +168,8 @@ const planShape = z.object({
   letters: z.array(planLetterSchema).max(MAX_MAP_LETTERS).optional(),
   starts: z.array(planStartSchema).max(MAX_STARTS).optional(),
   links: z.array(planLinkSchema).max(MAX_LINKS).optional(),
+  /** Übergänge ohne Treppe; auch sie stehen in StoryMap.links */
+  ways: z.array(planWaySchema).max(MAX_LINKS).optional(),
   /** abgeschlossene Türen (Kennungen aus derivePlan); gespeichert wird der Zustand in StoryMap.walls */
   locked: z.array(partId).max(PLAN_MAX_WALLS).optional(),
   /** nur im Editor: Inhalt der Behälter, gespeichert in MapContainer */
@@ -620,6 +625,8 @@ export function bindLinks<L extends MapLink>(p: MapPlan, links: L[]): L[] {
 }
 /** Kommt ein Weg von einer anderen Karte an diesem Objekt an? at = Ort seines Übergangs, falls er von Hand verschoben wurde */
 export const arrivesAt = (p: MapPlan, q: Passage, k: Pick<MapLink, 'tx' | 'ty'>, at?: { x: number; y: number }) => onPassage(p, q, k.tx, k.ty) || (!!at && Math.hypot(k.tx - at.x, k.ty - at.y) < 0.005);
+/** Feld um einen Übergang ohne Treppe, damit für ihn dasselbe gilt wie für eine Treppe */
+export const wayPassage = ({ id, x, y }: Pick<MapLink, 'id' | 'x' | 'y'>): Passage => ({ id, type: 'way', x, y, w: 1, h: 1 });
 /** Ziel eines Objekts festlegen; null löst die Verbindung */
 export const setLink = (p: MapPlan, id: string, link: Omit<PlanLink, 'id'> | null): MapPlan => ({ ...p, links: [...(p.links ?? []).filter((l) => l.id !== id), ...(link ? [{ ...link, id }] : [])] });
 
@@ -636,15 +643,16 @@ export const withMarks = (p: MapPlan, m: Omit<PlanMarks, 'letters' | 'starts'> &
   notes: scaled(m.notes, p.cols, p.rows, PLAN_MAX),
   letters: scaled((m.letters ?? []).map(({ id, x, y, letterId }) => ({ id, x, y, letterId })), p.cols, p.rows, PLAN_MAX),
   starts: scaled(m.starts ?? [], p.cols, p.rows, PLAN_MAX),
+  ...(m.links && { ways: scaled(bindLinks(p, m.links).filter((l) => !isPlanPart(l)).map(({ id, x, y, targetMapId, tx, ty, label }) => ({ id, x, y, targetMapId, tx, ty, label })), p.cols, p.rows, PLAN_MAX) }),
   ...(m.links && { links: bindLinks(p, m.links).filter(isPlanPart).map(({ id, targetMapId, tx, ty, label }) => ({ id: id.slice(5), targetMapId, tx, ty, label })) }),
   ...(m.walls && { locked: m.walls.filter((w) => w.locked && isPlanPart(w)).map((w) => w.id) }),
 });
 /** Gegenstück beim Speichern: Bauplan ohne Fallen, Notizen, Übergänge und Schlösser, diese wieder in Anteilen des Bildes */
-export function splitMarks({ traps, notes, letters, starts, links, locked, loot: _loot, shift: _shift, ...plan }: MapPlan): { plan: MapPlan; links?: PlacedLink[]; locked?: string[] } & Partial<PlanMarks> {
+export function splitMarks({ traps, notes, letters, starts, links, ways, locked, loot: _loot, shift: _shift, ...plan }: MapPlan): { plan: MapPlan; links?: PlacedLink[]; ways?: PlacedLink[]; locked?: string[] } & Partial<PlanMarks> {
   const at = new Map(links && planPassages(plan).map((q) => [q.id, q]));
   // Übergänge gelöschter Treppen fallen weg
   const placed = links?.flatMap((l) => (at.has(l.id) ? [{ ...l, id: `plan-${l.id}`, x: at.get(l.id)!.x, y: at.get(l.id)!.y }] : []));
-  return { plan, ...(placed && { links: placed }), ...(locked && { locked }), ...(traps && { traps: scaled(traps, 1 / plan.cols, 1 / plan.rows, 1) }), ...(notes && { notes: scaled(notes, 1 / plan.cols, 1 / plan.rows, 1) }), ...(letters && { letters: scaled(letters, 1 / plan.cols, 1 / plan.rows, 1) }), ...(starts && { starts: scaled(starts, 1 / plan.cols, 1 / plan.rows, 1) }) };
+  return { plan, ...(placed && { links: placed }), ...(ways && { ways: scaled(ways.filter((l) => !isPlanPart(l)), 1 / plan.cols, 1 / plan.rows, 1) }), ...(locked && { locked }), ...(traps && { traps: scaled(traps, 1 / plan.cols, 1 / plan.rows, 1) }), ...(notes && { notes: scaled(notes, 1 / plan.cols, 1 / plan.rows, 1) }), ...(letters && { letters: scaled(letters, 1 / plan.cols, 1 / plan.rows, 1) }), ...(starts && { starts: scaled(starts, 1 / plan.cols, 1 / plan.rows, 1) }) };
 }
 /** Was sich auf der Karte geändert hat, während der Editor offen war (z. B. eine ausgelöste Falle), bleibt erhalten */
 export function mergeMarks<T extends { id: string }>(before: T[], mine: T[], live: T[]): T[] {

@@ -57,7 +57,7 @@ test('Hebel, Gittertor, Falle und Notiz im Editor; Spieler legt den Hebel um', a
   await expect(panel.getByRole('checkbox')).toBeChecked();
 
   // Falle und Raumnotiz
-  await page.getByRole('radio', { name: 'Fallen, Notizen' }).click();
+  await page.getByRole('radio', { name: 'Fallen, Notizen, Briefe' }).click();
   g = await grid(page, 24, 17);
   await g.tap(6.4, 6.4);
   await page.getByRole('dialog').getByLabel('Name').fill('Fallgrube');
