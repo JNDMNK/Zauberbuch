@@ -67,6 +67,7 @@ test('Zurück fragt nach, der Entwurf übersteht das Neuladen, Speichern lässt 
   // verworfen heißt: beim nächsten Öffnen kommt keine Frage mehr
   await build(page);
   await (await grid(page, 16, 12))(13.5, 9.5);
+  await expect(save).toBeEnabled();
   await page.goBack();
   await ask.getByRole('button', { name: 'Verwerfen' }).click();
   await expect(editor(page)).toHaveCount(0);

@@ -203,6 +203,8 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, ski
       const r = await onSave(saved, final, planImage(final));
       setSaved(r.saved);
       setHist((h) => ({ ...h, now: r.now, next: [] }));
+      // bis zum nächsten Zeichnen kennt keep noch den alten Stand und legte den Entwurf sonst wieder an
+      keep.current = () => {};
       if (r.now !== r.saved) return setLeave(false), setDone(false);
       dropDraft(draftKey);
       if (close) return (over.current = true), closeWith(onClose);
