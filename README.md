@@ -2567,7 +2567,7 @@ setzt das Passwort) sowie Laden und Reise. `e2e/gamenight.spec.ts` spielt einen 
 zum Sitzungsbericht. `e2e/sight.spec.ts` prüft die geraden Sichtkanten durch ein Fenster, `e2e/daylight.spec.ts` das Tageslicht in Räumen, `e2e/map-mood.spec.ts` Licht, Dächer, gleitende Figuren und Wetter nur draußen, `e2e/letters.spec.ts` Briefe vom Editor bis ins Inventar, `e2e/openings.spec.ts` breite Türen, Tore und Fenster, `e2e/starts-hidden.spec.ts` Startplätze, verborgene Gegner und Aufladung, `e2e/tools.spec.ts` Sichtlinie, Rückgängig, Meilensteine, Monster-Baukasten,
 Vorbereitungs-Check und Papierkorb. `e2e/mobile.spec.ts` prüft auf Handybreite, dass nichts seitlich übersteht,
 kein Titel neben Knöpfe gequetscht wird und Aufklappmenüs im Bild bleiben. Außerdem
-müssen Leiste, Kopfzeile, Fenster und Chat die sicheren Ränder des iPhones einhalten. In GitHub Actions läuft der Job „Browser-Tests“ bei jedem Push; das Image
+müssen Leiste, Kopfzeile, Fenster und Chat die sicheren Ränder des iPhones einhalten. In GitHub Actions läuft der Job „Browser-Tests“ für jeden neuen Stand einmal; das Image
 wird nur gebaut, wenn er grün ist (bei Fehlern liegen Bericht, Screenshots und Traces als Artefakt bereit).
 
 ```bash
@@ -2629,6 +2629,12 @@ Repository-Variable `BUILD_ARM64` mit dem Wert `true` anlegen. arm64 wird dann n
 GitHub-Runner `ubuntu-24.04-arm` gebaut, und beide Varianten werden zu einem Multi-Arch-Manifest
 zusammengeführt. (Je nach GitHub-Plan sind ARM-Runner für private Repositories ggf. kostenpflichtig.)
 Pull Requests werden nur gebaut, nicht gepusht.
+
+Jeder Dateistand wird nur einmal geprüft: Ist ein Pull Request komplett grün und kommt genau dieser Stand auf `main`,
+entfallen dort Typecheck, API-Tests und Browser-Tests, und das Image wird gleich gebaut. Wurde dazwischen etwas anderes
+gemergt, laufen auf `main` alle Tests. Das gilt ebenso für Tags. Ein von Hand gestarteter Lauf (*Actions → Build & Push
+Docker Image → Run workflow*) prüft immer alles. Vor dem Veröffentlichen startet der Lauf das fertige Image einmal mit
+leerem Datenordner und wartet auf `/api/health`, damit kein Image als `latest` erscheint, das nicht hochfährt.
 
 Release erstellen:
 
