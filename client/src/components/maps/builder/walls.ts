@@ -1,4 +1,4 @@
-import { WALL_STYLE_KEYS, lineLength, onLine, parseEdge, styleOf, wallRuns, type MapPlan, type WallStyle } from '@zauberbuch/shared';
+import { WALL_STYLE_KEYS, holeWidth, lineLength, onLine, openings, parseEdge, styleOf, wallRuns, type MapPlan, type WallStyle } from '@zauberbuch/shared';
 import { S, TAU, at, box, disc, leaves, line, pick, poly, rng, rr, type Ctx, type P } from './sketch';
 
 /** Mauern, Türen und Fenster, im Code gezeichnet */
@@ -237,8 +237,8 @@ export function walls(c: Ctx, p: MapPlan, scale: number) {
     let from = 0;
     for (const h of l.holes) {
       if (h.kind === 'secret') continue;
-      piece(from, h.at - 0.5);
-      from = h.at + 0.5;
+      piece(from, h.at - holeWidth(h) / 2);
+      from = h.at + holeWidth(h) / 2;
     }
     piece(from, lineLength(l));
   }
@@ -247,47 +247,57 @@ export function walls(c: Ctx, p: MapPlan, scale: number) {
   for (const [style, segs] of used) base(c, style, segs, scale, true);
   for (const [style, segs] of used) (base(c, style, segs, scale, false), body(c, style, segs));
 
-  const holes = Object.entries(p.edges).map(([k, kind]) => {
-    const e = parseEdge(k), h = e.dir === 'h';
-    return { kind: kind as string, style: styleOf(p, k), x: e.i + (h ? 0.5 : 0), y: e.j + (h ? 0 : 0.5), angle: h ? 0 : Math.PI / 2 };
+  const holes = openings(p).map(({ key, n, kind }) => {
+    const e = parseEdge(key), h = e.dir === 'h';
+    return { kind: kind as string, style: styleOf(p, key), n, x: e.i + (h ? n / 2 : 0), y: e.j + (h ? 0 : n / 2), angle: h ? 0 : Math.PI / 2 };
   });
-  for (const l of p.lines) for (const h of l.holes) holes.push({ kind: h.kind, style: l.style, ...onLine(l, h.at), angle: angleOf(l) });
-  for (const { kind, style, x: hx, y: hy, angle } of holes) {
+  for (const l of p.lines) for (const h of l.holes) holes.push({ kind: h.kind, style: l.style, n: holeWidth(h), ...onLine(l, h.at), angle: angleOf(l) });
+  for (const { kind, style, n, x: hx, y: hy, angle } of holes) {
     if (kind !== 'door' && kind !== 'window' && kind !== 'gate') continue;
+    const L = n * S;
     c.save();
     c.translate(hx * S, hy * S);
     c.rotate(angle);
     if (kind === 'door') {
       const iron = style === 'bars';
-      c.fillStyle = iron ? '#5b6066' : '#6d3f1c';
-      shadowed(c, 6 * scale, 3 * scale, 4 * scale, 0.5, () => (rr(c, -S / 2 + 5, -6, S - 10, 12, 2), c.fill()));
-      c.strokeStyle = iron ? '#15171a' : '#33190a';
-      c.lineWidth = 2;
-      c.stroke();
-      c.fillStyle = 'rgba(255,205,140,.3)';
-      c.fillRect(-S / 2 + 7, -4.5, S - 14, 2.5);
-      c.fillStyle = '#2d2a28';
-      c.fillRect(-S / 2 + 14, -6, 4, 12);
-      c.fillRect(S / 2 - 18, -6, 4, 12);
+      // ab 2 Feldern zwei Flügel
+      const leaves = n > 1 ? 2 : 1, w = (L - 10 - (leaves - 1) * 2) / leaves;
+      for (let k = 0; k < leaves; k++) {
+        const x = -L / 2 + 5 + k * (w + 2);
+        c.fillStyle = iron ? '#5b6066' : '#6d3f1c';
+        shadowed(c, 6 * scale, 3 * scale, 4 * scale, 0.5, () => (rr(c, x, -6, w, 12, 2), c.fill()));
+        c.strokeStyle = iron ? '#15171a' : '#33190a';
+        c.lineWidth = 2;
+        c.stroke();
+        c.fillStyle = 'rgba(255,205,140,.3)';
+        c.fillRect(x + 2, -4.5, w - 4, 2.5);
+        c.fillStyle = '#2d2a28';
+        const bands = Math.max(2, Math.round(w / S) + 1);
+        for (let b = 0; b < bands; b++) c.fillRect(x + 9 + (b * (w - 22)) / (bands - 1), -6, 4, 12);
+        // Griffe, wo die Flügel zusammentreffen
+        if (leaves > 1) disc(c, k ? x + 5 : x + w - 5, 0, 2.4, '#d9b35c', '#2d2a28', 1);
+      }
     } else if (kind === 'gate') {
       // Fallgitter von oben: zwei Schienen, dazwischen dicke Stäbe
-      shadowed(c, 5 * scale, 2 * scale, 3 * scale, 0.5, () => ((c.fillStyle = '#23262a'), c.fillRect(-S / 2 + 4, -5, S - 8, 10)));
+      shadowed(c, 5 * scale, 2 * scale, 3 * scale, 0.5, () => ((c.fillStyle = '#23262a'), c.fillRect(-L / 2 + 4, -5, L - 8, 10)));
       c.fillStyle = '#59616a';
-      c.fillRect(-S / 2 + 4, -5, S - 8, 2.5);
-      c.fillRect(-S / 2 + 4, 2.5, S - 8, 2.5);
-      for (let k = 0; k < 5; k++) (disc(c, -S / 2 + 11 + (k * (S - 22)) / 4, 0, 4.2, '#8d97a1', '#15171a'));
+      c.fillRect(-L / 2 + 4, -5, L - 8, 2.5);
+      c.fillRect(-L / 2 + 4, 2.5, L - 8, 2.5);
+      const bars = n * 5 - 1;
+      for (let k = 0; k <= bars; k++) disc(c, -L / 2 + 11 + (k * (L - 22)) / bars, 0, 4.2, '#8d97a1', '#15171a');
     } else {
       c.fillStyle = '#2a211b';
-      c.fillRect(-S / 2, -6, S, 12);
+      c.fillRect(-L / 2, -6, L, 12);
       c.fillStyle = '#a9d8e6';
-      c.fillRect(-S / 2 + 4, -3.5, S - 8, 7);
+      c.fillRect(-L / 2 + 4, -3.5, L - 8, 7);
       c.fillStyle = '#2a211b';
-      c.fillRect(-1.5, -5, 3, 10);
+      // Sprossen: in der Mitte jedes Felds und dazwischen
+      for (let k = 1; k < n * 2; k++) c.fillRect(-L / 2 + (k * S) / 2 - 1.5, -5, 3, 10);
     }
     c.fillStyle = pierOf(style);
     c.strokeStyle = '#2a211b';
     c.lineWidth = 2;
-    for (const x of [-S / 2 - 5, S / 2 - 5]) (c.fillRect(x, -9, 10, 18), c.strokeRect(x, -9, 10, 18));
+    for (const x of [-L / 2 - 5, L / 2 - 5]) (c.fillRect(x, -9, 10, 18), c.strokeRect(x, -9, 10, 18));
     c.restore();
   }
 }

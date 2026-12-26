@@ -111,13 +111,16 @@ const thingSchema = z.object({
 });
 export type Thing = z.output<typeof thingSchema>;
 
-/** schräge Mauer zwischen zwei Rasterkreuzungen; holes = Türen und Fenster (Mitte in Feldern ab dem Anfang, 1 Feld breit) */
+/** So breit (in Feldern) darf eine Tür, ein Tor oder ein Fenster höchstens sein */
+export const MAX_OPENING = 8;
+const wide = z.number().int().min(2).max(MAX_OPENING);
+/** schräge Mauer zwischen zwei Rasterkreuzungen; holes = Türen und Fenster (Mitte in Feldern ab dem Anfang, w = Breite, fehlt sie: 1 Feld) */
 const lineSchema = z.object({
   x1: pos,
   y1: pos,
   x2: pos,
   y2: pos,
-  holes: z.array(z.object({ at: z.number().min(0).max(100), kind: z.enum(['door', 'gate', 'secret', 'window']) })).max(60),
+  holes: z.array(z.object({ at: z.number().min(0).max(100), kind: z.enum(['door', 'gate', 'secret', 'window']), w: wide.optional() })).max(60),
   style: z.enum(WALL_STYLE_KEYS).default('stone'),
 });
 export type PlanLine = z.output<typeof lineSchema>;
@@ -148,6 +151,8 @@ const planShape = z.object({
   floor: z.string().regex(new RegExp(`^[${floorChars}]+$`)),
   /** „h3,4“ = obere, „v3,4“ = linke Kante des Feldes 3,4 */
   edges: z.record(z.string().regex(/^[hv]\d{1,2},\d{1,2}$/), z.enum(['wall', 'door', 'gate', 'secret', 'window'])),
+  /** breite Türen, Tore und Fenster: erste Kante (links bzw. oben) → Breite. In edges steht die Art an jeder ihrer Kanten; lesen über openings() */
+  spans: z.record(z.string().regex(/^[hv]\d{1,2},\d{1,2}$/), wide).optional(),
   /** Mauerart je Kante, fehlt sie: Stein */
   styles: z.record(z.string().regex(/^[hv]\d{1,2},\d{1,2}$/), z.enum(WALL_STYLE_KEYS)).default({}),
   lines: z.array(lineSchema).max(300).default([]),
@@ -370,14 +375,6 @@ export function lineNear(p: MapPlan, x: number, y: number, max = 0.4): { line: P
   }
   return best;
 }
-/** Tür oder Fenster in eine schräge Mauer setzen; dieselbe Art noch einmal entfernt sie */
-export function toggleHole(p: MapPlan, l: PlanLine, at: number, kind: Exclude<EdgeKind, 'wall'>): MapPlan {
-  const hit = l.holes.find((h) => Math.abs(h.at - at) < 0.5);
-  const rest = l.holes.filter((h) => Math.abs(h.at - at) >= 1 && h !== hit);
-  const holes = hit?.kind === kind ? l.holes.filter((h) => h !== hit) : [...rest, { at: hit?.at ?? at, kind }].sort((a, b) => a.at - b.at);
-  return { ...p, lines: p.lines.map((x) => (sameSeg(x, l) ? { ...x, holes } : x)) };
-}
-
 /** Raum: Boden füllen, innere Kanten räumen, Mauern ringsum (vorhandene Türen bleiben); bevel = Ecken abschrägen */
 export function addRoom(p: MapPlan, i0: number, j0: number, w: number, h: number, f: Floor, bevel = false, style: WallStyle = 'stone'): MapPlan {
   const edges = { ...p.edges }, styles = { ...p.styles };
@@ -399,7 +396,7 @@ export function addRoom(p: MapPlan, i0: number, j0: number, w: number, h: number
   // schräge Mauern und Teilungen, die ganz im neuen Raum liegen, fallen weg
   const within = (l: Seg) => Math.min(l.x1, l.x2) >= i0 && Math.max(l.x1, l.x2) <= i0 + w && Math.min(l.y1, l.y2) >= j0 && Math.max(l.y1, l.y2) <= j0 + h;
   const cuts = Object.fromEntries(Object.entries(p.cuts).filter(([, x]) => !within(x)));
-  let out = paintFloor({ ...p, edges, styles, cuts, lines: p.lines.filter((l) => !within(l)) }, i0, j0, w, h, f);
+  let out = paintFloor(keepSpans(p, { ...p, edges, styles, cuts, lines: p.lines.filter((l) => !within(l)) }), i0, j0, w, h, f);
   if (!c) return out;
   const x2 = i0 + w, y2 = j0 + h;
   const corners: [XY, XY, number, number][] = [
@@ -438,7 +435,7 @@ export function setEdges(p: MapPlan, keys: string[], kind: EdgeKind | null, styl
     if (!kind || style === 'stone') delete styles[k];
     else if (style) styles[k] = style;
   }
-  return { ...p, edges, styles };
+  return keepSpans(p, { ...p, edges, styles });
 }
 export const styleOf = (p: MapPlan, key: string): WallStyle => p.styles[key] ?? 'stone';
 
@@ -529,12 +526,14 @@ export interface LeverTarget {
   /** Mitte in Feldern */
   x: number;
   y: number;
+  /** nur Türen: halbe Breite in x- und y-Richtung */
+  half?: XY;
 }
 /** alles, was ein Hebel auf dieser Karte schalten kann */
 export function leverTargets(p: MapPlan): LeverTarget[] {
   const d = derivePlan(p);
   return [
-    ...d.walls.filter((w) => w.kind === 'door').map((w) => ({ id: w.id, kind: w.secret ? ('secret' as const) : w.gate ? ('gate' as const) : ('door' as const), x: ((w.x1 + w.x2) / 2) * p.cols, y: ((w.y1 + w.y2) / 2) * p.rows })),
+    ...d.walls.filter((w) => w.kind === 'door').map((w) => ({ id: w.id, kind: w.secret ? ('secret' as const) : w.gate ? ('gate' as const) : ('door' as const), x: ((w.x1 + w.x2) / 2) * p.cols, y: ((w.y1 + w.y2) / 2) * p.rows, half: { x: ((w.x2 - w.x1) / 2) * p.cols, y: ((w.y2 - w.y1) / 2) * p.rows } })),
     ...d.lights.map((l) => ({ id: l.id, kind: 'light' as const, x: l.x * p.cols, y: l.y * p.rows })),
   ];
 }
@@ -673,6 +672,65 @@ export const parseEdge = (k: string) => {
   return { dir: k[0] as 'h' | 'v', i, j };
 };
 
+// ---------------------------------------------------------------- Türen, Tore und Fenster in geraden Mauern
+
+export type OpeningKind = Exclude<EdgeKind, 'wall'>;
+/** Tür, Tor oder Fenster in einer geraden Mauer: key = erste Kante (links bzw. oben), n = Breite in Feldern */
+export interface Opening {
+  key: string;
+  n: number;
+  kind: OpeningKind;
+}
+/** Kante n Felder weiter in derselben Mauer */
+export const edgeAlong = (key: string, n: number) => {
+  const e = parseEdge(key);
+  return e.dir === 'h' ? `h${e.i + n},${e.j}` : `v${e.i},${e.j + n}`;
+};
+export const openingKeys = (o: Pick<Opening, 'key' | 'n'>) => Array.from({ length: o.n }, (_, k) => edgeAlong(o.key, k));
+/** alle Öffnungen in geraden Mauern, breite als ein Stück */
+export function openings(p: Pick<MapPlan, 'edges' | 'spans'>): Opening[] {
+  const width = new Map<string, number>(), covered = new Set<string>();
+  for (const [key, max] of Object.entries(p.spans ?? {})) {
+    const kind = p.edges[key];
+    if (!kind || kind === 'wall' || covered.has(key)) continue;
+    let n = 1;
+    for (let k = edgeAlong(key, 1); n < max && p.edges[k] === kind && !covered.has(k) && !width.has(k); k = edgeAlong(key, n)) (covered.add(k), n++);
+    width.set(key, n);
+  }
+  return Object.entries(p.edges).flatMap(([key, kind]) => (kind === 'wall' || covered.has(key) ? [] : [{ key, kind, n: width.get(key) ?? 1 }]));
+}
+export const openingAt = (p: Pick<MapPlan, 'edges' | 'spans'>, key: string): Opening | null => (!p.edges[key] || p.edges[key] === 'wall' ? null : (openings(p).find((o) => openingKeys(o).includes(key)) ?? null));
+export function withSpans(p: MapPlan, spans: Record<string, number>): MapPlan {
+  const { spans: _old, ...rest } = p;
+  return Object.keys(spans).length ? { ...rest, spans } : rest;
+}
+/** Breiten aus old übernehmen, soweit die Kanten in next noch dieselbe Art haben (und nicht in fresh neu gesetzt wurden); angeschnittene Öffnungen werden schmaler */
+export function keepSpans(old: Pick<MapPlan, 'edges' | 'spans'>, next: MapPlan, fresh?: Set<string>): MapPlan {
+  if (!old.spans) return next;
+  const spans: Record<string, number> = {};
+  for (const o of openings(old)) {
+    let first = '', n = 0;
+    for (const k of o.n > 1 ? [...openingKeys(o), ''] : []) {
+      if (k && next.edges[k] === o.kind && !fresh?.has(k)) n++ || (first = k);
+      else (n > 1 && (spans[first] = n), (n = 0));
+    }
+  }
+  return withSpans(next, spans);
+}
+/** nebeneinanderliegende Türen und Tore aus keys zu je einer breiten Öffnung verbinden */
+export function joinOpenings(p: MapPlan, keys: string[]): MapPlan {
+  const set = new Set(keys.filter((k) => p.edges[k] === 'door' || p.edges[k] === 'gate')), spans = { ...p.spans };
+  for (const k of set) {
+    if (set.has(edgeAlong(k, -1))) continue;
+    let n = 1;
+    while (n < MAX_OPENING && set.has(edgeAlong(k, n)) && p.edges[edgeAlong(k, n)] === p.edges[k]) n++;
+    if (n > 1) spans[k] = n;
+  }
+  return withSpans(p, spans);
+}
+/** Breite einer Öffnung in einer schrägen Mauer */
+export const holeWidth = (h: PlanLine['holes'][number]) => h.w ?? 1;
+
 /** aneinanderliegende Mauerstücke zu langen Strecken zusammenfassen, getrennt nach group (z. B. der Mauerart) */
 export function wallRuns<G>(p: MapPlan, kinds: EdgeKind[], group: (key: string) => G): { x1: number; y1: number; x2: number; y2: number; group: G }[] {
   const out: { x1: number; y1: number; x2: number; y2: number; group: G }[] = [];
@@ -725,9 +783,10 @@ function derivedLine(p: MapPlan, l: PlanLine): { id: string; x1: number; y1: num
   let from = 0.2;
   piece(0, from, solid, false, `${gr}a`);
   l.holes.forEach((h, n) => {
-    piece(from, h.at - 0.5, solid, false, `${gr}w${n}`);
-    piece(h.at - 0.5, h.at + 0.5, h.kind === 'window' ? 'window' : 'door', h.kind === 'secret', `h${Math.round(h.at * 100)}`, h.kind === 'gate');
-    from = h.at + 0.5;
+    const half = holeWidth(h) / 2;
+    piece(from, h.at - half, solid, false, `${gr}w${n}`);
+    piece(h.at - half, h.at + half, h.kind === 'window' ? 'window' : 'door', h.kind === 'secret', `h${Math.round(h.at * 100)}`, h.kind === 'gate');
+    from = h.at + half;
   });
   piece(from, len - 0.2, solid, false, `${gr}z`);
   piece(len - 0.2, len, solid, false, `${gr}e`);
@@ -743,10 +802,9 @@ export function derivePlan(p: MapPlan): { walls: MapWall[]; lights: MapLight[]; 
     walls.push({ id, x1: X(x1), y1: Y(y1), x2: X(x2), y2: Y(y2), kind, open: false, locked: false, secret, gate });
   // Gitter, Zäune und niedrige Mauern wirken wie Fenster: Sicht frei, Weg versperrt
   wallRuns(p, ['wall'], (k) => (seeThrough(styleOf(p, k)) ? grille(styleOf(p, k)) || 'w' : '')).forEach((r, n) => push(`plan-${r.group || 'w'}${n}`, r.x1, r.y1, r.x2, r.y2, r.group ? 'window' : 'wall'));
-  for (const [k, kind] of Object.entries(p.edges)) {
-    if (kind === 'wall') continue;
-    const e = parseEdge(k);
-    push(`plan-${k}`, e.i, e.j, e.dir === 'h' ? e.i + 1 : e.i, e.dir === 'h' ? e.j : e.j + 1, kind === 'window' ? 'window' : 'door', kind === 'secret', kind === 'gate');
+  for (const { key, n, kind } of openings(p)) {
+    const e = parseEdge(key);
+    push(`plan-${key}`, e.i, e.j, e.dir === 'h' ? e.i + n : e.i, e.dir === 'h' ? e.j : e.j + n, kind === 'window' ? 'window' : 'door', kind === 'secret', kind === 'gate');
   }
   for (const l of p.lines) derivedLine(p, l).forEach((w) => push(w.id, w.x1, w.y1, w.x2, w.y2, w.kind, w.secret, w.gate));
   const lights: MapLight[] = [];
@@ -771,7 +829,7 @@ type Step = (p: MapPlan) => MapPlan;
 const run = (p: MapPlan, steps: Step[]) => steps.reduce((x, f) => f(x), p);
 const room = (i: number, j: number, w: number, h: number, f: Floor, bevel = false): Step => (p) => addRoom(p, i, j, w, h, f, bevel);
 const fill = (i: number, j: number, w: number, h: number, f: Floor): Step => (p) => paintFloor(p, i, j, w, h, f);
-const edge = (kind: EdgeKind | null, ...k: string[]): Step => (p) => setEdges(p, k, kind);
+const edge = (kind: EdgeKind | null, ...k: string[]): Step => (p) => joinOpenings(setEdges(p, k, kind), k);
 const put = (type: string, i: number, j: number, rot = 0): Step => (p) => addThing(p, type, i, j, rot);
 const lift = (i: number, j: number, w: number, h: number, level: number): Step => (p) => setHeight(p, i, j, w, h, level);
 const begin = (side: StartSide, ...at: [number, number][]): Step => (p) => ({ ...p, starts: [...(p.starts ?? []), ...at.map(([i, j], n) => ({ id: `s${side}${n}`, x: i + 0.5, y: j + 0.5, side }))] });

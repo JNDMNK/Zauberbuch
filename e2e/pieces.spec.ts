@@ -139,7 +139,7 @@ test('Festung und Gebirge: Vorlagen aus den Gruppen einsetzen, Höhen und Hebel 
     await page.getByRole('button', { name: 'Auswahl aufheben' }).click();
   }
   const plan = await save(page, story.id, 'Burg');
-  expect(plan.things.find((t) => t.type === 'lever')?.lever?.targets).toHaveLength(4);
+  expect(plan.things.find((t) => t.type === 'lever')?.lever?.targets).toHaveLength(2);
   expect(Object.values(plan.edges).filter((k) => k === 'gate')).toHaveLength(4);
   expect(plan.heights).toContain('2');
   expect(Object.values(plan.ramps).sort()).toEqual(['climb', 'ramp', 'ramp', 'ramp']);

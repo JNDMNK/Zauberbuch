@@ -132,7 +132,7 @@ describe('Bereich kopieren', () => {
     }
     // die Hebel öffnen die drei Zellen im Kerker und alle Tore von Torhaus und Burg
     const targets = (k: 'jail' | 'gatehouse' | 'castle') => BUILT_IN_ROOMS[k]().things.find((t) => t.type === 'lever')?.lever?.targets.length;
-    expect([targets('jail'), targets('gatehouse'), targets('castle')]).toEqual([3, 4, 4]);
+    expect([targets('jail'), targets('gatehouse'), targets('castle')]).toEqual([3, 2, 2]);
   });
 });
 
