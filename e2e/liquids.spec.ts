@@ -30,6 +30,8 @@ test('Flüssigkeiten bewegen sich, alles andere steht still', async ({ page, bro
   await page.getByRole('dialog').getByRole('button', { name: 'Speichern' }).click();
   await expect(page.getByTestId('map-builder')).toHaveCount(0);
   await expect(page.getByTestId('liquid-layer')).toHaveAttribute('data-running', '1');
+  // Wolkenschatten ziehen auch über Gras und Boot, hier zählt nur die Flüssigkeit
+  await page.getByTestId('light-layer').evaluate((el) => (el.style.visibility = 'hidden'));
   await page.waitForTimeout(600);
   for (const [x, y] of [[4, 3], [11.5, 3], [11.5, 6.5]]) expect(await moves(page, x, y), `Feld ${x},${y}`).toBe(true);
   expect(await moves(page, 7.6, 7.6), 'Gras').toBe(false);

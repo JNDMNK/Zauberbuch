@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CloudFog, CloudLightning, CloudRain, CloudSnow, Flame, Music, Pause, Play, Repeat, Sparkles, SunMedium, Timer, Trash2, Upload, Volume2 } from 'lucide-react';
-import { WEATHER_KINDS, type Ambience, type DisplaySettingsDto, type SoundDto, type WeatherKind } from '@zauberbuch/shared';
+import { WEATHER_KINDS, decodeFog, type Ambience, type DisplaySettingsDto, type SoundDto, type StoryMapDto, type WeatherKind } from '@zauberbuch/shared';
 import { api, uploadSound } from '../../lib/api';
 import { errorMessage } from '../../lib/errors';
 import { useToast } from '../../context/ToastContext';
@@ -232,9 +232,20 @@ export function AmbiencePlayer({ url, playing, loop, volume }: { url: string | n
 
 type P = { x: number; y: number; vx: number; vy: number; r: number; a: number };
 
+/** Wetter, das unter Dächern nicht zu sehen ist (Funken und Fackelschein gibt es auch drinnen) */
+const OUTSIDE: WeatherKind[] = ['rain', 'storm', 'snow', 'fog'];
+
 /** Wetter-/Stimmungseffekt über dem Inhalt (Canvas, ohne Mausereignisse); bei „weniger Bewegung“ stark reduziert */
-export function WeatherLayer({ kind }: { kind: WeatherKind }) {
+export function WeatherLayer({ kind, map }: { kind: WeatherKind; map: StoryMapDto | null }) {
   const canvas = useRef<HTMLCanvasElement>(null);
+  const dry = useMemo(() => {
+    if (!map?.dry) return null;
+    const cv = Object.assign(document.createElement('canvas'), { width: map.cols, height: map.rows }), c = cv.getContext('2d')!;
+    decodeFog(map.dry, map.cols * map.rows).forEach((v, n) => v && c.fillRect(n % map.cols, Math.floor(n / map.cols), 1, 1));
+    return cv;
+  }, [map?.dry, map?.cols, map?.rows]);
+  const dryRef = useRef(dry);
+  dryRef.current = dry;
   const [flash, setFlash] = useState(0);
   useEffect(() => {
     const c = canvas.current;
@@ -313,6 +324,15 @@ export function WeatherLayer({ kind }: { kind: WeatherKind }) {
           ctx.fillStyle = g;
           ctx.fillRect(p.x - p.r, p.y - p.r, p.r * 2, p.r * 2);
         }
+      }
+      // die Karte liegt als Element auf der Seite, das Wetter darüber: trockene Räume wieder freiwischen
+      const box = dryRef.current && OUTSIDE.includes(kind) ? document.querySelector('[data-dry-box]')?.getBoundingClientRect() : null;
+      if (box && dryRef.current) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'destination-out';
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(dryRef.current, box.left, box.top, box.width, box.height);
+        ctx.restore();
       }
       if (kind === 'storm' && !reduced && now > nextBolt) {
         setFlash(1);

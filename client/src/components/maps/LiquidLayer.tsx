@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { LIQUIDS } from '@zauberbuch/shared';
+import { pacer } from './animate';
+import { LIQUIDS, type MapNature } from '@zauberbuch/shared';
 
 /**
- * Bewegtes Wasser, Lava und Säure über dem Kartenbild. Die Zeichenfläche verzerrt das Bild selbst, und zwar nur dort, wo
+ * Bewegtes Wasser, Lava und Säure und sich wiegende Baumkronen über dem Kartenbild. Die Zeichenfläche verzerrt das Bild selbst, und zwar nur dort, wo
  * das Feld flüssig ist UND das Bild die Farbe der Flüssigkeit hat: Boote, Mauern, Ufer und der eingebrannte Nebel stehen
  * dadurch still, auch auf Karten, die vor dieser Version gezeichnet wurden. Ohne WebGL 2 bleibt das Bild einfach stehen.
  */
@@ -17,7 +18,7 @@ const FRAG = `#version 300 es
 precision highp float;
 in vec2 uv;
 out vec4 color;
-uniform sampler2D img, cells;
+uniform sampler2D img, cells, crowns;
 uniform vec2 grid;
 uniform float t;
 
@@ -53,7 +54,15 @@ float match(int kind, vec3 c) {
 void main() {
   vec2 q = uv * grid;
   int kind = int(texelFetch(cells, ivec2(q), 0).r * 255. + .5);
-  if (kind == 0) { color = vec4(0); return; }
+  if (kind == 0) {
+    // Baumkronen wiegen sich: innen am meisten, am Rand gar nicht, so bleibt der Übergang zum stehenden Bild unsichtbar
+    float crown = texture(crowns, uv).r;
+    if (crown < .02) { color = vec4(0); return; }
+    vec2 gust = vec2(noise(q * .16 - vec2(t * .3, t * .12)) + .25, noise(q * .16 + vec2(7. - t * .24, t * .2)));
+    vec2 leaf = vec2(noise(q * 2.2 + vec2(t * .9, 3.)), noise(q * 2.2 + vec2(9., t * .8)));
+    color = vec4(texture(img, uv - (gust * .2 + leaf * .07) * crown / grid).rgb, 1.);
+    return;
+  }
   vec3 base = texture(img, uv).rgb;
   float m = match(kind, base);
   if (m <= 0.) { color = vec4(0); return; }
@@ -81,7 +90,7 @@ void main() {
   color = vec4(clamp(c, 0., 1.) * m, m);
 }`;
 
-const FRAME_MS = 1000 / 30;
+const FPS = 30;
 /** mehr Bildpunkte bringen bei einer Bewegung nichts, kosten auf Tablet und Fernseher aber Leistung */
 const MAX_PIXELS = 2_500_000;
 
@@ -106,34 +115,32 @@ function build(gl: WebGL2RenderingContext) {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     return tex;
   };
-  const textures = [texture(0, gl.LINEAR), texture(1, gl.NEAREST)];
+  const textures = [texture(0, gl.LINEAR), texture(1, gl.NEAREST), texture(2, gl.LINEAR)];
   gl.useProgram(prog);
   gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
   const at = (name: string) => gl.getUniformLocation(prog, name);
   gl.uniform1i(at('img'), 0);
   gl.uniform1i(at('cells'), 1);
+  gl.uniform1i(at('crowns'), 2);
   return { grid: at('grid'), t: at('t'), free: () => (textures.forEach((x) => gl.deleteTexture(x)), gl.deleteProgram(prog)) };
 }
 
-const REDUCED = '(prefers-reduced-motion: reduce)';
-function useReducedMotion() {
-  const [reduced, setReduced] = useState(() => window.matchMedia(REDUCED).matches);
-  useEffect(() => {
-    const q = window.matchMedia(REDUCED);
-    const on = () => setReduced(q.matches);
-    q.addEventListener('change', on);
-    return () => q.removeEventListener('change', on);
-  }, []);
-  return reduced;
+type Props = { /** leer = keine Flüssigkeit */ liquids: string; trees: MapNature['trees']; cols: number; rows: number; /** Adresse des schon geladenen Kartenbilds */ src: string };
+
+/** Bildpunkte je Feld für die Baumkronen */
+const CROWN_PX = 8;
+function crownMask(trees: MapNature['trees'], cols: number, rows: number) {
+  const w = cols * CROWN_PX, h = rows * CROWN_PX, out = new Uint8Array(w * h);
+  for (const [x, y, r] of trees)
+    for (let j = Math.max(0, Math.floor((y - r) * CROWN_PX)); j < Math.min(h, (y + r) * CROWN_PX); j++)
+      for (let i = Math.max(0, Math.floor((x - r) * CROWN_PX)); i < Math.min(w, (x + r) * CROWN_PX); i++) {
+        const d = Math.hypot((i + 0.5) / CROWN_PX - x, (j + 0.5) / CROWN_PX - y) / r, k = Math.max(0, Math.min(1, (1 - d) * 1.8));
+        out[j * w + i] = Math.max(out[j * w + i], k * k * (3 - 2 * k) * 255);
+      }
+  return out;
 }
 
-type Props = { liquids: string; cols: number; rows: number; /** Adresse des schon geladenen Kartenbilds */ src: string };
-
-export function LiquidLayer(props: Props) {
-  return useReducedMotion() ? null : <Animated {...props} />;
-}
-
-function Animated({ liquids, cols, rows, src }: Props) {
+export function LiquidLayer({ liquids, trees, cols, rows, src }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
   const glRef = useRef<{ gl: WebGL2RenderingContext; grid: WebGLUniformLocation | null; ready: boolean } | null>(null);
   // nach einem Verlust des Grafikspeichers (z. B. Tablet aus dem Ruhezustand) neu aufbauen
@@ -143,16 +150,17 @@ function Animated({ liquids, cols, rows, src }: Props) {
     const cv = ref.current!;
     const gl = cv.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false });
     const parts = gl && !gl.isContextLost() ? build(gl) : null;
-    let raf = 0, last = 0, visible = true;
+    const due = pacer(FPS);
+    let raf = 0, stale = false, visible = true;
     const size = () => {
       const k = Math.min(window.devicePixelRatio || 1, Math.sqrt(MAX_PIXELS / Math.max(1, cv.clientWidth * cv.clientHeight)));
       const w = Math.max(1, Math.round(cv.clientWidth * k)), h = Math.max(1, Math.round(cv.clientHeight * k));
-      if (cv.width !== w || cv.height !== h) ((cv.width = w), (cv.height = h), (last = 0));
+      if (cv.width !== w || cv.height !== h) ((cv.width = w), (cv.height = h), (stale = true));
     };
     const frame = (now: number) => {
       raf = visible ? requestAnimationFrame(frame) : 0;
-      if (!gl || !parts || !glRef.current?.ready || now - last < FRAME_MS - 2) return;
-      last = now;
+      if (!gl || !parts || !glRef.current?.ready || (!due(now) && !stale)) return;
+      stale = false;
       gl.viewport(0, 0, cv.width, cv.height);
       gl.uniform1f(parts.t, now / 1000);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -195,8 +203,16 @@ function Animated({ liquids, cols, rows, src }: Props) {
     const { gl } = s;
     gl.uniform2f(s.grid, cols, rows);
     gl.activeTexture(gl.TEXTURE1);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, cols, rows, 0, gl.RED, gl.UNSIGNED_BYTE, Uint8Array.from(liquids, (f) => (LIQUIDS as readonly string[]).indexOf(f) + 1));
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, cols, rows, 0, gl.RED, gl.UNSIGNED_BYTE, Uint8Array.from({ length: cols * rows }, (_, n) => (LIQUIDS as readonly string[]).indexOf(liquids[n]) + 1));
   }, [liquids, cols, rows, restored]);
+
+  const crowns = JSON.stringify(trees);
+  useEffect(() => {
+    const gl = glRef.current?.gl;
+    if (!gl) return;
+    gl.activeTexture(gl.TEXTURE2);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, cols * CROWN_PX, rows * CROWN_PX, 0, gl.RED, gl.UNSIGNED_BYTE, crownMask(JSON.parse(crowns) as MapNature['trees'], cols, rows));
+  }, [crowns, cols, rows, restored]);
 
   useEffect(() => {
     let old = false;

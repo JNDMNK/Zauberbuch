@@ -2990,6 +2990,11 @@
     },
     "indoor": "Rooms have a roof",
     "indoorHint": "Daylight only enters closed rooms through windows and open doors. Rooms without an opening are dark.",
+    "roofs": "Show roofs from outside",
+    "roofsHint": "Players see buildings from outside with a roof. It disappears as soon as someone in the party walks in.",
+    "roofsNeedFog": "Roofs need automatic fog, so they are not visible right now.",
+    "motion": "Movement on the map",
+    "motionHint": "Flames, water, trees and clouds move, tokens glide. Only applies to this device.",
     "sky": {
       "outside": "This is already open sky. The area is not fully enclosed by walls."
     },

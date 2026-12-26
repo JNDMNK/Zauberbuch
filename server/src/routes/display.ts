@@ -11,7 +11,7 @@ import { conflict, forbidden, notFound } from '../lib/errors';
 import { requireAuth } from '../middleware/auth';
 import { storyRole } from '../lib/stories';
 import { addDisplayClient, closeDisplayClients, publishToDisplays, publishToStory } from '../lib/events';
-import { displayMapDto, displayMapImage, lettersForDisplay, portraitThumb } from './maps';
+import { displayMapDto, displayMapImage, displayMapLight, lettersForDisplay, portraitThumb } from './maps';
 import { displayEncounterDto } from './combat';
 import { requestedWidth } from '../lib/imageSizes';
 import { sendSound } from './sounds';
@@ -197,6 +197,19 @@ displayRouter.get('/t/:token/maps/:mapId/image', async (req, res) => {
   res.setHeader('Content-Type', img.type);
   res.setHeader('Cache-Control', 'private, max-age=31536000, immutable');
   res.send(img.data);
+});
+
+/** Lichtstimmung der gerade gezeigten Karte */
+displayRouter.get('/t/:token/maps/:mapId/light', async (req, res) => {
+  const story = await byToken(req);
+  const mapId = String(req.params.mapId);
+  if ((await shownMapId(story.id, stateOf(story))) !== mapId) throw notFound();
+  const m = await prisma.storyMap.findFirst({ where: { id: mapId, storyId: story.id } });
+  if (!m) throw notFound();
+  const img = await displayMapLight(m);
+  res.setHeader('Content-Type', 'image/png');
+  res.setHeader('Cache-Control', 'private, max-age=31536000, immutable');
+  res.send(img);
 });
 
 /** Charakterbild einer Figur auf der gerade gezeigten Karte */

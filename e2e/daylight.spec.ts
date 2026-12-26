@@ -14,13 +14,13 @@ test('Raum ist dunkel, bis die Tür aufgeht; Innenhof und Schalter wirken sofort
   await call(page.request, 'PUT', `/api/maps/${map.id}`, { walls: HOUSE });
   await page.goto(`/dm/${story.id}/maps`);
   await page.getByRole('button', { name: /Haus/ }).first().click();
-  const shade = page.getByTestId('room-shade');
-  // zwei Schichten = dunkel, eine = dämmrig
-  await expect(shade.locator('g')).toHaveCount(2);
+  const shade = page.getByTestId('light-layer');
+  /** Helligkeit des Lichtbilds in einem Feld: dunkel < 130 < dämmrig < 200 < hell */
+  const level = (i: number, j: number) => () => shade.evaluate((el, [x, y]) => { const v = (el as HTMLCanvasElement).getContext('2d')!.getImageData(x, y, 1, 1).data[1]; return v < 130 ? 'dunkel' : v < 200 ? 'dämmrig' : 'hell'; }, [i * 12 + 6, j * 12 + 6] as const);
+  await expect.poll(level(4, 4)).toBe('dunkel');
   await call(page.request, 'PUT', `/api/maps/${map.id}/doors/t`, { open: true });
-  await expect(shade.locator('g')).toHaveCount(1);
-  const cut = await shade.locator('mask path').nth(1).evaluate((el) => [[4.5, 4.5], [4.5, 7.5]].map(([x, y]) => (el as unknown as SVGPathElement).isPointInFill(new DOMPoint(x, y))));
-  expect(cut).toEqual([true, false]);
+  await expect.poll(level(4, 7)).toBe('dämmrig');
+  await expect.poll(level(4, 4)).toBe('hell');
 
   // Innenhof: Dach ab und wieder drauf
   await page.getByRole('button', { name: 'Bearbeiten', exact: true }).click();
@@ -30,12 +30,12 @@ test('Raum ist dunkel, bis die Tür aufgeht; Innenhof und Schalter wirken sofort
   const tap = (x: number, y: number) => page.mouse.click(box.x + (x / 15) * box.width, box.y + (y / 10) * box.height);
   await tap(6.5, 5.5);
   await expect(page.getByTestId('sky-mark')).toHaveCount(1);
-  await expect(shade).toHaveCount(0);
+  await expect.poll(level(4, 7)).toBe('hell');
   await tap(1.5, 3.5);
   await expect(page.getByText('Hier ist schon freier Himmel.')).toBeVisible();
   await tap(8.5, 3.5);
   await expect(page.getByTestId('sky-mark')).toHaveCount(0);
-  await expect(shade).toBeVisible();
+  await expect.poll(level(4, 7)).toBe('dämmrig');
 
   await page.getByRole('button', { name: 'Karten-Einstellungen' }).click();
   await page.getByLabel('Räume sind überdacht').click();
