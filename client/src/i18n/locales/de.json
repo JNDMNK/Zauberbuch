@@ -3996,6 +3996,8 @@
       },
       "saved": "Karte gespeichert.",
       "saveHint": "Speichern und weiterbauen (Strg+S)",
+      "openingWidth": "Breite (Felder)",
+      "openingHint": "Wähle die Breite und tippe auf eine Mauer. Ein Tipp auf eine vorhandene Tür oder ein Fenster ändert Art und Breite, ist beides gleich, wird wieder Mauer daraus.",
       "lock": "Abschließen",
       "lockHint": "Tippe auf eine Tür, um sie abzuschließen oder wieder aufzuschließen. Abgeschlossene Türen öffnest nur du.",
       "noDoor": "Hier ist keine Tür.",

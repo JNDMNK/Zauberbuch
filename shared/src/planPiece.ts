@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { cliffAt, floorAt, leverTargets, lineLength, mergeMarks, newThingId, parseEdge, planDoors, planPieceSchema, sameSeg, sizeOf, tidyPlan, type Floor, type MapPlan, type PlanLine } from './mapPlan';
+import { cliffAt, floorAt, keepSpans, leverTargets, openingAt, openingKeys, openings, withSpans, lineLength, mergeMarks, newThingId, parseEdge, planDoors, planPieceSchema, sameSeg, sizeOf, tidyPlan, type Floor, type MapPlan, type PlanLine } from './mapPlan';
 
 /**
  * Stücke eines Bauplans: ausschneiden, drehen, einsetzen. Ein Stück ist selbst ein (kleiner) Bauplan und nimmt alles mit,
@@ -72,6 +72,21 @@ const turnEdge = (k: string, R: number) => {
   const e = parseEdge(k);
   return e.dir === 'h' ? `v${R - e.j},${e.i}` : `h${R - 1 - e.j},${e.i}`;
 };
+/** Kennung einer Tür nach der Drehung: Bei einer breiten kann das andere Ende zur ersten Kante werden */
+const turnOpening = (p: MapPlan, k: string) => {
+  const o = openingAt(p, k), ends = o && openingKeys(o);
+  return turnEdge(ends && parseEdge(k).dir === 'v' ? ends[ends.length - 1] : k, p.rows);
+};
+/** breite Türen, Tore und Fenster mit neuen Kanten; was durch f wegfällt (null), macht sie schmaler */
+const moveSpans = (p: MapPlan, f: (k: string) => string | null): Record<string, number> => {
+  if (!p.spans) return {};
+  const out: Record<string, number> = {};
+  for (const o of openings(p)) {
+    const keys = o.n > 1 ? openingKeys(o).map(f).filter((k) => k !== null) : [];
+    if (keys.length > 1) out[keys.reduce((a, b) => (parseEdge(b).i + parseEdge(b).j < parseEdge(a).i + parseEdge(a).j ? b : a))] = keys.length;
+  }
+  return out;
+};
 const turnSeg = (l: Seg, R: number) => {
   const q = { x1: R - l.y1, y1: l.x1, x2: R - l.y2, y2: l.x2 };
   return q.x1 < q.x2 ? { ...q, swap: false } : { x1: q.x2, y1: q.y2, x2: q.x1, y2: q.y1, swap: true };
@@ -93,7 +108,7 @@ function frame(p: MapPlan, r: PlanRect, ground: Floor): MapPlan {
   const heights = p.heights ? rows(p.heights) : '';
   // wohin Treppen führen und was in Truhen liegt, gilt je Karte; beim Verschieben behalten sie ihre Kennung und damit beides
   const { links: _links, loot: _loot, shift: _shift, ...rest } = p;
-  return tidyPlan({
+  return tidyPlan(withSpans({
     ...rest,
     cols: r.w,
     rows: r.h,
@@ -114,7 +129,7 @@ function frame(p: MapPlan, r: PlanRect, ground: Floor): MapPlan {
     things: inside.map((t) => rewire({ ...t, i: t.i - r.i, j: t.j - r.j }, to)),
     ...marks(p, (l) => l.filter((m) => markIn(m, r)).map((m) => ({ ...m, x: m.x - r.i, y: m.y - r.j }))),
     ...relock(p, to),
-  });
+  }, moveSpans(p, to.edge)));
 }
 /** Schlösser wandern mit ihren Türen */
 const relock = (p: MapPlan, to: Moves): Partial<MapPlan> => (p.locked ? { locked: p.locked.map((id) => moveTarget(id, to)).filter((x) => x !== null) } : {});
@@ -190,7 +205,7 @@ export function clearPiece(p: MapPlan, r: PlanRect): MapPlan {
     things: p.things.filter((t) => !gone.has(t.id)),
     ...marks(p, (l) => l.filter((m) => !markIn(m, r))),
   };
-  return { ...next, ramps: pick(p.ramps, (k) => !!cliffAt(next, k)) };
+  return keepSpans(p, { ...next, ramps: pick(p.ramps, (k) => !!cliffAt(next, k)) });
 }
 
 /** Stück um 90 Grad im Uhrzeigersinn drehen */
@@ -202,7 +217,7 @@ export function rotatePiece(p: MapPlan): MapPlan {
     return out;
   };
   const edge = (k: string) => turnEdge(k, R), seg = (l: Seg) => turnSeg(l, R);
-  const to: Moves = { edge, seg, light: (id) => id };
+  const to: Moves = { edge: (k) => turnOpening(p, k), seg, light: (id) => id };
   const floor = turn(p.floor).split('');
   const cuts: MapPlan['cuts'] = {};
   for (const [k, c] of Object.entries(p.cuts)) {
@@ -212,7 +227,7 @@ export function rotatePiece(p: MapPlan): MapPlan {
     cuts[`${ni},${nj}`] = { ...s, b: swap ? floor[nj * R + ni] : c.b };
     if (swap) floor[nj * R + ni] = c.b;
   }
-  return {
+  return withSpans({
     ...p,
     cols: R,
     rows: p.cols,
@@ -230,7 +245,7 @@ export function rotatePiece(p: MapPlan): MapPlan {
     things: p.things.map((t) => rewire({ ...t, i: R - t.j - sizeOf(p, t).h, j: t.i, rot: (t.rot + 1) % 4 }, to)),
     ...marks(p, (l) => l.map((m) => ({ ...m, x: R - m.y, y: m.x }))),
     ...relock(p, to),
-  };
+  }, moveSpans(p, edge));
 }
 
 export const pieceFits = (p: MapPlan, piece: MapPlan) => piece.cols <= p.cols && piece.rows <= p.rows;
@@ -255,6 +270,7 @@ export function pastePiece(p: MapPlan, piece: MapPlan, i0: number, j0: number, k
       if (cut) cuts[key] = { ...shiftSeg(cut, i0, j0), b: cut.b === '.' ? under : cut.b };
       else if (cuts[key]) cuts[key] = { ...cuts[key], b: floor[n] };
     }
+  const fresh = new Set<string>();
   const put = (dir: 'h' | 'v', i: number, j: number) => {
     const from = `${dir}${i},${j}`, to = `${dir}${i0 + i},${j0 + j}`, kind = piece.edges[from];
     const inner = solid(i, j) && (dir === 'h' ? solid(i, j - 1) : solid(i - 1, j));
@@ -265,6 +281,7 @@ export function pastePiece(p: MapPlan, piece: MapPlan, i0: number, j0: number, k
     // Türen und Fenster in einer gemeinsamen Mauer bleiben
     if (!inner && kind === 'wall' && edges[to] && edges[to] !== 'wall') return;
     edges[to] = kind;
+    fresh.add(to);
     if (piece.styles[from]) styles[to] = piece.styles[from];
     else delete styles[to];
   };
@@ -305,7 +322,8 @@ export function pastePiece(p: MapPlan, piece: MapPlan, i0: number, j0: number, k
     own: { ...piece.own, ...p.own },
   };
   const ramps = { ...p.ramps, ...mapKeys(piece.ramps, (k) => shiftEdge(k, i0, j0)) };
-  return { ...next, ramps: pick(ramps, (k) => !!cliffAt(next, k)) };
+  const out = keepSpans(p, { ...next, ramps: pick(ramps, (k) => !!cliffAt(next, k)) }, fresh);
+  return withSpans(out, { ...out.spans, ...moveSpans(piece, to.edge) });
 }
 
 /**
@@ -320,7 +338,7 @@ export function movePiece(p: MapPlan, r: PlanRect, at: { i: number; j: number },
     edge: (k) => {
       if (!edgeIn(k, r)) return k;
       const own = shiftEdge(k, -r.i, -r.j);
-      return shiftEdge(turn ? turnEdge(own, r.h) : own, at.i, at.j);
+      return shiftEdge(turn ? turnOpening(cut, own) : own, at.i, at.j);
     },
     seg: (l) => {
       if (!segIn(l, r)) return { ...l, swap: false };

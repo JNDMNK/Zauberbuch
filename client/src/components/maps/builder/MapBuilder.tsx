@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, Bomb, BrickWall, Check, Copy, DoorClosed, DoorOpen, Eraser, Fence, Hand, Joystick, Lightbulb, Lock, Maximize, Minus, Moon, Mountain, Paintbrush, Pencil, Play, Plus, Redo2, RotateCw, Save, Scaling, Sofa, SquareDashed, Sun, Trash2, Undo2 } from 'lucide-react';
-import { containerEmpty, planContainers, planDoors, reframe, setLoot, tidyLocks, toggleLock, MAX_MAP_LETTERS, MAX_STARTS, type StartSide, dragThing, type MapLetter, planBoards, setBoard, type QuestBoardDto, MAX_LINKS, arrivesAt, planPassages, setLink, type StoryMapDto, PIECE_MAX_LINES, PIECE_MAX_NOTES, PIECE_MAX_THINGS, PIECE_MAX_TRAPS, clampPiece, clearPiece, cutPiece, movePiece, pastePiece, pieceFits, rotatePiece, type PlanRect, type RoomTemplateDto, FLOORS, MAX_HEIGHT, RAMP_KINDS, cliffNear, levelOf, leverTargets, planLevers, planRelief, pullLever, setLever, toggleTarget, type MapNote, type MapTrap, setHeight, setRamp, type RampKind, WALL_STYLE_KEYS, seeThrough, addThing, addWall, addRoom, changeThing, addExplored, computeDaylight, roomShade, computeSightArea, computeVisibility, derivePlan, edgeNear, floorAt, lineLength, lineNear, onLine, ownIdOf, ownType, paintAt, paintFloor, parseEdge, planGrid, removeLine, removeThing, setEdges, setOwn, sizeOf, splitMarks, swapOwn, thingAt, thingInfo, tidyPlan, toggleHole, type EdgeKind, type Floor, type MapPlan, type MapSky, type MapWall, type WallStyle, type OwnThing, type OwnThingDto, type FogDetail, hazardDice, hazardOfFloor, setHazardDice } from '@zauberbuch/shared';
+import { containerEmpty, planContainers, planDoors, reframe, setLoot, tidyLocks, toggleLock, MAX_MAP_LETTERS, MAX_STARTS, type StartSide, dragThing, type MapLetter, planBoards, setBoard, type QuestBoardDto, MAX_LINKS, arrivesAt, planPassages, setLink, type StoryMapDto, PIECE_MAX_LINES, PIECE_MAX_NOTES, PIECE_MAX_THINGS, PIECE_MAX_TRAPS, clampPiece, clearPiece, cutPiece, movePiece, pastePiece, pieceFits, rotatePiece, type PlanRect, type RoomTemplateDto, FLOORS, MAX_HEIGHT, RAMP_KINDS, cliffNear, levelOf, leverTargets, planLevers, planRelief, pullLever, setLever, toggleTarget, type MapNote, type MapTrap, setHeight, setRamp, type RampKind, WALL_STYLE_KEYS, seeThrough, addThing, addWall, addRoom, changeThing, addExplored, computeDaylight, roomShade, computeSightArea, computeVisibility, derivePlan, edgeNear, floorAt, lineLength, lineNear, onLine, ownIdOf, ownType, paintAt, paintFloor, parseEdge, planGrid, removeLine, removeThing, setEdges, setOwn, sizeOf, splitMarks, swapOwn, thingAt, thingInfo, tidyPlan, OPENING_WIDTHS, eraseEdge, holeWidth, openingAt, openingKeys, openingPreview, openings, placeOpening, targetDistance, type WallSpot, type EdgeKind, type Floor, type MapPlan, type MapSky, type MapWall, type WallStyle, type OwnThing, type OwnThingDto, type FogDetail, hazardDice, hazardOfFloor, setHazardDice } from '@zauberbuch/shared';
 import { PlaceLetterDialog, useLetters } from '../../letters/LetterForms';
 import { PlanLetters } from '../../letters/LettersLayer';
 import { LinkDialog, LinksLayer, NoteDialog, NotesLayer, StartsLayer, TrapDialog, TrapsLayer } from '../MapLayers';
@@ -75,6 +75,8 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, ski
   const [rise, setRise] = useState<'paint' | RampKind>('paint');
   const [bevel, setBevel] = useState(false);
   const [edge, setEdge] = useState<EdgeTool>('wall');
+  /** Breite neuer Türen, Tore und Fenster in Feldern */
+  const [width, setWidth] = useState(1);
   const [style, setStyle] = useState<WallStyle>('stone');
   const [roomPart, setRoomPart] = useState<'floor' | 'wall'>('floor');
   const [thing, setThing] = useState<string>('table');
@@ -431,19 +433,19 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, ski
         for (let i = 0; i <= plan.cols; i++) (c.moveTo(i, 0), c.lineTo(i, plan.rows));
         for (let j = 0; j <= plan.rows; j++) (c.moveTo(0, j), c.lineTo(plan.cols, j));
         c.stroke();
-        for (const [k, kind] of Object.entries(plan.edges)) {
+        for (const { key, n, kind } of openings(plan)) {
           if (kind !== 'secret') continue;
-          const e = parseEdge(k);
+          const e = parseEdge(key);
           c.strokeStyle = '#c084fc';
           c.lineWidth = 0.13;
           c.setLineDash([0.18, 0.1]);
-          c.beginPath(), c.moveTo(e.i, e.j), c.lineTo(e.i + (e.dir === 'h' ? 1 : 0), e.j + (e.dir === 'v' ? 1 : 0)), c.stroke();
+          c.beginPath(), c.moveTo(e.i, e.j), c.lineTo(e.i + (e.dir === 'h' ? n : 0), e.j + (e.dir === 'v' ? n : 0)), c.stroke();
           c.setLineDash([]);
         }
         for (const l of plan.lines)
           for (const h of l.holes) {
             if (h.kind !== 'secret') continue;
-            const a = onLine(l, h.at - 0.5), b = onLine(l, h.at + 0.5);
+            const a = onLine(l, h.at - holeWidth(h) / 2), b = onLine(l, h.at + holeWidth(h) / 2);
             c.strokeStyle = '#c084fc';
             c.lineWidth = 0.13;
             c.setLineDash([0.18, 0.1]);
@@ -531,10 +533,9 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, ski
           } else if (tool === 'edge' && edge !== 'wall') {
             const w = edge === 'lock' ? null : wallSpot(plan, hover), door = edge === 'lock' ? doorNear(plan, hover, view.k) : null;
             if (door) (c.strokeStyle = hot, c.lineWidth = 3 * px, c.beginPath(), c.arc(door.x, door.y, Math.max(0.4, 14 * px), 0, 7), c.stroke());
-            else if (w?.line) line(onLine(w.line, w.at - 0.5), onLine(w.line, w.at + 0.5));
-            else if (w?.key) {
-              const e = parseEdge(w.key);
-              line({ x: e.i, y: e.j }, { x: e.i + (e.dir === 'h' ? 1 : 0), y: e.j + (e.dir === 'v' ? 1 : 0) });
+            else {
+              const at = w && openingPreview(plan, w, hover, width);
+              if (at) line(...at);
             }
           } else if (tool === 'edge') {
             c.fillStyle = hot;
@@ -599,7 +600,7 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, ski
       }
     });
     return () => cancelAnimationFrame(id);
-  }, [plan, made, view, size, gesture, hover, tool, brush, rise, edge, thing, own, rot, sel, lever, targets, wiring, play, visible, seen, hero, walls, area, float, i18n.language]);
+  }, [plan, made, view, size, gesture, hover, tool, brush, rise, edge, width, thing, own, rot, sel, lever, targets, wiring, play, visible, seen, hero, walls, area, float, i18n.language]);
 
   // ---- Zeiger
   const local = (e: { clientX: number; clientY: number }): Pt => {
@@ -632,7 +633,7 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, ski
     const k = edgeNear(base, p.x, p.y, 0.2, true);
     const slant = k ? null : lineNear(base, p.x, p.y, 0.2);
     if (slant && (what === null || what === 'edge') && !(what === null && thingAt(base, p.x, p.y))) return [removeLine(base, slant.line), 'edge'];
-    if (k && (what === null || what === 'edge') && !(what === null && thingAt(base, p.x, p.y))) return [setEdges(base, [k], null), 'edge'];
+    if (k && (what === null || what === 'edge') && !(what === null && thingAt(base, p.x, p.y))) return [eraseEdge(base, k), 'edge'];
     const t = thingAt(base, p.x, p.y);
     if (t && (what === null || what === 'thing')) return [removeThing(base, t.id), 'thing'];
     const r = cliffNear(base, p.x, p.y, 0.45);
@@ -684,8 +685,7 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, ski
       } else if (edge === 'wall') setGesture({ kind: 'wall', a: clampNode(p), b: clampNode(p), from: p });
       else {
         const w = wallSpot(base, p);
-        if (w?.line) commit(toggleHole(base, w.line, w.at, edge));
-        else if (w?.key) commit(setEdges(base, [w.key], base.edges[w.key] === edge ? 'wall' : edge, base.edges[w.key] ? undefined : style));
+        if (w) commit(placeOpening(base, w, p, edge, width, style));
       }
     } else if (tool === 'select') {
       const c = clampCell(p);
@@ -712,7 +712,7 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, ski
       if ((base.traps?.length ?? 0) >= 100) return void toast.error(t('maps.builder.marksFull'));
       setTrapEdit({ id: `tr${id}`, x: cell.x + 0.5, y: cell.y + 0.5, radius: 0, label: '', note: '', armed: true, once: true, ability: null, dc: null });
     } else if (lever && wiring) {
-      const near = targets.map((x) => ({ x, d: Math.hypot(x.x - p.x, x.y - p.y) })).sort((a, b) => a.d - b.d)[0];
+      const near = targets.map((x) => ({ x, d: targetDistance(x, p) })).sort((a, b) => a.d - b.d)[0];
       if (near && near.d <= Math.max(0.6, 20 / view.k)) commit(toggleTarget(base, lever.id, near.x.id));
       else setGesture({ kind: 'pan', sx: s.x, sy: s.y, v: view });
     } else if (tool === 'thing') {
@@ -849,7 +849,7 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, ski
   // Besonderheit der gewählten Boden- oder Mauerart steht anstelle der Bedienhilfe, das spart am Handy Platz
   const onFloor = tool === 'floor' || (tool === 'room' && roomPart === 'floor');
   const onWall = (tool === 'edge' && edge === 'wall') || (tool === 'room' && roomPart === 'wall');
-  const hint = onFloor && hazardOfFloor(floor) ? 'hazardFloor' : onFloor && 'hard' in FLOORS[floor] ? 'hardFloor' : onWall && seeThrough(style) ? 'seeThrough' : tool === 'height' && rise !== 'paint' ? `rampHints.${rise}` : tool === 'mark' ? `markHints.${mark}` : tool === 'edge' && edge === 'lock' ? 'lockHint' : tool === 'select' && (float || area) ? `area.${float ? 'floatHint' : 'areaHint'}` : `hints.${tool}`;
+  const hint = onFloor && hazardOfFloor(floor) ? 'hazardFloor' : onFloor && 'hard' in FLOORS[floor] ? 'hardFloor' : onWall && seeThrough(style) ? 'seeThrough' : tool === 'height' && rise !== 'paint' ? `rampHints.${rise}` : tool === 'mark' ? `markHints.${mark}` : tool === 'edge' && edge === 'lock' ? 'lockHint' : tool === 'edge' && edge !== 'wall' ? 'openingHint' : tool === 'select' && (float || area) ? `area.${float ? 'floatHint' : 'areaHint'}` : `hints.${tool}`;
   const hazard = onFloor ? hazardOfFloor(floor) : null;
   const hazardRow = hazard && <HazardDamage key={`${hazard}:${hazardDice(hist.now, hazard)}`} kind={hazard} value={hazardDice(hist.now, hazard)} onSet={(d) => commit(setHazardDice(hist.now, hazard, d))} />;
   const wallsRow = (
@@ -891,6 +891,7 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, ski
       <>
         <Chips label={t('maps.wallMode')} items={EDGES.map((k) => [k, t(k === 'lock' ? 'maps.builder.lock' : `maps.wallModes.${k}`)] as const)} value={edge} onPick={setEdge} />
         {edge === 'wall' && wallsRow}
+        {edge !== 'wall' && edge !== 'lock' && <Chips row label={t('maps.builder.openingWidth')} icon={<span className="shrink-0 text-sm font-semibold">{t('maps.builder.openingWidth')}</span>} items={OPENING_WIDTHS.map((n) => [n, String(n)] as const)} value={width} onPick={setWidth} />}
       </>
     ) : tool === 'mark' ? (
       <Chips label={t('maps.builder.markKind')} items={[['trap', t('maps.trap.trap')], ['note', t('maps.mapNote.note')], ['letter', t('letters.letterOrNote')], ['party', t('maps.start.party')], ['foe', t('maps.start.foe')]]} value={mark} onPick={setMark} />
@@ -1132,14 +1133,16 @@ const rectOf = (a: Pt, b: Pt) => ({ i: Math.min(a.x, b.x), j: Math.min(a.y, b.y)
 function restyleAt(p: MapPlan, q: Pt, style: WallStyle): MapPlan {
   const w = wallSpot(p, q);
   if (w?.line) return { ...p, lines: p.lines.map((l) => (l === w.line ? { ...l, style } : l)) };
-  return w?.key && p.edges[w.key] ? setEdges(p, [w.key], p.edges[w.key], style) : p;
+  if (!w?.key || !p.edges[w.key]) return p;
+  const o = openingAt(p, w.key);
+  return setEdges(p, o ? openingKeys(o) : [w.key], p.edges[w.key], style);
 }
 /** nächste Tür in Reichweite, am Handy mindestens eine Fingerbreite */
 function doorNear(p: MapPlan, q: Pt, k: number) {
-  const near = planDoors(p).map((d) => ({ ...d, far: Math.hypot(d.x - q.x, d.y - q.y) })).sort((a, b) => a.far - b.far)[0];
+  const near = planDoors(p).map((d) => ({ ...d, far: targetDistance(d, q) })).sort((a, b) => a.far - b.far)[0];
   return near && near.far <= Math.max(0.6, 22 / k) ? near : null;
 }
-function wallSpot(p: MapPlan, q: Pt): { line?: MapPlan['lines'][number]; at: number; key?: string } | null {
+function wallSpot(p: MapPlan, q: Pt): WallSpot | null {
   const slant = lineNear(p, q.x, q.y, 0.35);
   const straight = edgeNear(p, q.x, q.y, 0.2, true);
   if (slant && !straight && lineLength(slant.line) > 1.3) return { line: slant.line, at: slant.at };
