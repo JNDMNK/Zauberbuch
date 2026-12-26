@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { pacer } from './animate';
 import { LIQUIDS, type MapNature } from '@zauberbuch/shared';
 
 /**
@@ -89,7 +90,7 @@ void main() {
   color = vec4(clamp(c, 0., 1.) * m, m);
 }`;
 
-const FRAME_MS = 1000 / 30;
+const FPS = 30;
 /** mehr Bildpunkte bringen bei einer Bewegung nichts, kosten auf Tablet und Fernseher aber Leistung */
 const MAX_PIXELS = 2_500_000;
 
@@ -149,16 +150,17 @@ export function LiquidLayer({ liquids, trees, cols, rows, src }: Props) {
     const cv = ref.current!;
     const gl = cv.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false });
     const parts = gl && !gl.isContextLost() ? build(gl) : null;
-    let raf = 0, last = 0, visible = true;
+    const due = pacer(FPS);
+    let raf = 0, stale = false, visible = true;
     const size = () => {
       const k = Math.min(window.devicePixelRatio || 1, Math.sqrt(MAX_PIXELS / Math.max(1, cv.clientWidth * cv.clientHeight)));
       const w = Math.max(1, Math.round(cv.clientWidth * k)), h = Math.max(1, Math.round(cv.clientHeight * k));
-      if (cv.width !== w || cv.height !== h) ((cv.width = w), (cv.height = h), (last = 0));
+      if (cv.width !== w || cv.height !== h) ((cv.width = w), (cv.height = h), (stale = true));
     };
     const frame = (now: number) => {
       raf = visible ? requestAnimationFrame(frame) : 0;
-      if (!gl || !parts || !glRef.current?.ready || now - last < FRAME_MS - 2) return;
-      last = now;
+      if (!gl || !parts || !glRef.current?.ready || (!due(now) && !stale)) return;
+      stale = false;
       gl.viewport(0, 0, cv.width, cv.height);
       gl.uniform1f(parts.t, now / 1000);
       gl.drawArrays(gl.TRIANGLES, 0, 3);

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { LIGHT_PX, decodeFog, gridOf, lightTint, type MapGlow, type StoryMapDto } from '@zauberbuch/shared';
+import { animate } from './animate';
 import { gridBoxStyle } from './gridStyle';
 
 /**
@@ -29,26 +30,6 @@ const wave = (t: number, seed: number) => {
 };
 /** fester Startwert je Lampe, damit nicht alle im Gleichtakt flackern */
 const seedOf = (l: MapGlow) => Math.round(l.x * 7.3 + l.y * 31.7) % 97;
-
-/** Zeichnet in festem Takt, nur solange die Fläche zu sehen ist; braucht ein Bild lange, wird der Takt langsamer */
-function animate(cv: HTMLCanvasElement, fps: number, draw: (seconds: number, now: number) => void) {
-  let raf = 0, last = 0, cost = 0, visible = true;
-  const frame = (now: number) => {
-    raf = visible ? requestAnimationFrame(frame) : 0;
-    if (now - last < Math.max(1000 / fps, cost * 8) - 4) return;
-    last = now;
-    const start = performance.now();
-    draw(now / 1000, now);
-    cost += (performance.now() - start - cost) * 0.2;
-  };
-  const seen = new IntersectionObserver(([e]) => {
-    visible = e.isIntersecting;
-    if (visible && !raf) raf = requestAnimationFrame(frame);
-  });
-  seen.observe(cv);
-  raf = requestAnimationFrame(frame);
-  return () => (cancelAnimationFrame(raf), seen.disconnect());
-}
 
 const canvas = (w: number, h: number) => Object.assign(document.createElement('canvas'), { width: w, height: h });
 
