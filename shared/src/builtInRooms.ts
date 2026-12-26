@@ -1,4 +1,4 @@
-import { addRoom, addThing, emptyPlan, paintFloor, samplePlans, setEdges, toggleTarget, type EdgeKind, type Floor, type MapPlan, type WallStyle } from './mapPlan';
+import { addRoom, addThing, emptyPlan, joinOpenings, paintFloor, samplePlans, setEdges, toggleTarget, type EdgeKind, type Floor, type MapPlan, type WallStyle } from './mapPlan';
 import type { ThingType } from './mapThings';
 import { cutPiece } from './planPiece';
 
@@ -16,7 +16,7 @@ interface Spec {
 export const make = (w: number, h: number, s: Spec) => (): MapPlan => {
   let p = addRoom(emptyPlan(w, h), 0, 0, w, h, s.floor, s.bevel, s.wall);
   for (const [i, j, fw, fh, f] of s.fill ?? []) p = paintFloor(p, i, j, fw, fh, f);
-  for (const [kind, keys] of Object.entries(s.edges)) p = setEdges(p, keys, kind as EdgeKind);
+  for (const [kind, keys] of Object.entries(s.edges)) p = joinOpenings(setEdges(p, keys, kind as EdgeKind), keys);
   for (const [type, i, j, rot] of s.things) p = addThing(p, type, i, j, rot);
   return p;
 };

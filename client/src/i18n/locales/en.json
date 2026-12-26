@@ -3999,6 +3999,8 @@
       },
       "saved": "Map saved.",
       "saveHint": "Save and keep building (Ctrl+S)",
+      "openingWidth": "Width (squares)",
+      "openingHint": "Choose the width, then tap a wall. Tapping an existing door or window changes its type and width; if both already match, it turns back into wall.",
       "lock": "Lock",
       "lockHint": "Tap a door to lock or unlock it. Only you can open locked doors.",
       "noDoor": "There is no door here.",

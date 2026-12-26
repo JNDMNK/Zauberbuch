@@ -1,4 +1,4 @@
-import { addRoom, addThing, emptyPlan, paintFloor, setEdges, setHeight, setRamp, toggleTarget, type EdgeKind, type Floor, type MapPlan, type WallStyle } from './mapPlan';
+import { addRoom, addThing, emptyPlan, joinOpenings, paintFloor, setEdges, setHeight, setRamp, toggleTarget, type EdgeKind, type Floor, type MapPlan, type WallStyle } from './mapPlan';
 import type { RampKind } from './relief';
 import { ROOMS, make, type Put } from './builtInRooms';
 
@@ -7,7 +7,7 @@ const build = (w: number, h: number, ...steps: Step[]) => (): MapPlan => steps.r
 const room = (i: number, j: number, w: number, h: number, f: Floor, style: WallStyle = 'stone', bevel = false): Step => (p) => addRoom(p, i, j, w, h, f, bevel, style);
 const fill = (i: number, j: number, w: number, h: number, f: Floor): Step => (p) => paintFloor(p, i, j, w, h, f);
 const lift = (i: number, j: number, w: number, h: number, level: number): Step => (p) => setHeight(p, i, j, w, h, level);
-const edge = (kind: EdgeKind | null, keys: string[], style?: WallStyle): Step => (p) => setEdges(p, keys, kind, style);
+const edge = (kind: EdgeKind | null, keys: string[], style?: WallStyle): Step => (p) => joinOpenings(setEdges(p, keys, kind, style), keys);
 const ramp = (kind: RampKind, ...keys: string[]): Step => (p) => keys.reduce((q, k) => setRamp(q, k, kind), p);
 const put = (...things: Put[]): Step => (p) => things.reduce((q, [type, i, j, rot]) => addThing(q, type, i, j, rot), p);
 /** alle Hebel schalten diese Tore */
@@ -27,7 +27,7 @@ const FORTRESS = {
     room(0, 0, 4, 8, 's', 'stone', true), room(8, 0, 4, 8, 's', 'stone', true), room(4, 1, 4, 6, 'c'),
     edge('gate', ['h5,1', 'h6,1', 'h5,7', 'h6,7']), edge('door', ['v4,3', 'v8,3']), edge('window', ['h1,0', 'h2,0', 'h9,0', 'h10,0']),
     put(['lever', 0, 3, 3], ['weapons', 1, 1], ['spiral', 1, 5], ['stool', 2, 4], ['torch', 0, 5], ['ballista', 9, 1], ['squaretable', 10, 4], ['stool', 9, 4], ['barrel', 9, 6], ['crate', 10, 6], ['torch', 11, 5], ['torch', 4, 5], ['torch', 7, 5]),
-    wire('h5,1', 'h6,1', 'h5,7', 'h6,7')),
+    wire('h5,1', 'h5,7')),
   tower: make(7, 7, {
     floor: 's',
     bevel: true,
@@ -76,7 +76,7 @@ const FORTRESS = {
       ['horse', 2, 5], ['horse', 4, 5], ['hay', 3, 5], ['hay', 5, 10], ['trough', 2, 10, 2],
       ['ballista', 1, 1], ['torch', 2, 3], ['ballista', 21, 1], ['torch', 21, 3], ['spiral', 1, 13], ['torch', 2, 15], ['spiral', 21, 13], ['torch', 21, 15],
       ['well', 14, 10], ['dummy', 6, 10], ['dummy', 8, 10], ['target', 7, 13, 2], ['cart', 16, 11, 1], ['lever', 9, 14, 1], ['torch', 10, 15], ['torch', 13, 15], ['brazier', 10, 12], ['brazier', 13, 12]),
-    wire('h11,13', 'h12,13', 'h11,17', 'h12,17')),
+    wire('h11,13', 'h11,17')),
   mountainfort: build(20, 16,
     fill(1, 0, 18, 15, 'g'), fill(0, 3, 20, 9, 'g'), fill(2, 1, 16, 12, 'v'), fill(1, 4, 18, 7, 'v'), fill(9, 13, 2, 3, 'e'),
     lift(1, 0, 18, 15, 1), lift(0, 3, 20, 9, 1), lift(2, 1, 16, 12, 2), lift(1, 4, 18, 7, 2), lift(4, 2, 12, 9, 3), lift(3, 4, 14, 6, 3),
