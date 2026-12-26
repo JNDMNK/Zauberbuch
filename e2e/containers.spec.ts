@@ -94,3 +94,55 @@ test('Behälter frei auf ein hochgeladenes Bild setzen und verschieben', async (
   await shot(page, 'handy');
   expect(await dlg.evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0);
 });
+
+test('Bibliothek beim Befüllen durchsuchen, Fenster liegt im Kampf ganz vorn', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const { story, url } = await setup(page);
+  const magic = unique('Flammenzunge');
+  const { item } = await call(page.request, 'POST', '/api/items', { name: magic, nameEn: 'Flame Tongue' });
+  const char = (await call(page.request, 'POST', '/api/characters', { name: 'Frodo', storyId: story.id })).character;
+  const plan = addThing(addRoom(emptyPlan(15, 10, 'g'), 1, 1, 12, 8, 'w'), 'chest', 5, 5, 0);
+  const { map } = await call(page.request, 'POST', `/api/maps/stories/${story.id}/built`, { name: 'Halle', plan, imageUrl: url });
+  const { encounter } = await call(page.request, 'POST', '/api/combat/encounters', { storyId: story.id, name: 'Überfall' });
+  await call(page.request, 'POST', `/api/combat/encounters/${encounter.id}/characters`, { characterIds: [char.id] });
+  await call(page.request, 'PATCH', `/api/combat/encounters/${encounter.id}`, { mapId: map.id });
+
+  await page.goto(`/combat/${encounter.id}`);
+  await page.getByTestId('container').click();
+  const dlg = page.getByTestId('container-dialog');
+  await expect(dlg).toBeVisible();
+  await shot(page, 'kampf-dialog');
+  // an keiner Stelle des Fensters liegt etwas anderes darüber
+  const covered = await page.getByRole('dialog').evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    let n = 0;
+    for (let x = r.left + 12; x < r.right - 12; x += 20) for (let y = Math.max(r.top, 0) + 12; y < Math.min(r.bottom, innerHeight) - 12; y += 20) if (!el.contains(document.elementFromPoint(x, y))) n++;
+    return n;
+  });
+  expect(covered).toBe(0);
+
+  const field = dlg.getByLabel('Gegenstand', { exact: true });
+  await field.click();
+  const list = dlg.getByRole('listbox', { name: 'Bibliothek' });
+  await expect.poll(() => list.getByRole('option').count()).toBeGreaterThan(20);
+  await shot(page, 'bibliothek');
+  await field.fill('tongue flame');
+  await expect(list.getByRole('option').filter({ hasText: magic })).toBeVisible();
+  await field.press('Escape');
+  await expect(list).toHaveCount(0);
+  await expect(dlg).toBeVisible();
+  await field.fill(magic);
+  await field.press('ArrowDown');
+  await field.press('Enter');
+  await expect(field).toHaveValue(magic);
+  await dlg.getByRole('button', { name: '+ Gegenstand' }).click();
+  await field.nth(1).fill('heiltr');
+  await list.getByRole('option', { name: /^Heiltrank/ }).first().click();
+  await dlg.getByRole('button', { name: '+ Gegenstand' }).click();
+  await field.nth(2).fill('Omas Kochlöffel');
+  await expect(dlg.getByText('Nicht in der Bibliothek.')).toBeVisible();
+  await dlg.getByRole('button', { name: 'Speichern' }).click();
+  await expect(dlg).toHaveCount(0);
+  const { containers } = await call(page.request, 'GET', `/api/containers/maps/${map.id}`);
+  expect(containers[0].items).toMatchObject([{ name: magic, magicItemId: item.id }, { name: expect.stringMatching(/^Heiltrank/), catalogId: expect.any(String) }, { name: 'Omas Kochlöffel', magicItemId: null, catalogId: null }]);
+});

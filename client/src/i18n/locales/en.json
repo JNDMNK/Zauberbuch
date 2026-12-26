@@ -4061,7 +4061,7 @@
       "coins": "Coins",
       "items": "Items",
       "addItem": "Item",
-      "itemsHint": "While typing, the search suggests magic items and the equipment of the story.",
+      "itemsHint": "Tap the field to open the library: magic items, armor, weapons, gear and equipment. Anything missing there you simply type yourself.",
       "openFor": "Who sees the contents?",
       "openForHint": "The container opens right away for the selected players. Whoever stands next to it is already ticked.",
       "standsHere": "standing here",
@@ -4449,7 +4449,7 @@
     "items": "Items",
     "qty": "Quantity",
     "itemName": "Item",
-    "itemPlaceholder": "e.g. potion of healing",
+    "itemPlaceholder": "Search the library",
     "addItem": "Item",
     "submit": "Distribute loot",
     "done": "Loot distributed.",
@@ -4461,7 +4461,12 @@
     "magic": "magic",
     "linked": "linked",
     "toPartyShort": "party fund",
-    "splitShort": "split ({{names}})"
+    "splitShort": "split ({{names}})",
+    "library": "Library",
+    "libraryError": "The library cannot be reached right now.",
+    "notInLibrary": "Not in the library. Will be added as a custom item.",
+    "more_one": "… and {{count}} more, type to search",
+    "more_other": "… and {{count}} more, type to search"
   },
   "quests": {
     "tab": "Quests",
