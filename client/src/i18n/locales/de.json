@@ -4056,7 +4056,7 @@
       "coins": "Münzen",
       "items": "Gegenstände",
       "addItem": "Gegenstand",
-      "itemsHint": "Beim Tippen schlägt die Suche magische Gegenstände und die Ausrüstung der Geschichte vor.",
+      "itemsHint": "Tippe ins Feld, um die Bibliothek zu öffnen: magische Gegenstände, Rüstung, Waffen, Gegenstände und Ausrüstung. Was dort fehlt, schreibst du einfach selbst.",
       "openFor": "Wer sieht den Inhalt?",
       "openForHint": "Bei den ausgewählten Spielern geht der Behälter sofort auf. Wer davor steht, ist schon angehakt.",
       "standsHere": "steht davor",
@@ -4444,7 +4444,7 @@
     "items": "Gegenstände",
     "qty": "Anzahl",
     "itemName": "Gegenstand",
-    "itemPlaceholder": "z. B. Heiltrank",
+    "itemPlaceholder": "Bibliothek durchsuchen",
     "addItem": "Gegenstand",
     "submit": "Beute verteilen",
     "done": "Beute verteilt.",
@@ -4456,7 +4456,12 @@
     "magic": "magisch",
     "linked": "verknüpft",
     "toPartyShort": "Gruppenkasse",
-    "splitShort": "aufgeteilt ({{names}})"
+    "splitShort": "aufgeteilt ({{names}})",
+    "library": "Bibliothek",
+    "libraryError": "Die Bibliothek ist gerade nicht erreichbar.",
+    "notInLibrary": "Nicht in der Bibliothek. Wird als eigener Gegenstand eingetragen.",
+    "more_one": "… und {{count}} weiterer, tippe für die Suche",
+    "more_other": "… und {{count}} weitere, tippe für die Suche"
   },
   "quests": {
     "tab": "Quests",

@@ -115,6 +115,9 @@ test('Truhe füllen, Tür abschließen, Karte vergrößern und Kopie anlegen', a
   const loot = page.getByTestId('loot-dialog');
   await loot.getByLabel('Name', { exact: true }).fill('Eisentruhe');
   await loot.getByRole('spinbutton', { name: 'Gold' }).fill('25');
+  await loot.getByLabel('Gegenstand', { exact: true }).fill('heiltr');
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/editor-bibliothek.png` });
+  await loot.getByRole('option', { name: /^Heiltrank/ }).first().click();
   await loot.getByRole('button', { name: 'Übernehmen' }).click();
   await expect(page.getByTestId('loot-panel')).toContainText('Eisentruhe: 25');
   await page.locator('header').getByRole('button', { name: 'Größe ändern' }).click();
@@ -134,7 +137,7 @@ test('Truhe füllen, Tür abschließen, Karte vergrößern und Kopie anlegen', a
   expect([m.cols, m.rows]).toEqual([18, 11]);
   expect([m.tokens[0].x * 18, m.tokens[0].y * 11].map((v) => Math.round(v * 10) / 10)).toEqual([9.5, 5.5]);
   expect(m.walls.find((w) => w.id === 'plan-h7,2')).toMatchObject({ kind: 'door', locked: true });
-  expect(await boxes(m.id)).toMatchObject([{ name: 'Eisentruhe', coins: { gp: 25 } }]);
+  expect(await boxes(m.id)).toMatchObject([{ name: 'Eisentruhe', coins: { gp: 25 }, items: [{ name: expect.stringMatching(/^Heiltrank/), catalogId: expect.any(String) }] }]);
 
   await page.getByRole('button', { name: 'Duplizieren' }).click();
   await page.getByRole('dialog').getByLabel('Name', { exact: true }).fill('Nach dem Brand');

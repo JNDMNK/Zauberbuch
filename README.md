@@ -1067,7 +1067,9 @@ Tipp entfernt den Platz. Die Beispielkarten bringen Startplätze mit. Spieler er
 **Behälter mit Beute (Truhen, Fässer, Schränke):** Auf selbst gebauten Karten sind Truhen, Fässer, Kisten, Regale und
 ähnliche Objekte von selbst Behälter: Der DM klickt sie in der Kartenansicht oder im Kampf an. Auf hochgeladenen Karten
 setzt er sie mit dem Werkzeug **„Behälter“** (Taste B) und kann sie damit auch verschieben. Hinein kommen **Münzen** und
-**Gegenstände** (mit Vorschlägen aus magischen Gegenständen und Ausrüstung), dazu eine Notiz nur für den DM. Steht eine
+**Gegenstände**, dazu eine Notiz nur für den DM. Ein Tipp ins Gegenstandsfeld öffnet die **Bibliothek** (magische
+Gegenstände, Rüstung, Waffen, Gegenstände und Ausrüstung der Geschichte), Tippen filtert nach deutschem und englischem
+Namen oder Kategorie, freier Text geht weiterhin. Das gilt auch im Karten-Editor und beim Verteilen von Beute. Steht eine
 Charakterfigur auf dem Feld oder direkt daneben, pulsiert ein befüllter Behälter. **„Öffnen“** zeigt den Inhalt sofort
 den **angehakten Charakteren** (wer davor steht, ist vorausgewählt), dazu kommt eine Benachrichtigung. Alle anderen
 sehen weder Behälter noch Inhalt. Die Spieler nehmen einzelne Stücke, Teilmengen oder alles in den **eigenen Bogen** oder in die

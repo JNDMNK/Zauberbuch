@@ -1,8 +1,12 @@
 import { useEffect, useId, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { X } from 'lucide-react';
 
-/** Einfacher Dialog mit fester Kopfzeile (Schließen-Knopf bleibt auch auf dem iPhone sichtbar) */
+/**
+ * Einfacher Dialog mit fester Kopfzeile (Schließen-Knopf bleibt auch auf dem iPhone sichtbar). Hängt direkt am <body>:
+ * in einem klebenden Bereich (Karte im Kampf) lägen sonst nachfolgende Karten der Seite über dem Fenster.
+ */
 export function Modal({ open, title, onClose, children, size = 'max-w-2xl' }: { open: boolean; title: ReactNode; onClose: () => void; children: ReactNode; size?: string }) {
   const { t } = useTranslation();
   const titleId = useId();
@@ -13,7 +17,7 @@ export function Modal({ open, title, onClose, children, size = 'max-w-2xl' }: { 
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
   if (!open) return null;
-  return (
+  return createPortal(
     <div className="safe-frame fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/50 p-2 sm:p-6" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div role="dialog" aria-modal="true" aria-labelledby={titleId} className={`parchment relative my-auto w-full ${size}`}>
         {/* Kopfzeile klebt ganz oben (auch über dem Innenabstand), deckend, damit gescrollter Text nicht durchscheint */}
@@ -27,6 +31,7 @@ export function Modal({ open, title, onClose, children, size = 'max-w-2xl' }: { 
         </div>
         <div className="p-5">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

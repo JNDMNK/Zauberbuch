@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 
 interface Props {
@@ -28,7 +29,8 @@ export function ConfirmDialog({ open, title, message, confirmLabel, danger = tru
   }, [open, onCancel]);
 
   if (!open) return null;
-  return (
+  // am <body> wie Modal, damit nichts von der Seite darüber liegt
+  return createPortal(
     <div className="safe-frame fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4" onMouseDown={(e) => e.target === e.currentTarget && onCancel()}>
       <div role="alertdialog" aria-modal="true" aria-labelledby={titleId} className="parchment w-full max-w-md p-6">
         <h2 id={titleId} className="font-display text-xl font-bold">
@@ -44,6 +46,7 @@ export function ConfirmDialog({ open, title, message, confirmLabel, danger = tru
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
