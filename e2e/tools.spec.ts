@@ -24,6 +24,7 @@ test('Sichtlinie: Mauer zwischen zwei Figuren', async ({ page }) => {
   });
   await page.goto(`/board/${story.id}?tab=maps`);
   await page.getByRole('button', { name: /Halle/ }).first().click();
+  await expect(page.getByLabel('Figur: Frodo')).toBeVisible();
   await page.keyboard.press('s');
   await page.getByLabel('Figur: Frodo').click();
   await page.getByLabel('Figur: Ork').click();

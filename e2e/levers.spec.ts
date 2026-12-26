@@ -81,7 +81,7 @@ test('Hebel, Gittertor, Falle und Notiz im Editor; Spieler legt den Hebel um', a
   await page.getByRole('button', { name: 'Fertig' }).click();
   await expect(page.getByRole('dialog')).toContainText('1 verbundener Hebel');
   await expect(page.getByRole('dialog')).toContainText('1 Falle');
-  await page.getByRole('button', { name: 'Speichern' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Speichern' }).click();
   await expect(page.getByTestId('map-builder')).toHaveCount(0);
   await expect(page.getByTestId('trap')).toHaveCount(1);
   await expect(page.getByTestId('map-note')).toContainText('Schatzkammer');
@@ -113,7 +113,7 @@ test('Hebel, Gittertor, Falle und Notiz im Editor; Spieler legt den Hebel um', a
   await page.getByRole('radio', { name: 'Radierer' }).click();
   await g.tap(11.5, 6.5);
   await page.getByRole('button', { name: 'Fertig' }).click();
-  await page.getByRole('button', { name: 'Speichern' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Speichern' }).click();
   await expect(page.getByTestId('map-builder')).toHaveCount(0);
   map = await mapsOf(page);
   expect([map.traps.length, map.notes.length, map.walls.find((w) => w.gate)?.open]).toEqual([0, 1, true]);

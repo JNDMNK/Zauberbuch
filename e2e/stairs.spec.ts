@@ -41,6 +41,9 @@ test('Treppe im Editor verlinken, Rückweg an der Leiter, mit dem Kampf hinüber
   await expect(page.getByRole('dialog')).toContainText('Lege zuerst eine weitere Karte an');
   await page.keyboard.press('Escape');
   await save(page);
+  // die gerade gebaute Karte bleibt sonst offen
+  await page.getByRole('button', { name: 'Alle Karten' }).click();
+  await expect(page.getByRole('button', { name: 'Neue Karte' })).toBeVisible();
 
   await build(page, story.id, 'Schenke');
   await put(page, 'treppe', 'Treppe', 4.5, 4.5);
@@ -74,8 +77,7 @@ test('Treppe im Editor verlinken, Rückweg an der Leiter, mit dem Kampf hinüber
   expect(cellar.links).toMatchObject([{ targetMapId: tavern.id, tx: tavern.links[0].x, ty: tavern.links[0].y }]);
 
   // im Keller weiterbauen: die Leiter kennt ihren Weg schon
-  await page.goto(`/dm/${story.id}/maps`);
-  await page.getByRole('button', { name: 'Öffnen: Keller' }).click();
+  await page.goto(`/dm/${story.id}/maps?map=${cellar.id}`);
   await page.getByRole('button', { name: 'Weiterbauen' }).click();
   await page.getByRole('radio', { name: 'Objekte' }).click();
   await tap(page, 18.5, 10.5);

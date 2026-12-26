@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { cliffAt, floorAt, leverTargets, lineLength, newThingId, parseEdge, planPieceSchema, sameSeg, sizeOf, tidyPlan, type Floor, type MapPlan, type PlanLine } from './mapPlan';
+import { cliffAt, floorAt, leverTargets, lineLength, mergeMarks, newThingId, parseEdge, planDoors, planPieceSchema, sameSeg, sizeOf, tidyPlan, type Floor, type MapPlan, type PlanLine } from './mapPlan';
 
 /**
  * Stücke eines Bauplans: ausschneiden, drehen, einsetzen. Ein Stück ist selbst ein (kleiner) Bauplan und nimmt alles mit,
@@ -15,7 +15,7 @@ export const PIECE_MAX_LINES = 300;
 export const PIECE_MAX_TRAPS = 100;
 export const PIECE_MAX_NOTES = 200;
 /** Vorlagen teilen sich alle Dungeon Master, schwarze Bretter und Briefe gehören dagegen zu einer Geschichte */
-const withoutStory = ({ letters: _l, ...p }: MapPlan): MapPlan => ({ ...p, things: p.things.map(({ board: _b, ...t }) => t) });
+const withoutStory = ({ letters: _l, links: _k, loot: _i, shift: _s, ...p }: MapPlan): MapPlan => ({ ...p, things: p.things.map(({ board: _b, ...t }) => t) });
 export const roomTemplateSchema = z.object({ name: z.string().trim().min(1).max(60), plan: planPieceSchema.transform(withoutStory) });
 export const roomRenameSchema = roomTemplateSchema.pick({ name: true });
 export type RoomTemplate = z.output<typeof roomTemplateSchema>;
@@ -78,22 +78,28 @@ const turnSeg = (l: Seg, R: number) => {
 };
 
 /** Bereich als eigenes Stück, samt den Mauern an seinem Rand */
-export function cutPiece(p: MapPlan, r: PlanRect): MapPlan {
-  const rows = (s: string) => Array.from({ length: r.h }, (_, j) => s.slice((r.j + j) * p.cols + r.i, (r.j + j) * p.cols + r.i + r.w)).join('');
+export const cutPiece = (p: MapPlan, r: PlanRect): MapPlan => frame(p, r, '.');
+
+/** Ausschnitt des Plans; r darf über den Rand hinausragen, dort liegt dann ground */
+function frame(p: MapPlan, r: PlanRect, ground: Floor): MapPlan {
+  const rows = (s: string, none = '0') => Array.from({ length: r.w * r.h }, (_, n) => {
+    const i = r.i + (n % r.w), j = r.j + Math.floor(n / r.w);
+    return i < 0 || j < 0 || i >= p.cols || j >= p.rows ? none : s[j * p.cols + i];
+  }).join('');
   const edge = (k: string) => shiftEdge(k, -r.i, -r.j);
   // Hebel behalten nur, was mitkommt
   const inside = thingsIn(p, r), ids = new Set(inside.map((t) => t.id));
   const to: Moves = { edge: (k) => (edgeIn(k, r) ? edge(k) : null), seg: (l) => (segIn(l, r) ? { ...shiftSeg(l, -r.i, -r.j), swap: false } : null), light: (id) => (ids.has(id) ? id : null) };
   const heights = p.heights ? rows(p.heights) : '';
-  // wohin Treppen führen, gilt je Karte; beim Verschieben behalten sie ihre Kennung und damit ihr Ziel
-  const { links: _links, ...rest } = p;
+  // wohin Treppen führen und was in Truhen liegt, gilt je Karte; beim Verschieben behalten sie ihre Kennung und damit beides
+  const { links: _links, loot: _loot, shift: _shift, ...rest } = p;
   return tidyPlan({
     ...rest,
     cols: r.w,
     rows: r.h,
     // der Schaden durch Lava und Säure gilt je Karte
     hazards: {},
-    floor: rows(p.floor),
+    floor: rows(p.floor, ground),
     heights: /[^0]/.test(heights) ? heights : '',
     edges: mapKeys(pick(p.edges, (k) => edgeIn(k, r)), edge),
     styles: mapKeys(pick(p.styles, (k) => edgeIn(k, r)), edge),
@@ -107,7 +113,47 @@ export function cutPiece(p: MapPlan, r: PlanRect): MapPlan {
     ),
     things: inside.map((t) => rewire({ ...t, i: t.i - r.i, j: t.j - r.j }, to)),
     ...marks(p, (l) => l.filter((m) => markIn(m, r)).map((m) => ({ ...m, x: m.x - r.i, y: m.y - r.j }))),
+    ...relock(p, to),
   });
+}
+/** Schlösser wandern mit ihren Türen */
+const relock = (p: MapPlan, to: Moves): Partial<MapPlan> => (p.locked ? { locked: p.locked.map((id) => moveTarget(id, to)).filter((x) => x !== null) } : {});
+
+/**
+ * Karte vergrößern oder zuschneiden: so viele Felder kommen an jeder Seite dazu (negativ = fallen weg). Alles behält seine
+ * Kennung; was nicht mehr ganz auf die Karte passt, fällt weg. Neue Felder bekommen den Boden, der am Rand vorherrscht.
+ */
+export function resizePlan(p: MapPlan, by: { left: number; top: number; right: number; bottom: number }): MapPlan {
+  const count = new Map<string, number>();
+  for (let n = 0; n < p.floor.length; n++) {
+    const i = n % p.cols, j = Math.floor(n / p.cols);
+    if (!i || !j || i === p.cols - 1 || j === p.rows - 1) count.set(p.floor[n], (count.get(p.floor[n]) ?? 0) + 1);
+  }
+  const ground = [...count].sort((a, b) => b[1] - a[1])[0][0] as Floor;
+  // genau auf dem rechten oder unteren Rand gehört noch dazu
+  const q = { ...p, ...marks(p, (l) => l.map((m) => ({ ...m, x: Math.min(m.x, p.cols - 1e-3), y: Math.min(m.y, p.rows - 1e-3) }))) };
+  const next = frame(q, { i: -by.left, j: -by.top, w: p.cols + by.left + by.right, h: p.rows + by.top + by.bottom }, ground);
+  return { ...next, hazards: p.hazards, ...(p.links && { links: p.links }), ...(p.loot && { loot: p.loot }), shift: { x: (p.shift?.x ?? 0) + by.left, y: (p.shift?.y ?? 0) + by.top } };
+}
+/** Kennung einer Tür oder eines Lichts, nachdem der Plan um x und y Felder gerückt ist */
+export const shiftPart = (id: string, x: number, y: number) => moveTarget(id, { edge: (k) => shiftEdge(k, x, y), seg: (l) => ({ ...shiftSeg(l, x, y), swap: false }), light: (t) => t })!;
+
+/** Was sich auf der Karte geändert hat (live), seit der Editor den Stand before geöffnet hat, in den bearbeiteten Plan übernehmen */
+export function mergeLive(before: MapPlan, edited: MapPlan, live: MapPlan): MapPlan {
+  const x = (edited.shift?.x ?? 0) - (before.shift?.x ?? 0), y = (edited.shift?.y ?? 0) - (before.shift?.y ?? 0);
+  const merge = <T extends Mark & { id: string }>(a: T[] = [], b: T[] = [], c: T[] = []) => {
+    const moved = (l: T[]) => l.map((m) => ({ ...m, x: m.x + x, y: m.y + y }));
+    return mergeMarks(moved(a), b, moved(c)).filter((m) => m.x >= 0 && m.y >= 0 && m.x <= edited.cols && m.y <= edited.rows);
+  };
+  const locks = (p: MapPlan, dx = 0, dy = 0) => (p.locked ?? []).map((id) => ({ id: shiftPart(id, dx, dy) }));
+  return {
+    ...edited,
+    traps: merge(before.traps, edited.traps, live.traps),
+    notes: merge(before.notes, edited.notes, live.notes),
+    letters: merge(before.letters, edited.letters, live.letters),
+    links: mergeMarks(before.links ?? [], edited.links ?? [], live.links ?? []),
+    locked: mergeMarks(locks(before, x, y), locks(edited), locks(live, x, y)).map((l) => l.id),
+  };
 }
 
 /** Bereich leeren: Der Boden wird wie die Umgebung, Mauern zu Nachbarräumen bleiben stehen */
@@ -182,6 +228,7 @@ export function rotatePiece(p: MapPlan): MapPlan {
     }),
     things: p.things.map((t) => rewire({ ...t, i: R - t.j - sizeOf(p, t).h, j: t.i, rot: (t.rot + 1) % 4 }, to)),
     ...marks(p, (l) => l.map((m) => ({ ...m, x: R - m.y, y: m.x }))),
+    ...relock(p, to),
   };
 }
 
@@ -235,6 +282,7 @@ export function pastePiece(p: MapPlan, piece: MapPlan, i0: number, j0: number, k
   const to: Moves = { edge: (k) => shiftEdge(k, i0, j0), seg: (l) => ({ ...shiftSeg(l, i0, j0), swap: false }), light: (id) => ids.get(id) ?? null };
   const placed = <T extends Mark & { id: string }>(l: T[] = []) => l.map((m) => ({ ...m, id: keepIds ? m.id : `m${newThingId()}`, x: m.x + i0, y: m.y + j0 }));
   const traps = placed(piece.traps).map((m) => (keepIds ? m : { ...m, armed: true })), notes = placed(piece.notes), letters = placed(piece.letters);
+  const doors = new Set(p.locked?.length ? planDoors(piece).map((d) => moveTarget(d.id, to)) : []);
   const joined = heights.join('');
   const next: MapPlan = {
     ...p,
@@ -249,6 +297,8 @@ export function pastePiece(p: MapPlan, piece: MapPlan, i0: number, j0: number, k
     ...(traps.length ? { traps: [...(p.traps ?? []), ...traps] } : {}),
     ...(notes.length ? { notes: [...(p.notes ?? []), ...notes] } : {}),
     ...(letters.length ? { letters: [...(p.letters ?? []), ...letters] } : {}),
+    // für Türen des Stücks gilt sein Schloss
+    ...(p.locked || piece.locked ? { locked: [...(p.locked ?? []).filter((id) => !doors.has(id)), ...(piece.locked ?? []).map((id) => moveTarget(id, to)!)] } : {}),
     // steht dasselbe eigene Objekt schon auf der Karte, gilt dessen Fassung
     own: { ...piece.own, ...p.own },
   };

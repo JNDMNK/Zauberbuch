@@ -56,6 +56,7 @@ export * from './patch';
 export * from './trash';
 export * from './containers';
 export * from './planPiece';
+export * from './mapResize';
 export * from './dungeon';
 export * from './builtInSites';
 export * from './letters';

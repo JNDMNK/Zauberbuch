@@ -839,6 +839,8 @@ stehen auf dem Handy nur bei der eigenen Figur, der Figur am Zug und dem gewähl
 (samt Abstand) für 3 Sekunden, wenn man sie antippt – so überlappen die Schilder auf kleinen Karten nicht. **Tastenkürzel:** V Ansehen · P Ping · M Messen · T Schablone · S Sichtlinie;
 DM: A Aufdecken · H Verdecken · N Markierung, in der Vorbereitung zusätzlich F Figur · W Mauern · Q Brief · B Behälter · R Raster.
 
+Die offene Karte steht in der Adresse: Nach dem Neuladen und nach einem Wechsel in einen anderen Bereich ist sie wieder da.
+
 **Neue Karte:** Im **DM-Bereich → Karten** legt **„Neue Karte“** fest, woher die Karte kommt: **„Karte hochladen“** nimmt
 ein fertiges Bild (Dungeon-, Stadt- oder Weltkarte), **„Selbst bauen“** öffnet den Karten-Editor, **„Dungeon auswürfeln“**
 erzeugt eine fertige Karte zum Weiterbauen.
@@ -854,12 +856,16 @@ erzeugt eine fertige Karte zum Weiterbauen.
   Kletterstelle**, Ziehen setzt mehrere nebeneinander, ein zweiter Tipp entfernt sie. Solange das Werkzeug gewählt ist,
   steht auf jedem erhöhten Feld seine Stufe.
 - **Mauer:** von Punkt zu Punkt ziehen, **gerade oder in jedem Winkel schräg**. Türen, Gittertore, Geheimtüren und Fenster kommen per Tipp
-  auf eine Mauer, auch auf eine schräge. Noch ein Tipp macht wieder Mauer daraus.
+  auf eine Mauer, auch auf eine schräge. Noch ein Tipp macht wieder Mauer daraus. **„Abschließen“** und ein Tipp auf eine
+  Tür schließt sie ab oder wieder auf; im Spiel öffnet sie dann nur der DM.
   **17 Mauerarten:** Stein, dunkler Stein, Sandstein, Ziegel, Marmor, Holz, Fachwerk, Palisade, Fels, Hecke, Eis und Knochen
   versperren Weg und Sicht; über **niedrige Mauer, Ruine, Zaun, Gitter und Energiewand** kann man hinwegsehen, aber nicht
   hindurchgehen. Ein **Gittertor** ist eine Tür, durch die man auch geschlossen hindurchsieht. Ein Tipp mit dem Mauer-Werkzeug (oder darüberziehen) ändert die Art einer vorhandenen Mauer.
 - **Objekte:** 192 Möbel, Behälter, Lichter, Verlies-, Handwerks-, Natur- und Außenobjekte aufstellen, drehen (R),
   verschieben, löschen (Entf). Die **Suche** findet auch verwandte Wörter (z. B. „Schatz“), Gruppen grenzen die Auswahl ein.
+- **Truhen füllen:** eine Truhe (Fass, Schrank …) antippen, **„Befüllen“** wählen und Münzen, Gegenstände und Notiz
+  eintragen. Ein goldener Punkt zeigt befüllte Behälter. Es ist derselbe Inhalt wie in der Kartenansicht; nimmt dort
+  jemand etwas heraus, während der Editor offen ist, bleibt der Stand vom Spieltisch.
 - **Eigene Objekte:** „Neu bauen“ öffnet den **Objekt-Baukasten**. Dort setzt du Formen aus 18 Materialien und vorhandene
   Objekte zusammen (ziehen, vergrößern, drehen, Reihenfolge) und legst Größe (bis 6 × 6 Felder), Licht, Hindernis, flach am
   Boden, Behälter, Hebel, Durchgang und schwarzes Brett fest. Der Stift nimmt ein eingebautes Objekt als Vorlage oder ändert ein eigenes. Die Sammlung teilen
@@ -897,20 +903,34 @@ erzeugt eine fertige Karte zum Weiterbauen.
 
   Hebel in Kerker, Torhaus und Burg sind schon mit ihren Gittertoren verbunden. Die Sammlung eigener Vorlagen teilen sich
   alle Dungeon Master; umbenennen und löschen geht, während die Vorlage schwebt. Karten behalten, was schon eingesetzt ist.
+- **Größe ändern:** oben über die Feldzahl (z. B. „24 × 17“) oder im Werkzeug „Bereich“. An jeder Seite kommen Felder dazu
+  oder fallen weg (4 × 4 bis 60 × 60), eine Vorschau zeigt das Ergebnis und was dabei verloren geht. Neue Felder bekommen
+  den Boden, der am Rand vorherrscht. Beim Speichern rücken Nebel, Figuren, Markierungen, Nadeln, offene Türen, von Hand
+  Ergänztes und Wege von anderen Karten mit; Figuren und Nadeln außerhalb landen am Rand.
 - **Radierer** und **Bewegen**; zwei Finger oder das Mausrad zoomen immer. **Strg/⌘ + Z** macht rückgängig.
 
 **Dungeon auswürfeln:** Name, Größe und Stil wählen (**Verlies, Gruft, Kanalisation, Höhle**), „Neu würfeln“, bis die
 Vorschau gefällt, dann „Im Editor öffnen“. Räume, Gänge, Türen, Licht und Einrichtung sind gesetzt, dazu ein Eingang und
 möglichst weit davon eine Schatzkammer, manchmal hinter einer Geheimtür. Jeder Raum ist erreichbar. Mit **„Raumvorlagen
 einbauen“** kommen eigene Vorlagen dazu (flache, zusammenhängende Räume bis zur halben Kartengröße, höchstens 14 × 14).
-Gespeichert wird erst mit „Fertig“.
+Gespeichert wird erst mit „Speichern“ oder „Fertig“.
+
+**Speichern und Entwürfe:** **„Speichern“** (Strg/⌘ + S) sichert die Karte und lässt den Editor offen, **„Fertig“** zeigt
+die Übersicht und schließt ihn. Wer mit ungespeicherten Änderungen geht, auch über „Zurück“ im Browser, wird gefragt.
+Jede Änderung liegt außerdem kurz danach als **Entwurf auf dem Gerät** und übersteht Neuladen, Absturz und leeren Akku:
+Beim nächsten „Weiterbauen“ oder in der Kartenliste lässt er sich fortsetzen oder verwerfen. Abmelden löscht Entwürfe.
 
 **„Ausprobieren“** zeigt vor dem Speichern, was eine Figur sieht, hell oder dunkel. Beim Speichern entstehen das
 Kartenbild und daraus **Mauern, Türen, Fenster, Lichtquellen und schwieriges Gelände** (Geröll, morsche Dielen, Eis, Sumpf, Wasser, Säure, Lava, Abgrund); Säulen,
 Statuen, Felsen und ähnliche Objekte versperren Sicht und Weg. Danach verhält sich die Karte wie jede andere, Geheimtüren sind auch im
 Bild als Mauer gezeichnet. **„Weiterbauen“** ändert die Karte später: Nebel, Figuren, Fallen, Notizen, offene Türen und
-von Hand ergänzte Mauern bleiben. Größe und Raster sind fest. Alle Böden und Objekte zeichnet die App selbst, es sind
+von Hand ergänzte Mauern bleiben. Das Raster ist fest, die Größe lässt sich ändern. Alle Böden und Objekte zeichnet die App selbst, es sind
 keine fremden Grafiken enthalten.
+
+**Karte duplizieren:** Der Knopf in der Kartenliste und in der Kartenansicht legt eine Kopie an, z. B. dieselbe Taverne nach
+dem Brand oder das nächste Stockwerk mit gleichem Grundriss. Mauern, Türen, Objekte, Fallen, Notizen, Briefe, Übergänge
+und auf Wunsch der Inhalt der Behälter kommen mit, Figuren, Nadeln, Aufgedecktes und die Zuordnung zu einem Gebäude
+nicht. Die Kopie ist für Spieler verborgen, bis der DM sie freigibt.
 
 **Hebel im Spiel:** Auf der Karte trägt jeder verbundene Hebel einen Knopf. Umlegen schaltet alles um, was daran hängt:
 Offenes schließt, Geschlossenes öffnet, Lichter gehen aus oder an. Der DM legt jeden Hebel um, Spieler nur freigegebene im
@@ -1279,7 +1299,8 @@ Der **Überblick** im [DM-Bereich](#dm-bereich) ist der Bildschirm für den Spie
   Todesrettungswürfe. Die Werte kommen aus den Charakterbögen und aktualisieren sich laufend. **„Lange Rast für alle“**
   füllt [alle Bögen auf](#rast-und-ressourcen).
 - **Laufender Kampf** mit Runde und wer am Zug ist (Klick öffnet die Kampfhilfe).
-- **Verdeckte Schnellwürfe** (W20 normal/Vorteil/Nachteil, W100, 2W6, W4) – nur für DMs sichtbar.
+- **Verdeckte Schnellwürfe** (W20 normal/Vorteil/Nachteil, W100, 2W6, W4) – nur für DMs sichtbar. Die
+  letzten acht bleiben stehen, bis der Tab geschlossen wird.
 - **Schwierigkeitsgrade** (5–30) und Deckungsregeln auf einen Blick.
 - **Regel-Spickzettel**: Zustände, Kampf, Abenteuer und Rasten aus dem Wiki zum Aufklappen, mit Suche.
 
@@ -2366,6 +2387,7 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `POST /api/combat/encounters/:id/save-request` · `…/save-request/roll` · `…/save-request/apply` · `DELETE …/save-request` · `POST /api/combat/combatants/:id/turn-state` | DM (Würfeln: Spieler für eigenen Charakter; Zug-Tracker: auch Besitzer) | Rettungswurf `{ ability, dc, label?, combatantIds }` → `saveRequest` im Kampf; würfeln `{ combatantId }`; anwenden `{ damage, halfOnSuccess }`. Zug-Tracker `{ action?, bonus?, reaction? }`, Bewegung zählt beim Figurenzug. `POST /api/combat/combatants/:id/hp` gilt jetzt auch für Spielercharaktere (DM). Legendäre Aktionen/Resistenzen über `PATCH /api/combat/combatants/:id` |
 | `GET`/`POST /api/maps/stories/:storyId` · `PUT`/`DELETE /api/maps/:id` · `POST /api/maps/:id/present` | Mitglied (ändern: DM) | Karten: anlegen `{ name, imageUrl, cols, rows }` (Bild aus dem DM-Notizen-Upload), ändern `{ name?, shown?, fogEnabled?, fog?, fogPainted?, markers? }` (Nebel als Base64-Bitfeld, `fogPainted` = mit dem Pinsel übermalte Felder, Markierungen `{ id, x, y, label, color, visible, note }`). Spieler erhalten nur freigegebene Karten und sichtbare Markierungen in aufgedeckten Bereichen ohne Notizen; `GET /api/maps/:id/image` liefert Spielern das Bild mit eingebranntem Nebel (JPEG), DMs das Original. Figuren `tokens: [{ id, x, y, label, color, characterId, visible }]` über `PUT /api/maps/:id`; `PUT /api/maps/:id/tokens/:tokenId` `{ x, y }` bewegt (DM oder Besitzer des Charakters); `POST /api/maps/:id/ping` `{ x, y }`; `PUT /api/maps/:id/grid` `{ cell, offsetX, offsetY, aspect }` kalibriert das Raster (Bildbreiten); Mauern `walls: [{ id, x1, y1, x2, y2, kind: wall\|door\|window, open, locked }]` über `PUT /api/maps/:id`, `PUT /api/maps/:id/doors/:wallId` `{ open, locked? }` öffnet Türen (Spieler: nur unverschlossene, sichtbare); `autoFog`, `lighting: bright\|dim\|dark` und Figuren-Felder `light`/`darkvision` (m) über `PUT /api/maps/:id` – die Antwort enthält `visible` (aktuell sichtbare Zellen; Spieler: eigene Figuren, DM: ganze Gruppe); Spieler erhalten `walls` nur im aufgedeckten Bereich. Kampfteilnehmer (`GET /api/combat/encounters/:id`) enthalten `speed` (m; Monster nur für den DM) |
 | `GET /api/quests/maps/:mapId/boards/:thingId` | DM; Spieler, wenn freigegeben und die eigene Figur höchstens 2 Felder entfernt steht | Verknüpftes schwarzes Brett einer selbst gebauten Karte mit seinen Zetteln lesen |
+| `POST /api/maps/:id/duplicate` | DM | Karte kopieren `{ name, loot }` (`loot` = Inhalt der Behälter mitnehmen, Standard ja), liefert die Kopie |
 | `POST /api/maps/:id/levers/:leverId/pull` | DM; Spieler, wenn freigegeben und die eigene Figur daneben steht | Hebel einer selbst gebauten Karte umlegen, liefert die Karte |
 | `GET`/`POST /api/effects/characters/:id` · `POST /api/effects/characters/:id/rest` · `PUT`/`DELETE /api/effects/:id` | Besitzer, Mitbearbeiter, DM der Geschichte | Laufende Effekte `{ name, note?, hours?, rest?: none\|short\|long, hidden? }` (verdeckt: nur DM); Rast `{ kind: short\|long }`; aufdecken `{ hidden }` (DM); beenden |
 | `PUT /api/combat/combatants/:id/plan` | Besitzer des Charakters | Zug vorplanen: `{ plan: { kind, name?, targets?, bonus?, note? } \| null }`; `plan` im Kampf sehen nur Besitzer und DM |

@@ -42,7 +42,7 @@ test('Karte selbst bauen: Raum, schräge Mauer mit Tür, speichern und weiterbau
   await g.tap(8.5, 8.5);
   await page.getByRole('button', { name: 'Fertig' }).click();
   await expect(page.getByRole('dialog')).toContainText('1 Tür');
-  await page.getByRole('button', { name: 'Speichern' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Speichern' }).click();
   await expect(page.getByTestId('map-builder')).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Mühlenkeller' })).toBeVisible();
   let [map] = await mapsOf(page, story.id);
@@ -56,10 +56,10 @@ test('Karte selbst bauen: Raum, schräge Mauer mit Tür, speichern und weiterbau
   const h = await grid(page, 24, 17);
   await h.drag([12.5, 2.5], [15.5, 5.5]);
   await page.getByRole('button', { name: 'Editor schließen' }).click();
-  await expect(page.getByText('Änderungen verwerfen?')).toBeVisible();
-  await page.getByRole('button', { name: 'Abbrechen' }).click();
+  await expect(page.getByText('Änderungen speichern?')).toBeVisible();
+  await page.getByRole('dialog').getByRole('button', { name: 'Weiterbauen' }).click();
   await page.getByRole('button', { name: 'Fertig' }).click();
-  await page.getByRole('button', { name: 'Speichern' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Speichern' }).click();
   await expect(page.getByTestId('map-builder')).toHaveCount(0);
   [map] = await mapsOf(page, story.id);
   expect(map.plan?.floor.split('').filter((f) => f === 's')).toHaveLength(80);
@@ -84,7 +84,7 @@ test('Mauerart und Boden wählen, vorhandene Mauer per Tipp ändern', async ({ p
   const h = await grid(page, 24, 17);
   await h.tap(6, 3.5);
   await page.getByRole('button', { name: 'Fertig' }).click();
-  await page.getByRole('button', { name: 'Speichern' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Speichern' }).click();
   await expect(page.getByTestId('map-builder')).toHaveCount(0);
   const [map] = await mapsOf(page, story.id);
   expect(map.plan?.floor.split('').filter((f) => f === 'm')).toHaveLength(16);
@@ -155,7 +155,7 @@ test('Objekte: suchen, im Baukasten selbst bauen, aufstellen und ändern', async
   await kit.getByRole('button', { name: 'Speichern' }).click();
   await expect(kit).toHaveCount(0);
   await page.getByRole('button', { name: 'Fertig' }).click();
-  await page.getByRole('button', { name: 'Speichern' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Speichern' }).click();
   await expect(page.getByTestId('map-builder')).toHaveCount(0);
   const [map] = await mapsOf(page, story.id);
   expect(map.plan?.things.map((x) => x.type)).toEqual(['gold', expect.stringMatching(/^own-/)]);
@@ -188,7 +188,7 @@ test('Höhen: Berg malen, Treppe und Kletterstelle setzen, speichern', async ({ 
   await page.getByRole('button', { name: 'Fertig' }).click();
   await expect(page.getByRole('dialog')).toContainText('2 Höhenstufen');
   await expect(page.getByRole('dialog')).toContainText('3 Aufgänge');
-  await page.getByRole('button', { name: 'Speichern' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Speichern' }).click();
   await expect(page.getByTestId('map-builder')).toHaveCount(0);
   const [map] = await mapsOf(page, story.id);
   expect(map.heights.split('').filter((h) => h === '1')).toHaveLength(46);

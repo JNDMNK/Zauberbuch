@@ -7,6 +7,8 @@ import { api } from '../lib/api';
 import { errorMessage } from '../lib/errors';
 import { useToast } from '../context/ToastContext';
 import { useLiveEvent } from '../hooks/useLiveEvents';
+import { useAuth } from '../context/AuthContext';
+import { useStoredState } from '../hooks/useStoredState';
 import { useActiveStory } from '../hooks/useActiveStory';
 import { Markdown } from '../components/Markdown';
 import { EffectBadge, EffectsDialog } from '../components/sheet/Effects';
@@ -45,7 +47,9 @@ export function DmScreenPage() {
   const [rules, setRules] = useState<RuleEntry[]>([]);
   const [openRule, setOpenRule] = useState<string | null>(null);
   const [filter, setFilter] = useState('');
-  const [rolls, setRolls] = useState<DiceRollDto[]>([]);
+  // bleiben beim Wechsel in einen anderen Bereich und beim Neuladen stehen
+  const { user } = useAuth();
+  const [rolls, setRolls] = useStoredState<DiceRollDto[]>(`zb-dm-rolls:${user?.id}:${storyId}`, []);
 
   const load = useCallback(() => {
     if (!storyId) return;

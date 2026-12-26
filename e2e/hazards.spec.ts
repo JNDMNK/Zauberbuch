@@ -41,7 +41,7 @@ test('Lava: Schaden im Editor einstellen, Figur hineinziehen, Vorschlag halbiere
   await shot(page, 'editor-handy');
   await page.setViewportSize({ width: 1400, height: 900 });
   await page.getByRole('button', { name: 'Fertig' }).click();
-  await page.getByRole('button', { name: 'Speichern' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Speichern' }).click();
   await expect(page.getByTestId('map-builder')).toHaveCount(0);
 
   // der Spieler zieht seine Figur in die Lava

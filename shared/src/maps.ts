@@ -227,6 +227,8 @@ export const mapCreateSchema = z.object({
   aspect: z.number().min(0.05).max(20).optional(),
 });
 
+export const mapDuplicateSchema = z.object({ name: z.string().trim().min(1).max(100), /** Inhalt der Behälter mitnehmen */ loot: z.boolean().default(true) });
+
 /** Raster kalibrieren: Feldbreite und Lage einer Rasterlinie in Bildbreiten (x und y) */
 export const mapGridSchema = z.object({
   cell: z.number().min(1 / 150).max(0.5),
