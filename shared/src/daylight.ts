@@ -1,6 +1,6 @@
 import type { MapGrid, MapWall } from './maps';
 import { METERS_PER_CELL } from './maps';
-import { WALL_DEPTH, blockers, lightPolygons, reach, sightPath, type SightPolygon } from './sightArea';
+import { WALL_DEPTH, blockers, lightPolygons, reach, type SightPolygon } from './sightArea';
 import type { Relief } from './relief';
 import { blockerIndex, lineOfSight, toCell, type Lighting, type LightSource } from './vision';
 
@@ -254,14 +254,4 @@ export function roomShade(g: MapGrid, walls: MapWall[], day: Daylight, lights: L
     { area: [...day.dimRooms, ...day.darkRooms], cut: [...day.beams.filter((b) => b.level === 'bright').map((b) => b.shape), ...glow(1)], alpha: 0.34 },
     { area: day.darkRooms, cut: [...day.beams.map((b) => b.shape), ...glow(2)], alpha: 0.4 },
   ].filter((l) => l.area.length > 0);
-}
-
-/** Schatten als SVG-Teile; `id` hält die Masken mehrerer Karten auseinander */
-export function shadeSvg(layers: ShadeLayer[], id: string, fx?: (x: number) => number, fy?: (y: number) => number): string {
-  return layers
-    .map((l, n) => {
-      const d = sightPath(l.area, fx, fy);
-      return `<mask id="${id}${n}" maskUnits="userSpaceOnUse" x="0" y="0" width="100%" height="100%"><path d="${d}" fill="#fff"/><path d="${sightPath(l.cut, fx, fy)}" fill="#000"/></mask><g mask="url(#${id}${n})"><path d="${d}" fill="#000" fill-opacity="${l.alpha}"/></g>`;
-    })
-    .join('');
 }

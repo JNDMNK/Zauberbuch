@@ -171,11 +171,14 @@ export function drawRoof(p: MapPlan, r: Roofed, b: Building, walls: MapWall[]): 
   const is = b.cells.map((n) => n % cols), js = b.cells.map((n) => Math.floor(n / cols));
   const x0 = Math.min(...is) - 1, y0 = Math.min(...js) - 1, w = Math.max(...is) + 2 - x0, h = Math.max(...js) + 2 - y0;
   const px = Math.max(12, Math.min(44, Math.floor(Math.sqrt(1_600_000 / (w * h)))));
+  /** je Feld: ganz drinnen, ganz draußen oder von einer Schräge geteilt (null) */
+  const whole = new Map<number, boolean | null>();
   const inside = (x: number, y: number) => {
-    const i = Math.floor(x), j = Math.floor(y);
+    const i = Math.floor(x), j = Math.floor(y), n = j * cols + i;
     if (i < 0 || j < 0 || i >= cols || j >= rows) return false;
-    const near = inn.has(j * cols + i);
-    return r.rooms.split(i, j) ? r.closed(r.rooms.at({ x, y })) : near;
+    let v = whole.get(n);
+    if (v === undefined) whole.set(n, (v = r.rooms.split(i, j) ? null : inn.has(n)));
+    return v ?? r.closed(r.rooms.at({ x, y }));
   };
   // Außenmauern: Stücke, an denen genau eine Seite zum Gebäude gehört, auf einer Linie wieder zusammengefasst
   type Side = { ax: number; ay: number; ux: number; uy: number; nx: number; ny: number; len: number; line: number };
@@ -206,11 +209,19 @@ export function drawRoof(p: MapPlan, r: Roofed, b: Building, walls: MapWall[]): 
   }
   const [base, row, tile] = ROOFS[roofKind(p, b)], thatch = tile < 0.1;
   const W = Math.round(w * px), H = Math.round(h * px), data = new Uint8ClampedArray(W * H * 4);
+  /** Seiten, die für ein Feld überhaupt in Frage kommen: höchstens eine Felddiagonale weiter weg als die zweitnächste Linie */
+  const near = Array.from({ length: w * h }, (_, n) => {
+    const mx = x0 + (n % w) + 0.5, my = y0 + Math.floor(n / w) + 0.5;
+    const list = sides.map((s) => { const t = Math.max(0, Math.min(s.len, (mx - s.ax) * s.ux + (my - s.ay) * s.uy)); return { s, d: Math.hypot(mx - s.ax - s.ux * t, my - s.ay - s.uy * t) }; }).sort((a, c) => a.d - c.d);
+    const far = (list.find((x) => x.s.line !== list[0].s.line)?.d ?? Infinity) + 1.45;
+    return list.filter((x) => x.d <= far).map((x) => x.s);
+  });
   for (let y = 0; y < H; y++)
     for (let x = 0; x < W; x++) {
+      const sidesHere = near[Math.min(h - 1, Math.floor((y + 0.5) / px)) * w + Math.min(w - 1, Math.floor((x + 0.5) / px))];
       const X = x0 + (x + 0.5) / px, Y = y0 + (y + 0.5) / px;
       let d1 = Infinity, d2 = Infinity, s1: Side | null = null, t1 = 0;
-      for (const s of sides) {
+      for (const s of sidesHere) {
         const rx = X - s.ax, ry = Y - s.ay, t = rx * s.ux + ry * s.uy, c = Math.max(0, Math.min(s.len, t));
         const d = Math.hypot(rx - s.ux * c, ry - s.uy * c);
         // an Ecken entscheidet, vor welcher Mauer der Punkt wirklich liegt
