@@ -3318,6 +3318,7 @@
       "level": "Height level",
       "levelGround": "0 (ground)",
       "rises": {
+        "round": "Round corner",
         "paint": "Paint height",
         "ramp": "Ramp",
         "stairs": "Stairs",
@@ -3331,6 +3332,15 @@
       "noCliff": "There is no cliff edge here. Paint squares of different heights first.",
       "corners": "Corners",
       "square": "Square corners",
+      "round": "Round corners",
+      "roundCorner": "Round corner",
+      "radius": "Radius (squares)",
+      "roundHints": {
+        "wall": "Choose the radius and tap a wall corner, or drag across several. The same radius again makes it square. Next to doors and junctions the curve gets smaller.",
+        "cliff": "Choose the radius and tap a corner on the edge of a hill, or drag across several. The same radius again makes it square."
+      },
+      "noCorner": "There is no wall corner here that can be rounded. Exactly two straight walls have to meet.",
+      "noCliffCorner": "There is no hill corner here that can be rounded. Paint squares of different heights first.",
       "bevel": "Angled corners",
       "rotate": "Rotate",
       "undo": "Undo",

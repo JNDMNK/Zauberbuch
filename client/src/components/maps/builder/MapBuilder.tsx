@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, Bomb, BrickWall, Check, Copy, DoorClosed, DoorOpen, Eraser, Fence, Hand, Joystick, Lightbulb, Lock, Maximize, Minus, Moon, Mountain, Paintbrush, Pencil, Play, Plus, Redo2, RotateCw, Save, Scaling, Signpost, Sofa, SquareDashed, Sun, Trash2, Undo2 } from 'lucide-react';
-import { containerEmpty, planContainers, planDoors, reframe, setLoot, tidyLocks, toggleLock, MAX_MAP_LETTERS, MAX_STARTS, type StartSide, dragThing, type MapLetter, planBoards, setBoard, type QuestBoardDto, MAX_LINKS, arrivesAt, planPassages, setLink, wayPassage, type PlanWay, type StoryMapDto, PIECE_MAX_LINES, PIECE_MAX_NOTES, PIECE_MAX_THINGS, PIECE_MAX_TRAPS, clampPiece, clearPiece, cutPiece, movePiece, pastePiece, pieceFits, rotatePiece, type PlanRect, type RoomTemplateDto, FLOORS, MAX_HEIGHT, RAMP_KINDS, cliffNear, levelOf, leverTargets, planLevers, planRelief, pullLever, setLever, toggleTarget, type MapNote, type MapTrap, setHeight, setRamp, type RampKind, WALL_STYLE_KEYS, seeThrough, addThing, addWall, addRoom, changeThing, addExplored, computeDaylight, roomShade, computeSightArea, computeVisibility, derivePlan, edgeNear, floorAt, lineLength, lineNear, onLine, ownIdOf, ownType, paintAt, paintFloor, parseEdge, planGrid, removeLine, removeThing, setEdges, setOwn, sizeOf, splitMarks, swapOwn, thingAt, thingInfo, tidyPlan, OPENING_WIDTHS, eraseEdge, holeWidth, openingAt, openingKeys, openingPreview, openings, placeOpening, targetDistance, type WallSpot, type EdgeKind, type Floor, type MapPlan, type MapSky, type MapWall, type WallStyle, type OwnThing, type OwnThingDto, type FogDetail, hazardDice, hazardOfFloor, setHazardDice } from '@zauberbuch/shared';
+import { ArrowLeft, Bomb, BrickWall, Check, SquareRoundCorner, Copy, DoorClosed, DoorOpen, Eraser, Fence, Hand, Joystick, Lightbulb, Lock, Maximize, Minus, Moon, Mountain, Paintbrush, Pencil, Play, Plus, Redo2, RotateCw, Save, Scaling, Signpost, Sofa, SquareDashed, Sun, Trash2, Undo2 } from 'lucide-react';
+import { containerEmpty, planContainers, planDoors, reframe, setLoot, tidyLocks, toggleLock, MAX_MAP_LETTERS, MAX_STARTS, type StartSide, dragThing, type MapLetter, planBoards, setBoard, type QuestBoardDto, MAX_LINKS, arrivesAt, planPassages, setLink, wayPassage, type PlanWay, type StoryMapDto, PIECE_MAX_LINES, PIECE_MAX_NOTES, PIECE_MAX_THINGS, PIECE_MAX_TRAPS, clampPiece, clearPiece, cutPiece, movePiece, pastePiece, pieceFits, rotatePiece, type PlanRect, type RoomTemplateDto, FLOORS, MAX_HEIGHT, RAMP_KINDS, cliffNear, heightAt, levelOf, leverTargets, planLevers, planRelief, pullLever, setLever, toggleTarget, type MapNote, type MapTrap, setHeight, setRamp, type RampKind, WALL_STYLE_KEYS, seeThrough, addThing, addWall, addRoom, changeThing, addExplored, computeDaylight, roomShade, computeSightArea, computeVisibility, derivePlan, edgeNear, floorAt, lineLength, lineNear, onLine, ownIdOf, ownType, paintAt, paintFloor, parseEdge, planGrid, removeLine, removeThing, setEdges, setOwn, sizeOf, splitMarks, swapOwn, thingAt, thingInfo, tidyPlan, OPENING_WIDTHS, MAX_ROUND, arcEdges, arcNear, arcPoints, cornerNear, setRound, tidyRounds, eraseEdge, holeWidth, openingAt, openingKeys, openingPreview, openings, placeOpening, targetDistance, type WallSpot, type EdgeKind, type Floor, type MapPlan, type MapSky, type MapWall, type WallStyle, type OwnThing, type OwnThingDto, type FogDetail, hazardDice, hazardOfFloor, setHazardDice } from '@zauberbuch/shared';
 import { PlaceLetterDialog, useLetters } from '../../letters/LetterForms';
 import { PlanLetters } from '../../letters/LettersLayer';
 import { LinkDialog, LinksLayer, NoteDialog, NotesLayer, StartsLayer, TrapDialog, TrapsLayer } from '../MapLayers';
@@ -30,8 +30,9 @@ import { api } from '../../../lib/api';
 type Tool = 'room' | 'floor' | 'height' | 'edge' | 'thing' | 'mark' | 'place' | 'erase' | 'pan' | 'select';
 const TOOLS: [Tool, typeof Hand][] = [['room', SquareDashed], ['floor', Paintbrush], ['height', Mountain], ['edge', BrickWall], ['thing', Sofa], ['mark', Bomb], ['place', Signpost], ['erase', Eraser], ['pan', Hand], ['select', Copy]];
 /** lock = Türen abschließen und wieder aufschließen */
-type EdgeTool = EdgeKind | 'lock';
-const EDGES: EdgeTool[] = ['wall', 'door', 'gate', 'secret', 'window', 'lock'];
+type EdgeTool = EdgeKind | 'round' | 'lock';
+const EDGES: EdgeTool[] = ['wall', 'round', 'door', 'gate', 'secret', 'window', 'lock'];
+const RADII = Array.from({ length: MAX_ROUND }, (_, n) => [n + 1, String(n + 1)] as const);
 type Pt = { x: number; y: number };
 /** schwebendes Kartenstück: liegt schon sichtbar auf der Karte (base), ist aber noch nicht eingesetzt; from = verschobener Bereich, sonst eine Kopie */
 type Float = PlanAt & { piece: MapPlan; base: MapPlan; from: PlanRect | null; room: string | null };
@@ -42,6 +43,7 @@ type Gesture =
   | { kind: 'room'; a: Pt; b: Pt }
   | { kind: 'floor' | 'height'; base: MapPlan; last: Pt }
   | { kind: 'ramp'; base: MapPlan; set: RampKind | null }
+  | { kind: 'round'; base: MapPlan; set: number | null }
   | { kind: 'wall'; a: Pt; b: Pt; from: Pt }
   | { kind: 'erase'; base: MapPlan; what: Erased }
   | { kind: 'mark'; base: MapPlan; id: string; from: Pt; dx: number; dy: number }
@@ -72,8 +74,10 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, ski
   const [floor, setFloor] = useState<Floor>('s');
   const [brush, setBrush] = useState(1);
   const [level, setLevel] = useState(1);
-  const [rise, setRise] = useState<'paint' | RampKind>('paint');
-  const [bevel, setBevel] = useState(false);
+  const [rise, setRise] = useState<'paint' | 'round' | RampKind>('paint');
+  const [corner, setCorner] = useState<'square' | 'bevel' | 'round'>('square');
+  /** Radius neuer runder Ecken in Feldern */
+  const [radius, setRadius] = useState(2);
   const [edge, setEdge] = useState<EdgeTool>('wall');
   /** Breite neuer Türen, Tore und Fenster in Feldern */
   const [width, setWidth] = useState(1);
@@ -138,7 +142,7 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, ski
   const [hover, setHover] = useState<Pt | null>(null);
 
   const commit = useCallback((next: MapPlan) => setHist((h) => {
-    const p = tidyLocks(next);
+    const p = tidyRounds(tidyLocks(next));
     return p === h.now ? h : { past: [...h.past.slice(-79), h.now], now: p, next: [] };
   }), []);
   // ein schwebendes Stück ist noch kein Schritt, Rückgängig nimmt es einfach weg
@@ -199,6 +203,8 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, ski
       const r = await onSave(saved, final, planImage(final));
       setSaved(r.saved);
       setHist((h) => ({ ...h, now: r.now, next: [] }));
+      // bis zum nächsten Zeichnen kennt keep noch den alten Stand und legte den Entwurf sonst wieder an
+      keep.current = () => {};
       if (r.now !== r.saved) return setLeave(false), setDone(false);
       dropDraft(draftKey);
       if (close) return (over.current = true), closeWith(onClose);
@@ -417,6 +423,7 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, ski
   const targets = useMemo(() => (lever ? leverTargets(plan) : []), [plan, lever]);
 
   // ---- Zeichnen
+  const rounding = tool === 'edge' && edge === 'round' ? ('wall' as const) : tool === 'height' && rise === 'round' ? ('cliff' as const) : null;
   useEffect(() => {
     const cv = screen.current;
     if (!cv || !view || !size.w) return;
@@ -461,6 +468,7 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, ski
           }
         if (tool === 'height') {
           // Stufen als Zahlen, damit man sieht, was wie hoch ist
+          const relief = planRelief(plan);
           c.font = '700 .4px Georgia, serif';
           c.textAlign = 'center';
           c.lineWidth = 0.1;
@@ -469,7 +477,8 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, ski
           c.fillStyle = '#ffe9b0';
           for (let j = 0; j < plan.rows; j++)
             for (let i = 0; i < plan.cols; i++) {
-              const h = levelOf(plan, i, j);
+              // an runden Ecken gilt, was an der Feldmitte liegt
+              const h = plan.rounds ? heightAt(planGrid(plan), relief, { x: i + 0.5, y: j + 0.5 }) : levelOf(plan, i, j);
               if (h) (c.strokeText(String(h), i + 0.5, j + 0.64), c.fillText(String(h), i + 0.5, j + 0.64));
             }
           c.textAlign = 'left';
@@ -528,7 +537,9 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, ski
           c.fillStyle = '#ffe9b0';
           c.fillText(s, r.i + 7 * px, y + 16.5 * px);
         } else if (gesture?.kind === 'wall') line(gesture.a, straighten(gesture.a, gesture.b));
-        else if (!gesture && hover) {
+        else if (!gesture && hover && rounding) {
+          for (const a of cornerNear(plan, hover, rounding, radius)?.arcs ?? []) arcPoints(a).reduce((p, q) => (line(p, q), q));
+        } else if (!gesture && hover) {
           if (tool === 'room' || (tool === 'select' && !chosen)) frame(Math.floor(hover.x), Math.floor(hover.y), 1, 1);
           else if (tool === 'height' && rise !== 'paint') {
             const k = cliffNear(plan, hover.x, hover.y);
@@ -607,9 +618,14 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, ski
       }
     });
     return () => cancelAnimationFrame(id);
-  }, [plan, made, view, size, gesture, hover, tool, brush, rise, edge, width, thing, own, rot, sel, lever, targets, wiring, play, visible, seen, hero, walls, area, float, i18n.language]);
+  }, [plan, made, view, size, gesture, hover, tool, brush, rise, edge, width, radius, thing, own, rot, sel, lever, targets, wiring, play, visible, seen, hero, walls, area, float, i18n.language]);
 
   // ---- Zeiger
+  /** Ecke unter dem Zeiger runden (set = Radius) oder wieder eckig machen (null) */
+  const roundAt = (base: MapPlan, p: Pt, set: number | null) => {
+    const c = rounding && cornerNear(base, p, rounding, radius);
+    return c ? setRound(base, c.key, set) : base;
+  };
   const local = (e: { clientX: number; clientY: number }): Pt => {
     const r = box.current!.getBoundingClientRect();
     return { x: e.clientX - r.left, y: e.clientY - r.top };
@@ -639,6 +655,9 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, ski
     if (!inside(p)) return [base, what];
     const m = what === null || what === 'mark' ? (markAt(base, p, 0.45) ?? wayAt(base, p, 0.45) ?? startAt(base, p)) : undefined;
     if (m) return [dropMark(base, m.id), 'mark'];
+    // runde Mauerecke: der Bogen verschwindet samt den Kanten, die er ersetzt
+    const bend = (what === null || what === 'edge') && arcNear(base, p, 0.2);
+    if (bend && !(what === null && thingAt(base, p.x, p.y))) return [tidyRounds(setEdges(base, arcEdges(bend), null)), 'edge'];
     const k = edgeNear(base, p.x, p.y, 0.2, true);
     const slant = k ? null : lineNear(base, p.x, p.y, 0.2);
     if (slant && (what === null || what === 'edge') && !(what === null && thingAt(base, p.x, p.y))) return [removeLine(base, slant.line), 'edge'];
@@ -675,7 +694,14 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, ski
     }
     if (!inside(p)) return;
     const base = hist.now;
-    if (tool === 'room') setGesture({ kind: 'room', a: clampCell(p), b: clampCell(p) });
+    if (rounding) {
+      const c = cornerNear(base, p, rounding, radius);
+      if (!c) return void toast.error(t(rounding === 'wall' ? 'maps.builder.noCorner' : 'maps.builder.noCliffCorner'));
+      // derselbe Radius noch einmal macht die Ecke wieder eckig, Ziehen erfasst mehrere
+      const set = base.rounds?.[c.key] === radius ? null : radius;
+      setLive(setRound(base, c.key, set));
+      setGesture({ kind: 'round', base, set });
+    } else if (tool === 'room') setGesture({ kind: 'room', a: clampCell(p), b: clampCell(p) });
     else if (tool === 'floor') (setGesture({ kind: 'floor', base, last: p }), setLive(dab(base, p, 'floor')));
     else if (tool === 'height' && rise === 'paint') (setGesture({ kind: 'height', base, last: p }), setLive(dab(base, p, 'height')));
     else if (tool === 'height') {
@@ -691,7 +717,7 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, ski
         const door = doorNear(base, p, view.k);
         if (door) commit(toggleLock(base, door.id));
         else toast.error(t('maps.builder.noDoor'));
-      } else if (edge === 'wall') setGesture({ kind: 'wall', a: clampNode(p), b: clampNode(p), from: p });
+      } else if (edge === 'wall' || edge === 'round') setGesture({ kind: 'wall', a: clampNode(p), b: clampNode(p), from: p });
       else {
         const w = wallSpot(base, p);
         if (w) commit(placeOpening(base, w, p, edge, width, style));
@@ -772,6 +798,7 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, ski
       if (at.i !== f.i || at.j !== f.j) setFloat({ ...f, ...at });
     }
     else if (gesture.kind === 'wall') setGesture({ ...gesture, b: clampNode(p) });
+    else if (gesture.kind === 'round') setLive(roundAt(live ?? gesture.base, p, gesture.set));
     else if (gesture.kind === 'ramp') {
       const k = cliffNear(live ?? gesture.base, p.x, p.y);
       if (k) setLive(setRamp(live ?? gesture.base, k, gesture.set));
@@ -810,7 +837,7 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, ski
       if (gesture.drop) settle();
     } else if (gesture.kind === 'room') {
       const r = rectOf(gesture.a, gesture.b);
-      commit(addRoom(hist.now, r.i, r.j, r.w, r.h, floor, bevel, style));
+      commit(addRoom(hist.now, r.i, r.j, r.w, r.h, floor, corner === 'round' ? radius : corner === 'bevel', style));
     } else if (gesture.kind === 'wall') {
       const b = straighten(gesture.a, gesture.b);
       // nur getippt: die Mauer an dieser Stelle bekommt die gewählte Art
@@ -870,9 +897,10 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, ski
   // Besonderheit der gewählten Boden- oder Mauerart steht anstelle der Bedienhilfe, das spart am Handy Platz
   const onFloor = tool === 'floor' || (tool === 'room' && roomPart === 'floor');
   const onWall = (tool === 'edge' && edge === 'wall') || (tool === 'room' && roomPart === 'wall');
-  const hint = onFloor && hazardOfFloor(floor) ? 'hazardFloor' : onFloor && 'hard' in FLOORS[floor] ? 'hardFloor' : onWall && seeThrough(style) ? 'seeThrough' : tool === 'height' && rise !== 'paint' ? `rampHints.${rise}` : tool === 'mark' ? `markHints.${mark}` : tool === 'place' ? `markHints.${spot}` : tool === 'edge' && edge === 'lock' ? 'lockHint' : tool === 'edge' && edge !== 'wall' ? 'openingHint' : tool === 'select' && (float || area) ? `area.${float ? 'floatHint' : 'areaHint'}` : `hints.${tool}`;
+  const hint = rounding ? `roundHints.${rounding}` : onFloor && hazardOfFloor(floor) ? 'hazardFloor' : onFloor && 'hard' in FLOORS[floor] ? 'hardFloor' : onWall && seeThrough(style) ? 'seeThrough' : tool === 'height' && rise !== 'paint' ? `rampHints.${rise}` : tool === 'mark' ? `markHints.${mark}` : tool === 'place' ? `markHints.${spot}` : tool === 'edge' && edge === 'lock' ? 'lockHint' : tool === 'edge' && edge !== 'wall' ? 'openingHint' : tool === 'select' && (float || area) ? `area.${float ? 'floatHint' : 'areaHint'}` : `hints.${tool}`;
   const hazard = onFloor ? hazardOfFloor(floor) : null;
   const hazardRow = hazard && <HazardDamage key={`${hazard}:${hazardDice(hist.now, hazard)}`} kind={hazard} value={hazardDice(hist.now, hazard)} onSet={(d) => commit(setHazardDice(hist.now, hazard, d))} />;
+  const radiusRow = <Chips row label={t('maps.builder.radius')} icon={<span className="flex shrink-0 items-center gap-1 text-sm font-semibold"><SquareRoundCorner className="h-4 w-4" />{t('maps.builder.radius')}</span>} items={RADII} value={radius} onPick={setRadius} />;
   const wallsRow = (
       <Tiles label={t('maps.builder.wallStyle')}>
         {WALL_STYLE_KEYS.map((k) => (
@@ -887,8 +915,9 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, ski
       <>
         <div className="-mx-2 flex shrink-0 gap-4 overflow-x-auto px-2 lg:mx-0 lg:flex-col lg:gap-2 lg:px-0">
           <Chips label={t('maps.builder.roomPart')} items={[['floor', t('maps.builder.floorStyle')], ['wall', t('maps.builder.wallStyle')]]} value={roomPart} onPick={setRoomPart} />
-          <Chips label={t('maps.builder.corners')} items={[[false, t('maps.builder.square')], [true, t('maps.builder.bevel')]]} value={bevel} onPick={setBevel} />
+          <Chips label={t('maps.builder.corners')} items={[['square', t('maps.builder.square')], ['bevel', t('maps.builder.bevel')], ['round', t('maps.builder.round')]]} value={corner} onPick={setCorner} />
         </div>
+        {corner === 'round' && radiusRow}
         {roomPart === 'floor' ? floorsRow : wallsRow}
         {hazardRow}
       </>
@@ -900,7 +929,8 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, ski
       </>
     ) : tool === 'height' ? (
       <>
-        <Chips label={t('maps.builder.heightMode')} items={(['paint', ...RAMP_KINDS] as const).map((k) => [k, t(`maps.builder.rises.${k}`)] as const)} value={rise} onPick={setRise} />
+        <Chips label={t('maps.builder.heightMode')} items={(['paint', 'round', ...RAMP_KINDS] as const).map((k) => [k, t(`maps.builder.rises.${k}`)] as const)} value={rise} onPick={setRise} />
+        {rise === 'round' && radiusRow}
         {rise === 'paint' && (
           <>
             <Chips row label={t('maps.builder.level')} items={Array.from({ length: MAX_HEIGHT + 1 }, (_, n) => [n, n ? String(n) : t('maps.builder.levelGround')] as const)} value={level} onPick={setLevel} />
@@ -910,9 +940,10 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, ski
       </>
     ) : tool === 'edge' ? (
       <>
-        <Chips label={t('maps.wallMode')} items={EDGES.map((k) => [k, t(k === 'lock' ? 'maps.builder.lock' : `maps.wallModes.${k}`)] as const)} value={edge} onPick={setEdge} />
+        <Chips label={t('maps.wallMode')} items={EDGES.map((k) => [k, t(k === 'lock' ? 'maps.builder.lock' : k === 'round' ? 'maps.builder.roundCorner' : `maps.wallModes.${k}`)] as const)} value={edge} onPick={setEdge} />
         {edge === 'wall' && wallsRow}
-        {edge !== 'wall' && edge !== 'lock' && <Chips row label={t('maps.builder.openingWidth')} icon={<span className="shrink-0 text-sm font-semibold">{t('maps.builder.openingWidth')}</span>} items={OPENING_WIDTHS.map((n) => [n, String(n)] as const)} value={width} onPick={setWidth} />}
+        {edge === 'round' && radiusRow}
+        {edge !== 'wall' && edge !== 'round' && edge !== 'lock' && <Chips row label={t('maps.builder.openingWidth')} icon={<span className="shrink-0 text-sm font-semibold">{t('maps.builder.openingWidth')}</span>} items={OPENING_WIDTHS.map((n) => [n, String(n)] as const)} value={width} onPick={setWidth} />}
       </>
     ) : tool === 'mark' ? (
       <Chips label={t('maps.builder.markKind')} items={[['trap', t('maps.trap.trap')], ['note', t('maps.mapNote.note')], ['letter', t('letters.letterOrNote')]]} value={mark} onPick={setMark} />
@@ -1166,6 +1197,8 @@ const rectOf = (a: Pt, b: Pt) => ({ i: Math.min(a.x, b.x), j: Math.min(a.y, b.y)
 
 /** Stelle für Tür oder Fenster: eine schräge Mauer in Reichweite, sonst die nächste Feldkante */
 function restyleAt(p: MapPlan, q: Pt, style: WallStyle): MapPlan {
+  const bend = arcNear(p, q, 0.35);
+  if (bend) return setEdges(p, arcEdges(bend), 'wall', style);
   const w = wallSpot(p, q);
   if (w?.line) return { ...p, lines: p.lines.map((l) => (l === w.line ? { ...l, style } : l)) };
   if (!w?.key || !p.edges[w.key]) return p;

@@ -3318,6 +3318,7 @@
       "level": "Höhenstufe",
       "levelGround": "0 (Grund)",
       "rises": {
+        "round": "Ecke runden",
         "paint": "Höhe malen",
         "ramp": "Rampe",
         "stairs": "Treppe",
@@ -3331,6 +3332,15 @@
       "noCliff": "Hier ist keine Kliffkante. Male zuerst verschieden hohe Felder.",
       "corners": "Ecken",
       "square": "Gerade Ecken",
+      "round": "Runde Ecken",
+      "roundCorner": "Ecke runden",
+      "radius": "Radius (Felder)",
+      "roundHints": {
+        "wall": "Wähle den Radius und tippe auf eine Mauerecke, oder ziehe über mehrere. Derselbe Radius noch einmal macht sie wieder eckig. Neben Türen und Abzweigungen wird der Bogen kleiner.",
+        "cliff": "Wähle den Radius und tippe auf eine Ecke am Rand eines Bergs, oder ziehe über mehrere. Derselbe Radius noch einmal macht sie wieder eckig."
+      },
+      "noCorner": "Hier ist keine Mauerecke, die sich runden lässt. Es müssen genau zwei gerade Mauern aufeinandertreffen.",
+      "noCliffCorner": "Hier ist keine Bergecke, die sich runden lässt. Male zuerst verschieden hohe Felder.",
       "bevel": "Schräge Ecken",
       "rotate": "Drehen",
       "undo": "Rückgängig",

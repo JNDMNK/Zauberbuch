@@ -46,11 +46,15 @@ test('Gruft: Startplätze ändern, Kampf stellt auf, Hinterhalt aufdecken, Feuer
   const map = await mapOf();
   expect(map.starts.filter((s) => s.side === 'foe').map((s) => `${Math.floor(s.x * 24)},${Math.floor(s.y * 17)}`)).toContain('15,7');
   await shot(page, 'karte');
-  // auf der fertigen Karte
-  await page.keyboard.press('y');
-  await expect(page.getByText('Tippe auf ein Feld, um dort einen Startplatz zu setzen')).toBeVisible();
+  // auf der fertigen Karte; das Tastenkürzel wirkt erst, wenn sie fertig aufgebaut ist
+  await expect(async () => {
+    await page.keyboard.press('y');
+    await expect(page.getByText('Tippe auf ein Feld, um dort einen Startplatz zu setzen')).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 10_000 });
   await page.getByRole('radio', { name: 'Gegner' }).click();
   const last = page.getByTestId('start-foe').first();
+  // erst mit geladenem Bild steht die Größe der Karte fest
+  await expect.poll(() => page.getByRole('img', { name: 'Gruft', exact: true }).evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true);
   const lb = (await last.boundingBox())!;
   await page.mouse.click(lb.x + lb.width / 2, lb.y + lb.height / 2);
   await expect(page.getByTestId('start-foe')).toHaveCount(5);
@@ -85,11 +89,15 @@ test('Gruft: Startplätze ändern, Kampf stellt auf, Hinterhalt aufdecken, Feuer
   await shot(page, 'kampf');
   await shot(p, 'spieler');
   // zu Beginn seines Zugs würfelt die App
-  await expect(async () => {
-    const next = page.getByRole('button', { name: /Nächster Zug|Kampf starten/ }).first();
-    await next.click();
-    await expect(page.getByText(/Junger Drache: Feueratem (ist wieder aufgeladen|lädt nicht auf) \(W6: \d\)/).first()).toBeVisible({ timeout: 1500 });
-  }).toPass();
+  // Antwort des Servers abwarten statt der Meldung: ist er aufgeladen, würfelt die App nicht noch einmal
+  let rolled = false;
+  for (let turn = 0; turn < 8 && !rolled; turn++) {
+    const answer = page.waitForResponse((r) => r.url().endsWith(`/encounters/${encounter.id}/turn`));
+    await page.getByRole('button', { name: /Nächster Zug|Kampf starten/ }).first().click();
+    rolled = (await (await answer).text()).includes('"type":"recharge"');
+  }
+  expect(rolled).toBe(true);
+  await expect(page.getByText(/Junger Drache: Feueratem (ist wieder aufgeladen|lädt nicht auf) \(W6: \d\)/).first()).toBeVisible();
   await shot(page, 'aufladung');
   await expect(page.getByTestId('initiative-strip').getByLabel('Verborgen')).toHaveCount(2);
   if (process.env.SHOTS) {

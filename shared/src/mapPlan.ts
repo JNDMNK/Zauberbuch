@@ -3,6 +3,7 @@ import { blocksSight, encodeFog, MAX_MAP_LETTERS, MAX_STARTS, mapStartSchema, ty
 import { blockerIndex, lineOfSight } from './vision';
 import { tokenAnchor } from './tactics';
 import { MAX_HEIGHT, RAMP_KINDS, reliefOf, type RampKind, type Relief } from './relief';
+import { MAX_ROUND, arcWalls, beyond, cliffArcs, nookAt, nooksIn, tidyRounds, trimRuns, withRounds } from './rounds';
 import { HAZARD_KINDS, HAZARDS, hazardDiceSchema, hazardOfFloor, type HazardKind } from './hazards';
 import { MAX_CONTAINERS, containerSaveSchema } from './containers';
 import { THINGS, isThingType, ownIdOf, ownThingSchema, ownType, type OwnThing, type ThingInfo } from './mapThings';
@@ -161,6 +162,8 @@ const planShape = z.object({
   heights: z.string().regex(new RegExp(`^[0-${MAX_HEIGHT}]*$`)).default(''),
   /** Aufgänge an Kliffkanten, benannt wie in edges */
   ramps: z.record(z.string().regex(/^[hv]\d{1,2},\d{1,2}$/), z.enum(RAMP_KINDS)).default({}),
+  /** runde Ecken von Mauern und Höhenstufen: „3,4“ = Rasterkreuzung → Radius in Feldern; lesen über rounds.ts */
+  rounds: z.record(z.string().regex(/^\d{1,2},\d{1,2}$/), z.number().int().min(1).max(MAX_ROUND)).optional(),
   things: z.array(thingSchema).max(500),
   /** eigene Objekte, die auf dieser Karte stehen */
   own: z.record(z.string().regex(/^[a-z0-9]{1,40}$/), ownThingSchema).default({}),
@@ -245,8 +248,10 @@ export const emptyPlan = (cols: number, rows: number, floor: Floor = '.'): MapPl
 
 export const floorAt = (p: MapPlan, i: number, j: number): Floor => (i < 0 || j < 0 || i >= p.cols || j >= p.rows ? '.' : (p.floor[j * p.cols + i] as Floor));
 
-/** Boden an einem genauen Punkt (in Feldern), auch in schräg geteilten Feldern */
+/** Boden an einem genauen Punkt (in Feldern), auch in schräg geteilten Feldern und an runden Ecken */
 export function floorAtPoint(p: MapPlan, x: number, y: number): Floor {
+  const nook = nookAt(p, { x, y });
+  if (nook) return nook.floor;
   const i = Math.floor(x), j = Math.floor(y), cut = p.cuts[`${i},${j}`];
   return cut && !firstSide(cut, x, y) ? (cut.b as Floor) : floorAt(p, i, j);
 }
@@ -256,6 +261,9 @@ export function planLiquids(p: MapPlan, show: (n: number) => boolean = () => tru
   const out = Array.from(p.floor, (f, n) => {
     if (!show(n)) return '.';
     const i = n % p.cols, j = Math.floor(n / p.cols), cut = p.cuts[`${i},${j}`];
+    const main = nookAt(p, { x: i + 0.5, y: j + 0.5 }), wet = nooksIn(p, i, j).find((k) => isLiquid(k.floor));
+    if (main && isLiquid(main.floor)) return main.floor;
+    if (wet && !isLiquid(f)) return wet.floor;
     if (!cut || !isLiquid(cut.b)) return isLiquid(f) ? f : '.';
     return isLiquid(f) && area(halfCell(i, j, cut, true)) >= 0.5 ? f : cut.b;
   }).join('');
@@ -264,6 +272,8 @@ export function planLiquids(p: MapPlan, show: (n: number) => boolean = () => tru
 
 /** Boden eines Feldes; bei schräg geteilten Feldern der Boden der größeren Seite */
 export function mainFloor(p: MapPlan, n: number): Floor {
+  const nook = nookAt(p, { x: (n % p.cols) + 0.5, y: Math.floor(n / p.cols) + 0.5 });
+  if (nook) return nook.floor;
   const i = n % p.cols, j = Math.floor(n / p.cols), cut = p.cuts[`${i},${j}`];
   return (cut && area(halfCell(i, j, cut, true)) < 0.499 ? cut.b : p.floor[n]) as Floor;
 }
@@ -305,6 +315,9 @@ export function paintFloor(p: MapPlan, i0: number, j0: number, w: number, h: num
 export function paintAt(p: MapPlan, x: number, y: number, f: Floor): MapPlan {
   const i = Math.floor(x), j = Math.floor(y), key = `${i},${j}`, cut = p.cuts[key];
   if (i < 0 || j < 0 || i >= p.cols || j >= p.rows || floorAtPoint(p, x, y) === f) return p;
+  // jenseits einer runden Ecke liegt der Boden von der anderen Seite
+  const nook = nookAt(p, { x, y });
+  if (nook) return paintFloor(p, ...beyond(nook.arc), 1, 1, f);
   if (!cut) return paintFloor(p, i, j, 1, 1, f);
   if (!firstSide(cut, x, y)) return { ...p, cuts: { ...p.cuts, [key]: { ...cut, b: f } } };
   const n = j * p.cols + i;
@@ -314,7 +327,7 @@ export function paintAt(p: MapPlan, x: number, y: number, f: Floor): MapPlan {
 // ---------------------------------------------------------------- Höhenstufen
 
 export const levelOf = (p: MapPlan, i: number, j: number): number => (i < 0 || j < 0 || i >= p.cols || j >= p.rows ? 0 : Number(p.heights[j * p.cols + i] ?? 0));
-export const planRelief = (p: MapPlan): Relief | null => reliefOf({ heights: p.heights, ramps: p.ramps });
+export const planRelief = (p: MapPlan): Relief | null => reliefOf({ heights: p.heights, ramps: p.ramps, arcs: cliffArcs(p) });
 /** Stufen auf beiden Seiten einer Kante; null am Kartenrand oder wenn beide gleich hoch sind */
 export function cliffAt(p: MapPlan, key: string): { low: number; high: number; /** liegt die tiefere Seite rechts bzw. unten? */ after: boolean } | null {
   const e = parseEdge(key);
@@ -375,8 +388,8 @@ export function lineNear(p: MapPlan, x: number, y: number, max = 0.4): { line: P
   }
   return best;
 }
-/** Raum: Boden füllen, innere Kanten räumen, Mauern ringsum (vorhandene Türen bleiben); bevel = Ecken abschrägen */
-export function addRoom(p: MapPlan, i0: number, j0: number, w: number, h: number, f: Floor, bevel = false, style: WallStyle = 'stone'): MapPlan {
+/** Raum: Boden füllen, innere Kanten räumen, Mauern ringsum (vorhandene Türen bleiben); bevel = Ecken abschrägen, eine Zahl rundet sie mit diesem Radius */
+export function addRoom(p: MapPlan, i0: number, j0: number, w: number, h: number, f: Floor, bevel: boolean | number = false, style: WallStyle = 'stone'): MapPlan {
   const edges = { ...p.edges }, styles = { ...p.styles };
   const clear = (k: string) => (delete edges[k], delete styles[k]);
   for (let j = j0; j < j0 + h; j++)
@@ -384,7 +397,7 @@ export function addRoom(p: MapPlan, i0: number, j0: number, w: number, h: number
       if (i > i0) clear(`v${i},${j}`);
       if (j > j0) clear(`h${i},${j}`);
     }
-  const c = bevel ? Math.min(Math.min(w, h) >= 7 ? 2 : 1, Math.floor((Math.min(w, h) - 1) / 2)) : 0;
+  const c = bevel === true ? Math.min(Math.min(w, h) >= 7 ? 2 : 1, Math.floor((Math.min(w, h) - 1) / 2)) : 0;
   // an abgeschrägten Ecken keine neuen Mauern entlang der Felder
   const wall = (k: string, n: number, len: number) => {
     if (n < c || n >= len - c || edges[k]) return;
@@ -396,9 +409,15 @@ export function addRoom(p: MapPlan, i0: number, j0: number, w: number, h: number
   // schräge Mauern und Teilungen, die ganz im neuen Raum liegen, fallen weg
   const within = (l: Seg) => Math.min(l.x1, l.x2) >= i0 && Math.max(l.x1, l.x2) <= i0 + w && Math.min(l.y1, l.y2) >= j0 && Math.max(l.y1, l.y2) <= j0 + h;
   const cuts = Object.fromEntries(Object.entries(p.cuts).filter(([, x]) => !within(x)));
-  let out = paintFloor(keepSpans(p, { ...p, edges, styles, cuts, lines: p.lines.filter((l) => !within(l)) }), i0, j0, w, h, f);
-  if (!c) return out;
   const x2 = i0 + w, y2 = j0 + h;
+  // alte Rundungen im Raum und an seinen Ecken gelten nicht mehr
+  const rounds = Object.fromEntries(Object.entries(p.rounds ?? {}).filter(([k]) => {
+    const [x, y] = k.split(',').map(Number);
+    return !(x > i0 && x < x2 && y > j0 && y < y2) && !((x === i0 || x === x2) && (y === j0 || y === y2));
+  }));
+  if (typeof bevel === 'number') for (const x of [i0, x2]) for (const y of [j0, y2]) rounds[`${x},${y}`] = bevel;
+  let out = paintFloor(keepSpans(p, withRounds({ ...p, edges, styles, cuts, lines: p.lines.filter((l) => !within(l)) }, rounds)), i0, j0, w, h, f);
+  if (!c) return tidyRounds(out);
   const corners: [XY, XY, number, number][] = [
     [{ x: i0, y: j0 + c }, { x: i0 + c, y: j0 }, i0, j0],
     [{ x: x2 - c, y: j0 }, { x: x2, y: j0 + c }, x2 - 1, j0],
@@ -415,7 +434,7 @@ export function addRoom(p: MapPlan, i0: number, j0: number, w: number, h: number
         out = di + dj < c - 1 ? paintFloor(out, i, j, 1, 1, old) : paintAt(out, i + (ci === i0 ? 0.1 : 0.9), j + (cj === j0 ? 0.1 : 0.9), old);
       }
   }
-  return out;
+  return tidyRounds(out);
 }
 
 /** gerade Linie zwischen zwei Rasterkreuzungen (waagerecht oder senkrecht) */
@@ -801,7 +820,8 @@ export function derivePlan(p: MapPlan): { walls: MapWall[]; lights: MapLight[]; 
   const push = (id: string, x1: number, y1: number, x2: number, y2: number, kind: MapWall['kind'], secret = false, gate = false) =>
     walls.push({ id, x1: X(x1), y1: Y(y1), x2: X(x2), y2: Y(y2), kind, open: false, locked: false, secret, gate });
   // Gitter, Zäune und niedrige Mauern wirken wie Fenster: Sicht frei, Weg versperrt
-  wallRuns(p, ['wall'], (k) => (seeThrough(styleOf(p, k)) ? grille(styleOf(p, k)) || 'w' : '')).forEach((r, n) => push(`plan-${r.group || 'w'}${n}`, r.x1, r.y1, r.x2, r.y2, r.group ? 'window' : 'wall'));
+  const group = (k: string) => (seeThrough(styleOf(p, k)) ? grille(styleOf(p, k)) || 'w' : '');
+  [...trimRuns(p, wallRuns(p, ['wall'], group)), ...arcWalls(p, group)].forEach((r, n) => push(`plan-${r.group || 'w'}${n}`, r.x1, r.y1, r.x2, r.y2, r.group ? 'window' : 'wall'));
   for (const { key, n, kind } of openings(p)) {
     const e = parseEdge(key);
     push(`plan-${key}`, e.i, e.j, e.dir === 'h' ? e.i + n : e.i, e.dir === 'h' ? e.j : e.j + n, kind === 'window' ? 'window' : 'door', kind === 'secret', kind === 'gate');

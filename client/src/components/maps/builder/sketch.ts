@@ -1,3 +1,5 @@
+import { arcPoints, type Arc } from '@zauberbuch/shared';
+
 /** Zeichenhilfen des Karten-Editors; S = Pixel je Feld */
 export const S = 64;
 export type Ctx = CanvasRenderingContext2D;
@@ -28,6 +30,24 @@ export const rr = (c: Ctx, x: number, y: number, w: number, h: number, r: number
   c.arcTo(x, y, x + w, y, r);
   c.closePath();
 };
+/** Zwickel einer runden Ecke, zwischen Ecke und Bogen; lip = so viele Pixel über die geraden Kanten hinaus */
+export function nookPath(a: Arc, d = new Path2D(), lip = 0): Path2D {
+  const X = a.x * S - a.sx * lip, Y = a.y * S - a.sy * lip;
+  d.moveTo(X, Y);
+  d.lineTo((a.x + a.sx * a.r) * S, Y);
+  for (const q of arcPoints(a)) d.lineTo(q.x * S, q.y * S);
+  d.lineTo(X, (a.y + a.sy * a.r) * S);
+  d.closePath();
+  return d;
+}
+/** nur außerhalb der Zwickel weiterzeichnen (sie überlappen sich nie) */
+export function spareNooks(c: Ctx, arcs: Arc[], cols: number, rows: number, lip = 0) {
+  if (!arcs.length) return;
+  const d = new Path2D();
+  d.rect(-S, -S, (cols + 2) * S, (rows + 2) * S);
+  for (const a of arcs) nookPath(a, d, lip);
+  c.clip(d, 'evenodd');
+}
 export const circle = (c: Ctx, x: number, y: number, r: number) => (c.beginPath(), c.arc(x, y, r, 0, Math.PI * 2));
 
 // ---------------------------------------------------------------- Objekte (Ursprung in der Mitte, Maße in Pixeln)

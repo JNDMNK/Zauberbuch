@@ -1,18 +1,34 @@
-import { MAX_HEIGHT, cliffAt, floorAt, levelOf, type MapPlan, type RampKind } from '@zauberbuch/shared';
-import { S, canvas, rng, type Ctx } from './sketch';
+import { MAX_HEIGHT, arcPoints, bentEdges, cliffArcs, cliffAt, floorAt, levelOf, beyond, type MapPlan, type RampKind } from '@zauberbuch/shared';
+import { S, canvas, nookPath, rng, spareNooks, type Ctx } from './sketch';
 import { isWet } from './tiles';
 
 /** Höhenstufen: höhere Felder heller, an jeder Kante eine Felswand auf der tieferen Seite, dazu die Aufgänge */
-type Edge = { v: boolean; i: number; j: number; low: number; high: number; /** Richtung zur tieferen Seite */ down: 1 | -1; seed: number };
+type Edge = { key: string; /** Anfang in Feldern */ x: number; y: number; /** Richtung der Kante */ ux: number; uy: number; /** Richtung zur tieferen Seite */ nx: number; ny: number; /** Länge in Pixeln */ len: number; low: number; high: number; seed: number };
 
 function edgesOf(p: MapPlan): Edge[] {
-  const out: Edge[] = [];
+  const out: Edge[] = [], arcs = cliffArcs(p), bent = new Map(bentEdges({ arcs }).map((e) => [e.key, e]));
   for (let j = 0; j < p.rows; j++)
     for (let i = 0; i < p.cols; i++)
       for (const v of [true, false]) {
-        const e = cliffAt(p, `${v ? 'v' : 'h'}${i},${j}`);
-        if (e) out.push({ v, i, j, low: e.low, high: e.high, down: e.after ? 1 : -1, seed: i * 7919 + j * 104729 + (v ? 1 : 0) });
+        const key = `${v ? 'v' : 'h'}${i},${j}`, e = cliffAt(p, key), seed = i * 7919 + j * 104729 + (v ? 1 : 0);
+        const add = (from: number, to: number, before: number, after: number) => {
+          const down = after < before ? 1 : -1;
+          if (after !== before) out.push({ key, x: i + (v ? 0 : from), y: j + (v ? from : 0), ux: v ? 0 : 1, uy: v ? 1 : 0, nx: v ? down : 0, ny: v ? 0 : down, len: (to - from) * S, low: Math.min(before, after), high: Math.max(before, after), seed });
+        };
+        const a = v ? levelOf(p, i - 1, j) : levelOf(p, i, j - 1), b = levelOf(p, i, j);
+        // neben einer runden Ecke gilt stückweise die Stufe aus dem Zwickel
+        if (bent.has(key)) for (const q of bent.get(key)!.parts) add(q.from, q.to, q.before ?? a, q.after ?? b);
+        else if (e) add(0, 1, a, b);
       }
+  for (const a of arcs) {
+    const pts = arcPoints(a), out1 = a.from > a.to ? -1 : 1;
+    pts.slice(1).forEach((q, n) => {
+      const o = pts[n], len = Math.hypot(q.x - o.x, q.y - o.y), ux = (q.x - o.x) / len, uy = (q.y - o.y) / len;
+      // zur Mitte des Kreises hin liegt die Stufe from
+      const side = Math.sign(-uy * (a.x + a.sx * a.r - o.x) + ux * (a.y + a.sy * a.r - o.y)) * out1;
+      out.push({ key: '', x: o.x, y: o.y, ux, uy, nx: -uy * side, ny: ux * side, len: len * S, low: Math.min(a.from, a.to), high: Math.max(a.from, a.to), seed: a.x * 7919 + a.y * 104729 + n * 31 + 9 });
+    });
+  }
   return out;
 }
 /** Tiefe der Felswand auf der Karte, bei großen Sprüngen breiter */
@@ -20,14 +36,24 @@ const depth = (e: Edge) => S * Math.min(0.42, 0.19 + 0.07 * (e.high - e.low));
 
 export function drawRelief(c: Ctx, p: MapPlan, k: number) {
   if (!p.heights) return;
+  const arcs = cliffArcs(p), light = (h: number) => `rgba(255,244,220,${0.065 * h})`;
+  c.save();
+  spareNooks(c, arcs, p.cols, p.rows);
   for (let j = 0; j < p.rows; j++)
     for (let i = 0; i < p.cols; i++) {
       const h = levelOf(p, i, j);
       // Flüssigkeiten behalten ihre Farbe, daran erkennt LiquidLayer sie
       if (!h || isWet(floorAt(p, i, j))) continue;
-      c.fillStyle = `rgba(255,244,220,${0.065 * h})`;
+      c.fillStyle = light(h);
       c.fillRect(i * S, j * S, S, S);
     }
+  c.restore();
+  for (const a of arcs) {
+    const [i, j] = beyond(a);
+    if (!a.to || isWet(floorAt(p, i, j))) continue;
+    c.fillStyle = light(a.to);
+    c.fill(nookPath(a));
+  }
   const base = canvas(c.canvas.width, c.canvas.height);
   base.getContext('2d')!.drawImage(c.canvas, 0, 0);
   const all = edgesOf(p);
@@ -42,8 +68,8 @@ export function drawRelief(c: Ctx, p: MapPlan, k: number) {
         c.beginPath();
         // unregelmäßiger Fuß der Wand; die Enden liegen fest, damit Nachbarstücke aneinander passen
         for (let n = 0; n <= 5; n++) {
-          const t = (n / 5) * S, s = n === 0 || n === 5 ? d : d * (0.84 + r() * 0.3);
-          const x = e.i * S + (e.v ? 0 : t), y = e.j * S + (e.v ? t : 0);
+          const t = (n / 5) * e.len, s = n === 0 || n === 5 ? d : d * (0.84 + r() * 0.3);
+          const x = e.x * S + e.ux * t, y = e.y * S + e.uy * t;
           c.moveTo(x + s, y);
           c.arc(x, y, s, 0, 7);
         }
@@ -61,8 +87,10 @@ export function drawRelief(c: Ctx, p: MapPlan, k: number) {
     for (const e of edges) face(c, e);
     const top = new Path2D();
     for (let j = 0; j < p.rows; j++) for (let i = 0; i < p.cols; i++) if (levelOf(p, i, j) >= level) top.rect(i * S - 0.5, j * S - 0.5, S + 1, S + 1);
+    for (const a of arcs) if (a.to >= level && a.from < level) nookPath(a, top);
     c.save();
     c.clip(top);
+    spareNooks(c, arcs.filter((a) => a.from >= level && a.to < level), p.cols, p.rows, 1);
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.drawImage(base, 0, 0);
     c.restore();
@@ -72,22 +100,21 @@ export function drawRelief(c: Ctx, p: MapPlan, k: number) {
       c.lineWidth = w;
       c.lineCap = 'round';
       c.beginPath();
-      for (const e of edges) (c.moveTo(e.i * S, e.j * S), c.lineTo((e.i + (e.v ? 0 : 1)) * S, (e.j + (e.v ? 1 : 0)) * S));
+      for (const e of edges) (c.moveTo(e.x * S, e.y * S), c.lineTo(e.x * S + e.ux * e.len, e.y * S + e.uy * e.len));
       c.stroke();
     }
   }
   for (const [key, kind] of Object.entries(p.ramps)) {
-    const e = all.find((x) => `${x.v ? 'v' : 'h'}${x.i},${x.j}` === key);
+    const e = all.find((x) => x.key === key);
     if (e) framed(c, e, () => RAMPS[kind](c, depth(e)));
   }
 }
 
-/** Zeichenfläche an der Kante: x läuft an ihr entlang (0 bis S), y in die Tiefe */
+/** Zeichenfläche an der Kante: x läuft an ihr entlang (0 bis e.len), y in die Tiefe */
 function framed(c: Ctx, e: Edge, draw: () => void) {
   c.save();
-  c.translate(e.i * S, e.j * S);
-  if (e.v) c.transform(0, 1, e.down, 0, 0, 0);
-  else c.transform(1, 0, 0, e.down, 0, 0);
+  c.translate(e.x * S, e.y * S);
+  c.transform(e.ux, e.uy, e.nx, e.ny, 0, 0);
   draw();
   c.restore();
 }
@@ -96,7 +123,7 @@ function framed(c: Ctx, e: Edge, draw: () => void) {
 function face(c: Ctx, e: Edge) {
   const r = rng(e.seed + 5), d = depth(e);
   framed(c, e, () => {
-    for (let x = 3 + r() * 6; x < S - 2; x += 6 + r() * 9) {
+    for (let x = 3 + r() * 6; x < e.len - 2; x += 6 + r() * 9) {
       c.strokeStyle = r() < 0.5 ? 'rgba(30,24,18,.6)' : 'rgba(205,190,165,.42)';
       c.lineWidth = 1.4 + r() * 1.8;
       c.beginPath();

@@ -345,6 +345,7 @@ export interface StoryMapDto {
   /** Höhenstufen und Aufgänge selbst gebauter Karten, siehe Relief (Spieler: nur erkundete Felder), leer = flach */
   heights: string;
   ramps: Relief['ramps'];
+  arcs?: Relief['arcs'];
   /** feste Lichtquellen – nur für den DM */
   lights: MapLight[];
   /** Notiz-Nadeln der Spieler (eigene + geteilte) */

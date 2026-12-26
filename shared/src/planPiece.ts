@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { tidyRounds, withRounds } from './rounds';
 import { cliffAt, floorAt, keepSpans, leverTargets, openingAt, openingKeys, openings, withSpans, lineLength, mergeMarks, newThingId, parseEdge, planDoors, planPieceSchema, sameSeg, sizeOf, tidyPlan, type Floor, type MapPlan, type PlanLine } from './mapPlan';
 
 /**
@@ -92,6 +93,10 @@ const turnSeg = (l: Seg, R: number) => {
   return q.x1 < q.x2 ? { ...q, swap: false } : { x1: q.x2, y1: q.y2, x2: q.x1, y2: q.y1, swap: true };
 };
 
+/** Rasterkreuzungen mit runder Ecke umziehen lassen; null = gehört nicht dazu */
+const moveRounds = (p: MapPlan, f: (x: number, y: number) => [number, number] | null): Record<string, number> =>
+  Object.fromEntries(Object.entries(p.rounds ?? {}).flatMap(([k, r]) => { const at = f(...cellOf(k)); return at ? [[at.join(','), r]] : []; }));
+
 /** Bereich als eigenes Stück, samt den Mauern an seinem Rand */
 export const cutPiece = (p: MapPlan, r: PlanRect): MapPlan => frame(p, r, '.');
 
@@ -108,7 +113,7 @@ function frame(p: MapPlan, r: PlanRect, ground: Floor): MapPlan {
   const heights = p.heights ? rows(p.heights) : '';
   // wohin Treppen führen und was in Truhen liegt, gilt je Karte; beim Verschieben behalten sie ihre Kennung und damit beides
   const { links: _links, loot: _loot, shift: _shift, ...rest } = p;
-  return tidyPlan(withSpans({
+  return withRounds(tidyPlan(withSpans({
     ...rest,
     cols: r.w,
     rows: r.h,
@@ -129,7 +134,7 @@ function frame(p: MapPlan, r: PlanRect, ground: Floor): MapPlan {
     things: inside.map((t) => rewire({ ...t, i: t.i - r.i, j: t.j - r.j }, to)),
     ...marks(p, (l) => l.filter((m) => markIn(m, r)).map((m) => ({ ...m, x: m.x - r.i, y: m.y - r.j }))),
     ...relock(p, to),
-  }, moveSpans(p, to.edge)));
+  }, moveSpans(p, to.edge))), moveRounds(p, (x, y) => (x >= r.i && y >= r.j && x <= r.i + r.w && y <= r.j + r.h ? [x - r.i, y - r.j] : null)));
 }
 /** Schlösser wandern mit ihren Türen */
 const relock = (p: MapPlan, to: Moves): Partial<MapPlan> => (p.locked ? { locked: p.locked.map((id) => moveTarget(id, to)).filter((x) => x !== null) } : {});
@@ -206,7 +211,7 @@ export function clearPiece(p: MapPlan, r: PlanRect): MapPlan {
     things: p.things.filter((t) => !gone.has(t.id)),
     ...marks(p, (l) => l.filter((m) => !markIn(m, r))),
   };
-  return keepSpans(p, { ...next, ramps: pick(p.ramps, (k) => !!cliffAt(next, k)) });
+  return tidyRounds(keepSpans(p, { ...next, ramps: pick(p.ramps, (k) => !!cliffAt(next, k)) }));
 }
 
 /** Stück um 90 Grad im Uhrzeigersinn drehen */
@@ -228,7 +233,7 @@ export function rotatePiece(p: MapPlan): MapPlan {
     cuts[`${ni},${nj}`] = { ...s, b: swap ? floor[nj * R + ni] : c.b };
     if (swap) floor[nj * R + ni] = c.b;
   }
-  return withSpans({
+  return withRounds(withSpans({
     ...p,
     cols: R,
     rows: p.cols,
@@ -246,7 +251,7 @@ export function rotatePiece(p: MapPlan): MapPlan {
     things: p.things.map((t) => rewire({ ...t, i: R - t.j - sizeOf(p, t).h, j: t.i, rot: (t.rot + 1) % 4 }, to)),
     ...marks(p, (l) => l.map((m) => ({ ...m, x: R - m.y, y: m.x }))),
     ...relock(p, to),
-  }, moveSpans(p, edge));
+  }, moveSpans(p, edge)), moveRounds(p, (x, y) => [R - y, x]));
 }
 
 export const pieceFits = (p: MapPlan, piece: MapPlan) => piece.cols <= p.cols && piece.rows <= p.rows;
@@ -327,7 +332,10 @@ export function pastePiece(p: MapPlan, piece: MapPlan, i0: number, j0: number, k
   };
   const ramps = { ...p.ramps, ...mapKeys(piece.ramps, (k) => shiftEdge(k, i0, j0)) };
   const out = keepSpans(p, { ...next, ramps: pick(ramps, (k) => !!cliffAt(next, k)) }, fresh);
-  return withSpans(out, { ...out.spans, ...moveSpans(piece, to.edge) });
+  // Rundungen unter dem Stück gelten nicht mehr
+  const buried = (x: number, y: number) => [[-1, -1], [0, -1], [-1, 0], [0, 0]].every(([a, b]) => solid(x - i0 + a, y - j0 + b));
+  const rounds = { ...moveRounds(p, (x, y) => (buried(x, y) ? null : [x, y])), ...moveRounds(piece, (x, y) => [x + i0, y + j0]) };
+  return tidyRounds(withRounds(withSpans(out, { ...out.spans, ...moveSpans(piece, to.edge) }), rounds));
 }
 
 /**
