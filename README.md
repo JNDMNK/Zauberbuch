@@ -2044,6 +2044,10 @@ Oben erscheinen **Hinweise**, wenn etwas zu tun ist: weniger als 10 % Speicher f
 fehlgeschlagen, kein E-Mail-Versand, `APP_URL` fehlt oder ohne HTTPS, Admin-Konten ohne Zwei-Faktor-Anmeldung bzw.
 Passkey.
 
+Unten steht der **Änderungsverlauf**: je Version Nummer, Datum und die Änderungen in Stichpunkten (DE/EN), die neueste
+zuerst. Die laufende Version ist als „Installiert“ markiert. Gepflegt wird er wie unter
+[Versionsnummern](#versionsnummern) beschrieben.
+
 Alle persistenten Daten liegen **ausschließlich unter `/data`** (Unraid: `/mnt/user/appdata/zauberbuch`):
 
 ```
@@ -2339,6 +2343,7 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `POST /api/auth/forgot` · `POST /api/auth/reset` · `PUT /api/auth/me/email` | – / – / angemeldet | Link anfordern `{ identifier }` (immer 204), neues Passwort `{ token, password }`, eigene E-Mail `{ email, currentPassword }` |
 | `POST /api/auth/login/2fa` · `GET /api/auth/2fa` · `POST /api/auth/2fa/setup` · `…/enable` · `…/disable` · `…/recovery-codes` | – / angemeldet | Zwei-Faktor-Anmeldung: `/login` liefert bei aktivem 2FA `{ twoFactor: true, ticket }` statt der Anmeldung; zweiter Schritt `{ ticket, code }` (Code oder Wiederherstellungscode); einrichten (QR), bestätigen `{ code }`, ausschalten `{ currentPassword, code }`, neue Codes `{ currentPassword }`. Admin: `PATCH /api/users/:id` mit `{ resetTwoFactor: true }` |
 | `GET /api/passkeys` · `POST …/register/options` · `POST …/register` · `PATCH`/`DELETE /api/passkeys/:id` · `POST …/login/options` · `POST …/login` | angemeldet / – | Passkeys (WebAuthn): eigene auflisten, registrieren (`{ response, name? }`), umbenennen, entfernen; Anmeldung mit `{ flowId, response }` |
+| `GET /api/admin/status/changelog` | Admin | Änderungsverlauf, neueste zuerst: `{ entries: [{ version, date, de: [], en: [] }] }` |
 | `GET /api/admin/status` | Admin | Status-Seite: Version, Speicher, Datenbank, Sicherungen, Mail/Push, Zähler und Hinweise (`warnings: [{ key, values? }]`) |
 | `GET`/`PUT /api/mail-settings` · `POST /api/mail-settings/test` | Admin | SMTP-Einstellungen (`{ host, port, secure, user, pass?, from, appUrl }`; ohne `pass` bleibt das Passwort), Testmail `{ to? }` |
 | `POST /api/auth/password` | User | `{ currentPassword, newPassword }` – meldet andere Sitzungen ab |
@@ -2577,12 +2582,28 @@ betroffenen Unterpakete von Prisma hebt der Abschnitt `overrides` in `package.js
 für Teiländerungen entstehen mit `patchSchema()` (`shared/src/patch.ts`) statt mit `.partial()`, weil zod 4 sonst
 Vorgabewerte für fehlende Felder einsetzt.
 
+### Versionsnummern
+
+Jede Änderung an der App bekommt eine neue Nummer und einen Eintrag **ganz oben** in `server/src/changelog.json`. Das ist
+die einzige Stelle für die Version: Image, Fußzeile und Status-Seite lesen sie dort.
+
+| Stelle | Wann | Beispiel |
+|---|---|---|
+| **1**.0.0 | größere Änderungen, z. B. ein ganz neuer Bereich | 1.17.1 → 2.0.0 |
+| 0.**1**.0 | Neuerungen, die den Betrieb nicht beeinflussen | 2.0.0 → 2.1.0 |
+| 0.0.**1** | Fehlerbehebungen und Korrekturen | 2.5.0 → 2.5.1 |
+
+Die Stellen rechts davon beginnen wieder bei 0. Ein Eintrag hat Datum und ein bis vier kurze Punkte auf Deutsch (`de`)
+und Englisch (`en`), geschrieben für Admins und nicht für Entwickler. Ist inzwischen ein anderer Pull Request mit
+derselben Nummer gemergt, rückt der eigene Eintrag eine Nummer weiter. `server/tests/changelog.test.ts` prüft
+Reihenfolge, Lücken und beide Sprachen. Reine Änderungen an Tests, README oder CI brauchen keine neue Version.
+
 ## Image bauen & veröffentlichen
 
 **Lokal (amd64):**
 
 ```bash
-docker build -t zauberbuch:latest --build-arg APP_VERSION=1.0.0 .
+docker build -t zauberbuch:latest .
 ```
 
 **arm64 (z. B. Raspberry Pi):** Das Image lässt sich für arm64 bauen, allerdings **nativ auf
@@ -2618,7 +2639,7 @@ leerem Datenordner und wartet auf `/api/health`, damit kein Image als `latest` e
 Release erstellen:
 
 ```bash
-git tag v1.0.0 && git push origin v1.0.0
+git tag v2.11.0 && git push origin v2.11.0   # Nummer wie oben in changelog.json
 ```
 
 Nach dem ersten Push das Paket unter *GitHub → Packages → zauberbuch → Package settings* auf

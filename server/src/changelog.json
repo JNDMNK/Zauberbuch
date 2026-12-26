@@ -1,0 +1,510 @@
+[
+  {
+    "version": "2.11.0",
+    "date": "2026-12-26",
+    "de": [
+      "Änderungsverlauf für Admins unter Verwaltung → Status",
+      "Die angezeigte Versionsnummer steigt ab jetzt mit jeder Änderung"
+    ],
+    "en": [
+      "Change log for admins under Administration → Status",
+      "The displayed version number now goes up with every change"
+    ]
+  },
+  {
+    "version": "2.10.0",
+    "date": "2026-12-26",
+    "de": [
+      "Lebendige Karten: Licht, Dächer, Natur und gleitende Figuren",
+      "Wetter ist nur noch draußen zu sehen"
+    ],
+    "en": [
+      "Living maps: light, roofs, nature and gliding tokens",
+      "Weather only shows outdoors"
+    ]
+  },
+  {
+    "version": "2.9.0",
+    "date": "2026-12-26",
+    "de": [
+      "Türen, Tore und Fenster bis 8 Felder breit",
+      "Eigenes Werkzeug für Übergänge und Startplätze im Karten-Editor",
+      "Bibliothek beim Befüllen von Kisten durchsuchen"
+    ],
+    "en": [
+      "Doors, gates and windows up to 8 squares wide",
+      "Dedicated map editor tool for transitions and starting positions",
+      "Search the library when filling chests"
+    ]
+  },
+  {
+    "version": "2.8.0",
+    "date": "2026-12-26",
+    "de": [
+      "Startplätze, verborgene Gegner und begrenzte Monster-Fähigkeiten",
+      "Karten-Editor: Entwürfe, Größe ändern, Schlösser, Karte duplizieren"
+    ],
+    "en": [
+      "Starting positions, hidden enemies and limited monster abilities",
+      "Map editor: drafts, resizing, locks, duplicating maps"
+    ]
+  },
+  {
+    "version": "2.7.0",
+    "date": "2026-12-26",
+    "de": [
+      "Charakterbogen gleichzeitig bearbeiten, ohne sich zu überschreiben",
+      "Lange Rast für die ganze Gruppe",
+      "Gesamtsicherung ohne Größengrenze, Warnung über die Glocke"
+    ],
+    "en": [
+      "Edit a character sheet together without overwriting each other",
+      "Long rest for the whole party",
+      "Full backup without a size limit, warnings via the bell"
+    ]
+  },
+  {
+    "version": "2.6.0",
+    "date": "2026-12-25",
+    "de": [
+      "Briefe und Zettel zum Finden, Mitnehmen und Übergeben",
+      "Schwarze Bretter mit Karten verknüpfen",
+      "Automatischer Nebel ist die Voreinstellung"
+    ],
+    "en": [
+      "Letters and notes to find, take and hand over",
+      "Link notice boards to maps",
+      "Automatic fog is the default"
+    ]
+  },
+  {
+    "version": "2.5.1",
+    "date": "2026-12-25",
+    "de": [
+      "Geschichten anlegen scheitert nicht mehr an doppelten Wiki-Namen",
+      "Fenster an Kartensymbolen bleiben ganz im Bild"
+    ],
+    "en": [
+      "Creating a story no longer fails on duplicate wiki names",
+      "Pop-ups on map symbols stay fully on screen"
+    ]
+  },
+  {
+    "version": "2.5.0",
+    "date": "2026-12-25",
+    "de": [
+      "Treppen und Leitern im Editor mit anderen Karten verbinden",
+      "13 weitere Räume, Festungen und Gebirge als Vorlagen",
+      "Wetter und Musik der Karte wirken im Kampf sofort"
+    ],
+    "en": [
+      "Link stairs and ladders to other maps in the editor",
+      "13 more rooms, fortresses and mountains as templates",
+      "A map's weather and music take effect in combat at once"
+    ]
+  },
+  {
+    "version": "2.4.0",
+    "date": "2026-12-25",
+    "de": [
+      "Hebel, Gittertore und Fallen im Karten-Editor",
+      "Bereiche kopieren, Raumvorlagen und Dungeon auswürfeln",
+      "Schadensvorschlag für Lava und Säure"
+    ],
+    "en": [
+      "Levers, portcullises and traps in the map editor",
+      "Copy areas, room templates and random dungeons",
+      "Suggested damage for lava and acid"
+    ]
+  },
+  {
+    "version": "2.3.0",
+    "date": "2026-12-25",
+    "de": [
+      "Höhenstufen mit Kliffs, Rampen und Treppen",
+      "Tageslicht fällt nur durch Fenster und offene Türen",
+      "Wasser, Lava und Säure bewegen sich",
+      "Hinweis statt schwarzer Tisch-Anzeige bei Karten ganz im Nebel"
+    ],
+    "en": [
+      "Elevation levels with cliffs, ramps and stairs",
+      "Daylight only enters through windows and open doors",
+      "Water, lava and acid are animated",
+      "A notice instead of a black table display when a map is all fog"
+    ]
+  },
+  {
+    "version": "2.2.0",
+    "date": "2026-12-25",
+    "de": [
+      "Sicht mit geraden Kanten, Licht endet an Mauern",
+      "Zauber-Schablonen als echte Formen",
+      "17 Mauerarten, 20 Böden und 81 weitere Objekte"
+    ],
+    "en": [
+      "Vision with straight edges, light stops at walls",
+      "Spell templates as true shapes",
+      "17 wall styles, 20 floors and 81 more objects"
+    ]
+  },
+  {
+    "version": "2.1.0",
+    "date": "2026-12-25",
+    "de": [
+      "Kisten mit Beute füllen und von Spielern öffnen lassen",
+      "88 neue Objekte, Suche und Objekt-Baukasten"
+    ],
+    "en": [
+      "Fill chests with loot and let players open them",
+      "88 new objects, search and object builder"
+    ]
+  },
+  {
+    "version": "2.0.0",
+    "date": "2026-12-24",
+    "de": [
+      "Karten-Editor: Karten selbst bauen, auch mit schrägen Mauern"
+    ],
+    "en": [
+      "Map editor: build your own maps, including slanted walls"
+    ]
+  },
+  {
+    "version": "1.17.1",
+    "date": "2026-12-24",
+    "de": [
+      "Untere Leiste und Kopfzeile halten auf dem iPhone Abstand zum Rand"
+    ],
+    "en": [
+      "Bottom bar and header keep clear of the screen edges on iPhone"
+    ]
+  },
+  {
+    "version": "1.17.0",
+    "date": "2026-12-24",
+    "de": [
+      "Spielabend starten, Züge vorplanen, automatischer Rückblick",
+      "Eigener DM-Bereich und neue Navigation",
+      "Sichtlinie, Rückgängig im Kampf, Meilensteine, Papierkorb",
+      "Pakete und Sicherheitsupdates"
+    ],
+    "en": [
+      "Start a game night, plan turns ahead, automatic recap",
+      "Separate DM area and new navigation",
+      "Line of sight, undo in combat, milestones, trash",
+      "Package and security updates"
+    ]
+  },
+  {
+    "version": "1.16.0",
+    "date": "2026-12-13",
+    "de": [
+      "Händler und Läden, Reise-Modus",
+      "Begleiter, Tiergestalt und Munition im Charakterbogen",
+      "DM-Bildschirm, Würfelstatistik und Kalender-Abo"
+    ],
+    "en": [
+      "Merchants and shops, travel mode",
+      "Companions, wild shape and ammunition on the character sheet",
+      "DM screen, dice statistics and calendar subscription"
+    ]
+  },
+  {
+    "version": "1.15.0",
+    "date": "2026-12-07",
+    "de": [
+      "Schnellsuche über die ganze App",
+      "Stockwerke und Notiz-Nadeln auf Karten",
+      "Flächenschaden in einem Schritt, Begegnungsvorlagen",
+      "Einrichtungs-Assistent für Admins"
+    ],
+    "en": [
+      "Quick search across the whole app",
+      "Floors and note pins on maps",
+      "Area damage in one step, encounter templates",
+      "Setup assistant for admins"
+    ]
+  },
+  {
+    "version": "1.14.0",
+    "date": "2026-12-02",
+    "de": [
+      "Gruppenwürfe und Initiative per Aufforderung",
+      "Geräuschkulisse und Wetter auf der Tisch-Anzeige",
+      "Zufallsbegegnungen, Generatoren und feste Spielabende"
+    ],
+    "en": [
+      "Group rolls and initiative on request",
+      "Ambient sound and weather on the table display",
+      "Random encounters, generators and recurring game nights"
+    ]
+  },
+  {
+    "version": "1.13.0",
+    "date": "2026-12-01",
+    "de": [
+      "Mauern, Türen, Licht und automatischer Nebel auf Karten",
+      "Tisch-Anzeige für einen Bildschirm am Spieltisch",
+      "Quest-Ketten, Fraktionen und schwarzes Brett",
+      "Geschichten exportieren und importieren"
+    ],
+    "en": [
+      "Walls, doors, light and automatic fog on maps",
+      "Table display for a screen at the gaming table",
+      "Quest chains, factions and notice board",
+      "Export and import stories"
+    ]
+  },
+  {
+    "version": "1.12.0",
+    "date": "2026-11-30",
+    "de": [
+      "Karten mit Nebel des Krieges und Spielfiguren",
+      "Quests, NPC-Verzeichnis, Kalender und Sitzungsberichte",
+      "Status-Seite und externe Sicherung",
+      "Charakterbogen offline bearbeiten"
+    ],
+    "en": [
+      "Maps with fog of war and tokens",
+      "Quests, NPC directory, calendar and session reports",
+      "Status page and external backup",
+      "Edit the character sheet offline"
+    ]
+  },
+  {
+    "version": "1.11.0",
+    "date": "2026-11-29",
+    "de": [
+      "Installierbare App mit Push-Benachrichtigungen",
+      "Zwei-Faktor-Anmeldung, Passkeys und „Passwort vergessen“",
+      "Automatische Sicherungen",
+      "Rasten, Zauber wirken und Multiclassing im Charakterbogen"
+    ],
+    "en": [
+      "Installable app with push notifications",
+      "Two-factor sign-in, passkeys and “forgot password”",
+      "Automatic backups",
+      "Rests, spellcasting and multiclassing on the character sheet"
+    ]
+  },
+  {
+    "version": "1.10.0",
+    "date": "2026-11-26",
+    "de": [
+      "Inhalte zweisprachig mit DE/EN-Umschalter"
+    ],
+    "en": [
+      "Bilingual content with a DE/EN switch"
+    ]
+  },
+  {
+    "version": "1.9.0",
+    "date": "2026-11-25",
+    "de": [
+      "Chat mit privaten Gesprächen und Gruppen",
+      "Live-Aktualisierung ohne Neuladen",
+      "Profilbilder, persönliche Notizen und Kampagnenbuch für DMs"
+    ],
+    "en": [
+      "Chat with private conversations and groups",
+      "Live updates without reloading",
+      "Profile pictures, personal notes and a campaign book for DMs"
+    ]
+  },
+  {
+    "version": "1.8.1",
+    "date": "2026-11-24",
+    "de": [
+      "Bild-Upload im Charakterbogen repariert",
+      "Zauberplätze beim Stufenaufstieg stimmen",
+      "Keine doppelten Klassen im Zauberformular"
+    ],
+    "en": [
+      "Image upload on the character sheet repaired",
+      "Spell slots are correct when levelling up",
+      "No duplicate classes in the spell form"
+    ]
+  },
+  {
+    "version": "1.8.0",
+    "date": "2026-11-22",
+    "de": [
+      "Assistent für neue Charaktere und Stufenaufstieg",
+      "Würfelbecher in der Kopfzeile",
+      "Gesamtsicherung: alle Daten exportieren und wiederherstellen",
+      "Sprachen, Götter und Regeln im Wiki"
+    ],
+    "en": [
+      "Assistant for new characters and levelling up",
+      "Dice cup in the header",
+      "Full backup: export and restore all data",
+      "Languages, deities and rules in the wiki"
+    ]
+  },
+  {
+    "version": "1.7.0",
+    "date": "2026-11-21",
+    "de": [
+      "Wiki mit Völkern, Klassen, Talenten und Hintergründen",
+      "Quellen verwalten und Einträgen zuordnen"
+    ],
+    "en": [
+      "Wiki with races, classes, feats and backgrounds",
+      "Manage sources and assign them to entries"
+    ]
+  },
+  {
+    "version": "1.6.0",
+    "date": "2026-11-19",
+    "de": [
+      "Geschichten mit eigenen Rollen",
+      "Magische Gegenstände und Gegenstands-Datenbank",
+      "DM-Notizen und vollständige Monster-Werteblöcke"
+    ],
+    "en": [
+      "Stories with their own roles",
+      "Magic items and item database",
+      "DM notes and full monster stat blocks"
+    ]
+  },
+  {
+    "version": "1.5.0",
+    "date": "2026-11-18",
+    "de": [
+      "Kampfhilfe mit Initiative und Monster-Datenbanken",
+      "Mitbearbeiter für Charakterbögen"
+    ],
+    "en": [
+      "Combat tracker with initiative and monster databases",
+      "Co-editors for character sheets"
+    ]
+  },
+  {
+    "version": "1.4.0",
+    "date": "2026-11-17",
+    "de": [
+      "Infotafel pro Geschichte",
+      "Zusatzrecht „Zauber bearbeiten“ pro Benutzer",
+      "Druckansicht des Charakterbogens überarbeitet"
+    ],
+    "en": [
+      "Notice board per story",
+      "Extra “edit spells” permission per user",
+      "Reworked print view of the character sheet"
+    ]
+  },
+  {
+    "version": "1.3.3",
+    "date": "2026-11-17",
+    "de": [
+      "Darstellung der Todesrettungswürfe korrigiert",
+      "Schließen-Knopf der Zauber auf dem Handy korrigiert"
+    ],
+    "en": [
+      "Fixed the layout of death saves",
+      "Fixed the close button of spells on phones"
+    ]
+  },
+  {
+    "version": "1.3.2",
+    "date": "2026-11-17",
+    "de": [
+      "Waffen und Angriffszauber auf 5 Einträge begrenzt"
+    ],
+    "en": [
+      "Weapons and attack spells limited to 5 entries"
+    ]
+  },
+  {
+    "version": "1.3.1",
+    "date": "2026-11-17",
+    "de": [
+      "Doppeltes „Konzentration“ bei der Zauberdauer behoben"
+    ],
+    "en": [
+      "Fixed duplicate “concentration” in spell duration"
+    ]
+  },
+  {
+    "version": "1.3.0",
+    "date": "2026-11-17",
+    "de": [
+      "Benutzer importieren und exportieren"
+    ],
+    "en": [
+      "Import and export users"
+    ]
+  },
+  {
+    "version": "1.2.0",
+    "date": "2026-11-17",
+    "de": [
+      "Erfahrungspunkte bis zur nächsten Stufe werden berechnet"
+    ],
+    "en": [
+      "Experience needed for the next level is calculated"
+    ]
+  },
+  {
+    "version": "1.1.1",
+    "date": "2026-11-16",
+    "de": [
+      "Charakterbögen importieren und exportieren"
+    ],
+    "en": [
+      "Import and export character sheets"
+    ]
+  },
+  {
+    "version": "1.1.0",
+    "date": "2026-11-16",
+    "de": [
+      "Charakterbogen hinzugefügt"
+    ],
+    "en": [
+      "Character sheet added"
+    ]
+  },
+  {
+    "version": "1.0.3",
+    "date": "2026-11-16",
+    "de": [
+      "Rolle Dungeon Master, Anmeldung ist Pflicht",
+      "Favoriten heißen jetzt „Mein Zauberbuch“"
+    ],
+    "en": [
+      "Dungeon Master role, sign-in required",
+      "Favourites are now called “My spellbook”"
+    ]
+  },
+  {
+    "version": "1.0.2",
+    "date": "2026-11-16",
+    "de": [
+      "Unraid erkennt neue Versionen"
+    ],
+    "en": [
+      "Unraid detects new versions"
+    ]
+  },
+  {
+    "version": "1.0.1",
+    "date": "2026-11-16",
+    "de": [
+      "Schaden und Heilung bei Zaubern"
+    ],
+    "en": [
+      "Damage and healing for spells"
+    ]
+  },
+  {
+    "version": "1.0.0",
+    "date": "2026-11-16",
+    "de": [
+      "Erste Version: Zauber durchsuchen, filtern und sammeln"
+    ],
+    "en": [
+      "First version: search, filter and collect spells"
+    ]
+  }
+]

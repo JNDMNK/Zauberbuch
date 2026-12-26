@@ -53,6 +53,15 @@ export interface AuthSessionDto {
   current: boolean;
 }
 
+/** Eintrag im Änderungsverlauf (Verwaltung → Status) */
+export interface ChangelogEntryDto {
+  version: string;
+  /** JJJJ-MM-TT */
+  date: string;
+  de: string[];
+  en: string[];
+}
+
 /** Verwaltung → Status */
 export interface ServerStatusDto {
   version: string;

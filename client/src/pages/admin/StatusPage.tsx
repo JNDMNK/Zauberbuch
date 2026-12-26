@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle, Archive, Bell, CheckCircle2, Database, HardDrive, Mail, RefreshCw, Server, Users } from 'lucide-react';
 import type { ServerStatusDto } from '@zauberbuch/shared';
+import { Changelog } from '../../components/Changelog';
 import { api } from '../../lib/api';
 import { errorMessage } from '../../lib/errors';
 import { Alert, PageSpinner } from '../../components/ui';
@@ -149,6 +150,7 @@ export function StatusPage() {
           </dd>
         </Card>
       </div>
+      <Changelog installed={s.version} />
     </div>
   );
 }

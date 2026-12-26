@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Locale } from '@zauberbuch/shared';
+import changelog from './changelog.json';
 
 function bool(value: string | undefined, fallback: boolean): boolean {
   if (value === undefined || value.trim() === '') return fallback;
@@ -34,7 +35,8 @@ export const config = {
   authRateLimitMax: int(process.env.AUTH_RATE_LIMIT_MAX, 10),
   authRateLimitWindowMs: int(process.env.AUTH_RATE_LIMIT_WINDOW_MIN, 15) * 60 * 1000,
   logToFile: bool(process.env.LOG_TO_FILE, true),
-  version: process.env.APP_VERSION || '1.0.0',
+  /** Im Image „<Version>-<Commit>“, sonst der oberste Eintrag im Änderungsverlauf */
+  version: process.env.APP_VERSION || changelog[0].version,
   clientDist: process.env.CLIENT_DIST
     ? path.resolve(process.env.CLIENT_DIST)
     : path.resolve(import.meta.dirname ?? path.dirname(new URL(import.meta.url).pathname), '../../client/dist'),
