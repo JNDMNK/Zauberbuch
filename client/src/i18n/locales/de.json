@@ -4367,7 +4367,19 @@
     "sessions": "Angemeldete Geräte",
     "live": "Gerade geöffnet",
     "liveHint": "„Gerade geöffnet“ zählt offene Live-Verbindungen (Browser-Tabs).",
-    "remote": "Extern (zuletzt)"
+    "remote": "Extern (zuletzt)",
+    "changelog": {
+      "title": "Änderungsverlauf",
+      "hint": "Was sich mit jeder Version geändert hat, die neueste zuerst.",
+      "installed": "Installiert",
+      "kind": {
+        "major": "Große Änderung",
+        "minor": "Neuerung",
+        "patch": "Korrektur"
+      },
+      "showAll": "Alle {{count}} Versionen anzeigen",
+      "showLess": "Weniger anzeigen"
+    }
   },
   "remote": {
     "title": "Externe Sicherung",

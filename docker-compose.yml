@@ -11,7 +11,7 @@ services:
     build:
       context: .
       args:
-        APP_VERSION: ${APP_VERSION:-1.0.0}
+        APP_VERSION: ${APP_VERSION:-}
     container_name: zauberbuch
     labels:
       # Icon und WebUI-Link in der Docker-Übersicht von Unraid (auch ohne Template)

@@ -1,6 +1,5 @@
 {
   "name": "zauberbuch",
-  "version": "1.0.0",
   "private": true,
   "description": "Zauberbuch – DnD 5e Spell Library",
   "workspaces": [

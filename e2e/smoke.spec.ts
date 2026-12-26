@@ -76,3 +76,17 @@ test('Karte: Spieler setzt eine Notiz-Nadel', async ({ page, browser }) => {
   await expect(pp.getByTestId('map-pin')).toContainText('Hier war die Falle');
   await pp.context().close();
 });
+
+test('Status-Seite: Änderungsverlauf zeigt die installierte Version und lässt sich aufklappen', async ({ page }) => {
+  await login(page, ADMIN.username, ADMIN.password);
+  await page.goto('/admin/status');
+  const log = page.getByRole('region', { name: 'Änderungsverlauf' });
+  const versions = log.getByRole('heading', { level: 3 });
+  await expect(versions).toHaveCount(5);
+  const newest = (await versions.first().textContent())!;
+  await expect(log.getByRole('listitem').filter({ has: page.getByText('Installiert') }).getByRole('heading', { name: newest, exact: true })).toBeVisible();
+  await log.getByRole('button', { name: /Alle \d+ Versionen anzeigen/ }).click();
+  await expect(log.getByRole('heading', { name: '1.0.0', exact: true })).toBeVisible();
+  await log.getByRole('button', { name: 'Weniger anzeigen' }).click();
+  await expect(versions).toHaveCount(5);
+});

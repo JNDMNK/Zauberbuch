@@ -4367,7 +4367,19 @@
     "sessions": "Signed-in devices",
     "live": "Open right now",
     "liveHint": "“Open right now” counts open live connections (browser tabs).",
-    "remote": "External (last)"
+    "remote": "External (last)",
+    "changelog": {
+      "title": "Change log",
+      "hint": "What changed with each version, newest first.",
+      "installed": "Installed",
+      "kind": {
+        "major": "Major change",
+        "minor": "Improvement",
+        "patch": "Fix"
+      },
+      "showAll": "Show all {{count}} versions",
+      "showLess": "Show less"
+    }
   },
   "remote": {
     "title": "External backup",

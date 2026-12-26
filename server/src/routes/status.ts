@@ -1,7 +1,8 @@
 import { Router } from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
-import type { ServerStatusDto } from '@zauberbuch/shared';
+import type { ChangelogEntryDto, ServerStatusDto } from '@zauberbuch/shared';
+import changelog from '../changelog.json';
 import { config } from '../config';
 import { prisma } from '../lib/prisma';
 import { requireAdmin } from '../middleware/auth';
@@ -14,6 +15,11 @@ import { getRemoteSettings, getRemoteState } from '../lib/remoteBackup';
 /** Verwaltung → Status: Speicher, Datenbank, Sicherungen, Mail/Push und Version auf einen Blick (nur Admin) */
 export const statusRouter = Router();
 statusRouter.use(requireAdmin);
+
+/** Änderungsverlauf, neueste Version zuerst (gepflegt in changelog.json) */
+statusRouter.get('/changelog', (_req, res) => {
+  res.json({ entries: changelog satisfies ChangelogEntryDto[] });
+});
 
 const startedAt = new Date();
 
