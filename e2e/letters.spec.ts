@@ -55,7 +55,7 @@ test('Briefe und Zettel: auf Tisch und Brett legen, mitnehmen, übergeben, im In
   await page.getByTestId('board-panel').getByLabel('Verknüpftes Brett').selectOption({ label: 'Zum tänzelnden Pony' });
 
   // Brief: neu schreiben und auf den Stuhl legen, Zettel ans Brett hängen
-  await page.getByRole('radio', { name: 'Fallen, Notizen, Briefe' }).click();
+  await page.getByRole('radio', { name: 'Fallen, Notizen, Startplätze' }).click();
   await page.getByRole('radio', { name: 'Brief oder Zettel' }).click();
   await page.mouse.click(...(await at(5.5, 5.5)));
   await page.getByTestId('letter-place').getByRole('button', { name: 'Neuer Brief oder Zettel' }).click();

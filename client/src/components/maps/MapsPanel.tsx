@@ -72,7 +72,7 @@ export function MapsPanel({ storyId, readOnly }: { storyId: string; readOnly: bo
     // während des Bauens kann am Spieltisch eine Falle ausgelöst oder ein Übergang geändert worden sein
     const live = maps?.find((x) => x.id === builder.id);
     const at = live && withMarks(live.plan ?? edited, live);
-    const plan = at ? { ...edited, traps: mergeMarks(builder.plan.traps ?? [], edited.traps ?? [], at.traps!), notes: mergeMarks(builder.plan.notes ?? [], edited.notes ?? [], at.notes!), letters: mergeMarks(builder.plan.letters ?? [], edited.letters ?? [], at.letters!), links: mergeMarks(builder.plan.links ?? [], edited.links ?? [], at.links!) } : edited;
+    const plan = at ? { ...edited, traps: mergeMarks(builder.plan.traps ?? [], edited.traps ?? [], at.traps!), notes: mergeMarks(builder.plan.notes ?? [], edited.notes ?? [], at.notes!), letters: mergeMarks(builder.plan.letters ?? [], edited.letters ?? [], at.letters!), starts: mergeMarks(builder.plan.starts ?? [], edited.starts ?? [], at.starts!), links: mergeMarks(builder.plan.links ?? [], edited.links ?? [], at.links!) } : edited;
     const { url } = await api.uploadDmNoteImage(storyId, image);
     const { map } = builder.id ? await api.updateMapPlan(builder.id, { plan, imageUrl: url }) : await api.createBuiltMap(storyId, { name: builder.name, plan, imageUrl: url });
     // die Live-Aktualisierung kann die neue Karte schon geholt haben

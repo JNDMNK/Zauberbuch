@@ -455,6 +455,10 @@ model Combatant {
   resistMax       Int              @default(0)
   resistUsed      Int              @default(0)
   tactics         String           @default("")
+  /// Monster/NSC: Spieler erfahren nichts von diesem Teilnehmer, bis der DM ihn aufdeckt
+  hidden          Boolean          @default(false)
+  /// begrenzte Fähigkeiten: JSON [{ name, max, used, recharge }] (siehe limitedAbilitySchema)
+  abilities       String           @default("[]")
   description     String           @default("")
   /**
    * Vorlage aus der DM-Monster-Datenbank, aus der das Monster stammt (Werteblock im Kampf öffnen)
@@ -815,6 +819,8 @@ model StoryMap {
   notes      String      @default("[]")
   /// Briefe und Zettel auf der Karte: JSON [{ id, x, y, letterId }]
   letters    String      @default("[]")
+  /// Startplätze für den Kampf: JSON [{ id, x, y, side: party | foe }]
+  starts     String      @default("[]")
   /// offene Schadensvorschläge durch Lava und Säure (JSON-Liste, shared/hazards.ts)
   hazards    String      @default("[]")
   /// Notiz-Nadeln der Spieler: JSON [{ id, x, y, label, color, shared, userId, username }]
@@ -924,6 +930,8 @@ model CombatLog {
   data        String    @default("{}")
   /// Zahlen nur für den DM (verdeckte Monster)
   hidden      Boolean   @default(false)
+  /// ganzer Eintrag nur für den DM (verborgene Gegner, Aufladung)
+  secret      Boolean   @default(false)
   createdAt   DateTime  @default(now())
 
   @@index([encounterId, createdAt])

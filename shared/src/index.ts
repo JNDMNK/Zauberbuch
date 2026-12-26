@@ -4,6 +4,7 @@ export * from './types';
 export * from './merge';
 export * from './character';
 export * from './board';
+export * from './abilities';
 export * from './combat';
 export * from './bestiary';
 export * from './lifestyle';

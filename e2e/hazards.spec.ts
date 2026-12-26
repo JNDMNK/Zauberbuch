@@ -79,13 +79,17 @@ test('Lava: Schaden im Editor einstellen, Figur hineinziehen, Vorschlag halbiere
   const id = (await call(page.request, 'GET', `/api/combat/encounters/${encounter.id}`)).encounter.combatants[0].id;
   await call(page.request, 'PUT', `/api/maps/${map.id}/tokens/c${id}`, at(9, 5));
   await page.goto(`/combat/${encounter.id}`);
+  // aufgestellt wird neben der Lava, erst das Hineinsetzen zählt als Betreten
+  await expect(box).toContainText('Vaelor gerät in Lava');
+  await box.getByRole('button', { name: 'Verwerfen' }).click();
+  await expect(box).toHaveCount(0);
   await call(page.request, 'POST', `/api/combat/encounters/${encounter.id}/turn`, { direction: 1 });
   await expect(page.getByText('Vaelor beginnt den Zug in Lava')).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
   await box.scrollIntoViewIfNeeded();
   await shot(page, 'handy');
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
-  // die Figur wurde schon in der Lava aufgestellt: nur der Zugbeginn zählt
+  // die Figur steht schon in der Lava: nur der Zugbeginn zählt
   await box.getByRole('button', { name: 'Verwerfen' }).click();
   await expect(box).toHaveCount(0);
 });

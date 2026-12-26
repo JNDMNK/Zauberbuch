@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { DAMAGE_TYPES, type DamageType } from './enums';
 import type { Advancement } from './lifestyle';
 import { damageDiceSchema } from './schemas';
+import { limitedAbilitiesSchema, type LimitedAbility } from './abilities';
 
 /**
  * Kampfhilfe: Der Dungeon Master führt pro Geschichte Kämpfe mit Spielercharakteren (Werte live und nur lesend
@@ -91,6 +92,8 @@ export type CombatNotice =
   /** Monster: Konzentrationswurf sofort gewürfelt; Charakter: Aufforderung an den Spieler geschickt (roll = null) */
   | { type: 'concentrationRoll'; name: string; dc: number; note: string; roll: number | null; total: number | null; success: boolean | null }
   | { type: 'initiative'; rolls: InitiativeRoll[] }
+  /** Aufladung zu Zugbeginn: W6 gegen die Zahl der Fähigkeit */
+  | { type: 'recharge'; name: string; ability: string; roll: number; success: boolean }
   | { type: 'deathSave'; name: string; roll: number; result: DeathSaveResult; successes: number; failures: number };
 
 /** Todesrettungswurf: Ergebnis eines Wurfs */
@@ -143,6 +146,8 @@ export const addMonsterSchema = z.object({
   /** Ohne feste Initiative: einzeln je Monster würfeln, einmal für die ganze Gruppe oder gar nicht */
   rollInitiative: z.enum(['each', 'group', 'none']).optional().default('none'),
   hideStats: z.boolean().optional().default(true),
+  /** Spieler erfahren nichts davon, bis der DM aufdeckt */
+  hidden: z.boolean().optional().default(false),
   /** Verbündeter NPC statt Monster */
   allied: z.boolean().optional().default(false),
   /** Nur für DM/Admin sichtbar (z. B. aus der Monster-Datenbank) */
@@ -173,6 +178,8 @@ export const combatantUpdateSchema = z
     hpMax: z.number().int().min(0).max(9999).optional(),
     hpCurrent: z.number().int().min(0).max(9999).optional(),
     hideStats: z.boolean().optional(),
+    hidden: z.boolean().optional(),
+    abilities: limitedAbilitiesSchema.optional(),
     attack: z.string().trim().max(1000).optional(),
     description: z.string().trim().max(5000).optional(),
     damageDice: damageDiceSchema.optional().nullable(),
@@ -313,6 +320,10 @@ export interface CombatantDto {
   canPlan: boolean;
   /** Boss-Monster (nur DM, sonst null) */
   legendary: { max: number; used: number; resistMax: number; resistUsed: number } | null;
+  /** Spieler sehen diesen Teilnehmer nicht (für sie fehlt er ganz in der Liste) */
+  hidden: boolean;
+  /** begrenzte Fähigkeiten (nur DM, sonst leer) */
+  abilities: LimitedAbility[];
   /** Taktik-Notiz (nur DM, sonst null) */
   tactics?: string | null;
 }
@@ -358,7 +369,7 @@ export function compareByName(a: Pick<CombatantDto, 'name'>, b: Pick<CombatantDt
 
 // ---------------------------------------------------------------- Kampf-Protokoll
 
-export type CombatLogKind = 'loot' | 'death_save' | 'xp' | 'turn' | 'damage' | 'heal' | 'down' | 'condition_on' | 'condition_off' | 'expired' | 'concentration_check' | 'concentration_lost' | 'concentration_save' | 'wild_shape_ended' | 'initiative' | 'join' | 'leave' | 'end' | 'resume' | 'note' | 'undo';
+export type CombatLogKind = 'loot' | 'death_save' | 'xp' | 'turn' | 'damage' | 'heal' | 'down' | 'condition_on' | 'condition_off' | 'expired' | 'concentration_check' | 'concentration_lost' | 'concentration_save' | 'wild_shape_ended' | 'initiative' | 'join' | 'leave' | 'end' | 'resume' | 'note' | 'undo' | 'recharge';
 
 export interface CombatLogDto {
   id: string;
@@ -375,6 +386,8 @@ export interface CombatLogDto {
     condition?: Condition;
     rounds?: number | null;
     note?: string;
+    /** Aufladung: Name der Fähigkeit */
+    ability?: string;
     text?: string;
     author?: string;
     back?: boolean;
@@ -394,6 +407,8 @@ export interface CombatLogDto {
     undone?: CombatLogKind | UndoKind;
   };
   hidden: boolean;
+  /** nur der DM sieht den Eintrag */
+  secret: boolean;
   createdAt: string;
 }
 
@@ -429,6 +444,7 @@ export const encounterTemplateGroupSchema = z.object({
   initiativeBonus: z.number().int().min(-10).max(20).default(0),
   cr: z.string().max(10).default(''),
   hideStats: z.boolean().default(true),
+  hidden: z.boolean().default(false),
   allied: z.boolean().default(false),
   attack: z.string().max(1000).default(''),
   description: z.string().max(5000).default(''),
@@ -437,6 +453,8 @@ export const encounterTemplateGroupSchema = z.object({
   tactics: z.string().max(300).default(''),
   legendaryMax: z.number().int().min(0).max(10).default(0),
   resistMax: z.number().int().min(0).max(10).default(0),
+  /** fehlt bei älteren Vorlagen: dann aus dem Werteblock */
+  abilities: limitedAbilitiesSchema.optional(),
   templateId: z.string().max(64).nullable().default(null),
 });
 export type EncounterTemplateGroup = z.output<typeof encounterTemplateGroupSchema>;

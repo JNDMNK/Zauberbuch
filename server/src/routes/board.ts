@@ -329,7 +329,7 @@ boardRouter.get('/stories/:id/recap', async (req, res) => {
   // bei einem Spielabend zählt nur die Anwesenheitsliste
   const addParticipant = (name: string) => void (!q.nightId && participants.add(name));
   const range = { gte: from, lte: to };
-  const logs = await prisma.combatLog.findMany({ where: { createdAt: range, encounter: { storyId: story.id }, ...(isDm ? {} : { hidden: false }) }, select: { encounterId: true, round: true, kind: true, data: true }, orderBy: { createdAt: 'asc' } });
+  const logs = await prisma.combatLog.findMany({ where: { createdAt: range, encounter: { storyId: story.id }, ...(isDm ? {} : { hidden: false, secret: false }) }, select: { encounterId: true, round: true, kind: true, data: true }, orderBy: { createdAt: 'asc' } });
   // nur vorbereitete Kämpfe (noch nichts passiert) gehören nicht in den Bericht
   const encIds = [...new Set(logs.filter((l) => FOUGHT.has(l.kind)).map((l) => l.encounterId))];
   const encs = await prisma.encounter.findMany({ where: { id: { in: encIds } }, include: { combatants: { include: { character: { select: { name: true } } } } }, orderBy: { createdAt: 'asc' } });
@@ -368,7 +368,7 @@ boardRouter.get('/stories/:id/recap', async (req, res) => {
       id: e.id,
       name: e.name,
       rounds: Math.max(e.round, ...own.map((l) => l.round)),
-      defeated: e.combatants.filter((c) => c.kind === 'monster' && c.hpMax > 0 && c.hpCurrent <= 0).map((c) => c.name),
+      defeated: e.combatants.filter((c) => c.kind === 'monster' && (isDm || !c.hidden) && c.hpMax > 0 && c.hpCurrent <= 0).map((c) => c.name),
       down: [...down],
       died: [...died],
       notes,

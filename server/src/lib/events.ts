@@ -192,15 +192,17 @@ export function publishToUsers(userIds: Iterable<string>, event: LiveEvent) {
   send((c) => ids.has(c.userId), event);
 }
 
-/** An alle, die eine Geschichte sehen: Mitglieder und Admins (Admins sehen jede Geschichte) */
-export function publishToStory(storyId: string, event: LiveEvent, only?: 'dm') {
-  if (!only && displays.size > 0) publishToDisplays(storyId, event);
+/** An alle, die eine Geschichte sehen: Mitglieder und Admins (Admins sehen jede Geschichte); only = nur ein Teil davon („player“ samt Tisch-Anzeige) */
+export function publishToStory(storyId: string, event: LiveEvent, only?: 'dm' | 'player') {
+  if (only !== 'dm' && displays.size > 0) publishToDisplays(storyId, event);
   if (clients.size === 0) return;
   prisma.storyMember
-    .findMany({ where: { storyId, ...(only ? { role: only } : {}) }, select: { userId: true } })
+    .findMany({ where: { storyId }, select: { userId: true, role: true } })
     .then((rows) => {
-      const ids = new Set(rows.map((r) => r.userId));
-      send((c) => ids.has(c.userId) || c.role === 'admin', event);
+      const role = new Map(rows.map((r) => [r.userId, r.role]));
+      // wie roleFromMembership: Admins leiten jede Geschichte, außer sie spielen darin selbst mit
+      const of = (c: Client) => role.get(c.userId) ?? (c.role === 'admin' ? 'dm' : null);
+      send((c) => (only ? of(c) === only : of(c) !== null), event);
     })
     .catch((err) => logger.warn(`Live-Ereignis: Mitglieder konnten nicht geladen werden: ${String(err)}`));
 }

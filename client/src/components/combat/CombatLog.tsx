@@ -2,7 +2,7 @@ import { useStoredFlag } from '../../hooks/useStoredFlag';
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
-import { ChevronRight, Dices, Megaphone, ScrollText, Send, Trash2 } from 'lucide-react';
+import { ChevronRight, Dices, Megaphone, ScrollText, Send, Trash2, VenetianMask } from 'lucide-react';
 import type { CombatLogDto, CombatLogKind, CombatUndoDto } from '@zauberbuch/shared';
 import { api, type CombatLogRollDto } from '../../lib/api';
 import { errorMessage } from '../../lib/errors';
@@ -44,6 +44,8 @@ export function logText(t: TFunction, e: CombatLogDto, forPlayers = false): stri
       return t('combatLog.join', { names: (d.names ?? []).join(', ') });
     case 'leave':
       return t('combatLog.leave', { name: d.name });
+    case 'recharge':
+      return t(d.success ? 'combatLog.recharged' : 'combatLog.notRecharged', { name: d.name, ability: d.ability, roll: d.roll });
     case 'end':
       return t('combatLog.end');
     case 'resume':
@@ -70,7 +72,7 @@ export function logText(t: TFunction, e: CombatLogDto, forPlayers = false): stri
 
 /** Beschreibung der Aktion, die „Rückgängig“ zurücknimmt */
 export function undoText(t: TFunction, u: CombatUndoDto): string {
-  const what = u.entry ? logText(t, { id: u.id, round: 0, createdAt: '', ...u.entry }) : t(`undo.kinds.${u.kind}`, { name: u.name });
+  const what = u.entry ? logText(t, { id: u.id, round: 0, createdAt: '', secret: false, ...u.entry }) : t(`undo.kinds.${u.kind}`, { name: u.name });
   return u.more > 0 ? t('undo.more', { what, count: u.more }) : what;
 }
 
@@ -166,8 +168,8 @@ export function CombatLog({ encounterId, storyId, name, manage }: { encounterId:
     setBusy(true);
     // das ganze Protokoll, nicht nur die geladenen Seiten
     const full = hasMore ? await api.combatLog(encounterId, { all: true }).catch(() => data) : data;
-    // nur, was Spieler sehen dürfen: keine verdeckten Würfe, keine Zahlen verdeckter Monster
-    const visible: Item[] = buildItems(full, withRolls).filter((i) => !i.roll || i.roll.visibility === 'public');
+    // nur, was Spieler sehen dürfen: keine verdeckten Würfe, keine Zahlen verdeckter Monster, nichts von Verborgenen
+    const visible: Item[] = buildItems(full, withRolls).filter((i) => !i.entry?.secret && (!i.roll || i.roll.visibility === 'public'));
     const body = [...new Set(visible.map((i) => i.round))]
       .map((r) => `**${t('combatLog.round', { round: r })}**\n\n${visible.filter((i) => i.round === r).map((i) => `- ${i.entry ? logText(t, i.entry, true) : rollText(t, i.roll!)}`).join('\n')}`)
       .join('\n\n');
@@ -239,7 +241,8 @@ export function CombatLog({ encounterId, storyId, name, manage }: { encounterId:
                         {i.roll && <Dices className="mr-1 inline h-3.5 w-3.5" />}
                         {i.entry ? logText(t, i.entry) : rollText(t, i.roll!)}
                         {i.entry?.kind === 'note' && i.entry.data.author && <span className="not-italic opacity-60"> – {i.entry.data.author}</span>}
-                        {manage && i.entry?.hidden && <span className="ml-1 text-xs opacity-60" title={t('combatLog.hiddenHint')}>👁</span>}
+                        {manage && i.entry?.secret && <VenetianMask className="ml-1 inline h-3.5 w-3.5 opacity-60" aria-label={t('combatLog.secretHint')} />}
+                        {manage && i.entry?.hidden && !i.entry.secret && <span className="ml-1 text-xs opacity-60" title={t('combatLog.hiddenHint')}>👁</span>}
                         {i.roll?.visibility === 'dm' && <span className="ml-1 text-xs opacity-60">({t('combatLog.hiddenRoll')})</span>}
                       </span>
                       {manage && i.entry?.kind === 'note' && (
