@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Check, Copy, LayoutTemplate, Pencil, RotateCw, Trash2, X } from 'lucide-react';
+import { Check, Copy, LayoutTemplate, Pencil, RotateCw, Scaling, Trash2, X } from 'lucide-react';
 import { BUILT_IN_GROUPS, type BuiltInGroup, type MapPlan, type RoomTemplateDto } from '@zauberbuch/shared';
 import { ConfirmDialog } from '../../ConfirmDialog';
 import { Modal } from '../../Modal';
@@ -16,7 +16,10 @@ function pieceSwatch(plan: MapPlan, cv: HTMLCanvasElement) {
 }
 
 /** Optionen des Werkzeugs „Bereich“: Auswahl bearbeiten, schwebendes Stück einsetzen, Raumvorlagen */
-export function AreaPanel({ mode, rooms, current, onCopy, onRotate, onDelete, onPlace, onCancel, onPick, onSaveRoom, onRename, onDeleteRoom }: {
+export function AreaPanel({ size, onResize, mode, rooms, current, onCopy, onRotate, onDelete, onPlace, onCancel, onPick, onSaveRoom, onRename, onDeleteRoom }: {
+  /** Größe der Karte, z. B. „24 × 17“ */
+  size: string;
+  onResize: () => void;
   mode: 'idle' | 'area' | 'float';
   rooms: RoomTemplateDto[];
   /** schwebende eigene Vorlage */
@@ -55,6 +58,7 @@ export function AreaPanel({ mode, rooms, current, onCopy, onRotate, onDelete, on
   };
   return (
     <>
+      {mode === 'idle' && <div className="flex shrink-0 pb-2">{button(Scaling, `${t('maps.builder.resize.title')} (${size})`, onResize)}</div>}
       {mode === 'area' && (
         <div className="flex shrink-0 flex-wrap gap-1.5 pb-2" role="group" aria-label={t('maps.builder.tools.select')}>
           {button(Copy, a('copy'), onCopy)}

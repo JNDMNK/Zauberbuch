@@ -40,7 +40,7 @@ test('Gruft: Startplätze ändern, Kampf stellt auf, Hinterhalt aufdecken, Feuer
   await shot(page, 'editor');
   await page.getByRole('button', { name: 'Fertig' }).click();
   await expect(page.getByRole('dialog')).toContainText('12 Startplätze');
-  await page.getByRole('button', { name: 'Speichern' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Speichern' }).click();
   await expect(page.getByTestId('map-builder')).toHaveCount(0);
   const mapOf = async (who = page) => (await call<{ maps: StoryMapDto[] }>(who.request, 'GET', `/api/maps/stories/${story.id}`)).maps[0];
   const map = await mapOf();

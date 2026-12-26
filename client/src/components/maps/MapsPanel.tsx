@@ -1,10 +1,13 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
-import { ArrowLeft, Building2, Eye, EyeOff, Hammer, Layers, Map as MapIcon, Pencil, Plus, Trash2 } from 'lucide-react';
-import { mergeMarks, withMarks, type MapPlan, type StoryMapDto } from '@zauberbuch/shared';
-import { useLinkedEntry } from '../../hooks/useLinkedEntry';
-import { api } from '../../lib/api';
+import { Link, useSearchParams } from 'react-router-dom';
+import { ArrowLeft, Building2, Copy, Eye, EyeOff, Hammer, Layers, Map as MapIcon, Pencil, Plus, Trash2 } from 'lucide-react';
+import { containerEmpty, mergeLive, planContainers, splitMarks, withMarks, type MapContainerDto, type MapPlan, type PlanLoot, type StoryMapDto } from '@zauberbuch/shared';
+import { useStoredState } from '../../hooks/useStoredState';
+import { useAuth } from '../../context/AuthContext';
+import { draftKey, draftsOf, dropDraft, type MapDraft } from '../../lib/mapDrafts';
+import { DuplicateDialog } from './DuplicateDialog';
+import { api, ApiError } from '../../lib/api';
 import { errorMessage } from '../../lib/errors';
 import { useToast } from '../../context/ToastContext';
 import { useLiveEvent } from '../../hooks/useLiveEvents';
@@ -21,26 +24,53 @@ const NewMapDialog = lazy(() => import('./builder/NewMapDialog').then((m) => ({ 
 
 /** Karten: Liste und Ansicht; DMs laden Karten hoch oder bauen sie selbst */
 export function MapsPanel({ storyId, readOnly }: { storyId: string; readOnly: boolean }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const toast = useToast();
   const [maps, setMaps] = useState<StoryMapDto[] | null>(null);
   const [canManage, setCanManage] = useState(false);
   const [characters, setCharacters] = useState<{ id: string; name: string }[]>([]);
   const [error, setError] = useState<unknown>(null);
-  const [openId, setOpenId] = useState<string | null>(null);
+  const { user } = useAuth();
+  // die offene Karte steht in der Adresse; für den Wechsel in einen anderen Bereich merkt sie sich zusätzlich der Tab
+  const [params, setParams] = useSearchParams();
+  const openId = params.get('map');
+  const setOpenId = (id: string | null, replace = false) =>
+    setParams((old) => {
+      const next = new URLSearchParams(old);
+      if (id) next.set('map', id);
+      else next.delete('map');
+      return next;
+    }, { replace });
+  const [last, setLast] = useStoredState<string | null>(`zb-open-map:${user?.id}:${storyId}`, null);
+  useEffect(() => {
+    if (!openId && last) setOpenId(last, true);
+  }, []);
+  const started = useRef(false);
+  useEffect(() => {
+    if (started.current || openId) setLast(openId);
+    started.current = true;
+  }, [openId]);
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState<StoryMapDto | null>(null);
   const [floorEdit, setFloorEdit] = useState<StoryMapDto | null>(null);
   const [creating, setCreating] = useState(false);
   /** offener Editor: neue Karte (id null) oder der Bauplan einer vorhandenen */
-  const [builder, setBuilder] = useState<{ id: string | null; name: string; plan: MapPlan; indoor: boolean; skies: StoryMapDto['skies'] } | null>(null);
+  const [builder, setBuilder] = useState<{ id: string | null; /** Platz des Entwurfs */ key: string; name: string; /** gespeicherter Stand */ base: MapPlan | null; plan: MapPlan; indoor: boolean; skies: StoryMapDto['skies'] } | null>(null);
+  const [copying, setCopying] = useState<StoryMapDto | null>(null);
+  /** nicht gespeicherte Stände aus dem Editor auf diesem Gerät */
+  const [drafts, setDrafts] = useState<MapDraft[]>(() => (user ? draftsOf(user.id, storyId) : []));
+  /** Entwurf zur Karte, die gerade weitergebaut werden soll */
+  const [offer, setOffer] = useState<MapDraft | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const load = useCallback(() => {
     api.maps(storyId).then((r) => (setMaps(r.maps), setCanManage(r.canManage), setCharacters(r.characters ?? [])), setError);
   }, [storyId]);
   useEffect(load, [load]);
   useLiveEvent((e) => e.type === 'maps' && e.storyId === storyId, load);
-  useLinkedEntry('map', maps, (m) => setOpenId(m.id));
+  // gelöscht oder nicht (mehr) freigegeben
+  useEffect(() => {
+    if (maps && openId && !maps.some((m) => m.id === openId)) setOpenId(null, true);
+  }, [maps, openId]);
   const manage = canManage && !readOnly;
 
   const upload = async (e: ChangeEvent<HTMLInputElement>) => {
@@ -67,18 +97,65 @@ export function MapsPanel({ storyId, readOnly }: { storyId: string; readOnly: bo
   };
   const replace = (m: StoryMapDto) => setMaps((l) => l?.map((x) => (x.id === m.id ? m : x)) ?? null);
 
-  const saveBuilt = async (edited: MapPlan, image: string) => {
-    if (!builder) return;
-    // während des Bauens kann am Spieltisch eine Falle ausgelöst oder ein Übergang geändert worden sein
-    const live = maps?.find((x) => x.id === builder.id);
-    const at = live && withMarks(live.plan ?? edited, live);
-    const plan = at ? { ...edited, traps: mergeMarks(builder.plan.traps ?? [], edited.traps ?? [], at.traps!), notes: mergeMarks(builder.plan.notes ?? [], edited.notes ?? [], at.notes!), letters: mergeMarks(builder.plan.letters ?? [], edited.letters ?? [], at.letters!), starts: mergeMarks(builder.plan.starts ?? [], edited.starts ?? [], at.starts!), links: mergeMarks(builder.plan.links ?? [], edited.links ?? [], at.links!) } : edited;
-    const { url } = await api.uploadDmNoteImage(storyId, image);
-    const { map } = builder.id ? await api.updateMapPlan(builder.id, { plan, imageUrl: url }) : await api.createBuiltMap(storyId, { name: builder.name, plan, imageUrl: url });
-    // die Live-Aktualisierung kann die neue Karte schon geholt haben
-    setMaps((l) => (l?.some((x) => x.id === map.id) ? l.map((x) => (x.id === map.id ? map : x)) : [...(l ?? []), map]));
+  const startBuild = async (m: StoryMapDto) => {
+    try {
+      const { containers } = await api.mapContainers(m.id);
+      const plan = { ...withMarks(m.plan!, m), loot: lootOf(containers) };
+      setBuilder({ id: m.id, key: draftKey(user!.id, storyId, m.id), name: m.name, base: plan, plan, indoor: m.indoor, skies: m.skies });
+    } catch (err) {
+      toast.error(errorMessage(t, err));
+    }
+  };
+  const build = (name: string, plan: MapPlan, base: MapPlan | null) => (setCreating(false), setBuilder({ id: null, key: draftKey(user!.id, storyId, null), name, base, plan, indoor: true, skies: [] }));
+  const resume = (d: MapDraft) => {
+    const m = maps?.find((x) => x.id === d.mapId);
+    setOffer(null);
+    // gelöscht oder inzwischen anders groß: der Entwurf wird eine eigene Karte
+    const lost = !!d.mapId && draftState(d, m) === 'lost';
+    setBuilder({ id: lost ? null : d.mapId, key: d.key, name: d.name, base: lost ? null : d.base, plan: d.plan, indoor: d.indoor, skies: d.skies });
+  };
+  const forget = (d: MapDraft) => (dropDraft(d.key), setDrafts((l) => l.filter((x) => x.key !== d.key)));
+  /** Karte, die der Editor zuletzt gespeichert hat */
+  const built = useRef<string | null>(null);
+  const closeBuilder = () => {
     setBuilder(null);
-    setOpenId(map.id);
+    setDrafts(draftsOf(user!.id, storyId));
+    if (built.current && built.current !== openId) setOpenId(built.current);
+    built.current = null;
+  };
+
+  const saveBuilt = async (before: MapPlan | null, edited: MapPlan, image: string) => {
+    // während des Bauens kann am Spieltisch eine Falle ausgelöst oder ein Übergang geändert worden sein
+    const live = builder!.id ? maps?.find((x) => x.id === builder!.id) : undefined;
+    const { loot, shift, ...plan } = before && live ? mergeLive(before, edited, withMarks(live.plan ?? edited, live)) : edited;
+    const x = (shift?.x ?? 0) - (before?.shift?.x ?? 0), y = (shift?.y ?? 0) - (before?.shift?.y ?? 0);
+    const resize = before && (x || y || plan.cols !== before.cols || plan.rows !== before.rows) ? { x, y, cols: before.cols, rows: before.rows } : undefined;
+    const { url } = await api.uploadDmNoteImage(storyId, image);
+    const { map } = builder!.id ? await api.updateMapPlan(builder!.id, { plan, imageUrl: url, resize }) : await api.createBuiltMap(storyId, { name: builder!.name, plan, imageUrl: url });
+    // die Live-Aktualisierung kann die neue Karte schon geholt haben
+    setMaps((l) => (l?.some((m) => m.id === map.id) ? l.map((m) => (m.id === map.id ? map : m)) : [...(l ?? []), map]));
+    // gleich merken: scheitert danach etwas, darf das nächste Speichern keine zweite Karte anlegen
+    setBuilder((b) => b && { ...b, id: map.id, skies: map.skies });
+    built.current = map.id;
+
+    // Inhalt der Behälter; was am Spieltisch inzwischen herausgenommen wurde, wird nicht überschrieben
+    const was = new Map(before?.loot?.map((l) => [l.id, l])), mine = new Map(loot?.map((l) => [l.id, l])), unsaved: PlanLoot[] = [];
+    for (const { id } of planContainers(plan)) {
+      const old = was.get(id), now = mine.get(id) ?? (old && emptied(old));
+      if (!now || (old ? sameLoot(now, old) : containerEmpty(now) && !now.note)) continue;
+      const { rev: _rev, id: thingId, ...rest } = now;
+      try {
+        await api.saveContainer(map.id, { ...rest, thingId, x: 0, y: 0, rev: old?.rev ?? null });
+      } catch (err) {
+        if (err instanceof ApiError && err.code === 'container_changed') toast.error(t('maps.builder.loot.changed', { name: now.name }));
+        else (unsaved.push(now), toast.error(errorMessage(t, err)));
+      }
+    }
+    const fresh = await api.mapContainers(map.id).then((r) => lootOf(r.containers), () => null);
+    const saved: MapPlan = { ...withMarks(map.plan!, map), ...(shift && { shift }), loot: fresh ?? before?.loot };
+    // ohne frischen Stand bliebe unklar, was angekommen ist: beim nächsten Speichern noch einmal prüfen
+    const open = fresh ? unsaved : [...mine.values()];
+    return { saved, now: open.length ? { ...saved, loot: [...(saved.loot ?? []).filter((l) => !open.some((u) => u.id === l.id)), ...open] } : saved };
   };
 
   if (error) return <Alert>{errorMessage(t, error)}</Alert>;
@@ -86,7 +163,7 @@ export function MapsPanel({ storyId, readOnly }: { storyId: string; readOnly: bo
   if (builder)
     return (
       <Suspense fallback={<PageSpinner />}>
-        <MapBuilder storyId={storyId} initial={builder.plan} name={builder.name} indoor={builder.indoor} skies={builder.skies} mapId={builder.id} maps={maps} onClose={() => setBuilder(null)} onSave={saveBuilt} />
+        <MapBuilder storyId={storyId} initial={builder.plan} base={builder.base} draftKey={builder.key} name={builder.name} indoor={builder.indoor} skies={builder.skies} mapId={builder.id} maps={maps} onClose={closeBuilder} onSave={saveBuilt} />
       </Suspense>
     );
   const open = maps.find((m) => m.id === openId);
@@ -104,6 +181,19 @@ export function MapsPanel({ storyId, readOnly }: { storyId: string; readOnly: bo
         } catch (err) {
           toast.error(errorMessage(t, err));
         }
+      }}
+    />
+  );
+  const when = (at: number) => new Date(at).toLocaleString(i18n.language, { dateStyle: 'short', timeStyle: 'short' });
+  const copyDialog = copying && (
+    <DuplicateDialog
+      map={copying}
+      onClose={() => setCopying(null)}
+      onDone={(copy) => {
+        setMaps((l) => (l?.some((m) => m.id === copy.id) ? l : [...(l ?? []), copy]));
+        setCopying(null);
+        setOpenId(copy.id);
+        toast.success(t('maps.duplicate.done', { name: copy.name }));
       }}
     />
   );
@@ -131,9 +221,19 @@ export function MapsPanel({ storyId, readOnly }: { storyId: string; readOnly: bo
             </button>
           )}
           {manage && open.plan && (
-            <button type="button" className="btn-ghost !px-2 text-sm" onClick={() => setBuilder({ id: open.id, name: open.name, plan: withMarks(open.plan!, open), indoor: open.indoor, skies: open.skies })}>
+            <button type="button" className="btn-ghost !px-2 text-sm" onClick={() => {
+              const d = drafts.find((x) => x.mapId === open.id);
+              if (d) setOffer(d);
+              else void startBuild(open);
+            }}>
               <Hammer className="h-4 w-4" />
               {t('maps.builder.edit')}
+            </button>
+          )}
+          {manage && (
+            <button type="button" className="btn-ghost !px-2 text-sm" onClick={() => setCopying(open)}>
+              <Copy className="h-4 w-4" />
+              {t('common.duplicate')}
             </button>
           )}
           {manage && (
@@ -156,6 +256,22 @@ export function MapsPanel({ storyId, readOnly }: { storyId: string; readOnly: bo
           </div>
         )}
         {floorDialog}
+        {copyDialog}
+        {offer && (
+          <Modal open title={t('maps.builder.draft.title')} onClose={() => setOffer(null)} size="max-w-md">
+            <p>{t('maps.builder.draft.found', { at: when(offer.at) })}</p>
+            {draftState(offer, open) !== 'same' && <p className="mt-2 font-semibold">{t(`maps.builder.draft.${draftState(offer, open)}`)}</p>}
+            <div className="mt-5 flex flex-wrap justify-end gap-2">
+              <button type="button" className="btn-secondary min-h-11" onClick={() => (forget(offer), setOffer(null), void startBuild(open))}>
+                {t('maps.builder.draft.drop')}
+              </button>
+              <button type="button" className="btn-primary min-h-11" onClick={() => resume(offer)}>
+                <Hammer className="h-4 w-4" />
+                {t('maps.builder.draft.resume')}
+              </button>
+            </div>
+          </Modal>
+        )}
         <MapViewer key={open.id} map={open} manage={manage} onChange={replace} characters={characters} storyId={storyId} maps={maps} onOpenMap={(id) => setOpenId(id)} onTraveled={(m) => (replace(m), setOpenId(m.id), load())} />
       </div>
     );
@@ -177,6 +293,22 @@ export function MapsPanel({ storyId, readOnly }: { storyId: string; readOnly: bo
           </>
         )}
       </div>
+      {manage && drafts.length > 0 && (
+        <ul className="space-y-2" aria-label={t('maps.builder.draft.title')} data-testid="map-drafts">
+          {drafts.map((d) => (
+            <li key={d.key} className="parchment flex flex-wrap items-center gap-2 px-4 py-2">
+              <span className="min-w-0 flex-[1_1_14rem]">{t('maps.builder.draft.listed', { name: d.name, at: when(d.at) })}</span>
+              <button type="button" className="btn-ghost min-h-11 !px-3 text-sm text-red-800 dark:text-red-300" onClick={() => forget(d)}>
+                {t('maps.builder.discard')}
+              </button>
+              <button type="button" className="btn-secondary min-h-11 !px-3 text-sm" onClick={() => resume(d)}>
+                <Hammer className="h-4 w-4" />
+                {t('maps.builder.edit')}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
       {maps.length === 0 ? (
         <div className="parchment px-6 py-10 text-center italic">{t(manage ? 'maps.emptyDm' : 'maps.empty')}</div>
       ) : (
@@ -208,6 +340,11 @@ export function MapsPanel({ storyId, readOnly }: { storyId: string; readOnly: bo
                 {m.building && m.floorLabel && <span className="shrink-0 rounded-full bg-parchment-200 px-2 text-xs dark:bg-night-700">{m.floorLabel}</span>}
                 {manage && (m.shown ? <Eye className="h-4 w-4 text-emerald-700" aria-label={t('maps.shown')} /> : <EyeOff className="h-4 w-4 opacity-60" aria-label={t('maps.hiddenMap')} />)}
                 {manage && (
+                  <button type="button" className="btn-icon h-8 w-8" onClick={() => setCopying(m)} aria-label={`${t('common.duplicate')}: ${m.name}`} title={t('common.duplicate')}>
+                    <Copy className="h-4 w-4" />
+                  </button>
+                )}
+                {manage && (
                   <button type="button" className="btn-icon h-8 w-8 text-red-700 dark:text-red-400" onClick={() => setConfirm(m)} aria-label={`${t('common.delete')}: ${m.name}`}>
                     <Trash2 className="h-4 w-4" />
                   </button>
@@ -223,13 +360,14 @@ export function MapsPanel({ storyId, readOnly }: { storyId: string; readOnly: bo
       {floorDialog}
       {/* eigenes div: sonst bekäme das Fenster den Listenabstand und oben bliebe ein Streifen frei */}
       <div>
+        {copyDialog}
         {creating && (
           <Suspense fallback={null}>
             <NewMapDialog
               storyId={storyId}
               onClose={() => setCreating(false)}
               onUpload={() => (setCreating(false), fileRef.current?.click())}
-              onBuild={(name, plan) => (setCreating(false), setBuilder({ id: null, name, plan, indoor: true, skies: [] }))}
+              onBuild={build}
             />
           </Suspense>
         )}
@@ -253,6 +391,19 @@ export function MapsPanel({ storyId, readOnly }: { storyId: string; readOnly: bo
       />
     </div>
   );
+}
+
+/** Behälter des Bauplans, wie sie der Editor führt; frei gesetzte bleiben Sache der Kartenansicht */
+const lootOf = (l: MapContainerDto[]): PlanLoot[] => l.flatMap(({ thingId, name, note, coins, items, rev }) => (thingId ? [{ id: thingId, name, note, coins, items: items.map(({ id: _id, ...i }) => i), rev }] : []));
+const emptied = (l: PlanLoot): PlanLoot => ({ ...l, note: '', coins: { pp: 0, gp: 0, ep: 0, sp: 0, cp: 0 }, items: [] });
+const sameLoot = (a: PlanLoot, b: PlanLoot) => {
+  const key = ({ name, note, coins, items }: PlanLoot) => JSON.stringify([name, note, coins.pp, coins.gp, coins.ep, coins.sp, coins.cp, items.map((i) => [i.name, i.qty, i.magicItemId, i.catalogId])]);
+  return key(a) === key(b);
+};
+/** same = Karte unverändert seit dem Entwurf, changed = inzwischen gespeichert, lost = gelöscht oder anders groß */
+function draftState(d: MapDraft, m: StoryMapDto | undefined): 'same' | 'changed' | 'lost' {
+  if (!m?.plan || !d.base || m.cols !== d.base.cols || m.rows !== d.base.rows) return 'lost';
+  return JSON.stringify(splitMarks(d.base).plan) === JSON.stringify(m.plan) ? 'same' : 'changed';
 }
 
 const byFloor = (a: StoryMapDto, b: StoryMapDto) => a.floor - b.floor || a.name.localeCompare(b.name);

@@ -30,7 +30,7 @@ async function build(page: Page, storyId: string, name: string) {
 }
 async function save(page: Page, storyId: string, name: string): Promise<MapPlan> {
   await page.getByRole('button', { name: 'Fertig' }).click();
-  await page.getByRole('button', { name: 'Speichern', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Speichern', exact: true }).click();
   await expect(page.getByTestId('map-builder')).toHaveCount(0);
   const { maps } = await call<{ maps: StoryMapDto[] }>(page.request, 'GET', `/api/maps/stories/${storyId}`);
   return maps.find((m) => m.name === name)!.plan!;
@@ -86,6 +86,8 @@ test('Bereich kopieren, drehen, verschieben, löschen und als Vorlage auf einer 
   expect(slabs(plan)).toHaveLength(12);
 
   // Vorlage auf einer neuen Karte, danach umbenennen und löschen
+  await page.getByRole('button', { name: 'Alle Karten' }).click();
+  await expect(page.getByRole('button', { name: 'Neue Karte' })).toBeVisible();
   await build(page, story.id, 'Zweite');
   const z = await grid(page);
   await page.getByRole('radio', { name: 'Bereich' }).click();

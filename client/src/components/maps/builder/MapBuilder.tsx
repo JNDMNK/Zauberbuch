@@ -1,15 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, Bomb, BrickWall, Check, Copy, DoorClosed, DoorOpen, Eraser, Fence, Hand, Joystick, Lightbulb, Maximize, Minus, Moon, Mountain, Paintbrush, Pencil, Play, Plus, Redo2, RotateCw, Sofa, SquareDashed, Sun, Trash2, Undo2 } from 'lucide-react';
-import { MAX_MAP_LETTERS, MAX_STARTS, type StartSide, dragThing, type MapLetter, planBoards, setBoard, type QuestBoardDto, MAX_LINKS, arrivesAt, planPassages, setLink, type StoryMapDto, PIECE_MAX_LINES, PIECE_MAX_NOTES, PIECE_MAX_THINGS, PIECE_MAX_TRAPS, clampPiece, clearPiece, cutPiece, movePiece, pastePiece, pieceFits, rotatePiece, type PlanRect, type RoomTemplateDto, FLOORS, MAX_HEIGHT, RAMP_KINDS, cliffNear, levelOf, leverTargets, planLevers, planRelief, pullLever, setLever, toggleTarget, type MapNote, type MapTrap, setHeight, setRamp, type RampKind, WALL_STYLE_KEYS, seeThrough, addThing, addWall, addRoom, changeThing, addExplored, computeDaylight, roomShade, computeSightArea, computeVisibility, derivePlan, edgeNear, floorAt, lineLength, lineNear, onLine, ownIdOf, ownType, paintAt, paintFloor, parseEdge, planGrid, removeLine, removeThing, setEdges, setOwn, sizeOf, splitMarks, swapOwn, thingAt, thingInfo, tidyPlan, toggleHole, type EdgeKind, type Floor, type MapPlan, type MapSky, type MapWall, type WallStyle, type OwnThing, type OwnThingDto, type FogDetail, hazardDice, hazardOfFloor, setHazardDice } from '@zauberbuch/shared';
+import { ArrowLeft, Bomb, BrickWall, Check, Copy, DoorClosed, DoorOpen, Eraser, Fence, Hand, Joystick, Lightbulb, Lock, Maximize, Minus, Moon, Mountain, Paintbrush, Pencil, Play, Plus, Redo2, RotateCw, Save, Scaling, Sofa, SquareDashed, Sun, Trash2, Undo2 } from 'lucide-react';
+import { containerEmpty, planContainers, planDoors, reframe, setLoot, tidyLocks, toggleLock, MAX_MAP_LETTERS, MAX_STARTS, type StartSide, dragThing, type MapLetter, planBoards, setBoard, type QuestBoardDto, MAX_LINKS, arrivesAt, planPassages, setLink, type StoryMapDto, PIECE_MAX_LINES, PIECE_MAX_NOTES, PIECE_MAX_THINGS, PIECE_MAX_TRAPS, clampPiece, clearPiece, cutPiece, movePiece, pastePiece, pieceFits, rotatePiece, type PlanRect, type RoomTemplateDto, FLOORS, MAX_HEIGHT, RAMP_KINDS, cliffNear, levelOf, leverTargets, planLevers, planRelief, pullLever, setLever, toggleTarget, type MapNote, type MapTrap, setHeight, setRamp, type RampKind, WALL_STYLE_KEYS, seeThrough, addThing, addWall, addRoom, changeThing, addExplored, computeDaylight, roomShade, computeSightArea, computeVisibility, derivePlan, edgeNear, floorAt, lineLength, lineNear, onLine, ownIdOf, ownType, paintAt, paintFloor, parseEdge, planGrid, removeLine, removeThing, setEdges, setOwn, sizeOf, splitMarks, swapOwn, thingAt, thingInfo, tidyPlan, toggleHole, type EdgeKind, type Floor, type MapPlan, type MapSky, type MapWall, type WallStyle, type OwnThing, type OwnThingDto, type FogDetail, hazardDice, hazardOfFloor, setHazardDice } from '@zauberbuch/shared';
 import { PlaceLetterDialog, useLetters } from '../../letters/LetterForms';
 import { PlanLetters } from '../../letters/LettersLayer';
 import { LinkDialog, LinksLayer, NoteDialog, NotesLayer, StartsLayer, TrapDialog, TrapsLayer } from '../MapLayers';
 import { cutSight, paintShade, paintVeil } from '../SightFog';
 import { errorMessage } from '../../../lib/errors';
 import { useToast } from '../../../context/ToastContext';
-import { ConfirmDialog } from '../../ConfirmDialog';
 import { Modal } from '../../Modal';
 import { Spinner } from '../../ui';
 import { HazardDamage } from './HazardDamage';
@@ -22,11 +21,17 @@ import { BoardPanel } from './BoardPanel';
 import { useLiveEvent } from '../../../hooks/useLiveEvents';
 import { ObjectBuilder, blankObject } from './ObjectBuilder';
 import { AreaPanel } from './AreaPanel';
+import { LootDialog, LootPanel, emptyLoot } from './LootPanel';
+import { ResizeDialog } from './ResizeDialog';
+import { useLeaveGuard } from '../../../hooks/useLeaveGuard';
+import { dropDraft, storeDraft } from '../../../lib/mapDrafts';
 import { api } from '../../../lib/api';
 
 type Tool = 'room' | 'floor' | 'height' | 'edge' | 'thing' | 'mark' | 'erase' | 'pan' | 'select';
 const TOOLS: [Tool, typeof Hand][] = [['room', SquareDashed], ['floor', Paintbrush], ['height', Mountain], ['edge', BrickWall], ['thing', Sofa], ['mark', Bomb], ['erase', Eraser], ['pan', Hand], ['select', Copy]];
-const EDGES: EdgeKind[] = ['wall', 'door', 'gate', 'secret', 'window'];
+/** lock = Türen abschließen und wieder aufschließen */
+type EdgeTool = EdgeKind | 'lock';
+const EDGES: EdgeTool[] = ['wall', 'door', 'gate', 'secret', 'window', 'lock'];
 type Pt = { x: number; y: number };
 /** schwebendes Kartenstück: liegt schon sichtbar auf der Karte (base), ist aber noch nicht eingesetzt; from = verschobener Bereich, sonst eine Kopie */
 type Float = PlanAt & { piece: MapPlan; base: MapPlan; from: PlanRect | null; room: string | null };
@@ -52,11 +57,12 @@ const straighten = (a: Pt, b: Pt): Pt => {
   return dy === 1 && dx >= 6 ? { x: b.x, y: a.y } : dx === 1 && dy >= 6 ? { x: a.x, y: b.y } : b;
 };
 
-/** Karten-Editor (nur DM), bildschirmfüllend. onSave bekommt den Bauplan und das daraus gezeichnete Bild. */
-export function MapBuilder({ storyId, initial, name, indoor, skies, mapId, maps, onClose, onSave }: { storyId: string; initial: MapPlan; name: string; /** Räume sind überdacht, Innenhöfe ausgenommen (gilt fürs Probespiel) */ indoor: boolean; skies: MapSky[]; /** null = neue Karte */ mapId: string | null; /** Karten der Geschichte, mögliche Ziele für Treppen */ maps: StoryMapDto[]; onClose: () => void; onSave: (plan: MapPlan, image: string) => Promise<void> }) {
+/** Karten-Editor (nur DM), bildschirmfüllend. onSave bekommt den gespeicherten Stand, den Bauplan und das daraus gezeichnete Bild und liefert den neuen Stand; now weicht davon ab, wenn etwas nicht gespeichert werden konnte. */
+export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, skies, mapId, maps, onClose, onSave }: { storyId: string; initial: MapPlan; /** gespeicherter Stand; null = noch nichts davon gespeichert */ base: MapPlan | null; /** Platz des Entwurfs auf dem Gerät */ draftKey: string; name: string; /** Räume sind überdacht, Innenhöfe ausgenommen (gilt fürs Probespiel) */ indoor: boolean; skies: MapSky[]; /** null = neue Karte */ mapId: string | null; /** Karten der Geschichte, mögliche Ziele für Treppen */ maps: StoryMapDto[]; onClose: () => void; onSave: (saved: MapPlan | null, plan: MapPlan, image: string) => Promise<{ saved: MapPlan; now: MapPlan }> }) {
   const { t, i18n } = useTranslation();
   const toast = useToast();
   const [hist, setHist] = useState<{ past: MapPlan[]; now: MapPlan; next: MapPlan[] }>({ past: [], now: initial, next: [] });
+  const [saved, setSaved] = useState(base);
   const [live, setLive] = useState<MapPlan | null>(null);
   const [area, setArea] = useState<PlanRect | null>(null);
   const [float, setFloat] = useState<Float | null>(null);
@@ -68,7 +74,7 @@ export function MapBuilder({ storyId, initial, name, indoor, skies, mapId, maps,
   const [level, setLevel] = useState(1);
   const [rise, setRise] = useState<'paint' | RampKind>('paint');
   const [bevel, setBevel] = useState(false);
-  const [edge, setEdge] = useState<EdgeKind>('wall');
+  const [edge, setEdge] = useState<EdgeTool>('wall');
   const [style, setStyle] = useState<WallStyle>('stone');
   const [roomPart, setRoomPart] = useState<'floor' | 'wall'>('floor');
   const [thing, setThing] = useState<string>('table');
@@ -88,6 +94,9 @@ export function MapBuilder({ storyId, initial, name, indoor, skies, mapId, maps,
   const [gesture, setGesture] = useState<Gesture | null>(null);
   const [view, setView] = useState<View | null>(null);
   const [done, setDone] = useState(false);
+  const [resizing, setResizing] = useState(false);
+  /** Fenster zum Befüllen der gewählten Truhe */
+  const [lootOpen, setLootOpen] = useState(false);
   const [leave, setLeave] = useState(false);
   const [saving, setSaving] = useState(false);
   // eigene Objekte: Sammlung des Servers, dazu Kopien, die nur noch auf dieser Karte stehen
@@ -125,24 +134,75 @@ export function MapBuilder({ storyId, initial, name, indoor, skies, mapId, maps,
   const pinch = useRef<{ d: number; m: Pt; v: View } | null>(null);
   const [hover, setHover] = useState<Pt | null>(null);
 
-  const commit = useCallback((p: MapPlan) => setHist((h) => (p === h.now ? h : { past: [...h.past.slice(-79), h.now], now: p, next: [] })), []);
+  const commit = useCallback((next: MapPlan) => setHist((h) => {
+    const p = tidyLocks(next);
+    return p === h.now ? h : { past: [...h.past.slice(-79), h.now], now: p, next: [] };
+  }), []);
   // ein schwebendes Stück ist noch kein Schritt, Rückgängig nimmt es einfach weg
   const undo = () => float ? setFloat(null) : (setSel(null), setArea(null), setHist((h) => (h.past.length ? { past: h.past.slice(0, -1), now: h.past[h.past.length - 1], next: [h.now, ...h.next] } : h)));
   const redo = () => (setSel(null), setArea(null), setFloat(null), setHist((h) => (h.next.length ? { past: [...h.past, h.now], now: h.next[0], next: h.next.slice(1) } : h)));
-  const dirty = hist.now !== initial || !!float;
+  const dirty = hist.now !== saved || !!float;
   useEffect(() => {
     if (!dirty) return;
     const warn = (e: BeforeUnloadEvent) => e.preventDefault();
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
   }, [dirty]);
-  const save = async () => {
+  // ---- Entwurf: liegt kurz nach jeder Änderung auf dem Gerät, bis gespeichert oder verworfen wird
+  const over = useRef(false);
+  const full = useRef(false);
+  const keep = useRef(() => {});
+  keep.current = () => {
+    if (over.current) return;
+    if (!dirty) return dropDraft(draftKey);
+    if (storeDraft({ key: draftKey, at: Date.now(), mapId, name, indoor, skies, base: saved, plan: floated ?? hist.now })) return;
+    if (!full.current) toast.error(t('maps.builder.draft.full'));
+    full.current = true;
+  };
+  useEffect(() => {
+    const id = window.setTimeout(() => keep.current(), 600);
+    return () => window.clearTimeout(id);
+  }, [hist.now, saved, float]);
+  useEffect(() => {
+    const flush = () => keep.current();
+    window.addEventListener('pagehide', flush);
+    document.addEventListener('visibilitychange', flush);
+    return () => {
+      window.removeEventListener('pagehide', flush);
+      document.removeEventListener('visibilitychange', flush);
+      flush();
+    };
+  }, []);
+  // „Zurück“ im Browser: erst das Probespiel, dann der Editor, bei Ungespeichertem mit Rückfrage
+  const closeWith = useLeaveGuard(() => {
+    if (play) setPlay(false);
+    else if (saving) return false;
+    else if (dirty) setLeave(true);
+    else return onClose(), true;
+    return false;
+  });
+  const discard = () => {
+    over.current = true;
+    dropDraft(draftKey);
+    closeWith(onClose);
+  };
+  const save = async (close: boolean) => {
+    if (saving || !settle()) return;
     setSaving(true);
+    // erst die Anzeige, dann das Zeichnen des Kartenbilds
+    await new Promise((ok) => setTimeout(ok, 30));
     try {
-      const final = tidyPlan(hist.now);
-      await onSave(final, planImage(final));
+      const final = tidyPlan(floated ?? hist.now);
+      const r = await onSave(saved, final, planImage(final));
+      setSaved(r.saved);
+      setHist((h) => ({ ...h, now: r.now, next: [] }));
+      if (r.now !== r.saved) return setLeave(false), setDone(false);
+      dropDraft(draftKey);
+      if (close) return (over.current = true), closeWith(onClose);
+      toast.success(t('maps.builder.saved'));
     } catch (err) {
       toast.error(errorMessage(t, err));
+    } finally {
       setSaving(false);
     }
   };
@@ -260,13 +320,16 @@ export function MapBuilder({ storyId, initial, name, indoor, skies, mapId, maps,
     return { k, x: (s.w - plan.cols * k) / 2, y: (s.h - plan.rows * k) / 2 };
   }, [plan.cols, plan.rows]);
   const lastSize = useRef<{ w: number; h: number } | null>(null);
+  const lastFit = useRef(fitTo);
   useEffect(() => {
     if (!size.w || !size.h) return;
     const old = lastSize.current;
     lastSize.current = size;
+    const resized = lastFit.current !== fitTo;
+    lastFit.current = fitTo;
     setView((v) => {
       // ganze Karte im Bild: neu einpassen; sonst den gewählten Ausschnitt behalten (z. B. wenn die Leiste höher wird)
-      if (!v || !old || Math.abs(v.k - fitTo(old).k) < 0.01) return fitTo(size);
+      if (!v || !old || resized || Math.abs(v.k - fitTo(old).k) < 0.01) return fitTo(size);
       return { ...v, x: v.x + (size.w - old.w) / 2, y: v.y + (size.h - old.h) / 2 };
     });
   }, [size, fitTo]);
@@ -295,7 +358,7 @@ export function MapBuilder({ storyId, initial, name, indoor, skies, mapId, maps,
   const visible = useMemo(() => {
     if (!play) return null;
     const relief = planRelief(plan);
-    const day = indoor && !dark ? computeDaylight(planGrid(plan), walls, 'bright', skies) : null;
+    const day = indoor && !dark ? computeDaylight(planGrid(plan), walls, 'bright', saved ? reframe({ x: (plan.shift?.x ?? 0) - (saved.shift?.x ?? 0), y: (plan.shift?.y ?? 0) - (saved.shift?.y ?? 0), cols: saved.cols, rows: saved.rows }, plan).drop(skies) : skies) : null;
     const args: Parameters<typeof computeVisibility> = [planGrid(plan), walls, dark ? 'dark' : 'bright', [{ x: hero.x / plan.cols, y: hero.y / plan.rows, darkvision: 0 }], lamps, day, relief];
     return { shade: day ? roomShade(planGrid(plan), walls, day, lamps, relief) : [], cells: computeVisibility(...args), area: computeSightArea(...args) };
   }, [play, plan, walls, dark, hero, lamps, indoor, skies]);
@@ -327,17 +390,18 @@ export function MapBuilder({ storyId, initial, name, indoor, skies, mapId, maps,
     setPlay(true);
   };
 
-  useEffect(() => (setWire(null), setLinkOpen(false)), [sel]);
+  useEffect(() => (setWire(null), setLinkOpen(false), setLootOpen(false)), [sel]);
   const picked = hist.now.things.find((t) => t.id === sel);
   const lever = tool === 'thing' && picked && thingInfo(plan, picked.type).lever ? plan.things.find((x) => x.id === picked.id) : undefined;
+  const chest = tool === 'thing' && picked && thingInfo(plan, picked.type).container && (plan.loot || !mapId) ? (plan.loot?.find((l) => l.id === picked.id) ?? emptyLoot(picked.id, thingName(picked.type).slice(0, 60))) : undefined;
   const passage = tool === 'thing' && picked ? planPassages(plan).find((q) => q.id === picked.id) : undefined;
   const link = passage && plan.links?.find((l) => l.id === passage.id);
   const mapName = (id: string) => maps.find((m) => m.id === id)?.name ?? '?';
   /** führt von der Karte schon ein Weg zur gewählten Treppe? verglichen wird mit dem gespeicherten Stand, dort liegen auch die Ankunftspunkte */
-  const saved = maps.find((m) => m.id === mapId);
+  const stored = maps.find((m) => m.id === mapId);
   const hasBack = (target: string) => {
-    const q = saved?.plan && planPassages(saved.plan).find((x) => x.id === passage?.id);
-    return !!q && !!maps.find((m) => m.id === target)?.links.some((k) => k.targetMapId === mapId && arrivesAt(saved.plan!, q, k));
+    const q = stored?.plan && planPassages(stored.plan).find((x) => x.id === passage?.id);
+    return !!q && !!maps.find((m) => m.id === target)?.links.some((k) => k.targetMapId === mapId && arrivesAt(stored.plan!, q, k));
   };
   const notice = tool === 'thing' && picked && thingInfo(plan, picked.type).board ? picked : undefined;
   const wiring = !!lever && wire === lever.id;
@@ -402,6 +466,29 @@ export function MapBuilder({ storyId, initial, name, indoor, skies, mapId, maps,
           c.textAlign = 'left';
         }
         const hot = '#ffd65a';
+        const badge = (x: number, y: number, r: number, col: string) => {
+          c.fillStyle = col;
+          c.strokeStyle = '#fff';
+          c.lineWidth = r / 5;
+          c.beginPath(), c.arc(x, y, r, 0, 7), c.fill(), c.stroke();
+        };
+        // abgeschlossene Türen: Vorhängeschloss
+        for (const id of plan.locked ?? []) {
+          const w = made.walls.find((x) => x.id === id);
+          if (!w) continue;
+          const x = ((w.x1 + w.x2) / 2) * plan.cols, y = ((w.y1 + w.y2) / 2) * plan.rows, r = Math.max(0.24, 9 * px);
+          badge(x, y, r, '#7f1d1d');
+          c.fillStyle = '#fff';
+          c.fillRect(x - r * 0.42, y - r * 0.1, r * 0.84, r * 0.6);
+          c.strokeStyle = '#fff';
+          c.lineWidth = r * 0.17;
+          c.beginPath(), c.arc(x, y - r * 0.1, r * 0.28, Math.PI, 0), c.stroke();
+        }
+        // befüllte Behälter: goldener Punkt
+        for (const l of plan.loot ?? []) {
+          const x = plan.things.find((q) => q.id === l.id);
+          if (x && !containerEmpty(l)) badge(x.i + sizeOf(plan, x).w - 0.14, x.j + 0.14, Math.max(0.15, 5 * px), '#d97706');
+        }
         const frame = (x: number, y: number, w: number, h: number, fill = true) => {
           c.fillStyle = 'rgba(255,214,90,.22)';
           if (fill) c.fillRect(x, y, w, h);
@@ -442,8 +529,9 @@ export function MapBuilder({ storyId, initial, name, indoor, skies, mapId, maps,
             const o = Math.floor((brush - 1) / 2);
             frame(Math.floor(hover.x) - o, Math.floor(hover.y) - o, brush, brush);
           } else if (tool === 'edge' && edge !== 'wall') {
-            const w = wallSpot(plan, hover);
-            if (w?.line) line(onLine(w.line, w.at - 0.5), onLine(w.line, w.at + 0.5));
+            const w = edge === 'lock' ? null : wallSpot(plan, hover), door = edge === 'lock' ? doorNear(plan, hover, view.k) : null;
+            if (door) (c.strokeStyle = hot, c.lineWidth = 3 * px, c.beginPath(), c.arc(door.x, door.y, Math.max(0.4, 14 * px), 0, 7), c.stroke());
+            else if (w?.line) line(onLine(w.line, w.at - 0.5), onLine(w.line, w.at + 0.5));
             else if (w?.key) {
               const e = parseEdge(w.key);
               line({ x: e.i, y: e.j }, { x: e.i + (e.dir === 'h' ? 1 : 0), y: e.j + (e.dir === 'v' ? 1 : 0) });
@@ -511,7 +599,7 @@ export function MapBuilder({ storyId, initial, name, indoor, skies, mapId, maps,
       }
     });
     return () => cancelAnimationFrame(id);
-  }, [plan, view, size, gesture, hover, tool, brush, rise, edge, thing, own, rot, sel, lever, targets, wiring, play, visible, seen, hero, walls, area, float, i18n.language]);
+  }, [plan, made, view, size, gesture, hover, tool, brush, rise, edge, thing, own, rot, sel, lever, targets, wiring, play, visible, seen, hero, walls, area, float, i18n.language]);
 
   // ---- Zeiger
   const local = (e: { clientX: number; clientY: number }): Pt => {
@@ -589,7 +677,11 @@ export function MapBuilder({ storyId, initial, name, indoor, skies, mapId, maps,
       setGesture({ kind: 'ramp', base, set });
     }
     else if (tool === 'edge') {
-      if (edge === 'wall') setGesture({ kind: 'wall', a: clampNode(p), b: clampNode(p), from: p });
+      if (edge === 'lock') {
+        const door = doorNear(base, p, view.k);
+        if (door) commit(toggleLock(base, door.id));
+        else toast.error(t('maps.builder.noDoor'));
+      } else if (edge === 'wall') setGesture({ kind: 'wall', a: clampNode(p), b: clampNode(p), from: p });
       else {
         const w = wallSpot(base, p);
         if (w?.line) commit(toggleHole(base, w.line, w.at, edge));
@@ -720,8 +812,9 @@ export function MapBuilder({ storyId, initial, name, indoor, skies, mapId, maps,
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if ((e.target as HTMLElement).closest('input,select,textarea,[role=dialog],[role=alertdialog]') || done || leave || object || trapEdit || noteEdit || letterEdit) return;
+      if ((e.target as HTMLElement).closest('input,select,textarea,[role=dialog],[role=alertdialog]') || done || leave || resizing || lootOpen || object || trapEdit || noteEdit || letterEdit) return;
       const mod = e.ctrlKey || e.metaKey;
+      if (mod && e.key.toLowerCase() === 's') return e.preventDefault(), void (dirty && !play && save(false));
       if (mod && e.key.toLowerCase() === 'z') (e.preventDefault(), e.shiftKey ? redo() : undo());
       else if (mod && e.key.toLowerCase() === 'y') (e.preventDefault(), redo());
       else if (mod && !play && e.key.toLowerCase() === 'c' && area) clip.current = cutPiece(hist.now, area);
@@ -756,7 +849,7 @@ export function MapBuilder({ storyId, initial, name, indoor, skies, mapId, maps,
   // Besonderheit der gewählten Boden- oder Mauerart steht anstelle der Bedienhilfe, das spart am Handy Platz
   const onFloor = tool === 'floor' || (tool === 'room' && roomPart === 'floor');
   const onWall = (tool === 'edge' && edge === 'wall') || (tool === 'room' && roomPart === 'wall');
-  const hint = onFloor && hazardOfFloor(floor) ? 'hazardFloor' : onFloor && 'hard' in FLOORS[floor] ? 'hardFloor' : onWall && seeThrough(style) ? 'seeThrough' : tool === 'height' && rise !== 'paint' ? `rampHints.${rise}` : tool === 'mark' ? `markHints.${mark}` : tool === 'select' && (float || area) ? `area.${float ? 'floatHint' : 'areaHint'}` : `hints.${tool}`;
+  const hint = onFloor && hazardOfFloor(floor) ? 'hazardFloor' : onFloor && 'hard' in FLOORS[floor] ? 'hardFloor' : onWall && seeThrough(style) ? 'seeThrough' : tool === 'height' && rise !== 'paint' ? `rampHints.${rise}` : tool === 'mark' ? `markHints.${mark}` : tool === 'edge' && edge === 'lock' ? 'lockHint' : tool === 'select' && (float || area) ? `area.${float ? 'floatHint' : 'areaHint'}` : `hints.${tool}`;
   const hazard = onFloor ? hazardOfFloor(floor) : null;
   const hazardRow = hazard && <HazardDamage key={`${hazard}:${hazardDice(hist.now, hazard)}`} kind={hazard} value={hazardDice(hist.now, hazard)} onSet={(d) => commit(setHazardDice(hist.now, hazard, d))} />;
   const wallsRow = (
@@ -796,7 +889,7 @@ export function MapBuilder({ storyId, initial, name, indoor, skies, mapId, maps,
       </>
     ) : tool === 'edge' ? (
       <>
-        <Chips label={t('maps.wallMode')} items={EDGES.map((k) => [k, t(`maps.wallModes.${k}`)] as const)} value={edge} onPick={setEdge} />
+        <Chips label={t('maps.wallMode')} items={EDGES.map((k) => [k, t(k === 'lock' ? 'maps.builder.lock' : `maps.wallModes.${k}`)] as const)} value={edge} onPick={setEdge} />
         {edge === 'wall' && wallsRow}
       </>
     ) : tool === 'mark' ? (
@@ -806,6 +899,7 @@ export function MapBuilder({ storyId, initial, name, indoor, skies, mapId, maps,
         {lever && <LeverPanel plan={plan} lever={lever} wiring={wiring} onWire={(on) => setWire(on ? lever.id : null)} onPlayers={(players) => commit(setLever(hist.now, lever.id, { players }))} />}
         {passage && <LinkPanel target={link ? mapName(link.targetMapId) : null} onEdit={() => (!link && (plan.links?.length ?? 0) >= MAX_LINKS ? toast.error(t('maps.builder.marksFull')) : setLinkOpen(true))} />}
         {notice && <BoardPanel boards={boards} link={notice.board} onChange={(b) => commit(setBoard(hist.now, notice.id, b))} />}
+        {chest && <LootPanel loot={chest} onEdit={() => setLootOpen(true)} />}
         {!wiring && <ThingPalette
           own={own}
           types={ownTypes}
@@ -831,6 +925,8 @@ export function MapBuilder({ storyId, initial, name, indoor, skies, mapId, maps,
       </>
     ) : tool === 'select' ? (
       <AreaPanel
+        size={`${plan.cols} × ${plan.rows}`}
+        onResize={() => setResizing(true)}
         mode={float && !(gesture?.kind === 'carry' && gesture.drop) ? 'float' : area ? 'area' : 'idle'}
         rooms={rooms ?? []}
         current={rooms?.find((r) => r.id === float?.room) ?? null}
@@ -848,9 +944,9 @@ export function MapBuilder({ storyId, initial, name, indoor, skies, mapId, maps,
 
   return createPortal(
     <>
-    <div inert={!!object} className="safe-frame fixed inset-0 z-50 flex flex-col bg-parchment-100 dark:bg-night-900" data-testid="map-builder">
+    <div inert={!!object || saving} className="safe-frame fixed inset-0 z-50 flex flex-col bg-parchment-100 dark:bg-night-900" data-testid="map-builder">
       <header className="flex items-center gap-1 border-b border-parchment-400/60 px-2 py-1.5 dark:border-night-700 sm:gap-2 sm:px-3">
-        <button type="button" className="btn-icon h-11 w-11 shrink-0" onClick={() => (play ? setPlay(false) : dirty ? setLeave(true) : onClose())} aria-label={t(play ? 'maps.builder.backToBuild' : 'maps.builder.close')}>
+        <button type="button" className="btn-icon h-11 w-11 shrink-0" onClick={() => (play ? setPlay(false) : dirty ? setLeave(true) : closeWith(onClose))} aria-label={t(play ? 'maps.builder.backToBuild' : 'maps.builder.close')}>
           <ArrowLeft className="h-5 w-5" />
         </button>
         <h1 className="min-w-0 flex-1 truncate font-display text-base font-bold sm:text-lg">{play ? t('maps.builder.tryTitle') : name}</h1>
@@ -860,6 +956,10 @@ export function MapBuilder({ storyId, initial, name, indoor, skies, mapId, maps,
           </button>
         ) : (
           <>
+            <button type="button" className="btn-ghost hidden min-h-11 shrink-0 !px-2 md:inline-flex" onClick={() => settle() && setResizing(true)} title={t('maps.builder.resize.title')} aria-label={t('maps.builder.resize.title')}>
+              <Scaling className="h-4 w-4" />
+              {plan.cols} × {plan.rows}
+            </button>
             <button type="button" className="btn-icon h-11 w-11 shrink-0 disabled:opacity-35" onClick={undo} disabled={!hist.past.length && !float} aria-label={t('maps.builder.undo')} title={t('maps.builder.undo')}>
               <Undo2 className="h-5 w-5" />
             </button>
@@ -870,9 +970,13 @@ export function MapBuilder({ storyId, initial, name, indoor, skies, mapId, maps,
               <Play className="h-4 w-4" />
               <span className="hidden sm:inline">{t('maps.builder.try')}</span>
             </button>
-            <button type="button" className="btn-primary min-h-11 !px-3" onClick={() => (setSel(null), settle() && setDone(true))}>
+            <button type="button" className="btn-secondary min-h-11 !px-3" disabled={!dirty || saving} onClick={() => void save(false)} aria-label={t('common.save')} title={t('maps.builder.saveHint')}>
+              {saving && !done && !leave ? <Spinner className="h-4 w-4" /> : <Save className="h-4 w-4" />}
+              <span className="hidden sm:inline">{t('common.save')}</span>
+            </button>
+            <button type="button" className="btn-primary min-h-11 !px-3" onClick={() => (setSel(null), settle() && setDone(true))} aria-label={t('maps.builder.done')}>
               <Check className="h-4 w-4" />
-              {t('maps.builder.done')}
+              <span className="[@media(max-width:360px)]:hidden">{t('maps.builder.done')}</span>
             </button>
           </>
         )}
@@ -944,9 +1048,9 @@ export function MapBuilder({ storyId, initial, name, indoor, skies, mapId, maps,
                     onClick={() => setOpen((o) => { const n = new Set(o); if (!n.delete(w.id)) n.add(w.id); return n; })}
                     className={`absolute grid h-9 w-9 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 border-white text-white shadow-lg ${w.open ? 'bg-emerald-700' : w.secret ? 'bg-purple-700' : w.gate ? 'bg-slate-600' : 'bg-amber-800'}`}
                     style={{ left: view.x + x * view.k, top: view.y + y * view.k }}
-                    aria-label={`${t(w.secret ? 'maps.secretDoor' : w.gate ? 'maps.gate' : 'maps.door')}: ${t(w.open ? 'maps.doorOpen' : 'maps.doorClosed')}`}
+                    aria-label={`${t(w.secret ? 'maps.secretDoor' : w.gate ? 'maps.gate' : 'maps.door')}: ${t(w.open ? 'maps.doorOpen' : plan.locked?.includes(w.id) ? 'maps.doorLocked' : 'maps.doorClosed')}`}
                   >
-                    {w.open ? <DoorOpen className="h-4 w-4" /> : w.gate ? <Fence className="h-4 w-4" /> : <DoorClosed className="h-4 w-4" />}
+                    {w.open ? <DoorOpen className="h-4 w-4" /> : plan.locked?.includes(w.id) ? <Lock className="h-4 w-4" /> : w.gate ? <Fence className="h-4 w-4" /> : <DoorClosed className="h-4 w-4" />}
                   </button>
                 );
               })}
@@ -994,8 +1098,26 @@ export function MapBuilder({ storyId, initial, name, indoor, skies, mapId, maps,
           onDelete={() => (commit(setLink(hist.now, passage.id, null)), setLinkOpen(false))}
         />
       )}
-      {done && <DoneDialog plan={hist.now} name={name} saving={saving} onSave={save} onClose={() => !saving && setDone(false)} />}
-      <ConfirmDialog open={leave} title={t('maps.builder.leaveTitle')} message={t('maps.builder.leaveText')} confirmLabel={t('maps.builder.discard')} onCancel={() => setLeave(false)} onConfirm={onClose} />
+      {lootOpen && chest && <LootDialog storyId={storyId} loot={chest} onClose={() => setLootOpen(false)} onSave={(l) => (commit(setLoot(hist.now, l)), setLootOpen(false))} />}
+      {resizing && <ResizeDialog plan={hist.now} onClose={() => setResizing(false)} onApply={(p) => (commit(p), setSel(null), setArea(null), setResizing(false))} />}
+      {done && <DoneDialog plan={hist.now} name={name} saving={saving} onSave={() => void save(true)} onClose={() => !saving && setDone(false)} />}
+      {leave && (
+        <Modal open title={t('maps.builder.leaveTitle')} onClose={() => !saving && setLeave(false)} size="max-w-md">
+          <p>{t('maps.builder.leaveText')}</p>
+          <div className="mt-5 flex flex-wrap justify-end gap-2">
+            <button type="button" className="btn-secondary mr-auto min-h-11 text-red-800 dark:text-red-300" disabled={saving} onClick={discard}>
+              {t('maps.builder.discard')}
+            </button>
+            <button type="button" className="btn-secondary min-h-11" disabled={saving} onClick={() => setLeave(false)}>
+              {t('maps.builder.backToBuild')}
+            </button>
+            <button type="button" className="btn-primary min-h-11" disabled={saving} onClick={() => void save(true)}>
+              {saving ? <Spinner className="h-4 w-4" /> : <Save className="h-4 w-4" />}
+              {t('common.save')}
+            </button>
+          </div>
+        </Modal>
+      )}
     </div>
     {object && <ObjectBuilder initial={object.def} onClose={() => setObject(null)} onSave={saveObject} onDelete={object.id && library.some((o) => o.id === object.id) ? deleteObject : undefined} />}
     </>,
@@ -1011,6 +1133,11 @@ function restyleAt(p: MapPlan, q: Pt, style: WallStyle): MapPlan {
   const w = wallSpot(p, q);
   if (w?.line) return { ...p, lines: p.lines.map((l) => (l === w.line ? { ...l, style } : l)) };
   return w?.key && p.edges[w.key] ? setEdges(p, [w.key], p.edges[w.key], style) : p;
+}
+/** nächste Tür in Reichweite, am Handy mindestens eine Fingerbreite */
+function doorNear(p: MapPlan, q: Pt, k: number) {
+  const near = planDoors(p).map((d) => ({ ...d, far: Math.hypot(d.x - q.x, d.y - q.y) })).sort((a, b) => a.far - b.far)[0];
+  return near && near.far <= Math.max(0.6, 22 / k) ? near : null;
 }
 function wallSpot(p: MapPlan, q: Pt): { line?: MapPlan['lines'][number]; at: number; key?: string } | null {
   const slant = lineNear(p, q.x, q.y, 0.35);
@@ -1028,12 +1155,14 @@ function DoneDialog({ plan, name, saving, onSave, onClose }: { plan: MapPlan; na
     ['doors', doors(false)],
     ['gates', d.walls.filter((w) => w.gate).length],
     ['secrets', doors(true)],
+    ['locked', plan.locked?.length ?? 0],
     ['windows', d.walls.filter((w) => w.kind === 'window').length],
     ['lights', d.lights.length],
     ['terrain', d.hardCells],
     ['levels', new Set(plan.heights.replace(/0/g, '')).size],
     ['ramps', Object.keys(plan.ramps).length],
     ['levers', planLevers(plan).length],
+    ['loot', planContainers(plan).filter((b) => plan.loot?.some((l) => l.id === b.id && !containerEmpty(l))).length],
     ['boards', planBoards(plan).length],
     ['links', splitMarks(plan).links?.length ?? 0],
     ['traps', plan.traps?.length ?? 0],

@@ -11,19 +11,19 @@ const SIZES = [['small', 16, 12], ['medium', 24, 17], ['large', 36, 26], ['huge'
 const GROUNDS: Floor[] = ['.', 'g', 'e', 'a', 'n', 's', 'h', 'u', 'o'];
 
 /** „Neue Karte“: Bild hochladen, im Editor selbst bauen (leer oder von einem Beispiel aus) oder einen Dungeon auswürfeln */
-export function NewMapDialog({ storyId, onClose, onUpload, onBuild }: { storyId: string; onClose: () => void; onUpload: () => void; onBuild: (name: string, plan: MapPlan) => void }) {
+export function NewMapDialog({ storyId, onClose, onUpload, onBuild }: { storyId: string; onClose: () => void; onUpload: () => void; /** base = Stand, der ohne Rückfrage wegfallen darf */ onBuild: (name: string, plan: MapPlan, base: MapPlan | null) => void }) {
   const { t } = useTranslation();
   const [step, setStep] = useState<'start' | 'build' | 'dungeon'>('start');
   const [name, setName] = useState('');
   const [size, setSize] = useState(1);
   const [ground, setGround] = useState<Floor>('.');
   const samples = useMemo(() => (['tavern', 'crypt', 'pass'] as const).map((k) => [k, samplePlans[k]()] as const), []);
-  const start = (plan: MapPlan, fallback: string) => onBuild(name.trim() || fallback, plan);
+  const start = (plan: MapPlan, fallback: string) => onBuild(name.trim() || fallback, plan, plan);
   const card = 'flex min-h-[5.5rem] w-full items-center gap-4 rounded-xl border-2 border-parchment-400/60 p-4 text-left transition hover:border-parchment-700 hover:bg-parchment-200/60 dark:border-night-700 dark:hover:border-parchment-300 dark:hover:bg-night-700';
   if (step === 'dungeon')
     return (
       <Modal open onClose={onClose} title={t('maps.builder.dungeon.title')} size="max-w-xl">
-        <DungeonForm storyId={storyId} sizes={SIZES} onBuild={onBuild} />
+        <DungeonForm storyId={storyId} sizes={SIZES} onBuild={(n, plan) => onBuild(n, plan, null)} />
       </Modal>
     );
   if (step === 'start')

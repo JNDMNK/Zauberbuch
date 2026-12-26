@@ -27,7 +27,7 @@ test('Flüssigkeiten bewegen sich, alles andere steht still', async ({ page, bro
   await page.goto(`/dm/${story.id}/maps?map=${map.id}`);
   await page.getByRole('button', { name: 'Weiterbauen' }).click();
   await page.getByRole('button', { name: 'Fertig' }).click();
-  await page.getByRole('button', { name: 'Speichern' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Speichern' }).click();
   await expect(page.getByTestId('map-builder')).toHaveCount(0);
   await expect(page.getByTestId('liquid-layer')).toHaveAttribute('data-running', '1');
   await page.waitForTimeout(600);

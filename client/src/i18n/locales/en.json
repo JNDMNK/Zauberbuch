@@ -568,7 +568,8 @@
     "map_rooms_full": "The collection of room templates is full. Delete an old template first.",
     "letter_too_far": "Your token must be at most 2 cells away from the letter.",
     "letter_have": "This character already has the letter.",
-    "letter_empty": "Write some text or choose an image."
+    "letter_empty": "Write some text or choose an image.",
+    "map_plan_size": "The map has a different size by now. Reload the page, your draft is kept."
   },
   "damageType": {
     "acid": "Acid",
@@ -3366,11 +3367,15 @@
         "notes_other": "{{count}} room notes",
         "letters_one": "{{count}} letter or note",
         "letters_other": "{{count}} letters and notes",
+        "locked_one": "{{count}} locked",
+        "locked_other": "{{count}} locked",
+        "loot_one": "{{count}} filled container",
+        "loot_other": "{{count}} filled containers",
         "starts_one": "{{count}} start place",
         "starts_other": "{{count}} start places"
       },
-      "leaveTitle": "Discard changes?",
-      "leaveText": "You have not saved the map yet.",
+      "leaveTitle": "Save changes?",
+      "leaveText": "The map has changes that are not saved yet.",
       "discard": "Discard",
       "floors": {
         "none": "Rock",
@@ -3988,6 +3993,52 @@
         "acid": "Acid damage",
         "off": "Dice or a number, 0 turns it off",
         "invalid": "Please enter dice like 4d10 or a number"
+      },
+      "saved": "Map saved.",
+      "saveHint": "Save and keep building (Ctrl+S)",
+      "lock": "Lock",
+      "lockHint": "Tap a door to lock or unlock it. Only you can open locked doors.",
+      "noDoor": "There is no door here.",
+      "loot": {
+        "empty": "Still empty.",
+        "fill": "Fill",
+        "edit": "Change contents",
+        "hint": "The contents are saved with the map. You can open the container later in the map view.",
+        "changed": "“{{name}}” has changed at the table in the meantime. Those contents stay."
+      },
+      "resize": {
+        "title": "Change size",
+        "hint": "Set how many squares are added or removed on each side. Tokens, fog, traps and notes move along when you save.",
+        "top": "Top",
+        "left": "Left",
+        "right": "Right",
+        "bottom": "Bottom",
+        "more": "One square more",
+        "less": "One square less",
+        "apply": "Apply",
+        "losing": "Will be removed: {{list}}.",
+        "lost": {
+          "things_one": "{{count}} object",
+          "things_other": "{{count}} objects",
+          "traps_one": "{{count}} trap",
+          "traps_other": "{{count}} traps",
+          "notes_one": "{{count}} room note",
+          "notes_other": "{{count}} room notes",
+          "letters_one": "{{count}} letter or note",
+          "letters_other": "{{count}} letters and notes",
+          "starts_one": "{{count}} start place",
+          "starts_other": "{{count}} start places"
+        }
+      },
+      "draft": {
+        "title": "Unsaved version",
+        "found": "This device holds an unsaved version of this map from {{at}}.",
+        "changed": "The map has been saved since then. Saving the draft replaces those changes.",
+        "lost": "The map has a different size by now. The draft will therefore become a map of its own.",
+        "listed": "Not saved: “{{name}}” from {{at}}",
+        "resume": "Continue with draft",
+        "drop": "Discard draft",
+        "full": "This device is out of storage. Save the map yourself from time to time."
       }
     },
     "container": {
@@ -4031,6 +4082,14 @@
       "deleteTitle": "Empty and remove container?",
       "deleteText": "The contents of “{{name}}” will be lost.",
       "takeQty": "Quantity of {{name}}"
+    },
+    "duplicate": {
+      "title": "Duplicate map",
+      "copyOf": "{{name}} (copy)",
+      "loot": "Copy the contents of containers too",
+      "hint": "Walls, objects, traps, notes, letters and start places come along. Tokens and revealed areas do not. Players only see the copy once you share it.",
+      "do": "Create copy",
+      "done": "“{{name}}” has been created."
     },
     "start": {
       "party": "Party start",

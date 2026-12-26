@@ -117,7 +117,7 @@ export function ContainersLayer({ map, list, manage, active, editing, onOpen, on
   );
 }
 
-const coinText = (t: TFunction, c: Partial<Coins>) =>
+export const coinText = (t: TFunction, c: Partial<Coins>) =>
   COIN_KEYS.filter((k) => c[k])
     .map((k) => `${c[k]!.toLocaleString()} ${t(`party.coinShort.${k}`)}`)
     .join(', ');
@@ -139,9 +139,54 @@ function TakenList({ taken }: { taken: MapContainerDto['taken'] }) {
   );
 }
 
-type Draft = { name: string; note: string; coins: Coins; items: { name: string; qty: number; magicItemId: string | null; catalogId: string | null }[] };
+export type ContainerDraft = { name: string; note: string; coins: Coins; items: { name: string; qty: number; magicItemId: string | null; catalogId: string | null }[] };
 const blank = { name: '', qty: 1, magicItemId: null, catalogId: null };
-const draftOf = (c: EditContainer): Draft => ({ name: c.name, note: c.note, coins: { ...c.coins }, items: c.items.length ? c.items.map(({ name, qty, magicItemId, catalogId }) => ({ name, qty, magicItemId, catalogId })) : [blank] });
+const draftOf = (c: EditContainer): ContainerDraft => ({ name: c.name, note: c.note, coins: { ...c.coins }, items: c.items.map(({ name, qty, magicItemId, catalogId }) => ({ name, qty, magicItemId, catalogId })) });
+/** leere Zeilen zählen nicht */
+export const filledItems = (items: ContainerDraft['items']) => items.filter((i) => i.name.trim()).map((i) => ({ ...i, name: i.name.trim() }));
+
+/** Name, Notiz, Münzen und Gegenstände eines Behälters – in der Kartenansicht und im Karten-Editor */
+export function ContainerFields({ value, suggest, onChange }: { value: ContainerDraft; suggest: ReturnType<typeof useLootSuggestions>; onChange: (p: Partial<ContainerDraft>) => void }) {
+  const { t } = useTranslation();
+  const v = { ...value, items: value.items.length ? value.items : [blank] };
+  const setItem = (i: number, p: Partial<ContainerDraft['items'][number]>) => onChange({ items: v.items.map((x, j) => (j === i ? { ...x, ...p } : x)) });
+  return (
+    <>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <label className="block">
+          <span className="label">{t('maps.container.name')}</span>
+          <input className="input" value={v.name} maxLength={60} required placeholder={t('maps.container.namePlaceholder')} onChange={(e) => onChange({ name: e.target.value })} />
+        </label>
+        <label className="block">
+          <span className="label">{t('maps.container.note')}</span>
+          <input className="input" value={v.note} maxLength={500} placeholder={t('maps.container.notePlaceholder')} onChange={(e) => onChange({ note: e.target.value })} />
+        </label>
+      </div>
+      <fieldset>
+        <legend className="label">{t('maps.container.coins')}</legend>
+        <CoinInputs value={v.coins} onChange={(coins) => onChange({ coins })} />
+      </fieldset>
+      <fieldset className="space-y-2">
+        <legend className="label">{t('maps.container.items')}</legend>
+        {v.items.map((it, i) => (
+          <div key={i} className="flex items-start gap-2">
+            <input className="input !w-20 text-center" type="number" min={1} max={100000} value={it.qty} onChange={(e) => setItem(i, { qty: Math.max(1, Math.min(100000, Math.floor(Number(e.target.value) || 1))) })} aria-label={t('loot.qty')} />
+            <LootItemInput value={it} suggest={suggest} onChange={(x) => setItem(i, x)} />
+            <button type="button" className="btn-icon text-red-700 dark:text-red-400" onClick={() => onChange({ items: v.items.length > 1 ? v.items.filter((_, j) => j !== i) : [blank] })} aria-label={t('common.delete')}>
+              <Trash2 className="h-4 w-4" />
+            </button>
+          </div>
+        ))}
+        {v.items.length < MAX_CONTAINER_ITEMS && (
+          <button type="button" className="btn-ghost !px-2 text-sm" onClick={() => onChange({ items: [...v.items, blank] })}>
+            + {t('maps.container.addItem')}
+          </button>
+        )}
+        <p className="text-xs text-parchment-700 dark:text-parchment-400">{t('maps.container.itemsHint')}</p>
+      </fieldset>
+    </>
+  );
+}
 
 /** DM: Behälter befüllen und für ausgewählte Charaktere öffnen */
 export function ContainerDialog({ map, storyId, container, characters, onSaved, onClose }: { map: StoryMapDto; storyId: string; container: EditContainer; characters: { id: string; name: string }[]; onSaved: (c: EditContainer) => void; onClose: () => void }) {
@@ -154,7 +199,7 @@ export function ContainerDialog({ map, storyId, container, characters, onSaved, 
   const [picked, setPicked] = useState<Set<string>>(() => (container.open ? new Set(container.openFor.map((x) => x.id)) : near));
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState(false);
-  const edit = (p: Partial<Draft>) => (setDirty(true), setV((x) => ({ ...x, ...p })));
+  const edit = (p: Partial<ContainerDraft>) => (setDirty(true), setV((x) => ({ ...x, ...p })));
   const adopt = (c: EditContainer) => (setBase(c), setV(draftOf(c)), setDirty(false));
   // ein Spieler hat etwas genommen: nachziehen, solange hier nichts Ungespeichertes steht
   useEffect(() => {
@@ -162,11 +207,10 @@ export function ContainerDialog({ map, storyId, container, characters, onSaved, 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [container.rev]);
   const suggest = useLootSuggestions(storyId);
-  const setItem = (i: number, p: Partial<Draft['items'][number]>) => edit({ items: v.items.map((x, j) => (j === i ? { ...x, ...p } : x)) });
 
   const store = async (): Promise<EditContainer> => {
     if (base.id && !dirty) return base;
-    const { container: c } = await api.saveContainer(map.id, { id: base.id || null, thingId: base.thingId, x: base.x, y: base.y, name: v.name.trim(), note: v.note, coins: v.coins, items: v.items.filter((i) => i.name.trim()).map((i) => ({ ...i, name: i.name.trim() })), rev: base.rev || null });
+    const { container: c } = await api.saveContainer(map.id, { id: base.id || null, thingId: base.thingId, x: base.x, y: base.y, name: v.name.trim(), note: v.note, coins: v.coins, items: filledItems(v.items), rev: base.rev || null });
     const next = { ...c, w: base.w, h: base.h };
     adopt(next);
     onSaved(next);
@@ -210,38 +254,7 @@ export function ContainerDialog({ map, storyId, container, characters, onSaved, 
     <>
       <Modal open onClose={onClose} title={base.name || t('maps.container.container')} size="max-w-2xl">
         <form className="space-y-4" onSubmit={save} data-testid="container-dialog">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <label className="block">
-              <span className="label">{t('maps.container.name')}</span>
-              <input className="input" value={v.name} maxLength={60} required placeholder={t('maps.container.namePlaceholder')} onChange={(e) => edit({ name: e.target.value })} />
-            </label>
-            <label className="block">
-              <span className="label">{t('maps.container.note')}</span>
-              <input className="input" value={v.note} maxLength={500} placeholder={t('maps.container.notePlaceholder')} onChange={(e) => edit({ note: e.target.value })} />
-            </label>
-          </div>
-          <fieldset>
-            <legend className="label">{t('maps.container.coins')}</legend>
-            <CoinInputs value={v.coins} onChange={(coins) => edit({ coins })} />
-          </fieldset>
-          <fieldset className="space-y-2">
-            <legend className="label">{t('maps.container.items')}</legend>
-            {v.items.map((it, i) => (
-              <div key={i} className="flex items-start gap-2">
-                <input className="input !w-20 text-center" type="number" min={1} max={100000} value={it.qty} onChange={(e) => setItem(i, { qty: Math.max(1, Math.min(100000, Math.floor(Number(e.target.value) || 1))) })} aria-label={t('loot.qty')} />
-                <LootItemInput value={it} suggest={suggest} onChange={(x) => setItem(i, x)} />
-                <button type="button" className="btn-icon text-red-700 dark:text-red-400" onClick={() => edit({ items: v.items.length > 1 ? v.items.filter((_, j) => j !== i) : [blank] })} aria-label={t('common.delete')}>
-                  <Trash2 className="h-4 w-4" />
-                </button>
-              </div>
-            ))}
-            {v.items.length < MAX_CONTAINER_ITEMS && (
-              <button type="button" className="btn-ghost !px-2 text-sm" onClick={() => edit({ items: [...v.items, blank] })}>
-                + {t('maps.container.addItem')}
-              </button>
-            )}
-            <p className="text-xs text-parchment-700 dark:text-parchment-400">{t('maps.container.itemsHint')}</p>
-          </fieldset>
+          <ContainerFields value={v} suggest={suggest} onChange={edit} />
           <TakenList taken={base.taken} />
           <fieldset className="rounded-lg border border-parchment-400/60 p-3 dark:border-night-700">
             <legend className="label px-1">{t('maps.container.openFor')}</legend>

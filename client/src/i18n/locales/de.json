@@ -568,7 +568,8 @@
     "map_rooms_full": "Die Sammlung der Raumvorlagen ist voll. Lösche zuerst eine alte Vorlage.",
     "letter_too_far": "Deine Figur darf höchstens 2 Felder von dem Brief entfernt stehen.",
     "letter_have": "Dieser Charakter hat den Brief schon.",
-    "letter_empty": "Schreibe einen Text oder wähle ein Bild."
+    "letter_empty": "Schreibe einen Text oder wähle ein Bild.",
+    "map_plan_size": "Die Karte hat inzwischen eine andere Größe. Lade die Seite neu, dein Entwurf bleibt erhalten."
   },
   "damageType": {
     "acid": "Säure",
@@ -3366,11 +3367,15 @@
         "notes_other": "{{count}} Raumnotizen",
         "letters_one": "{{count}} Brief oder Zettel",
         "letters_other": "{{count}} Briefe und Zettel",
+        "locked_one": "{{count}} abgeschlossen",
+        "locked_other": "{{count}} abgeschlossen",
+        "loot_one": "{{count}} befüllter Behälter",
+        "loot_other": "{{count}} befüllte Behälter",
         "starts_one": "{{count}} Startplatz",
         "starts_other": "{{count}} Startplätze"
       },
-      "leaveTitle": "Änderungen verwerfen?",
-      "leaveText": "Du hast die Karte noch nicht gespeichert.",
+      "leaveTitle": "Änderungen speichern?",
+      "leaveText": "Die Karte hat Änderungen, die noch nicht gespeichert sind.",
       "discard": "Verwerfen",
       "floors": {
         "none": "Fels",
@@ -3988,6 +3993,52 @@
         "acid": "Schaden durch Säure",
         "off": "Würfel oder Zahl, 0 schaltet ihn ab",
         "invalid": "Bitte Würfel wie 4W10 oder eine Zahl eingeben"
+      },
+      "saved": "Karte gespeichert.",
+      "saveHint": "Speichern und weiterbauen (Strg+S)",
+      "lock": "Abschließen",
+      "lockHint": "Tippe auf eine Tür, um sie abzuschließen oder wieder aufzuschließen. Abgeschlossene Türen öffnest nur du.",
+      "noDoor": "Hier ist keine Tür.",
+      "loot": {
+        "empty": "Noch leer.",
+        "fill": "Befüllen",
+        "edit": "Inhalt ändern",
+        "hint": "Der Inhalt wird mit der Karte gespeichert. Öffnen kannst du den Behälter später in der Kartenansicht.",
+        "changed": "„{{name}}“ hat sich inzwischen am Spieltisch geändert. Der Inhalt von dort bleibt."
+      },
+      "resize": {
+        "title": "Größe ändern",
+        "hint": "Lege fest, wie viele Felder an jeder Seite dazukommen oder wegfallen. Figuren, Nebel, Fallen und Notizen rücken beim Speichern mit.",
+        "top": "Oben",
+        "left": "Links",
+        "right": "Rechts",
+        "bottom": "Unten",
+        "more": "Ein Feld mehr",
+        "less": "Ein Feld weniger",
+        "apply": "Übernehmen",
+        "losing": "Fällt weg: {{list}}.",
+        "lost": {
+          "things_one": "{{count}} Objekt",
+          "things_other": "{{count}} Objekte",
+          "traps_one": "{{count}} Falle",
+          "traps_other": "{{count}} Fallen",
+          "notes_one": "{{count}} Raumnotiz",
+          "notes_other": "{{count}} Raumnotizen",
+          "letters_one": "{{count}} Brief oder Zettel",
+          "letters_other": "{{count}} Briefe und Zettel",
+          "starts_one": "{{count}} Startplatz",
+          "starts_other": "{{count}} Startplätze"
+        }
+      },
+      "draft": {
+        "title": "Nicht gespeicherter Stand",
+        "found": "Auf diesem Gerät liegt ein nicht gespeicherter Stand dieser Karte vom {{at}}.",
+        "changed": "Die Karte wurde seitdem gespeichert. Speicherst du den Entwurf, ersetzt er diese Änderungen.",
+        "lost": "Die Karte hat inzwischen eine andere Größe. Der Entwurf wird deshalb eine eigene Karte.",
+        "listed": "Nicht gespeichert: „{{name}}“ vom {{at}}",
+        "resume": "Entwurf weiterbauen",
+        "drop": "Entwurf verwerfen",
+        "full": "Der Speicher dieses Geräts ist voll. Speichere die Karte zwischendurch selbst."
       }
     },
     "container": {
@@ -4031,6 +4082,14 @@
       "deleteTitle": "Behälter leeren und entfernen?",
       "deleteText": "Der Inhalt von „{{name}}“ geht dabei verloren.",
       "takeQty": "Anzahl von {{name}}"
+    },
+    "duplicate": {
+      "title": "Karte duplizieren",
+      "copyOf": "{{name}} (Kopie)",
+      "loot": "Inhalt der Behälter mitkopieren",
+      "hint": "Mauern, Objekte, Fallen, Notizen, Briefe und Startplätze kommen mit. Figuren und Aufgedecktes nicht. Spieler sehen die Kopie erst, wenn du sie freigibst.",
+      "do": "Kopie anlegen",
+      "done": "„{{name}}“ ist angelegt."
     },
     "start": {
       "party": "Startplatz Gruppe",
