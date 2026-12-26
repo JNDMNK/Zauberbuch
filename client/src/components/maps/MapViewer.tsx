@@ -278,7 +278,7 @@ export function MapViewer({
   const reach = useMemo(
     () => (moveFor && activeSpeed ? reachableCells(g, map.walls, moveFor, activeSpeed, !manage && map.fogEnabled ? (k) => !!cells[k] : undefined, terrainCells.some(Boolean) ? (k) => !!terrainCells[k] : undefined, reliefOf(map)) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [g, map.walls, moveFor?.x, moveFor?.y, moveFor?.size, activeSpeed, manage, map.fogEnabled, cells, terrainCells, map.heights, map.ramps],
+    [g, map.walls, moveFor?.x, moveFor?.y, moveFor?.size, activeSpeed, manage, map.fogEnabled, cells, terrainCells, map.heights, map.ramps, map.arcs],
   );
   const edges = useEdgeMap(manage && tool === 'walls' && edgeSnap ? map.imageUrl : null);
   /** Punkt einrasten: an Kanten im Bild (wenn gewählt), sonst an Rasterecken (wenn kalibriert) */

@@ -1,4 +1,4 @@
-import { WALL_STYLE_KEYS, holeWidth, lineLength, onLine, openings, parseEdge, styleOf, wallRuns, type MapPlan, type WallStyle } from '@zauberbuch/shared';
+import { WALL_STYLE_KEYS, arcWalls, trimRuns, holeWidth, lineLength, onLine, openings, parseEdge, styleOf, wallRuns, type MapPlan, type WallStyle } from '@zauberbuch/shared';
 import { S, TAU, at, box, disc, leaves, line, pick, poly, rng, rr, type Ctx, type P } from './sketch';
 
 /** Mauern, Türen und Fenster, im Code gezeichnet */
@@ -226,7 +226,9 @@ export function drawStyle(c: Ctx, style: WallStyle, segs: Seg[], scale: number) 
 
 export function walls(c: Ctx, p: MapPlan, scale: number) {
   const groups = new Map<WallStyle, Seg[]>(WALL_STYLE_KEYS.map((s) => [s, []]));
-  for (const r of wallRuns(p, ['wall', 'secret'], (k) => styleOf(p, k))) groups.get(r.group)!.push({ x: r.x1 * S, y: r.y1 * S, angle: r.y1 === r.y2 ? 0 : Math.PI / 2, len: (r.x2 - r.x1 + r.y2 - r.y1) * S });
+  for (const r of trimRuns(p, wallRuns(p, ['wall', 'secret'], (k) => styleOf(p, k)))) groups.get(r.group)!.push({ x: r.x1 * S, y: r.y1 * S, angle: r.y1 === r.y2 ? 0 : Math.PI / 2, len: (r.x2 - r.x1 + r.y2 - r.y1) * S });
+  // runde Ecken als kurze Stücke mit runden Enden
+  for (const r of arcWalls(p, (k) => styleOf(p, k))) groups.get(r.group)!.push({ x: r.x1 * S, y: r.y1 * S, angle: Math.atan2(r.y2 - r.y1, r.x2 - r.x1), len: Math.hypot(r.x2 - r.x1, r.y2 - r.y1) * S, round: true });
   const angleOf = (l: MapPlan['lines'][number]) => Math.atan2(l.y2 - l.y1, l.x2 - l.x1);
   // schräge Mauern: volle Stücke zwischen den Türen und Fenstern (Geheimtüren sehen aus wie Mauer)
   for (const l of p.lines) {

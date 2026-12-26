@@ -29,6 +29,7 @@ export * from './maps';
 export * from './mapThings';
 export * from './mapPlan';
 export * from './openings';
+export * from './rounds';
 export * from './hazards';
 export * from './npcs';
 export * from './quests';

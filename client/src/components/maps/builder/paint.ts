@@ -1,5 +1,5 @@
-import { THINGS, derivePlan, floorAt, floorAtPoint, halfCell, isThingType, lightPolygons, planGrid, planRelief, sightPath, sizeOf, thingInfo, ownIdOf, type Floor, type MapPlan, type OwnThing, type Thing, type WallStyle } from '@zauberbuch/shared';
-import { S, canvas, rng, type Ctx } from './sketch';
+import { THINGS, allNooks, cliffAt, derivePlan, floorAt, floorAtPoint, halfCell, isThingType, lightPolygons, planGrid, planRelief, sightPath, sizeOf, thingInfo, ownIdOf, type Floor, type MapPlan, type OwnThing, type Thing, type WallStyle } from '@zauberbuch/shared';
+import { S, canvas, nookPath, rng, type Ctx } from './sketch';
 import { DRAW } from './things';
 import { SOFT, isWet, tile } from './tiles';
 import { contact, ground, sunShadows } from './ground';
@@ -26,8 +26,14 @@ function floors(c: Ctx, p: MapPlan) {
       halfCell(i, j, cut, false).forEach((q, n) => (n ? c.lineTo(q.x * S, q.y * S) : c.moveTo(q.x * S, q.y * S)));
       c.fill();
     }
+  // runde Ecken: im Zwickel liegt der Boden von der anderen Seite
+  for (const { arc, floor } of allNooks(p)) {
+    c.fillStyle = patOf(floor);
+    c.fill(nookPath(arc));
+  }
   const blob = (a: Floor, b: Floor, key: string, x: number, y: number, dx: number, dy: number, seed: number) => {
-    if (p.edges[key]) return;
+    // an gerundeten Bergen endet der Boden sauber an der Felskante
+    if (p.edges[key] || (p.rounds && !isWet(a) && !isWet(b) && cliffAt(p, key))) return;
     const pa = SOFT[a], pb = SOFT[b];
     if (!pa || !pb || a === b || pa === pb) return;
     const [top, low, dir] = pa > pb ? ([a, b, 1] as const) : ([b, a, -1] as const);

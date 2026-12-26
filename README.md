@@ -848,13 +848,14 @@ erzeugt eine fertige Karte zum Weiterbauen.
 **Karten-Editor:** Start mit leerer Karte (16 × 12 bis 50 × 36 Felder, Untergrund wählbar) oder einem Beispiel
 (Taverne, Gruft, Felsenpass). Werkzeuge (Tasten 1 bis 9 und 0):
 
-- **Raum:** Rechteck aufziehen, Boden und Mauern entstehen zusammen, wahlweise mit **schrägen Ecken**. Räume nebeneinander
+- **Raum:** Rechteck aufziehen, Boden und Mauern entstehen zusammen, wahlweise mit **schrägen oder runden
+  Ecken** (Radius 1 bis 8, bei einem Quadrat mit halber Seitenlänge entsteht ein runder Turm). Räume nebeneinander
   teilen sich die Mauer. „Bodenart“ und „Mauerart“ schalten die Auswahl um.
 - **Boden:** 30 Böden mit Pinsel, vom Marmor über Teppich und Höhle bis Sumpf, Säure und Abgrund. Teilt eine schräge Mauer ein Feld, füllt der Pinsel 1 × 1 nur die Seite unter dem Zeiger.
 - **Höhe:** Berge, Hügel und Kliffs. Eine **Stufe von 0 (Grund) bis 6** wählen und auf die Felder malen. Wo zwei Höhen
   aneinandergrenzen, entsteht von selbst eine Felswand. An eine Kliffkante setzt ein Tipp **Rampe, Treppe oder
   Kletterstelle**, Ziehen setzt mehrere nebeneinander, ein zweiter Tipp entfernt sie. Solange das Werkzeug gewählt ist,
-  steht auf jedem erhöhten Feld seine Stufe.
+  steht auf jedem erhöhten Feld seine Stufe. **„Ecke runden“** macht die Ecken eines Bergs rund, siehe unten.
 - **Mauer:** von Punkt zu Punkt ziehen, **gerade oder in jedem Winkel schräg**. Türen, Gittertore, Geheimtüren und Fenster kommen per Tipp
   auf eine Mauer, auch auf eine schräge, **1 bis 8 Felder breit**. Eine breite Tür (Tor, Geheimtür, Fenster) ist ein einziges Element: Sie geht
   als Ganzes auf und zu, hat ein Schloss und lässt sich als Ganzes mit einem Hebel verbinden. Ist die Mauer bis zur nächsten Ecke oder
@@ -864,6 +865,10 @@ erzeugt eine fertige Karte zum Weiterbauen.
   **17 Mauerarten:** Stein, dunkler Stein, Sandstein, Ziegel, Marmor, Holz, Fachwerk, Palisade, Fels, Hecke, Eis und Knochen
   versperren Weg und Sicht; über **niedrige Mauer, Ruine, Zaun, Gitter und Energiewand** kann man hinwegsehen, aber nicht
   hindurchgehen. Ein **Gittertor** ist eine Tür, durch die man auch geschlossen hindurchsieht. Ein Tipp mit dem Mauer-Werkzeug (oder darüberziehen) ändert die Art einer vorhandenen Mauer.
+- **Ecke runden** (bei „Mauer“ und „Höhe“): Radius wählen und auf eine Ecke tippen oder über mehrere ziehen. Derselbe Radius
+  noch einmal macht sie wieder eckig. Sicht, Licht, Bewegung und Dächer folgen dem Bogen, und jenseits davon liegt der Boden
+  von der anderen Seite. Neben Türen, Fenstern, Abzweigungen, Aufgängen und Nachbarecken wird der Bogen so klein, wie Platz ist.
+  Bei Mauern müssen genau zwei gerade Mauern aufeinandertreffen. Ob ein Feld betretbar ist, entscheidet seine Mitte.
 - **Objekte:** 192 Möbel, Behälter, Lichter, Verlies-, Handwerks-, Natur- und Außenobjekte aufstellen, drehen (R),
   verschieben, löschen (Entf). Die **Suche** findet auch verwandte Wörter (z. B. „Schatz“), Gruppen grenzen die Auswahl ein.
 - **Truhen füllen:** eine Truhe (Fass, Schrank …) antippen, **„Befüllen“** wählen und Münzen, Gegenstände und Notiz

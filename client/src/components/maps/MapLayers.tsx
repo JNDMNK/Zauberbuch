@@ -251,7 +251,7 @@ export function LightsLayer({ map, editing, onToggle, onRemove }: { map: StoryMa
     const shapes = lightPolygons(g, map.walls, on, reliefOf(map));
     return { g, glow: on.map((l, n) => ({ ...l, c: toCell(g, l.x, l.y), d: sightPath([shapes[n]]) })) };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [map.lights, map.walls, map.heights, map.cols, map.rows, map.gridX0, map.gridY0, map.cell, map.aspect]);
+  }, [map.lights, map.walls, map.heights, map.arcs, map.cols, map.rows, map.gridX0, map.gridY0, map.cell, map.aspect]);
   return (
     <>
       <svg className={`pointer-events-none absolute z-[2] ${map.lightUrl && !editing ? 'opacity-0' : ''}`} style={gridBoxStyle(g)} viewBox={`0 0 ${g.cols} ${g.rows}`} preserveAspectRatio="none" aria-hidden="true" data-testid="light-glow">

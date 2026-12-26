@@ -132,7 +132,13 @@ function reliefFor(m: StoryMap, dm: boolean): Relief {
     const { dir, i, j } = parseEdge(k);
     return open(i, j) || (dir === 'h' ? open(i, j - 1) : open(i - 1, j));
   });
-  return { heights: Array.from(r.heights, (h, n) => (fog[n] ? h : '.')).join(''), ramps: Object.fromEntries(ramps) };
+  // runde Ecken nur, wo alle Felder drumherum erkundet sind; bis dahin rechnet der Browser mit der eckigen Kante
+  const arcs = r.arcs?.filter((a) => {
+    const n = Math.ceil(a.r);
+    for (let v = -1; v < n; v++) for (let u = -1; u < n; u++) if (!open(a.sx > 0 ? a.x + u : a.x - 1 - u, a.sy > 0 ? a.y + v : a.y - 1 - v)) return false;
+    return true;
+  });
+  return { heights: Array.from(r.heights, (h, n) => (fog[n] ? h : '.')).join(''), ramps: Object.fromEntries(ramps), arcs };
 }
 
 const leversOf = (m: StoryMap): MapLeverDto[] => {

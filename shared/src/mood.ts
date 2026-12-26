@@ -209,29 +209,31 @@ export function drawRoof(p: MapPlan, r: Roofed, b: Building, walls: MapWall[]): 
   }
   const [base, row, tile] = ROOFS[roofKind(p, b)], thatch = tile < 0.1;
   const W = Math.round(w * px), H = Math.round(h * px), data = new Uint8ClampedArray(W * H * 4);
+  /** Eigene Dachfläche mit Grat dazwischen? Die kurzen Stücke einer runden Mauer gehen dagegen fließend ineinander über */
+  const apart = (a: Side, c: Side) => a.line !== c.line && a.nx * c.nx + a.ny * c.ny < 0.75;
   /** Seiten, die für ein Feld überhaupt in Frage kommen: höchstens eine Felddiagonale weiter weg als die zweitnächste Linie */
   const near = Array.from({ length: w * h }, (_, n) => {
     const mx = x0 + (n % w) + 0.5, my = y0 + Math.floor(n / w) + 0.5;
     const list = sides.map((s) => { const t = Math.max(0, Math.min(s.len, (mx - s.ax) * s.ux + (my - s.ay) * s.uy)); return { s, d: Math.hypot(mx - s.ax - s.ux * t, my - s.ay - s.uy * t) }; }).sort((a, c) => a.d - c.d);
-    const far = (list.find((x) => x.s.line !== list[0].s.line)?.d ?? Infinity) + 1.45;
+    const far = (list.find((x) => apart(x.s, list[0].s))?.d ?? Infinity) + 1.45;
     return list.filter((x) => x.d <= far).map((x) => x.s);
   });
+  const dist = new Float64Array(sides.length);
   for (let y = 0; y < H; y++)
     for (let x = 0; x < W; x++) {
       const sidesHere = near[Math.min(h - 1, Math.floor((y + 0.5) / px)) * w + Math.min(w - 1, Math.floor((x + 0.5) / px))];
       const X = x0 + (x + 0.5) / px, Y = y0 + (y + 0.5) / px;
       let d1 = Infinity, d2 = Infinity, s1: Side | null = null, t1 = 0;
-      for (const s of sidesHere) {
-        const rx = X - s.ax, ry = Y - s.ay, t = rx * s.ux + ry * s.uy, c = Math.max(0, Math.min(s.len, t));
+      for (let n = 0; n < sidesHere.length; n++) {
+        const s = sidesHere[n], rx = X - s.ax, ry = Y - s.ay, t = rx * s.ux + ry * s.uy, c = Math.max(0, Math.min(s.len, t));
         const d = Math.hypot(rx - s.ux * c, ry - s.uy * c);
         // an Ecken entscheidet, vor welcher Mauer der Punkt wirklich liegt
         const e = d + (t < 0 || t > s.len ? 1e-3 : 0);
-        if (e < d1) {
-          if (s1 && s1.line !== s.line) d2 = d1;
-          [d1, s1, t1] = [e, s, t];
-        } else if (s1 && s.line !== s1.line && e < d2) d2 = e;
+        dist[n] = e;
+        if (e < d1) [d1, s1, t1] = [e, s, t];
       }
       if (!s1) continue;
+      for (let n = 0; n < sidesHere.length; n++) if (dist[n] < d2 && apart(sidesHere[n], s1)) d2 = dist[n];
       const ins = inside(X, Y);
       const up = (ins ? d1 : -d1) + EAVES;
       if (up <= 0) continue;

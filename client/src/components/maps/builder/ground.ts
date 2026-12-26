@@ -1,5 +1,5 @@
-import { OUTSIDE, THINGS, findRooms, floorAt, floorAtPoint, isBody, isLow, isThingType, planGrid, sizeOf, thingInfo, type Floor, type MapPlan, type MapWall } from '@zauberbuch/shared';
-import { S, canvas, circle, pick, rng, type Ctx } from './sketch';
+import { OUTSIDE, THINGS, findRooms, floorAt, floorAtPoint, isBody, isLow, isThingType, nooksIn, inNook, wallArcs, beyond, planGrid, sizeOf, thingInfo, type Floor, type MapPlan, type MapWall } from '@zauberbuch/shared';
+import { S, canvas, circle, nookPath, pick, rng, spareNooks, type Ctx } from './sketch';
 import { isWet } from './tiles';
 
 /**
@@ -30,7 +30,7 @@ function tones(c: Ctx, p: MapPlan) {
   const cv = canvas(W, H), x = cv.getContext('2d')!, img = x.createImageData(W, H);
   for (let j = 0; j < H; j++)
     for (let i = 0; i < W; i++) {
-      const u = (i + 0.5) / q, v = (j + 0.5) / q, f = p.cuts[`${Math.floor(u)},${Math.floor(v)}`] ? floorAtPoint(p, u, v) : floorAt(p, Math.floor(u), Math.floor(v));
+      const u = (i + 0.5) / q, v = (j + 0.5) / q, f = p.cuts[`${Math.floor(u)},${Math.floor(v)}`] || nooksIn(p, Math.floor(u), Math.floor(v)).length ? floorAtPoint(p, u, v) : floorAt(p, Math.floor(u), Math.floor(v));
       const d = (lushAt(u, v) - 0.5) * (VARY[f] ?? 0);
       if (!d) continue;
       const green = f === 'g';
@@ -41,7 +41,7 @@ function tones(c: Ctx, p: MapPlan) {
   c.save();
   // weiche Übergänge nicht über Ufer laufen lassen
   c.beginPath();
-  for (let j = 0; j < p.rows; j++) for (let i = 0; i < p.cols; i++) if (!isWet(floorAt(p, i, j)) && !p.cuts[`${i},${j}`]) c.rect(i * S, j * S, S, S);
+  for (let j = 0; j < p.rows; j++) for (let i = 0; i < p.cols; i++) if (!isWet(floorAt(p, i, j)) && !p.cuts[`${i},${j}`] && !nooksIn(p, i, j).some((n) => isWet(n.floor))) c.rect(i * S, j * S, S, S);
   c.clip();
   c.imageSmoothingQuality = 'high';
   c.drawImage(cv, 0, 0, p.cols * S, p.rows * S);
@@ -100,7 +100,7 @@ function details(c: Ctx, p: MapPlan) {
     for (let i = 0; i < p.cols; i++) {
       const f = floorAt(p, i, j);
       if (f === '.' || isWet(f)) continue;
-      const r = rng(i * 7919 + j * 104729 + 5), X = i * S, Y = j * S, cut = !!p.cuts[`${i},${j}`];
+      const r = rng(i * 7919 + j * 104729 + 5), X = i * S, Y = j * S, cut = !!p.cuts[`${i},${j}`] || nooksIn(p, i, j).length > 0;
       /** Stelle im Feld; auf schräg geteilten Feldern nur, wo wirklich dieser Boden liegt */
       const spot = (m = 5): [number, number] | null => {
         const x = X + m + r() * (S - 2 * m), y = Y + m + r() * (S - 2 * m);
@@ -215,14 +215,24 @@ const SUN = { x: 0.64, y: 0.76 };
 /** Schlagschatten von Mauern, Bäumen und Felsen, nur unter freiem Himmel */
 export function sunShadows(c: Ctx, p: MapPlan, walls: MapWall[]) {
   const rooms = findRooms(planGrid(p), walls), sky = new Path2D();
+  const arcs = wallArcs(p);
   let any = false;
   for (let j = 0; j < p.rows; j++)
     for (let i = 0; i < p.cols; i++) {
-      if (rooms.cells[j * p.cols + i] !== OUTSIDE || floorAt(p, i, j) === '.') continue;
+      // an runden Mauerecken zählt der Teil des Felds diesseits des Bogens
+      const bend = arcs.find((a) => inNook(a, { x: i + 0.5, y: j + 0.5 }));
+      const room = bend ? rooms.at({ x: i + (bend.sx > 0 ? 0.97 : 0.03), y: j + (bend.sy > 0 ? 0.97 : 0.03) }) : rooms.cells[j * p.cols + i];
+      if (room !== OUTSIDE || floorAt(p, i, j) === '.') continue;
       sky.rect(i * S, j * S, S, S);
       any = true;
     }
   if (!any) return;
+  // runde Mauerecken: der Zwickel gehört zur anderen Seite
+  const under = (a: (typeof arcs)[number]) => {
+    const [i, j] = beyond(a);
+    return i >= 0 && j >= 0 && i < p.cols && j < p.rows && rooms.cells[j * p.cols + i] === OUTSIDE && floorAt(p, i, j) !== '.';
+  };
+  for (const a of arcs) if (under(a)) nookPath(a, sky);
   const q = 14, cv = canvas(p.cols * q, p.rows * q), x = cv.getContext('2d')!;
   stroke(x, 0.23 * q, '#0c1024');
   x.fillStyle = '#0c1024';
@@ -247,6 +257,7 @@ export function sunShadows(c: Ctx, p: MapPlan, walls: MapWall[]) {
   }
   c.save();
   c.clip(sky);
+  spareNooks(c, arcs.filter((a) => !under(a)), p.cols, p.rows);
   c.globalAlpha = 0.38;
   c.imageSmoothingQuality = 'high';
   c.drawImage(cv, 0, 0, p.cols * S, p.rows * S);
