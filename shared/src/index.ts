@@ -62,6 +62,8 @@ export * from './roofs';
 export * from './planPiece';
 export * from './mapResize';
 export * from './dungeon';
+export * from './scatter';
+export * from './outdoors';
 export * from './builtInSites';
 export * from './letters';
 export * from './mood';

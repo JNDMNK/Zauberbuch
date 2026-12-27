@@ -1,13 +1,13 @@
 import { useMemo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BUILT_IN_GROUPS, FLOORS, RAMP_KINDS, THING_TYPES, WALL_STYLE_KEYS, type Floor, type MapPlan, type RampKind, type RoomTemplateDto, type StartSide, type WallStyle } from '@zauberbuch/shared';
-import { Bomb, BrickWall, Copy, DoorClosed, Eraser, Fence, Flag, House, KeyRound, LayoutTemplate, Mail, MousePointer2, Mountain, Scaling, Signpost, SquareDashed, SquareRoundCorner, StickyNote, VenetianMask, Grid2x2 } from 'lucide-react';
+import { Bomb, BrickWall, Copy, DoorClosed, Eraser, Fence, Flag, House, KeyRound, LayoutTemplate, Mail, MousePointer2, Mountain, Scaling, Signpost, SquareDashed, SquareRoundCorner, StickyNote, Trees, VenetianMask, Grid2x2 } from 'lucide-react';
 import { Swatch, ThingSwatch, Tile, matchScore, useThingName, useThingScore } from './controls';
 import { floorSwatch, wallSwatch } from './paint';
 
 /** was ein Treffer der Suche einstellt */
 export type Found =
-  | { kind: 'tool'; tool: 'pick' | 'room' | 'roof' | 'select' | 'resize' | 'erase' | 'height' }
+  | { kind: 'tool'; tool: 'pick' | 'room' | 'roof' | 'select' | 'resize' | 'erase' | 'height' | 'scatter' }
   | { kind: 'opening'; edge: 'wall' | 'round' | 'door' | 'gate' | 'secret' | 'window' | 'lock' }
   | { kind: 'rise'; rise: RampKind }
   | { kind: 'mark'; mark: 'trap' | 'note' | 'letter' | 'way' | StartSide }
@@ -16,7 +16,7 @@ export type Found =
   | { kind: 'room'; make: () => MapPlan; id: string | null }
   | { kind: 'thing'; type: string };
 type Hit = { key: string; name: string; words: string; found: Found; pic: ReactNode };
-const TOOLS = { pick: MousePointer2, room: SquareDashed, roof: House, select: Copy, resize: Scaling, erase: Eraser, height: Mountain } as const;
+const TOOLS = { pick: MousePointer2, room: SquareDashed, roof: House, select: Copy, resize: Scaling, erase: Eraser, height: Mountain, scatter: Trees } as const;
 const OPENINGS = { wall: BrickWall, round: SquareRoundCorner, door: DoorClosed, gate: Fence, secret: VenetianMask, window: Grid2x2, lock: KeyRound } as const;
 const MARKS = { trap: Bomb, note: StickyNote, letter: Mail, way: Signpost, party: Flag, foe: Flag } as const;
 
@@ -29,7 +29,7 @@ export function FindResults({ q, own, types, rooms, onPick }: { q: string; own: 
   const thingScore = useThingScore(own);
   const fixed = useMemo<Hit[]>(() => {
     const icon = (I: typeof House) => <span className="grid h-11 w-11 place-items-center"><I className="h-6 w-6" /></span>;
-    const toolName = { pick: b('toolGroups.pick'), room: b('modes.room'), roof: b('tools.roof'), select: b('modes.select'), resize: b('resize.title'), erase: b('tools.erase'), height: b('tools.height') };
+    const toolName = { pick: b('toolGroups.pick'), room: b('modes.room'), roof: b('tools.roof'), select: b('modes.select'), resize: b('resize.title'), erase: b('tools.erase'), height: b('tools.height'), scatter: b('tools.scatter') };
     const edgeName = (k: keyof typeof OPENINGS) => (k === 'lock' ? b('lock') : k === 'round' ? b('roundCorner') : t(`maps.wallModes.${k}`));
     const markName = { trap: t('maps.trap.trap'), note: t('maps.mapNote.note'), letter: t('letters.letterOrNote'), way: t('maps.link.link'), party: t('maps.start.party'), foe: t('maps.start.foe') };
     const keys = <K extends string>(o: Record<K, unknown>) => Object.keys(o) as K[];

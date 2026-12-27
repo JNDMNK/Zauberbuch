@@ -845,8 +845,8 @@ DM: A Aufdecken · H Verdecken · N Markierung, in der Vorbereitung zusätzlich 
 Die offene Karte steht in der Adresse: Nach dem Neuladen und nach einem Wechsel in einen anderen Bereich ist sie wieder da.
 
 **Neue Karte:** Im **DM-Bereich → Karten** legt **„Neue Karte“** fest, woher die Karte kommt: **„Karte hochladen“** nimmt
-ein fertiges Bild (Dungeon-, Stadt- oder Weltkarte), **„Selbst bauen“** öffnet den Karten-Editor, **„Dungeon auswürfeln“**
-erzeugt eine fertige Karte zum Weiterbauen.
+ein fertiges Bild (Dungeon-, Stadt- oder Weltkarte), **„Selbst bauen“** öffnet den Karten-Editor, **„Karte auswürfeln“**
+erzeugt einen Dungeon, eine Wildnis oder ein Dorf zum Weiterbauen.
 
 **Karten-Editor:** Start mit leerer Karte (16 × 12 bis 50 × 36 Felder, Untergrund wählbar) oder einem Beispiel
 (Taverne, Gruft, Felsenpass). Es gibt sechs Werkzeuge (Tasten 1 bis 6): **Auswählen, Raum, Mauern & Türen, Boden &
@@ -892,6 +892,11 @@ Werkzeugen wieder auf. Die Lupe öffnet die Suche, das „?“ die Erklärung zu
   „Räume sind überdacht“ in den Karten-Einstellungen.
 - **Objekte:** 192 Möbel, Behälter, Lichter, Verlies-, Handwerks-, Natur- und Außenobjekte aufstellen, drehen (R),
   verschieben, löschen (Entf). Gruppen grenzen die Auswahl ein.
+- **Verstreuen** (bei „Objekte“): Der Pinsel (1 × 1 bis 9 × 9 Felder) verteilt beim Malen zufällig, was du ankreuzt: Laub-, Herbst-, Nadel- und
+  kahle Bäume, Palmen und Kakteen, Büsche und Farne, Felsen, Blumen und Pilze, locker, mittel oder dicht. Nichts landet auf
+  Dielen oder Pflaster, in Mauern, vor Türen, an Aufgängen oder auf anderen Objekten; Felsen lassen ringsum einen Weg frei.
+  Auf flachem Wasser wachsen mit „Blumen & Pilze“ Schilf und Seerosen. **„Entfernen“** nimmt mit demselben Pinsel alle Pflanzen
+  und Felsen dieser Sorten weg, auch einzeln aufgestellte. Ein Strich ist ein Schritt für „Rückgängig“.
 - **Truhen füllen:** eine Truhe (Fass, Schrank …) antippen, **„Befüllen“** wählen und Münzen, Gegenstände und Notiz
   eintragen. Ein goldener Punkt zeigt befüllte Behälter. Es ist derselbe Inhalt wie in der Kartenansicht; nimmt dort
   jemand etwas heraus, während der Editor offen ist, bleibt der Stand vom Spieltisch.
@@ -943,11 +948,18 @@ Werkzeugen wieder auf. Die Lupe öffnet die Suche, das „?“ die Erklärung zu
   Ergänztes und Wege von anderen Karten mit; Figuren und Nadeln außerhalb landen am Rand.
 - Zwei Finger oder das Mausrad zoomen immer, zwei Finger verschieben die Karte bei jedem Werkzeug. **Strg/⌘ + Z** macht rückgängig.
 
-**Dungeon auswürfeln:** Name, Größe und Stil wählen (**Verlies, Gruft, Kanalisation, Höhle**), „Neu würfeln“, bis die
-Vorschau gefällt, dann „Im Editor öffnen“. Räume, Gänge, Türen, Licht und Einrichtung sind gesetzt, dazu ein Eingang und
-möglichst weit davon eine Schatzkammer, manchmal hinter einer Geheimtür. Jeder Raum ist erreichbar. Mit **„Raumvorlagen
-einbauen“** kommen eigene Vorlagen dazu (flache, zusammenhängende Räume bis zur halben Kartengröße, höchstens 14 × 14).
-Gespeichert wird erst mit „Speichern“ oder „Fertig“.
+**Karte auswürfeln:** Dungeon, Wildnis oder Dorf, dazu Name, Größe und Stil wählen, „Neu würfeln“, bis die Vorschau gefällt,
+dann „Im Editor öffnen“. Alles ist zu Fuß erreichbar. Gespeichert wird erst mit „Speichern“ oder „Fertig“.
+
+- **Dungeon** (**Verlies, Gruft, Kanalisation, Höhle**): Räume, Gänge, Türen, Licht und Einrichtung sind gesetzt, dazu ein
+  Eingang und möglichst weit davon eine Schatzkammer, manchmal hinter einer Geheimtür. Mit **„Raumvorlagen einbauen“** kommen
+  eigene Vorlagen dazu (flache, zusammenhängende Räume bis zur halben Kartengröße, höchstens 14 × 14).
+- **Wildnis** (**Wald, Herbstwald, Gebirge, Sumpf, Schneeland, Wüste**): Bewuchs locker, mittel oder dicht, auf Wunsch mit **Weg**
+  und **Fluss** (wo sie sich kreuzen, liegt eine Brücke). Dazu kommen Fundorte wie Lager, Ruine, Steinkreis, Teich, Gräber
+  oder eine Hütte. Das Gebirge hat Höhenstufen mit Rampen, Treppen und Kletterstellen.
+- **Dorf** (**Bauerndorf, Fischerdorf, Schneedorf, Wüstendorf**): Häuser mit Türen, Fenstern, Dach und Einrichtung an Straßen und einem
+  Platz mit Brunnen (Feuer, Springbrunnen) und schwarzem Brett. Auf Karten ab 24 × 17 stehen je nach Platz auch Taverne, Schmiede, Laden
+  und Kapelle, dazu Scheunen, Felder und Weiden; am Fischerdorf liegen Steg und Boote. **„Palisade mit Toren“** umzäunt es.
 
 **Speichern und Entwürfe:** **„Speichern“** (Strg/⌘ + S) sichert die Karte und lässt den Editor offen, **„Fertig“** zeigt
 die Übersicht und schließt ihn. Wer mit ungespeicherten Änderungen geht, auch über „Zurück“ im Browser, wird gefragt.
