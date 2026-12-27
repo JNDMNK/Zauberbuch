@@ -1,5 +1,21 @@
 [
   {
+    "version": "2.23.0",
+    "date": "2026-12-27",
+    "de": [
+      "Kampf als DM: Wer am Zug ist, steht oben, alle anderen als schmale Zeilen",
+      "Kürzerer Kopf im laufenden Kampf, die Schwierigkeit steht nur vor dem Start",
+      "Handy: feste Leiste unten mit „Nächster Zug“ und Rückgängig",
+      "Behoben: „Nebeneinander“ war am Handy viel zu breit"
+    ],
+    "en": [
+      "Combat for DMs: whoever is up is on top, everyone else is a slim row",
+      "Shorter header during combat, difficulty is only shown before the start",
+      "Phone: fixed bar at the bottom with “Next turn” and undo",
+      "Fixed: the side-by-side view was far too wide on phones"
+    ]
+  },
+  {
     "version": "2.22.0",
     "date": "2026-12-27",
     "de": [

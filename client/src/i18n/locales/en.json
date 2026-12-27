@@ -1157,6 +1157,13 @@
     },
     "menuRound": "Round",
     "menuAdd": "Add",
+    "row": {
+      "open": "Expand card",
+      "close": "Collapse card",
+      "next": "Up next",
+      "others": "Everyone else",
+      "planned": "Turn planned"
+    },
     "menuCombat": "Encounter",
     "settings": "Encounter settings",
     "wrapUp": "Encounter ended – distribute loot and experience?",

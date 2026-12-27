@@ -93,6 +93,12 @@ test('Gruft: Startplätze ändern, Kampf stellt auf, Hinterhalt aufdecken, Feuer
     await shot(page, 'verborgen');
   }
 
+  // im laufenden Kampf sind alle anderen schmale Zeilen: aufklappen, dann aufdecken
+  for (const n of [1, 2]) {
+    const row = page.getByTestId('combat-rows').getByRole('article', { name: `Ghul ${n}` }).locator('button[aria-expanded=false]').first();
+    if ((await row.count()) && !(await page.getByRole('article', { name: `Ghul ${n}` }).getByTestId('reveal').count())) await row.click();
+  }
+  await expect(page.getByTestId('reveal')).toHaveCount(2);
   await page.getByTestId('reveal').first().click();
   await expect(page.getByTestId('reveal')).toHaveCount(1);
   await expect(p.getByRole('article', { name: /Ghul/ })).toHaveCount(1);

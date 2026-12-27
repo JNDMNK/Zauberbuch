@@ -12,7 +12,7 @@ import { resizeImage } from '../sheet/ImageField';
 import { AmbienceEditor } from './Ambience';
 
 /** Inhalt auf die Tisch-Anzeige (TV) schicken */
-export function ShowOnDisplayButton({ storyId, state, dark = false, className = 'btn-secondary !py-1' }: { storyId: string; state: DisplayState; /** Karte liegt noch ganz im Nebel */ dark?: boolean; className?: string }) {
+export function ShowOnDisplayButton({ storyId, state, dark = false, className = 'btn-secondary !py-1', labelClass }: { storyId: string; state: DisplayState; /** Karte liegt noch ganz im Nebel */ dark?: boolean; className?: string; /** z. B. am Handy nur das Symbol */ labelClass?: string }) {
   const { t } = useTranslation();
   const toast = useToast();
   return (
@@ -20,6 +20,7 @@ export function ShowOnDisplayButton({ storyId, state, dark = false, className = 
       type="button"
       className={className}
       title={t('display.showHint')}
+      aria-label={t('display.show')}
       onClick={() =>
         void api.setDisplay(storyId, state).then(
           (r) => (r.path && dark ? toast.show(t('display.shownDark')) : toast.success(r.path ? t('display.shown') : t('display.shownNoLink'))),
@@ -28,7 +29,7 @@ export function ShowOnDisplayButton({ storyId, state, dark = false, className = 
       }
     >
       <Tv className="h-4 w-4" />
-      {t('display.show')}
+      <span className={labelClass}>{t('display.show')}</span>
     </button>
   );
 }
