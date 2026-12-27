@@ -1,5 +1,19 @@
 [
   {
+    "version": "2.15.0",
+    "date": "2026-12-27",
+    "de": [
+      "Monster-Datenbank: kopierten Werteblock einfügen, die App füllt das Formular aus",
+      "Liest Deutsch und Englisch, Regeln von 2014 und 2024, und zeigt, was fehlt",
+      "Angriffe mit „+4 auf Treffer“ und „Angriffswurf: +4“ sind jetzt anklickbar"
+    ],
+    "en": [
+      "Monster database: paste a copied stat block and the app fills in the form",
+      "Reads German and English, 2014 and 2024 rules, and shows what is missing",
+      "Attacks written as “Attack Roll: +4” can now be clicked to roll"
+    ]
+  },
+  {
     "version": "2.14.0",
     "date": "2026-12-27",
     "de": [

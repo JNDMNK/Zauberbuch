@@ -121,6 +121,41 @@ test('Monster-Baukasten: Richtwerte, Angriff und errechneter HG', async ({ page 
   await call(page.request, 'PUT', '/api/stories/active', { storyId: null });
 });
 
+test('Werteblock einfügen: Text füllt das Monster-Formular', async ({ page }) => {
+  failOnPageErrors(page);
+  await login(page, ADMIN.username, ADMIN.password);
+  const { story } = await storyWithPlayer(page, unique('Einfügen '));
+  await call(page.request, 'PUT', '/api/stories/active', { storyId: story.id });
+  await page.goto('/combat/bestiary');
+  await page.getByRole('button', { name: 'Neues Monster' }).click();
+  const paste = page.getByTestId('statblock-paste');
+  await paste.getByRole('button', { name: /Werteblock einfügen/ }).click();
+  const box = page.locator('#b-paste');
+  await box.fill('Nur eine Notiz über Wölfe');
+  await expect(paste).toContainText('kein Werteblock zu erkennen');
+  await expect(paste.getByRole('button', { name: 'Formular ausfüllen' })).toBeDisabled();
+  const monster = unique('Höhlenwicht ');
+  await box.fill(
+    `Seite 12\n${monster}\nKleiner Humanoide (Goblinoide), neutral böse\nRüstungsklasse 15 (Lederrüstung, Schild)\nTrefferpunkte 7 (2W6)\nBewegungsrate 9 m\nSTR GES KON INT WEI CHA\n8 (−1) 14 (+2) 10 (+0) 10 (+0) 8 (−1) 8 (−1)\nFertigkeiten Heimlichkeit +6\nHerausforderungsgrad 1/4 (50 EP)\nFlink. Der Wicht kann sich als Bonus-\naktion zurückziehen.\nAKTIONEN\nKrummsäbel. Nahkampfwaffenangriff: +4 auf Treffer, Reichweite 1,5 m, ein\nZiel. Treffer: 5 (1W6 + 2) Hiebschaden.`,
+  );
+  await expect(page.getByTestId('statblock-paste-result')).toContainText('Seite 12');
+  await shot(page, '6-einfuegen');
+  await paste.getByRole('button', { name: 'Formular ausfüllen' }).click();
+  await expect(paste).toContainText('Das Formular ist ausgefüllt');
+  await expect(page.locator('#b-name')).toHaveValue(monster);
+  await expect(page.locator('#b-ac')).toHaveValue('15');
+  await expect(page.locator('#b-hp')).toHaveValue('7');
+  await expect(page.locator('#st-size')).toHaveValue('small');
+  await expect(page.locator('#st-ab-dex')).toHaveValue('14');
+  await expect(page.locator('#st-cr')).toHaveValue('1/4');
+  await shot(page, '6-ausgefuellt');
+  await page.getByRole('button', { name: 'Speichern', exact: true }).click();
+  await page.getByRole('button', { name: monster, exact: true }).click();
+  await expect(page.getByRole('dialog')).toContainText('+4 auf Treffer, Reichweite 1,5 m, ein Ziel. Treffer: 5 (1W6 + 2) Hiebschaden.');
+  await shot(page, '6-werteblock');
+  await call(page.request, 'PUT', '/api/stories/active', { storyId: null });
+});
+
 test('Vorbereitungs-Check und Papierkorb: gelöschte Karte fällt auf und kommt zurück', async ({ page }) => {
   failOnPageErrors(page);
   await login(page, ADMIN.username, ADMIN.password);
