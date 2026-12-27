@@ -46,6 +46,7 @@ import { ConfirmDialog } from '../components/ConfirmDialog';
 import { Modal } from '../components/Modal';
 import { TurnPlanBox } from '../components/combat/TurnPlan';
 import { CombatantCard } from '../components/combat/CombatantCard';
+import { CombatRow } from '../components/combat/CombatRow';
 import { MapViewer, type TokenCombatInfo } from '../components/maps/MapViewer';
 import { HazardBox } from '../components/maps/HazardBox';
 import { ClockStrip } from '../components/clocks/ClockStrip';
@@ -92,6 +93,8 @@ export function EncounterPage() {
   const [dialog, setDialog] = useState<'players' | 'monster' | 'ally' | 'rename' | 'xp' | 'loot' | 'display' | 'save' | 'group' | 'random' | 'templates' | null>(null);
   /** Mitlaufende Zug-Leiste: erscheint, sobald Runde/Zug oben aus dem Bild gescrollt sind */
   const roundBox = useRef<HTMLDivElement>(null);
+  /** im laufenden Kampf hat der DM einen anderen Kopf, dann neu beobachten */
+  const inTurns = !!enc?.canManage && !enc.ended && !!enc.turnCombatantId;
   const [stuck, setStuck] = useState(false);
   const [headerH, setHeaderH] = useState(0);
   useEffect(() => {
@@ -112,7 +115,7 @@ export function EncounterPage() {
       window.removeEventListener('resize', measure);
       io?.disconnect();
     };
-  }, [!enc]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [!enc, inTurns]); // eslint-disable-line react-hooks/exhaustive-deps
   /** Hinweis nach „Kampf beenden“: Beute und EP nicht vergessen */
   const [wrapUp, setWrapUp] = useState(false);
   const [confirm, setConfirm] = useState<{ kind: 'encounter' } | { kind: 'place' } | { kind: 'combatant'; c: CombatantDto } | null>(null);
@@ -183,6 +186,37 @@ export function EncounterPage() {
   };
 
   const sorted = useMemo(() => (enc ? [...enc.combatants].sort(sort === 'alpha' ? compareByName : compareByInitiative) : []), [enc, sort]);
+
+  /** laufender Kampf aus Sicht des DM: wer am Zug ist steht oben, alle anderen als schmale Zeilen */
+  const running = enc?.canManage && !enc.ended ? (enc.combatants.find((c) => c.id === enc.turnCombatantId) ?? null) : null;
+  /** alle außer dem am Zug: ab dem Nächsten in der Reihenfolge (oder alphabetisch), besiegte Monster zuletzt */
+  const others = useMemo(() => {
+    if (!running) return [];
+    const at = sorted.indexOf(running);
+    const list = sort === 'alpha' ? sorted.filter((c) => c !== running) : [...sorted.slice(at + 1), ...sorted.slice(0, at)];
+    const defeated = (c: CombatantDto) => c.kind !== 'character' && c.status === 'down';
+    return [...list.filter((c) => !defeated(c)), ...list.filter(defeated)];
+  }, [running, sorted, sort]);
+  /** aufgeklappte Zeilen */
+  const [openRows, setOpenRows] = useState<ReadonlySet<string>>(new Set());
+  const toggleRow = (id: string, open: boolean) =>
+    setOpenRows((prev) => {
+      const next = new Set(prev);
+      if (open) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  // Zugwechsel: ist die Karte oben aus dem Bild gescrollt, wieder zu ihr zurück
+  const activeBox = useRef<HTMLDivElement>(null);
+  const lastTurn = useRef<string | null>(null);
+  useEffect(() => {
+    const id = running?.id ?? null;
+    const changed = !!lastTurn.current && !!id && lastTurn.current !== id;
+    lastTurn.current = id;
+    const el = activeBox.current;
+    if (changed && el && el.getBoundingClientRect().top < headerH) el.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [running?.id]);
 
   const showNotices = useCombatNotices();
 
@@ -319,9 +353,10 @@ export function EncounterPage() {
     enabled: !!enc?.canManage && !enc.ended && enc.combatants.length > 0,
     target: hkTarget?.name ?? null,
     onMoveTarget: (dir) => {
-      if (!sorted.length) return;
-      const idx = hkTarget ? sorted.findIndex((c) => c.id === hkTarget.id) : -1;
-      const next = sorted[(idx + dir + sorted.length) % sorted.length];
+      const list = running ? [running, ...others] : sorted;
+      if (!list.length) return;
+      const idx = hkTarget ? list.findIndex((c) => c.id === hkTarget.id) : -1;
+      const next = list[(idx + dir + list.length) % list.length];
       setTargetId(next.id);
     },
     onResetTarget: () => setTargetId(null),
@@ -332,7 +367,11 @@ export function EncounterPage() {
       toast.show(t(has ? 'hotkeys.concentrationOff' : 'hotkeys.concentrationOn', { name: hkTarget.name }));
       void act(() => api.updateCombatant(hkTarget.id, { conditions }));
     },
-    onConditions: () => hkTarget && setCondSignal((s) => ({ id: hkTarget.id, n: (s?.n ?? 0) + 1 })),
+    onConditions: () => {
+      if (!hkTarget) return;
+      toggleRow(hkTarget.id, true);
+      setCondSignal((s) => ({ id: hkTarget.id, n: (s?.n ?? 0) + 1 }));
+    },
     onUndo: () => void undoLast(),
     onNext: () => enc && void act(() => api.encounterTurn(enc.id, 1)),
     onPrev: () => enc && hkCurrent && void act(() => api.encounterTurn(enc.id, -1)),
@@ -389,21 +428,67 @@ export function EncounterPage() {
     }
   };
 
+  const fullCard = (c: CombatantDto, onCollapse?: () => void) => (
+    <CombatantCard
+      key={c.id}
+      onCollapse={onCollapse}
+      c={c}
+      active={c.id === enc.turnCombatantId}
+      targeted={manage && !!targetId && c.id === targetId}
+      onDeathSave={(input) => act(() => api.deathSave(c.id, input))}
+      openConditions={condSignal?.id === c.id ? condSignal.n : 0}
+      manage={manage}
+      onUpdate={(data: CombatantUpdate) => act(() => api.updateCombatant(c.id, data))}
+      onHp={(delta) => act(() => api.combatantHp(c.id, delta))}
+      onTrack={c.canTrack ? (input) => void act(() => api.turnState(c.id, input)) : undefined}
+      planBox={!enc.ended && (c.canPlan || c.plan) ? <TurnPlanBox enc={enc} c={c} onChange={setEnc} /> : undefined}
+      onRemove={() => setConfirm({ kind: 'combatant', c })}
+      onRoll={manage && c.kind !== 'character' ? monsterRoll(c.name) : undefined}
+      onInspire={
+        manage && c.kind === 'character' && c.characterId
+          ? async (value) => {
+              const reason = value ? window.prompt(t('inspiration.reasonPrompt')) : '';
+              if (reason === null) return;
+              try {
+                await api.setInspiration(c.characterId!, value, reason.trim());
+                toast.success(t(value ? 'inspiration.granted' : 'inspiration.removed'));
+              } catch (err) {
+                toast.error(errorMessage(t, err));
+              }
+            }
+          : undefined
+      }
+      onOpenCard={
+        manage && c.templateId
+          ? () => {
+              setCard({ name: c.name, template: null, error: null });
+              api
+                .monsterTemplate(enc.storyId, c.templateId!)
+                .then((r) => setCard((x) => (x ? { ...x, template: r.template } : x)))
+                .catch((error) => setCard((x) => (x ? { ...x, error } : x)));
+            }
+          : undefined
+      }
+    />
+  );
+
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center gap-3">
-        <Link to={listPath} className="btn-ghost mr-auto !px-2">
-          <ArrowLeft className="h-4 w-4" />
-          {t('combat.backToList')}
-        </Link>
-      </div>
+    <div className={running ? 'space-y-4' : 'space-y-5'}>
+      {!running && (
+        <div className="flex flex-wrap items-center gap-3">
+          <Link to={listPath} className="btn-ghost mr-auto !px-2">
+            <ArrowLeft className="h-4 w-4" />
+            {t('combat.backToList')}
+          </Link>
+        </div>
+      )}
       {/* der DM hat die Leiste schon über dem Kampf */}
       {!manage && <ClockStrip storyId={enc.storyId} />}
 
       {stuck &&
         createPortal(
         // direkt am <body>, sonst verschiebt ein Eltern-Element mit Transformation die feste Position (Spalt unter dem Kopf)
-        <div className="turn-bar-in fixed inset-x-0 z-[39] border-b border-parchment-400/60 bg-parchment-100/90 shadow-sm backdrop-blur dark:border-night-700 dark:bg-night-900/90" style={{ top: headerH }} data-screen-edge="top" data-testid="turn-bar">
+        <div className={`turn-bar-in fixed inset-x-0 z-[39] ${running ? 'hidden md:block' : ''} border-b border-parchment-400/60 bg-parchment-100/90 shadow-sm backdrop-blur dark:border-night-700 dark:bg-night-900/90`} style={{ top: headerH }} data-screen-edge="top" data-testid="turn-bar">
           <div className="mx-auto flex max-w-[2200px] flex-wrap items-center gap-x-4 gap-y-1 py-1.5 pl-[calc(1rem+var(--sal))] pr-[calc(1rem+var(--sar))] text-sm">
             <span className="hidden truncate font-display font-bold sm:inline">{enc.name}</span>
             <span className="inline-flex items-center gap-2 rounded-full border border-parchment-400/70 bg-parchment-50/80 px-3 py-0.5 dark:border-night-700 dark:bg-night-800/80">
@@ -439,48 +524,66 @@ export function EncounterPage() {
         document.body,
       )}
 
-      <div className="flex flex-wrap items-start gap-3">
-        <div className="min-w-0 flex-1 basis-72">
-          <h1 className="flex items-center gap-2 break-words text-3xl font-bold">
-            {enc.name}
-            {manage && (
-              <button type="button" className="btn-icon" onClick={() => setDialog('rename')} title={t('combat.rename')} aria-label={t('combat.rename')}>
-                <Pencil className="h-4 w-4" />
-              </button>
-            )}
-          </h1>
-          <p className="text-parchment-700 dark:text-parchment-400">
-            {enc.storyName}
-            {enc.ended && <span className="badge ml-2 bg-parchment-200 text-parchment-900 dark:bg-night-700 dark:text-parchment-200">{t('combat.endedBadge')}</span>}
-          </p>
-        </div>
-        <div ref={roundBox} className="parchment flex items-center gap-3 px-4 py-2">
-          <div className="text-center">
-            <p className="sheet-label">{t('combat.round')}</p>
-            <p className="font-display text-2xl font-bold tabular-nums">{enc.round}</p>
+      {!running && (
+        <>
+          <div className="flex flex-wrap items-start gap-3">
+            <div className="min-w-0 flex-1 basis-72">
+              <h1 className="flex items-center gap-2 break-words text-3xl font-bold">
+                {enc.name}
+                {manage && (
+                  <button type="button" className="btn-icon" onClick={() => setDialog('rename')} title={t('combat.rename')} aria-label={t('combat.rename')}>
+                    <Pencil className="h-4 w-4" />
+                  </button>
+                )}
+              </h1>
+              <p className="text-parchment-700 dark:text-parchment-400">
+                {enc.storyName}
+                {enc.ended && <span className="badge ml-2 bg-parchment-200 text-parchment-900 dark:bg-night-700 dark:text-parchment-200">{t('combat.endedBadge')}</span>}
+              </p>
+            </div>
+            <div ref={roundBox} className="parchment flex items-center gap-3 px-4 py-2">
+              <div className="text-center">
+                <p className="sheet-label">{t('combat.round')}</p>
+                <p className="font-display text-2xl font-bold tabular-nums">{enc.round}</p>
+              </div>
+              <div className="border-l border-parchment-300 pl-3 text-center dark:border-night-700" title={t('combat.timeHint')}>
+                <p className="sheet-label">{t('combat.time')}</p>
+                <p className="font-display text-2xl font-bold tabular-nums">{formatCombatTime(enc.round * SECONDS_PER_ROUND)}</p>
+              </div>
+              <div className="min-w-[8rem] border-l border-parchment-300 pl-3 dark:border-night-700">
+                <p className="sheet-label">{t('combat.currentTurn')}</p>
+                <p className="font-display font-bold">{current?.name ?? '—'}</p>
+              </div>
+            </div>
           </div>
-          <div className="border-l border-parchment-300 pl-3 text-center dark:border-night-700" title={t('combat.timeHint')}>
-            <p className="sheet-label">{t('combat.time')}</p>
-            <p className="font-display text-2xl font-bold tabular-nums">{formatCombatTime(enc.round * SECONDS_PER_ROUND)}</p>
-          </div>
-          <div className="min-w-[8rem] border-l border-parchment-300 pl-3 dark:border-night-700">
-            <p className="sheet-label">{t('combat.currentTurn')}</p>
-            <p className="font-display font-bold">{current?.name ?? '—'}</p>
-          </div>
-        </div>
-      </div>
 
-      <p className="-mt-2 hidden text-right text-xs text-parchment-700 sm:block dark:text-parchment-400">{t('combat.timeScale', { time: formatCombatTime(enc.round * SECONDS_PER_ROUND), round: enc.round })}</p>
+          <p className="-mt-2 hidden text-right text-xs text-parchment-700 sm:block dark:text-parchment-400">{t('combat.timeScale', { time: formatCombatTime(enc.round * SECONDS_PER_ROUND), round: enc.round })}</p>
+        </>
+      )}
 
       {manage && (
-        <div className="flex flex-wrap items-center gap-2">
+        <div className={`flex flex-wrap items-center gap-2 ${running ? '[&_.btn-primary]:!px-3 [&_.btn-primary]:!py-1.5 [&_.btn-secondary]:!px-3 [&_.btn-secondary]:!py-1.5' : ''}`} data-testid="combat-toolbar">
+          {running && (
+            <div ref={roundBox} className="flex w-full min-w-0 items-center gap-2 lg:w-auto lg:max-w-[23rem]">
+              <Link to={listPath} className="btn-icon shrink-0" title={t('combat.backToList')} aria-label={t('combat.backToList')}>
+                <ArrowLeft className="h-4 w-4" />
+              </Link>
+              <h1 className="min-w-0 truncate text-xl font-bold" title={enc.name}>
+                {enc.name}
+              </h1>
+              <span className="badge ml-auto shrink-0 whitespace-nowrap bg-parchment-200 text-sm tabular-nums text-parchment-900 lg:ml-0 dark:bg-night-700 dark:text-parchment-200" title={t('combat.timeHint')}>
+                {t('combat.round')} {enc.round} · {formatCombatTime(enc.round * SECONDS_PER_ROUND)}
+              </span>
+            </div>
+          )}
+          {/* im laufenden Kampf stehen Zugwechsel und Rückgängig am Handy in der Leiste unten */}
           {current ? (
             <>
-              <button type="button" className="btn-secondary" onClick={() => act(() => api.encounterTurn(enc.id, -1))} disabled={enc.combatants.length === 0}>
+              <button type="button" className={`btn-secondary ${running ? 'hidden md:inline-flex' : ''}`} onClick={() => act(() => api.encounterTurn(enc.id, -1))} disabled={enc.combatants.length === 0}>
                 <ChevronLeft className="h-4 w-4" />
                 {t('combat.prevTurn')}
               </button>
-              <button type="button" className="btn-primary" onClick={() => act(() => api.encounterTurn(enc.id, 1))} disabled={enc.combatants.length === 0}>
+              <button type="button" className={`btn-primary ${running ? 'hidden md:inline-flex' : ''}`} onClick={() => act(() => api.encounterTurn(enc.id, 1))} disabled={enc.combatants.length === 0}>
                 {t('combat.nextTurn')}
                 <ChevronRight className="h-4 w-4" />
               </button>
@@ -492,10 +595,10 @@ export function EncounterPage() {
             </button>
           )}
           {enc.undo && (
-            <button type="button" className="btn-secondary max-w-full" onClick={() => void undoLast()} disabled={undoing} title={t('undo.title', { what: undoText(t, enc.undo) })} data-testid="undo">
+            <button type="button" className={`btn-secondary max-w-full ${running ? 'hidden md:inline-flex' : ''}`} onClick={() => void undoLast()} disabled={undoing} title={t('undo.title', { what: undoText(t, enc.undo) })} data-testid="undo">
               <Undo2 className="h-4 w-4 shrink-0" />
-              <span className="shrink-0">{t('undo.button')}</span>
-              <span className="hidden max-w-[16rem] truncate text-xs font-normal opacity-80 md:inline">{undoText(t, enc.undo)}</span>
+              <span className={running ? 'sr-only 2xl:not-sr-only' : 'shrink-0'}>{t('undo.button')}</span>
+              {!running && <span className="hidden max-w-[16rem] truncate text-xs font-normal opacity-80 md:inline">{undoText(t, enc.undo)}</span>}
             </button>
           )}
           <DropdownMenu label={t('combat.menuRound')} icon={<RotateCcw className="h-4 w-4" />} labelClass="hidden sm:inline" buttonClass="btn-secondary" align="left">
@@ -551,7 +654,7 @@ export function EncounterPage() {
           </DropdownMenu>
           <div className="flex flex-wrap gap-2 sm:ml-auto">
             {/* mit verknüpfter Karte steckt „Auf Tisch-Anzeige“ im „Zeigen“-Menü der Karte */}
-            {!(linkedMap && mapState === 'ok' && view !== 'cards') && <ShowOnDisplayButton storyId={enc.storyId} state={{ kind: 'combat', id: enc.id }} className="btn-secondary" />}
+            {!(linkedMap && mapState === 'ok' && view !== 'cards') && <ShowOnDisplayButton storyId={enc.storyId} state={{ kind: 'combat', id: enc.id }} className="btn-secondary" labelClass={running ? 'hidden 2xl:inline' : undefined} />}
             <DropdownMenu label={t('combat.menuCombat')} icon={<Flag className="h-4 w-4" />} labelClass="hidden sm:inline" buttonClass="btn-secondary">
               {(close) => (
                 <>
@@ -581,6 +684,12 @@ export function EncounterPage() {
                     <Tv className="h-4 w-4" />
                     {t('display.panel')}
                   </button>
+                  {running && (
+                    <button type="button" role="menuitem" className={MENU_ITEM} onClick={() => (close(), setDialog('rename'))}>
+                      <Pencil className="h-4 w-4" />
+                      {t('combat.rename')}
+                    </button>
+                  )}
                   <hr className="my-1 border-parchment-400/50 dark:border-night-700" />
                   <button type="button" role="menuitem" className={`${MENU_ITEM} text-red-700 dark:text-red-400`} onClick={() => (close(), setConfirm({ kind: 'encounter' }))}>
                     <Trash2 className="h-4 w-4" />
@@ -615,7 +724,8 @@ export function EncounterPage() {
 
       {enc.saveRequest && <SaveRequestPanel enc={enc} manage={manage} onEnc={setEnc} />}
 
-      {manage && enc.combatants.length > 0 && <DifficultyPanel combatants={enc.combatants} />}
+      {/* zum Planen: im laufenden Kampf braucht die Karte den Platz */}
+      {manage && !running && enc.combatants.length > 0 && <DifficultyPanel combatants={enc.combatants} />}
 
       <div className="flex flex-wrap items-center gap-2 text-sm">
         {(manage || enc.mapId) && (
@@ -737,7 +847,7 @@ export function EncounterPage() {
 
       {/* ohne Karte im Bild stehen die Schadensvorschläge über den Kampfkarten */}
       {manage && linkedMap && mapState === 'ok' && view === 'cards' && <HazardBox map={linkedMap} onChange={setLinkedMap} />}
-      <div className={linkedMap && mapState === 'ok' && view === 'split' ? 'grid items-start gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]' : ''}>
+      <div className={linkedMap && mapState === 'ok' && view === 'split' ? 'grid grid-cols-[minmax(0,1fr)] items-start gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]' : ''}>
       {linkedMap && mapState === 'ok' && view !== 'cards' && (
         <div className="xl:sticky xl:top-2">
           <MapViewer
@@ -754,56 +864,35 @@ export function EncounterPage() {
             onChange={setLinkedMap}
             combat={combatInfo}
             selectedCombatantId={targetId}
-            onSelectCombatant={(id) => (manage ? setTargetId(id) : undefined)}
+            onSelectCombatant={(id) => {
+              if (!manage) return;
+              setTargetId(id);
+              toggleRow(id, true);
+            }}
           />
         </div>
       )}
       {linkedMap && mapState === 'ok' && view === 'map' ? null : sorted.length === 0 ? (
         <p className="parchment p-8 text-center text-parchment-700 dark:text-parchment-400">{manage ? t('combat.emptyEditor') : t('combat.emptyUser')}</p>
+      ) : running ? (
+        <div className={`grid min-w-0 grid-cols-[minmax(0,1fr)] items-start gap-4 pt-2 ${linkedMap && mapState === 'ok' && view === 'split' ? '' : 'lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]'}`}>
+          <div ref={activeBox} className="min-w-0 scroll-mt-[calc(8rem+var(--sat))]" data-testid="active-combatant">
+            {fullCard(running)}
+          </div>
+          {others.length > 0 && (
+            <section className="min-w-0 space-y-1.5" aria-label={t(sort === 'alpha' ? 'combat.row.others' : 'combat.row.next')}>
+              <h2 className="sheet-label">{t(sort === 'alpha' ? 'combat.row.others' : 'combat.row.next')}</h2>
+              <ol className="space-y-1.5" data-testid="combat-rows">
+                {others.map((c) => (
+                  <li key={c.id}>{openRows.has(c.id) ? fullCard(c, () => toggleRow(c.id, false)) : <CombatRow c={c} targeted={c.id === targetId} onOpen={() => toggleRow(c.id, true)} />}</li>
+                ))}
+              </ol>
+            </section>
+          )}
+        </div>
       ) : (
         <div className={`grid grid-cols-1 gap-5 pt-2 sm:grid-cols-2 ${linkedMap && mapState === 'ok' && view === 'split' ? 'xl:grid-cols-1 3xl:grid-cols-2' : 'lg:grid-cols-3 2xl:grid-cols-4 4xl:grid-cols-5'}`}>
-          {sorted.map((c) => (
-            <CombatantCard
-              key={c.id}
-              c={c}
-              active={c.id === enc.turnCombatantId}
-              targeted={manage && !!targetId && c.id === targetId}
-              onDeathSave={(input) => act(() => api.deathSave(c.id, input))}
-              openConditions={condSignal?.id === c.id ? condSignal.n : 0}
-              manage={manage}
-              onUpdate={(data: CombatantUpdate) => act(() => api.updateCombatant(c.id, data))}
-              onHp={(delta) => act(() => api.combatantHp(c.id, delta))}
-              onTrack={c.canTrack ? (input) => void act(() => api.turnState(c.id, input)) : undefined}
-              planBox={!enc.ended && (c.canPlan || c.plan) ? <TurnPlanBox enc={enc} c={c} onChange={setEnc} /> : undefined}
-              onRemove={() => setConfirm({ kind: 'combatant', c })}
-              onRoll={manage && c.kind !== 'character' ? monsterRoll(c.name) : undefined}
-              onInspire={
-                manage && c.kind === 'character' && c.characterId
-                  ? async (value) => {
-                      const reason = value ? window.prompt(t('inspiration.reasonPrompt')) : '';
-                      if (reason === null) return;
-                      try {
-                        await api.setInspiration(c.characterId!, value, reason.trim());
-                        toast.success(t(value ? 'inspiration.granted' : 'inspiration.removed'));
-                      } catch (err) {
-                        toast.error(errorMessage(t, err));
-                      }
-                    }
-                  : undefined
-              }
-              onOpenCard={
-                manage && c.templateId
-                  ? () => {
-                      setCard({ name: c.name, template: null, error: null });
-                      api
-                        .monsterTemplate(enc.storyId, c.templateId!)
-                        .then((r) => setCard((x) => (x ? { ...x, template: r.template } : x)))
-                        .catch((error) => setCard((x) => (x ? { ...x, error } : x)));
-                    }
-                  : undefined
-              }
-            />
-          ))}
+          {sorted.map((c) => fullCard(c))}
         </div>
       )}
       </div>
@@ -820,6 +909,31 @@ export function EncounterPage() {
       />
       <HotkeyBuffer buffer={hotkeys.buffer} target={hkCurrent?.name ?? null} />
       <HotkeyHelp open={hotkeys.help} onClose={hotkeys.closeHelp} />
+
+      {running &&
+        createPortal(
+          <div className="fixed inset-x-0 bottom-[calc(3.6rem+var(--sab))] z-[37] flex items-center gap-1.5 border-t border-parchment-400/60 bg-parchment-100/95 py-2 pl-[calc(0.75rem+var(--sal))] pr-[calc(0.75rem+var(--sar))] backdrop-blur md:hidden print:hidden dark:border-night-700 dark:bg-night-900/95" data-screen-edge="bottom" data-turn-bar data-testid="turn-bar-bottom">
+            <p className="min-w-0 flex-1 leading-tight">
+              <span className="sheet-label block truncate">
+                {t('combat.round')} {enc.round} · {t('combat.currentTurn')}
+              </span>
+              <strong className="block truncate font-display">{running.name}</strong>
+            </p>
+            {enc.undo && (
+              <button type="button" className="btn-icon shrink-0" onClick={() => void undoLast()} disabled={undoing} aria-label={t('undo.button')} title={t('undo.title', { what: undoText(t, enc.undo) })}>
+                <Undo2 className="h-5 w-5" />
+              </button>
+            )}
+            <button type="button" className="btn-icon shrink-0" onClick={() => act(() => api.encounterTurn(enc.id, -1))} aria-label={t('combat.prevTurn')} title={t('combat.prevTurn')}>
+              <ChevronLeft className="h-5 w-5" />
+            </button>
+            <button type="button" className="btn-primary shrink-0 !px-3" onClick={() => act(() => api.encounterTurn(enc.id, 1))}>
+              {t('combat.nextTurn')}
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          </div>,
+          document.body,
+        )}
 
       <CombatLog encounterId={enc.id} storyId={enc.storyId} name={enc.name} manage={manage} />
 

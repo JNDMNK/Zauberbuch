@@ -74,7 +74,7 @@ function Soundboard({ storyId, onClose }: { storyId: string; onClose: () => void
     <section
       aria-label={t('soundboard.title')}
       data-testid="soundboard"
-      className="parchment fixed bottom-[calc(4rem+var(--sab))] right-[calc(0.5rem+var(--sar))] z-[37] flex max-h-[min(32rem,calc(100dvh-10rem-var(--sat)-var(--sab)))] w-80 max-w-[calc(100vw-1rem-var(--sal)-var(--sar))] flex-col shadow-xl md:bottom-[calc(1rem+var(--sab))] md:right-[calc(1rem+var(--sar))] print:hidden"
+      className="parchment fixed bottom-[calc(4rem+var(--sab)+var(--turn-bar))] right-[calc(0.5rem+var(--sar))] z-[37] flex max-h-[min(32rem,calc(100dvh-10rem-var(--sat)-var(--sab)-var(--turn-bar)))] w-80 max-w-[calc(100vw-1rem-var(--sal)-var(--sar))] flex-col shadow-xl md:bottom-[calc(1rem+var(--sab))] md:right-[calc(1rem+var(--sar))] print:hidden"
     >
       <header className="flex items-center gap-1 border-b border-parchment-400/60 py-1.5 pl-3 pr-1.5 dark:border-night-700">
         <AudioLines className="h-4 w-4" />

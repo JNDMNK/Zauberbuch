@@ -1682,12 +1682,19 @@ untereinander).
 Unter **Kampf** führt der Dungeon Master einer Geschichte Kämpfe. Jeder Kampf gehört zu einer **Geschichte**; deren
 Spieler sehen ihn – nur lesend – in derselben Ansicht.
 
+**Laufender Kampf (DM):** Sobald die Züge laufen, steht die Karte dessen, der **am Zug** ist, immer oben (bzw. links).
+Alle anderen folgen als **schmale Zeilen** mit Initiative, Name, LP, RK und Zuständen, beginnend mit dem Nächsten;
+besiegte Gegner rutschen ans Ende. Ein Tipp auf eine Zeile oder auf die Figur klappt die ganze Karte auf, der Pfeil oben
+rechts wieder zu. Der Kopf der Seite schrumpft auf Name, Runde und Zeit neben den Knöpfen, „Kampf umbenennen“ steht dann unter
+**„Kampf ▾“**. Am **Handy** bleibt unten eine Leiste mit **Nächster Zug**, Zurück und Rückgängig stehen. Vor dem Start und nach
+dem Ende sind alle Kampfkarten ganz zu sehen; Spieler sehen immer alle Kampfkarten.
+
 **Bedienleiste (DM, eine Zeile):** **Zurück** und **Nächster Zug** (bzw. „Züge starten“), **„Runde ▾“** (Runden
 zurücksetzen, Monster-Initiative würfeln/neu würfeln), das Tastatur-Symbol für die Kürzel, **„Hinzufügen ▾“** (Spieler,
 Monster, Verbündete) und rechts **„Kampf ▾“** (Beute, EP verteilen, Kampf beenden/fortsetzen, Tisch-Anzeige, Kampf
-löschen). Die **Schwierigkeit** ist eine schmale, aufklappbare Zeile; Karte und Ansicht stehen in einer Zeile, rechts
+löschen). Die **Schwierigkeit** ist vor dem Start eine schmale, aufklappbare Zeile; Karte und Ansicht stehen in einer Zeile, rechts
 das **Zahnrad „Kampf-Einstellungen“** (Sortierung nach Initiative oder Alphabet, „Monsterwürfe offen zeigen“). Beim
-Scrollen gleitet direkt unter dem App-Kopf eine **Zug-Leiste** herein (als zweite Kopfzeile) mit Kampfname, Runde
+Scrollen gleitet am Rechner und Tablet direkt unter dem App-Kopf eine **Zug-Leiste** herein (als zweite Kopfzeile) mit Kampfname, Runde
 und Zeit, wer am Zug ist und den Zug-Knöpfen. Nach **„Kampf
 beenden“** erinnert ein Hinweis an **Beute** und **EP verteilen**. Das **Kampf-Protokoll** lässt sich einklappen (der
 Zustand wird je Browser gemerkt, ebenso bei der Schwierigkeit).
@@ -1896,7 +1903,7 @@ steht im Kampf-Protokoll – und reichen die EP, bietet der Bogen den Stufenaufs
 
 ### Schwierigkeit von Begegnungen
 
-Der DM sieht in jedem Kampf oben den Kasten **„Schwierigkeit“**: die EP aller Monster (verbündete NPCs zählen nicht)
+Der DM sieht in jedem Kampf bis zum Start oben den Kasten **„Schwierigkeit“**: die EP aller Monster (verbündete NPCs zählen nicht)
 gegen das **EP-Budget der Spielercharaktere** im Kampf (je nach Stufe, SRD 5.2) mit der Einstufung *sehr leicht,
 niedrig, mittel, hoch* oder *über hoch – tödlich möglich*, einem Balken mit den drei Budgetgrenzen und den **EP je
 Charakter** zum Verteilen nach dem Kampf. Die EP kommen aus dem **Herausforderungsgrad** der Monster: Er wird aus der

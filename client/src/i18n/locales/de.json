@@ -1157,6 +1157,13 @@
     },
     "menuRound": "Runde",
     "menuAdd": "Hinzufügen",
+    "row": {
+      "open": "Karte aufklappen",
+      "close": "Karte zuklappen",
+      "next": "Danach",
+      "others": "Alle anderen",
+      "planned": "Zug vorgeplant"
+    },
     "menuCombat": "Kampf",
     "settings": "Kampf-Einstellungen",
     "wrapUp": "Kampf beendet – Beute und Erfahrungspunkte verteilen?",

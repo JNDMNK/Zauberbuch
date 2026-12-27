@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Star, BookOpen, Eye, EyeOff, Handshake, Heart, Minus, Pencil, Plus, ScrollText, Shield, Skull, Swords, Tags, Trash2, UserRound, X , Brain, PawPrint, VenetianMask } from 'lucide-react';
+import { ChevronUp, Star, BookOpen, Eye, EyeOff, Handshake, Heart, Minus, Pencil, Plus, ScrollText, Shield, Skull, Swords, Tags, Trash2, UserRound, X , Brain, PawPrint, VenetianMask } from 'lucide-react';
 import { DamageInput, checkDamage, type DamageState } from '../DamageInput';
 import { DamageValue } from '../DamageValue';
 import { CONDITIONS, MAX_ABILITIES, crToXp, type LimitedAbility, type CombatantDto, type CombatantUpdate, type Condition, type ConditionEntry, type HealthStatus } from '@zauberbuch/shared';
 import { useWikiLinks } from '../wiki/WikiLinks';
 import { splitRolls } from '../../lib/monsterRolls';
 
-const BAR_CLS: Record<HealthStatus, string> = {
+export const BAR_CLS: Record<HealthStatus, string> = {
   unharmed: 'bg-emerald-600',
   injured: 'bg-amber-500',
   bloodied: 'bg-orange-600',
@@ -44,9 +44,11 @@ interface Props {
   targeted?: boolean;
   /** Zähler: bei Änderung Zustandsauswahl öffnen (Taste Z) */
   openConditions?: number;
+  /** aufgeklappte Zeile der Reihenfolge wieder zuklappen */
+  onCollapse?: () => void;
 }
 
-export function CombatantCard({ c, active, manage, onUpdate, onHp, onRemove, onOpenCard, onRoll, onInspire, targeted, openConditions, onDeathSave, onTrack, planBox }: Props) {
+export function CombatantCard({ c, active, manage, onUpdate, onHp, onRemove, onOpenCard, onRoll, onInspire, targeted, openConditions, onDeathSave, onTrack, planBox, onCollapse }: Props) {
   const { t } = useTranslation();
   const location = useLocation();
   const [editing, setEditing] = useState(false);
@@ -68,7 +70,7 @@ export function CombatantCard({ c, active, manage, onUpdate, onHp, onRemove, onO
   return (
     <article
       ref={cardRef}
-      className={`parchment relative flex flex-col gap-3 p-4 transition ${targeted ? 'outline-dashed outline-4 outline-offset-4 outline-amber-500' : ''} ${isAlly ? 'border-l-4 !border-l-sky-600 dark:!border-l-sky-400' : !isMonster ? 'border-l-4 !border-l-emerald-600 dark:!border-l-emerald-400' : ''} ${active ? 'ring-4 ring-red-700/70 dark:ring-red-500/70' : ''} ${down ? 'opacity-70' : ''}`}
+      className={`parchment relative flex scroll-mb-32 scroll-mt-32 flex-col gap-3 p-4 transition md:scroll-mb-4 ${targeted ? 'outline-dashed outline-4 outline-offset-4 outline-amber-500' : ''} ${isAlly ? 'border-l-4 !border-l-sky-600 dark:!border-l-sky-400' : !isMonster ? 'border-l-4 !border-l-emerald-600 dark:!border-l-emerald-400' : ''} ${active ? 'ring-4 ring-red-700/70 dark:ring-red-500/70' : ''} ${down ? 'opacity-70' : ''}`}
       aria-current={active ? 'step' : undefined}
       aria-label={c.name}
     >
@@ -139,6 +141,11 @@ export function CombatantCard({ c, active, manage, onUpdate, onHp, onRemove, onO
           </div>
           <span className="sheet-label">{t('combat.acShort')}</span>
         </div>
+        {onCollapse && (
+          <button type="button" className="btn-icon -mr-2 shrink-0" onClick={onCollapse} title={t('combat.row.close')} aria-label={t('combat.row.close')} aria-expanded>
+            <ChevronUp className="h-5 w-5" />
+          </button>
+        )}
       </div>
 
       {/* Lebenspunkte */}
