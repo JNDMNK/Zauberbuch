@@ -67,7 +67,7 @@ async function checkSteps(storyId: string, userId: string, steps: PlanStep[], ad
     prisma.storyMap.findMany({ where: { storyId }, select: { id: true } }),
     prisma.handout.findMany({ where: { storyId }, select: { id: true } }),
     prisma.questBoard.findMany({ where: { storyId }, select: { id: true } }),
-    prisma.storySound.findMany({ where: { storyId }, select: { id: true } }),
+    prisma.storySound.findMany({ where: { storyId, kind: 'music' }, select: { id: true } }),
     prisma.encounter.findMany({ where: { storyId, id: { in: steps.flatMap((s) => (s.refId ? [s.refId] : [])) } }, select: { id: true, name: true, ended: true, mapId: true, _count: { select: { combatants: { where: { kind: 'monster' } } } } } }),
     prisma.encounterTemplate.findMany({ where: { id: { in: templateIds }, userId: { in: [userId, ...dms.map((d) => d.userId)] } }, select: { id: true, name: true, groups: true } }),
   ]);

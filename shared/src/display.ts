@@ -44,6 +44,8 @@ export const ambienceSchema = z.object({
   playing: z.boolean().default(false),
   loop: z.boolean().default(true),
   volume: z.number().min(0).max(1).default(0.6),
+  /** Lautstärke der kurzen Geräusche, die über der Musik spielen */
+  effectVolume: z.number().min(0).max(1).default(0.8),
   weather: z.enum(WEATHER_KINDS).default('none'),
   /** Countdown auf der Anzeige (z. B. Pause) */
   timer: z.object({ label: z.string().trim().max(60).default(''), endsAt: z.string().datetime() }).nullable().default(null),
@@ -52,9 +54,21 @@ export const ambienceSchema = z.object({
 });
 export type Ambience = z.infer<typeof ambienceSchema>;
 
+/** eingebaute kurze Geräusche (der Browser erzeugt sie selbst, client/src/lib/soundfx.ts) */
+export const EFFECTS = ['doorCreak', 'doorSlam', 'knock', 'thunder', 'wolf', 'roar', 'swords', 'explosion', 'bell', 'horn', 'magic', 'coins'] as const;
+export type EffectName = (typeof EFFECTS)[number];
+
+/** Geräusch auf Knopfdruck: eingebaut, eigene Datei oder alle laufenden anhalten */
+export const playEffectSchema = z.union([z.object({ effect: z.enum(EFFECTS) }), z.object({ soundId: z.string().min(1).max(64) }), z.object({ stop: z.literal(true) })]);
+export type PlayEffect = z.infer<typeof playEffectSchema>;
+
+/** music = Geräuschkulisse (eine zur Zeit), effect = kurzes Geräusch über der Musik */
+export type SoundKind = 'music' | 'effect';
+
 /** hochgeladene Audiodatei */
 export interface SoundDto {
   id: string;
+  kind: SoundKind;
   name: string;
   size: number;
   url: string;
