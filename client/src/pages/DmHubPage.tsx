@@ -10,6 +10,7 @@ import { PageSpinner } from '../components/ui';
 import { DropdownMenu, MENU_ITEM } from '../components/DropdownMenu';
 import { GameNightBar } from '../components/board/GameNight';
 import { DisplayPanelDialog } from '../components/display/DisplayControls';
+import { SoundboardButton } from '../components/display/Soundboard';
 import { GroupRollButton } from '../components/rolls/RollRequest';
 import { GeneratorsButton } from '../components/story/Generators';
 import { StoryTransferDialog } from '../components/story/StoryTransfer';
@@ -126,6 +127,7 @@ export function DmHubPage() {
           />
           {story.advancement === 'milestone' && <PartyLevelUpButton storyId={sid} />}
           <GroupRollButton storyId={sid} />
+          <SoundboardButton storyId={sid} />
           <DropdownMenu label={t('dmHub.more')} icon={<MoreHorizontal className="h-4 w-4" />} buttonClass="btn-secondary !py-1" labelClass="hidden sm:inline">
             {(close) => (
               <>

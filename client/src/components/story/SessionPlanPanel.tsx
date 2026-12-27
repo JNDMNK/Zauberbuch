@@ -57,7 +57,7 @@ export function SessionPlanPanel({ storyId, embedded = false, startOpen = false,
       api.quests(storyId).then((r) => r.boards.map((b) => ({ id: b.id, name: b.name })), () => []),
     ]).then(([map, combat, handout, board]) => setRefs({ map, combat, handout, board }));
     api.encounterTemplates().then((r) => setTemplates(r.templates.map((x) => ({ id: x.id, name: x.name }))), () => undefined);
-    api.sounds(storyId).then((r) => setSounds(r.sounds.map((x) => ({ id: x.id, name: x.name }))), () => undefined);
+    api.sounds(storyId).then((r) => setSounds(r.sounds.filter((x) => x.kind === 'music').map((x) => ({ id: x.id, name: x.name }))), () => undefined);
   }, [storyId]);
   const plan = plans?.find((p) => p.id === openId) ?? null;
   const save = async (input: Partial<{ title: string; steps: PlanStep[]; current: number }>) => {

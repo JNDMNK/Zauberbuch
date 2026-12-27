@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import type { DisplayRollDto } from '@zauberbuch/shared';
+import type { DisplayRollDto, EffectName } from '@zauberbuch/shared';
 import { useAuth } from '../context/AuthContext';
 
 /**
@@ -47,6 +47,7 @@ export type LiveEvent =
   /** Spielabend gestartet, geändert oder beendet */
   | { type: 'game_night'; storyId: string }
   | { type: 'display_roll'; storyId: string; roll: DisplayRollDto }
+  | { type: 'display_sound'; storyId: string; volume: number; effect?: EffectName; soundId?: string; stop?: boolean }
   | { type: 'roll_request'; storyId: string; requestId: string }
   | { type: 'initiative_request'; storyId: string; encounterId: string }
   | { type: 'trap_triggered'; storyId: string; mapId: string; trapId: string; label: string; note: string; token: string; x: number; y: number }

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Maximize, Minimize, Pin, Skull } from 'lucide-react';
 import { compareByInitiative, type CombatantDto, type DisplayDto, type DisplayRollDto, type LetterDto } from '@zauberbuch/shared';
 import { emitLiveEvent, type LiveEvent } from '../hooks/useLiveEvents';
+import { useEffectPlayer } from '../hooks/useEffectPlayer';
 import { useAuth } from '../context/AuthContext';
 import { MapViewer, type TokenCombatInfo } from '../components/maps/MapViewer';
 import { CorkBoard, QuestNote, noteTilt } from '../components/quests/QuestBits';
@@ -39,6 +40,15 @@ export function DisplayPage() {
     window.setTimeout(() => setTurn((x) => (x?.key === key ? null : x)), 5000);
   }, []);
   const base = `/api/display/t/${encodeURIComponent(token)}`;
+  // kurze Geräusche über der Musik; jeder Klick auf der Seite (z. B. „Vollbild“) gibt den Ton frei
+  const effects = useEffectPlayer((id) => `${base}/effects/${id}`);
+  const { play: playEffect, stop: stopEffects, unlock } = effects;
+  useEffect(() => {
+    const on = () => void unlock();
+    window.addEventListener('pointerup', on);
+    window.addEventListener('keydown', on);
+    return () => (window.removeEventListener('pointerup', on), window.removeEventListener('keydown', on));
+  }, [unlock]);
   // Ist im selben Browser jemand angemeldet (z. B. zweites Fenster des DMs), kommen Pings schon über dessen Verbindung
   const { user } = useAuth();
   const viaSession = useRef(false);
@@ -76,6 +86,10 @@ export function DisplayPage() {
           if (e.type === 'map_ping') {
             if (!viaSession.current) emitLiveEvent(e);
           } else if (e.type === 'display_roll') addRoll(e.roll);
+          else if (e.type === 'display_sound') {
+            if (e.stop) stopEffects();
+            else playEffect(e, e.volume).catch(() => undefined);
+          }
           else if (e.type === 'turn') {
             showTurn(e);
             soon();
@@ -99,7 +113,7 @@ export function DisplayPage() {
       if (retry !== null) window.clearTimeout(retry);
       window.clearInterval(poll);
     };
-  }, [base, load, addRoll]);
+  }, [base, load, addRoll, showTurn, playEffect, stopEffects]);
 
   // Bildschirm wach halten (wo der Browser es kann)
   useEffect(() => {
@@ -218,7 +232,8 @@ export function DisplayPage() {
       {data && <WeatherLayer kind={data.ambience.weather} map={data.map} />}
       {data?.ambience.timer && <TimerOverlay label={data.ambience.timer.label} endsAt={data.ambience.timer.endsAt} />}
       {enc && data && data.ambience.turnSeconds > 0 && !enc.ended && enc.turnCombatantId && <TurnClock key={enc.turnCombatantId + ':' + enc.round} seconds={data.ambience.turnSeconds} name={enc.combatants.find((c) => c.id === enc.turnCombatantId)?.name ?? ''} />}
-      {data && <AmbiencePlayer url={data.ambience.soundUrl} playing={data.ambience.playing} loop={data.ambience.loop} volume={data.ambience.volume} />}
+      {data && <AmbiencePlayer url={data.ambience.soundUrl} playing={data.ambience.playing} loop={data.ambience.loop} volume={data.ambience.volume} effects={effects} />}
+      <span hidden data-testid="display-effect" data-last={effects.last} />
       {turn && (
         <div className="pointer-events-none fixed inset-x-0 bottom-[calc(4rem+var(--sab))] z-40 flex justify-center px-4" aria-live="polite" data-testid="display-turn">
           <div className="flex items-center gap-6 rounded-2xl border-2 border-red-700 bg-black/85 px-8 py-4 shadow-2xl">
