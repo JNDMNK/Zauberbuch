@@ -9,7 +9,7 @@ import { useToast } from '../../context/ToastContext';
 import { Modal } from '../Modal';
 import { ShowOnDisplayButton } from '../display/DisplayControls';
 import { DropdownMenu as MapMenu, MENU_ITEM } from '../DropdownMenu';
-import { screenWidth, withWidth } from '../../lib/imageSize';
+import { IMAGE_WIDTHS, screenWidth, withWidth } from '../../lib/imageSize';
 import { gridBoxStyle } from './gridStyle';
 import { DmFog } from './SightFog';
 import { HazardBox } from './HazardBox';
@@ -25,6 +25,8 @@ import { LettersLayer } from '../letters/LettersLayer';
 import { PlaceLetterDialog } from '../letters/LetterForms';
 import { MapLetterDialog } from '../letters/LetterView';
 import { BoardBar, BoardDialog, BoardsLayer } from './Boards';
+import { TvFrameLayer, TvViewMenu } from './TvFrame';
+import { useTvLayout } from './useTvLayout';
 import { SightLineLayer, SightPanel, useSight, type SightPick } from './SightLine';
 import { useAuth } from '../../context/AuthContext';
 export { gridBoxStyle };
@@ -152,7 +154,6 @@ export function MapViewer({
   // Auflösung des Kartenbilds: nach Bildschirm und Zoom (nur aufwärts, damit beim Herauszoomen nichts neu lädt)
   const [hiWidth, setHiWidth] = useState(() => screenWidth());
   useEffect(() => setHiWidth((w) => Math.max(w, screenWidth(display ? 1 : zoom))), [zoom, display]);
-  const hiUrl = withWidth(map.imageUrl, hiWidth);
   const [hiLoaded, setHiLoaded] = useState<string | null>(null);
   /** „Ganze Karte“: Karte vollständig in die verfügbare Höhe einpassen */
   const [fit, setFit] = useState(tall);
@@ -230,6 +231,14 @@ export function MapViewer({
     return ms;
   };
   const stage = useRef<HTMLDivElement>(null);
+  /** Tisch-Anzeige: welcher Ausschnitt zu sehen ist; solange alles im Nebel liegt, steht der Hinweis in der Mitte der Karte */
+  const tv = useTvLayout({ on: display, map, aspect: imgAspect, combat, whole: map.fogEnabled && !map.fogDetail && !cells.some(Boolean), still, pane: scroller, stage });
+  const tvWidth = tv ? tv.width * (window.devicePixelRatio || 1) : 0;
+  useEffect(() => setHiWidth((w) => Math.max(w, Math.round(tvWidth))), [tvWidth]);
+  // stark vergrößert auf dem Fernseher: das Bild in voller Auflösung
+  const hiUrl = display && hiWidth > IMAGE_WIDTHS[IMAGE_WIDTHS.length - 1] ? map.imageUrl : withWidth(map.imageUrl, hiWidth);
+  /** Tisch-Anzeige: Schrift und Symbole an den Figuren wachsen mit dem Ausschnitt */
+  const tvText = (share: number, min: number, max: number) => (tv ? Math.round(Math.min(max, Math.max(min, g.cell * tv.width * share))) : undefined);
   /** Mauern zeichnen: Art, letzter Punkt der Linie, Vorschau, Raum-Rechteck, an Kanten einrasten */
   const [wallMode, setWallMode] = useState<WallMode>('wall');
   const [wallStart, setWallStart] = useState<Pt | null>(null);
@@ -915,6 +924,13 @@ export function MapViewer({
       )}
     </MapMenu>
   );
+  const pickTvView = async (tvView: StoryMapDto['tvView'], close: () => void) => {
+    close();
+    if (tvView.mode === 'frame') setTool('view');
+    await save({ tvView });
+    // liegt der Rahmen gerade außerhalb des Fensters, dorthin rollen
+    if (tvView.mode === 'frame') requestAnimationFrame(() => stage.current?.querySelector('[data-testid="tv-frame"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
+  };
   const showMenu = manage && (
     <MapMenu label={t('maps.show')} icon={<Presentation className="h-4 w-4" />} labelClass={narrow ? 'sr-only' : 'hidden sm:inline'} buttonClass={`btn-secondary ${narrow ? '!px-2 !py-0.5 text-xs' : '!py-1'}`}>
       {(close) => (
@@ -924,6 +940,7 @@ export function MapViewer({
             {t('maps.present')}
           </button>
           {storyId && <ShowOnDisplayButton storyId={storyId} state={displayState ?? { kind: 'map', id: map.id }} dark={allDark} className={MENU_ITEM} />}
+          {storyId && <TvViewMenu map={map} inCombat={!!combat} onPick={(tvView) => void pickTvView(tvView, close)} />}
         </>
       )}
     </MapMenu>
@@ -1169,11 +1186,11 @@ export function MapViewer({
             {controls}
           </div>
         )}
-      <div ref={scroller} data-map-scroll="" className={display ? '' : `overflow-auto rounded-lg border border-parchment-400/60 bg-black/5 dark:border-night-700 ${tall ? 'sm:pt-14' : ''}`} style={display ? undefined : { maxHeight: maxH }}>
+      <div ref={scroller} data-map-scroll="" className={display ? 'relative w-full overflow-hidden' : `overflow-auto rounded-lg border border-parchment-400/60 bg-black/5 dark:border-night-700 ${tall ? 'sm:pt-14' : ''}`} style={display ? { height: fitHeight } : { maxHeight: maxH }}>
         <div
           ref={stage}
-          className={`relative select-none ${display || fit || zoom < 1 ? 'mx-auto' : ''}`}
-          style={{ width: display ? `min(100%, calc(${fitHeight} / ${imgAspect || 0.66}))` : fit ? `min(100%, calc((${maxH} - ${tall ? TALL_PAD : '0px'} - 2px) / ${imgAspect || 0.66}))` : `${zoom * 100}%` }}
+          className={`select-none ${display ? 'absolute origin-top-left' : `relative ${fit || zoom < 1 ? 'mx-auto' : ''}`}`}
+          style={display ? { width: tv?.width ?? 0, /* steht schon fest, bevor das Bild da ist: das Wetter spart sofort die Räume aus */ height: (tv?.width ?? 0) * imgAspect, left: tv?.x ?? 0, top: tv?.y ?? 0 } : { width: fit ? `min(100%, calc((${maxH} - ${tall ? TALL_PAD : '0px'} - 2px) / ${imgAspect || 0.66}))` : `${zoom * 100}%` }}
         >
           {/* eigene Ebene, damit das Licht nur das Bild abdunkelt */}
           <div className="relative isolate" data-map-image="">
@@ -1248,6 +1265,7 @@ export function MapViewer({
             onPointerCancel={() => (painting.current = false)}
             style={{ touchAction: tool !== 'view' ? 'none' : 'pan-x pan-y' }}
           />
+          {manage && !display && storyId && map.tvView.mode === 'frame' && tool !== 'grid' && <TvFrameLayer map={map} aspect={imgAspect} stage={stage} active={tool === 'view'} onSave={(frame) => save({ tvView: { mode: 'frame', frame } })} onWhole={() => void save({ tvView: { ...map.tvView, mode: 'all' } })} />}
           {map.tokens.map((tk) => {
             const dragged = drag?.id === tk.id, pos = dragged ? drag : dropped?.id === tk.id ? dropped : tk;
             const glide = still || dragged ? 0 : glideMs(tk.id, pos);
@@ -1277,19 +1295,19 @@ export function MapViewer({
                 aria-label={`${t('maps.token')}: ${tk.label}`}
                 title={foreign.includes(tk) ? `${tk.label} – ${t('maps.foreignToken')}` : tk.label}
               >
-                <span style={{ fontSize: `clamp(9px, ${tokenPct(tk.size ?? 1) * 0.35}vw, 28px)` }} className={`flex aspect-square w-full min-w-[1.25rem] items-center justify-center rounded-full border-2 font-bold text-white shadow-lg ${PIN_CLS[tk.color]} ${tool === 'sight' && (sightPick?.from === tk.id || sightPick?.to === tk.id) ? 'border-sky-400 ring-4 ring-sky-400/80' : hit ? 'border-orange-500 ring-4 ring-orange-500/80' : info?.active ? 'border-red-600 ring-4 ring-red-600/70' : selected ? 'border-amber-400 ring-4 ring-amber-400/70' : tk.mine ? 'border-yellow-300 ring-2 ring-yellow-300/60' : 'border-white'} ${!tk.visible ? 'opacity-60 outline-dashed outline-2 outline-white' : ''} ${foreign.includes(tk) ? 'opacity-50 saturate-50' : ''} ${info?.status === 'down' ? 'opacity-60' : ''} ${tk.portraitUrl ? 'overflow-hidden' : ''}`}>
+                <span style={{ fontSize: tv ? Math.min(72, Math.max(9, (tokenPct(tk.size ?? 1) / 100) * tv.width * 0.35)) : `clamp(9px, ${tokenPct(tk.size ?? 1) * 0.35}vw, 28px)` }} className={`flex aspect-square w-full min-w-[1.25rem] items-center justify-center rounded-full border-2 font-bold text-white shadow-lg ${PIN_CLS[tk.color]} ${tool === 'sight' && (sightPick?.from === tk.id || sightPick?.to === tk.id) ? 'border-sky-400 ring-4 ring-sky-400/80' : hit ? 'border-orange-500 ring-4 ring-orange-500/80' : info?.active ? 'border-red-600 ring-4 ring-red-600/70' : selected ? 'border-amber-400 ring-4 ring-amber-400/70' : tk.mine ? 'border-yellow-300 ring-2 ring-yellow-300/60' : 'border-white'} ${!tk.visible ? 'opacity-60 outline-dashed outline-2 outline-white' : ''} ${foreign.includes(tk) ? 'opacity-50 saturate-50' : ''} ${info?.status === 'down' ? 'opacity-60' : ''} ${tk.portraitUrl ? 'overflow-hidden' : ''}`}>
                   {info?.status === 'down' ? '💀' : tk.portraitUrl ? <img src={tk.portraitUrl} alt="" className="h-full w-full object-cover" draggable={false} /> : initials}
                 </span>
                 {opportunity.has(tk.id) && (
                   <span className="pointer-events-none absolute inset-[-25%] animate-ping rounded-full border-4 border-orange-500" aria-hidden="true" />
                 )}
                 {opportunity.has(tk.id) && (
-                  <span className="pointer-events-none absolute left-1/2 top-0 z-10 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded bg-orange-600 px-1.5 py-0.5 text-[10px] font-bold text-white shadow" data-testid="opportunity">
+                  <span style={{ fontSize: tvText(0.22, 10, 26) }} className="pointer-events-none absolute left-1/2 top-0 z-10 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded bg-orange-600 px-1.5 py-0.5 text-[10px] font-bold text-white shadow" data-testid="opportunity">
                     {t('maps.reaction')}
                   </span>
                 )}
                 {info && info.status !== 'down' && (
-                  <span className="pointer-events-none absolute -bottom-1 left-[10%] h-1.5 w-[80%] overflow-hidden rounded-full bg-black/60" aria-hidden="true">
+                  <span style={{ height: tvText(0.1, 6, 12) }} className="pointer-events-none absolute -bottom-1 left-[10%] h-1.5 w-[80%] overflow-hidden rounded-full bg-black/60" aria-hidden="true">
                     <span className={`block h-full ${info.status === 'unharmed' ? 'bg-emerald-500' : info.status === 'injured' ? 'bg-amber-400' : 'bg-red-500'}`} style={{ width: `${info.hpPct ?? (info.status === 'unharmed' ? 100 : info.status === 'injured' ? 70 : 35)}%` }} />
                   </span>
                 )}
@@ -1297,12 +1315,12 @@ export function MapViewer({
                   <span className="pointer-events-none absolute -right-2 -top-2 flex items-center gap-px rounded-full bg-violet-800/90 px-0.5 py-px text-white shadow" title={info.conditions.join(', ')} aria-label={info.conditions.join(', ')} data-testid="token-conditions">
                     {(info.conditionKeys ?? []).slice(0, 3).map((k) => {
                       const Icon = CONDITION_ICONS[k];
-                      return Icon ? <Icon key={k} className="h-3 w-3" /> : null;
+                      return Icon ? <Icon key={k} className="h-3 w-3" style={{ width: tvText(0.22, 12, 28), height: tvText(0.22, 12, 28) }} /> : null;
                     })}
                     {(!info.conditionKeys || info.conditionKeys.length > 3) && <span className="px-0.5 text-[9px] font-bold">{info.conditionKeys ? `+${info.conditionKeys.length - 3}` : info.conditions.length}</span>}
                   </span>
                 )}
-                <span className={`pointer-events-none absolute left-1/2 top-full z-10 mt-1.5 -translate-x-1/2 whitespace-nowrap rounded bg-black/70 px-1 text-[10px] font-semibold text-white ${nameAlways ? '' : 'hidden sm:block'}`}>
+                <span style={{ fontSize: tvText(0.22, 10, 26) }} className={`pointer-events-none absolute left-1/2 top-full z-10 mt-1.5 -translate-x-1/2 whitespace-nowrap rounded bg-black/70 px-1 text-[10px] font-semibold text-white ${nameAlways ? '' : 'hidden sm:block'}`}>
                   {tk.label}
                   {dist !== null && (
                     <span className={`${selected ? '' : 'hidden group-hover:inline'} ml-1 text-amber-300`} data-testid="token-distance">

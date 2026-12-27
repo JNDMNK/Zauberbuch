@@ -58,6 +58,7 @@ const SPECS = {
     lighting: "s",
     indoor: "b",
     roofs: "b",
+    tvView: "s",
     skies: "s",
     walls: "s",
     links: "s",

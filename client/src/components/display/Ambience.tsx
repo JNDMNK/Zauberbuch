@@ -326,9 +326,13 @@ export function WeatherLayer({ kind, map }: { kind: WeatherKind; map: StoryMapDt
         }
       }
       // die Karte liegt als Element auf der Seite, das Wetter darüber: trockene Räume wieder freiwischen
-      const box = dryRef.current && OUTSIDE.includes(kind) ? document.querySelector('[data-dry-box]')?.getBoundingClientRect() : null;
+      const dry = dryRef.current && OUTSIDE.includes(kind) ? document.querySelector('[data-dry-box]') : null;
+      const box = dry?.getBoundingClientRect();
       if (box && dryRef.current) {
         ctx.save();
+        // zeigt der Fernseher nur einen Ausschnitt, reicht die Karte über ihr Fenster hinaus
+        const pane = dry?.closest('[data-map-scroll]')?.getBoundingClientRect();
+        if (pane) (ctx.beginPath(), ctx.rect(pane.left, pane.top, pane.width, pane.height), ctx.clip());
         ctx.globalCompositeOperation = 'destination-out';
         ctx.imageSmoothingEnabled = false;
         ctx.drawImage(dryRef.current, box.left, box.top, box.width, box.height);

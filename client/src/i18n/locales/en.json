@@ -2900,6 +2900,17 @@
     "revealAll": "Reveal all",
     "hideAll": "Cover all",
     "fog": "Fog of war",
+    "tv": {
+      "title": "What the TV shows",
+      "all": "Whole map",
+      "auto": "Follow automatically",
+      "autoHint": "in combat every visible figure, otherwise the party",
+      "frame": "Set it yourself",
+      "frameLabel": "Shown on the TV",
+      "moveHint": "Drag to move the section, or use the arrow keys",
+      "resize": "Drag to make the section larger or smaller",
+      "backToAll": "Show the whole map again"
+    },
     "present": "Show to players",
     "presented": "The map opens for everyone.",
     "zoomIn": "Zoom in",

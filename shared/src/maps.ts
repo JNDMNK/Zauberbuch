@@ -1,3 +1,4 @@
+import { tvViewSchema, type TvView } from './tvView';
 import { z } from 'zod';
 import type { MapHazard } from './hazards';
 import type { SightArea } from './sightArea';
@@ -262,6 +263,8 @@ export const mapUpdateSchema = z
     /** geschlossene Räume haben ein Dach: Tageslicht nur durch Fenster und offene Türen (daylight.ts) */
     indoor: z.boolean().optional(),
     roofs: z.boolean().optional(),
+    /** Ausschnitt auf der Tisch-Anzeige */
+    tvView: tvViewSchema.optional(),
     /** Innenhöfe: je ein Punkt in einem geschlossenen Bereich ohne Dach */
     skies: z.array(mapSkySchema).max(100).optional(),
     /** Nebel: aufgedeckte Zellen als Base64-Bitfolge */
@@ -318,6 +321,8 @@ export interface StoryMapDto {
   skies: MapSky[];
   /** Dächer über Gebäuden, solange die Gruppe draußen ist – nur für den DM (Spielern stecken sie im Bild) */
   roofs: boolean;
+  /** Ausschnitt auf der Tisch-Anzeige – nur für den DM und die Anzeige selbst */
+  tvView: TvView;
   /** Bild mit Lichtstimmung zum Multiplizieren über das Raster, leer = überall gleich hell */
   lightUrl: string;
   /** Leuchtendes für Flammen und Flackern (Spieler: nur, was gerade zu sehen ist) */

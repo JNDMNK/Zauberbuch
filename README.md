@@ -1212,6 +1212,19 @@ Initiative), ohne Karte ist es ein Knopf oben; im Dialog geht es zurück zum
 **Wartebild** (Name der Geschichte). Der TV wechselt sofort (Live-Verbindung, verbindet sich nach WLAN-Aussetzern
 selbst neu und fragt zusätzlich jede Minute nach) und hält den Bildschirm wach, wo der Browser das kann.
 
+**Ausschnitt auf dem Fernseher:** Im Menü **„Zeigen“** über der Karte (auch im Kampf) wählt der DM, wie viel von ihr zu
+sehen ist. Das gilt je Karte und bleibt gespeichert.
+
+- **Automatisch folgen** (Voreinstellung, auch für vorhandene Karten): im Kampf alle Figuren, die die Spieler sehen
+  können, sonst die Gruppe. Kleine Schritte lassen das Bild stehen, bei größeren gleitet es mit, und stehen alle weit
+  auseinander, zoomt es heraus. Besiegte Gegner zählen nicht mehr. Verborgene Gegner beeinflussen den Ausschnitt nie.
+- **Selbst festlegen:** Auf der Karte des DMs liegt ein blauer Rahmen „Das zeigt der Fernseher“, am Rand oder am Schild zu
+  verschieben und an den Ecken größer oder kleiner zu ziehen. Er hat das Format 16:9; ist daneben noch Platz (z. B. im Kampf neben der
+  Zugliste), zeigt der Fernseher etwas mehr, nie weniger.
+- **Ganze Karte:** wie früher. Vom Rahmen führt auch der Knopf am Schild dorthin zurück.
+
+Namen, Lebensbalken und Zustände an den Figuren wachsen mit.
+
 **Bleibt die Karte schwarz?** Neue Karten beginnen mit eingeschaltetem **automatischen Nebel**; „Für Spieler freigegeben“
 deckt noch nichts auf. Solange nichts aufgedeckt ist, steht auf dem TV „Noch liegt alles im Nebel …“, und der DM sieht
 über der freigegebenen Karte einen Hinweis mit „Alles aufdecken“ und „Nebel ausschalten“. Figuren decken ihre

@@ -59,6 +59,7 @@ export * from './patch';
 export * from './trash';
 export * from './containers';
 export * from './roofs';
+export * from './tvView';
 export * from './planPiece';
 export * from './mapResize';
 export * from './dungeon';

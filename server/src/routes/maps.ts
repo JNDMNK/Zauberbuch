@@ -22,7 +22,7 @@ import { applyHp, setHidden } from './combat';
 import { syncContainers } from '../lib/containers';
 import { randomBytes } from 'node:crypto';
 import { lightImage, remember, roofOverlay, type ClosedRoof } from '../lib/mapMood';
-import { buildingsOf, glowOf, glowRadius, natureOf, roofedCells, roofedRooms, roughFloor, toCell, type MapGlow, type Roofed } from '@zauberbuch/shared';
+import { DEFAULT_TV_VIEW, tvViewSchema, type TvView, buildingsOf, glowOf, glowRadius, natureOf, roofedCells, roofedRooms, roughFloor, toCell, type MapGlow, type Roofed } from '@zauberbuch/shared';
 
 /**
  * Karten je Geschichte (Infotafel → Karten): DMs laden Karten hoch, setzen Markierungen und decken den Nebel des
@@ -76,6 +76,8 @@ const jsonList = <S extends z.ZodType>(raw: string, schema: S): z.output<S>[] =>
 const linksOf = (m: StoryMap): MapLink[] => jsonList(m.links, mapLinkSchema);
 const lightsOf = (m: StoryMap): MapLight[] => jsonList(m.lights, mapLightSchema);
 const skiesOf = (m: StoryMap): MapSky[] => jsonList(m.skies, mapSkySchema);
+/** unlesbar oder leer: automatisch folgen */
+const tvViewOf = (m: StoryMap): TvView => tvViewSchema.safeParse(safeParse(m.tvView)).data ?? DEFAULT_TV_VIEW;
 const trapsOf = (m: StoryMap): MapTrap[] => jsonList(m.traps, mapTrapSchema);
 const notesOf = (m: StoryMap): MapNote[] => jsonList(m.notes, mapNoteSchema);
 export const lettersOf = (m: Pick<StoryMap, 'letters'>): MapLetter[] => jsonList(m.letters, mapLetterSchema);
@@ -511,6 +513,7 @@ const baseDto = (m: StoryMap, dm: boolean, own: Set<string> = new Set(), vis: Si
   indoor: dm && m.indoor,
   skies: dm ? skiesOf(m) : [],
   roofs: dm && m.roofs,
+  tvView: dm ? tvViewOf(m) : DEFAULT_TV_VIEW,
   ...moodFor(m, dm, vis, covered),
   visible: vis ? encodeFog(vis.cells) : '',
   // Spieler: steckt schon im Bild
@@ -668,7 +671,7 @@ const imageUsed = async (url: string) => (await prisma.storyMap.count({ where: {
  * und Texte oder Figuren trägt, kommt an den Rand. others zieht Behälter und Wege anderer Karten nach.
  */
 function resizeMap(m: StoryMap, old: MapPlan, to: MapPlan, by: PlanResize) {
-  const f = reframe(by, to);
+  const f = reframe(by, to), view = tvViewOf(m);
   const plan = resizePlan(old, { left: by.x, top: by.y, right: to.cols - by.cols - by.x, bottom: to.rows - by.rows - by.y });
   const columns = {
     cols: to.cols,
@@ -687,6 +690,7 @@ function resizeMap(m: StoryMap, old: MapPlan, to: MapPlan, by: PlanResize) {
     letters: JSON.stringify(f.pull(lettersOf(m))),
     starts: JSON.stringify(f.drop(startsOf(m))),
     skies: JSON.stringify(f.drop(skiesOf(m))),
+    ...(view.frame && { tvView: JSON.stringify({ ...view, frame: f.frame(view.frame) }) }),
     templates: JSON.stringify(f.templates(templatesOf(m))),
     walls: JSON.stringify(f.walls(wallsOf(m))),
     lights: JSON.stringify(f.drop(lightsOf(m))),
@@ -810,6 +814,7 @@ mapsRouter.put('/:id', async (req, res) => {
       ...(input.lighting !== undefined ? { lighting: input.lighting } : {}),
       ...(input.indoor !== undefined ? { indoor: input.indoor } : {}),
       ...(input.roofs !== undefined ? { roofs: input.roofs } : {}),
+      ...(input.tvView !== undefined ? { tvView: JSON.stringify(input.tvView) } : {}),
       ...(input.skies !== undefined ? { skies: JSON.stringify(input.skies) } : {}),
       ...(input.links !== undefined ? { links: JSON.stringify(input.links) } : {}),
       ...(input.lights !== undefined ? { lights: JSON.stringify(input.lights) } : {}),
@@ -959,7 +964,7 @@ async function playerImage(m: StoryMap, vis: Sight | null): Promise<{ type: stri
 export async function displayMapDto(m: StoryMap, base: string): Promise<StoryMapDto> {
   const vis = m.autoFog && m.fogEnabled ? await visibilityOf(m, 'party') : null;
   const dto = await withLetterTitles(await withLinkNames(await withPortraits(baseDto(m, false, new Set(), vis), base), m.storyId, false), m.storyId, false);
-  return { ...dto, boards: [], lightUrl: dto.lightUrl && `${base}/maps/${m.id}/light${dto.lightUrl.slice(dto.lightUrl.indexOf('?'))}`, imageUrl: `${base}/maps/${m.id}/image${dto.imageUrl.slice(dto.imageUrl.indexOf('?'))}` };
+  return { ...dto, tvView: tvViewOf(m), boards: [], lightUrl: dto.lightUrl && `${base}/maps/${m.id}/light${dto.lightUrl.slice(dto.lightUrl.indexOf('?'))}`, imageUrl: `${base}/maps/${m.id}/image${dto.imageUrl.slice(dto.imageUrl.indexOf('?'))}` };
 }
 
 export async function displayMapImage(m: StoryMap, width?: number) {
