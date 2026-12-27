@@ -215,6 +215,7 @@ const SUN = { x: 0.64, y: 0.76 };
 /** Schlagschatten von Mauern, Bäumen und Felsen, nur unter freiem Himmel */
 export function sunShadows(c: Ctx, p: MapPlan, walls: MapWall[]) {
   const rooms = findRooms(planGrid(p), walls), sky = new Path2D();
+  const open = new Set([OUTSIDE, ...(p.skies ?? []).map((s) => rooms.at(s))]);
   const arcs = wallArcs(p);
   let any = false;
   for (let j = 0; j < p.rows; j++)
@@ -222,7 +223,7 @@ export function sunShadows(c: Ctx, p: MapPlan, walls: MapWall[]) {
       // an runden Mauerecken zählt der Teil des Felds diesseits des Bogens
       const bend = arcs.find((a) => inNook(a, { x: i + 0.5, y: j + 0.5 }));
       const room = bend ? rooms.at({ x: i + (bend.sx > 0 ? 0.97 : 0.03), y: j + (bend.sy > 0 ? 0.97 : 0.03) }) : rooms.cells[j * p.cols + i];
-      if (room !== OUTSIDE || floorAt(p, i, j) === '.') continue;
+      if (!open.has(room) || floorAt(p, i, j) === '.') continue;
       sky.rect(i * S, j * S, S, S);
       any = true;
     }
@@ -230,7 +231,7 @@ export function sunShadows(c: Ctx, p: MapPlan, walls: MapWall[]) {
   // runde Mauerecken: der Zwickel gehört zur anderen Seite
   const under = (a: (typeof arcs)[number]) => {
     const [i, j] = beyond(a);
-    return i >= 0 && j >= 0 && i < p.cols && j < p.rows && rooms.cells[j * p.cols + i] === OUTSIDE && floorAt(p, i, j) !== '.';
+    return i >= 0 && j >= 0 && i < p.cols && j < p.rows && open.has(rooms.cells[j * p.cols + i]) && floorAt(p, i, j) !== '.';
   };
   for (const a of arcs) if (under(a)) nookPath(a, sky);
   const q = 14, cv = canvas(p.cols * q, p.rows * q), x = cv.getContext('2d')!;

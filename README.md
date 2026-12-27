@@ -869,6 +869,11 @@ erzeugt eine fertige Karte zum Weiterbauen.
   noch einmal macht sie wieder eckig. Sicht, Licht, Bewegung und Dächer folgen dem Bogen, und jenseits davon liegt der Boden
   von der anderen Seite. Neben Türen, Fenstern, Abzweigungen, Aufgängen und Nachbarecken wird der Bogen so klein, wie Platz ist.
   Bei Mauern müssen genau zwei gerade Mauern aufeinandertreffen. Ob ein Feld betretbar ist, entscheidet seine Mitte.
+- **Dach:** Ein Tipp in ein Gebäude schaltet sein Dach aus, noch einer setzt es wieder drauf. **„Ganzes Gebäude“** nimmt alle
+  aneinandergrenzenden Räume, **„Nur diesen Raum“** einen einzelnen (z. B. einen Innenhof oder ein eingestürztes Zimmer). Ohne Dach fallen Tageslicht,
+  Regen und Schnee hinein, und Spieler sehen von außen kein Dach; der Innenraum bleibt im Nebel, bis ihn jemand sieht. Rot
+  heißt mit Dach, die Sonne ohne. Teilt eine neue Mauer einen offenen Raum, bleibt das größte Stück offen. Nötig ist
+  „Räume sind überdacht“ in den Karten-Einstellungen.
 - **Objekte:** 192 Möbel, Behälter, Lichter, Verlies-, Handwerks-, Natur- und Außenobjekte aufstellen, drehen (R),
   verschieben, löschen (Entf). Die **Suche** findet auch verwandte Wörter (z. B. „Schatz“), Gruppen grenzen die Auswahl ein.
 - **Truhen füllen:** eine Truhe (Fass, Schrank …) antippen, **„Befüllen“** wählen und Münzen, Gegenstände und Notiz
@@ -1060,7 +1065,7 @@ draußen also dämmrig, bei *dämmrig* draußen dunkel. Ohne Fenster und mit ges
 dort sieht nur, wer Dunkelsicht oder eine Lichtquelle hat. Über eine offene Tür zum Nebenraum geht es genauso eine
 Stufe dunkler weiter. DM, Spieler und Tisch-Anzeige sehen dämmrige und dunkle Räume abgedunkelt. **Innenhöfe:** Im
 Werkzeug „Mauern & Türen“ nimmt **„Innenhof“** einem Bereich per Klick das Dach, ein zweiter Klick setzt es wieder
-drauf. Zäune, Ruinen und niedrige Mauern tragen kein Dach, Gitter und Energiewände schon (auf früher gebauten Karten
+drauf. Für ganze Gebäude geht das im Karten-Editor mit dem Werkzeug **„Dach“**. Zäune, Ruinen und niedrige Mauern tragen kein Dach, Gitter und Energiewände schon (auf früher gebauten Karten
 erst nach erneutem Speichern über „Weiterbauen“). Hat eine Mauer eine Lücke, gilt der Bereich als draußen. Neue Karten
 haben den Schalter an, Karten von früher bleiben unverändert, bis der DM ihn einschaltet. Auch das Probespiel im
 Karten-Editor rechnet damit.
@@ -2569,7 +2574,7 @@ Browsern durch: Kampf (Schaden, Zugwechsel mit Ansage beim Spieler), Karte mit N
 nach dem Aufdecken an), Charakterbogen (automatisch speichern, nach Neuladen erhalten), Einladung per E-Mail (der
 Testserver schreibt Mails mit `SMTP_HOST=json` und `MAIL_OUTBOX_DIR` als `mails.jsonl`, der Test öffnet den Link und
 setzt das Passwort) sowie Laden und Reise. `e2e/gamenight.spec.ts` spielt einen ganzen Spielabend vom Start bis
-zum Sitzungsbericht. `e2e/sight.spec.ts` prüft die geraden Sichtkanten durch ein Fenster, `e2e/daylight.spec.ts` das Tageslicht in Räumen, `e2e/map-mood.spec.ts` Licht, Dächer, gleitende Figuren und Wetter nur draußen, `e2e/letters.spec.ts` Briefe vom Editor bis ins Inventar, `e2e/openings.spec.ts` breite Türen, Tore und Fenster, `e2e/starts-hidden.spec.ts` Startplätze, verborgene Gegner und Aufladung, `e2e/tools.spec.ts` Sichtlinie, Rückgängig, Meilensteine, Monster-Baukasten,
+zum Sitzungsbericht. `e2e/sight.spec.ts` prüft die geraden Sichtkanten durch ein Fenster, `e2e/daylight.spec.ts` das Tageslicht in Räumen, `e2e/map-mood.spec.ts` Licht, Dächer, gleitende Figuren und Wetter nur draußen, `e2e/roofs.spec.ts` das Dach einzelner Gebäude im Editor, `e2e/letters.spec.ts` Briefe vom Editor bis ins Inventar, `e2e/openings.spec.ts` breite Türen, Tore und Fenster, `e2e/starts-hidden.spec.ts` Startplätze, verborgene Gegner und Aufladung, `e2e/tools.spec.ts` Sichtlinie, Rückgängig, Meilensteine, Monster-Baukasten,
 Vorbereitungs-Check und Papierkorb. `e2e/mobile.spec.ts` prüft auf Handybreite, dass nichts seitlich übersteht,
 kein Titel neben Knöpfe gequetscht wird und Aufklappmenüs im Bild bleiben. Außerdem
 müssen Leiste, Kopfzeile, Fenster und Chat die sicheren Ränder des iPhones einhalten. In GitHub Actions läuft der Job „Browser-Tests“ für jeden neuen Stand einmal; das Image

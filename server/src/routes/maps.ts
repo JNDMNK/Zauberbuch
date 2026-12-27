@@ -574,11 +574,11 @@ mapsRouter.post('/stories/:storyId', async (req, res) => {
 
 /** Mauern, Türen, Lichter und Gelände aus dem Bauplan; das Raster steht damit genau fest */
 function fromPlan(edited: MapPlan) {
-  const { plan, traps, notes, letters, starts, links, ways, locked } = splitMarks(edited);
+  const { plan, traps, notes, letters, starts, skies, links, ways, locked } = splitMarks(edited);
   const d = derivePlan(plan);
   if (d.walls.length > PLAN_MAX_WALLS || d.lights.length > PLAN_MAX_LIGHTS) throw badRequest('map_plan_too_big', 'Map plan has too many walls or lights');
-  // Fallen, Notizen, Briefe und Startplätze fehlen bei Seiten, die noch mit der vorigen Fassung offen sind: dann bleiben sie unverändert
-  const marks = { ...(traps && { traps: JSON.stringify(traps) }), ...(notes && { notes: JSON.stringify(notes) }), ...(letters && { letters: JSON.stringify(letters) }), ...(starts && { starts: JSON.stringify(starts) }) };
+  // Fallen, Notizen, Briefe, Startplätze und Räume ohne Dach fehlen bei Seiten, die noch mit der vorigen Fassung offen sind: dann bleiben sie unverändert
+  const marks = { ...(traps && { traps: JSON.stringify(traps) }), ...(notes && { notes: JSON.stringify(notes) }), ...(letters && { letters: JSON.stringify(letters) }), ...(starts && { starts: JSON.stringify(starts) }), ...(skies && { skies: JSON.stringify(skies) }) };
   return { ...d, links, ways, locked: locked && new Set(locked), base: { ...marks, plan: JSON.stringify(plan), cols: plan.cols, rows: plan.rows, gridX0: 0, gridY0: 0, cell: 1 / plan.cols, aspect: plan.rows / plan.cols } };
 }
 const imageIdOf = (url: string) => /\/api\/dm-notes\/images\/([a-z0-9]+)/.exec(url)?.[1] ?? '';
