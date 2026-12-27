@@ -569,7 +569,8 @@
     "letter_too_far": "Your token must be at most 2 cells away from the letter.",
     "letter_have": "This character already has the letter.",
     "letter_empty": "Write some text or choose an image.",
-    "map_plan_size": "The map has a different size by now. Reload the page, your draft is kept."
+    "map_plan_size": "The map has a different size by now. Reload the page, your draft is kept.",
+    "too_many_clocks": "At most 30 clocks per story."
   },
   "damageType": {
     "acid": "Acid",
@@ -4964,7 +4965,7 @@
     "button": "Export/Import",
     "hint": "Back up the story content or take it over from a file",
     "title": "Export/import story",
-    "intro": "Exports the prepared content: campaign book with images, maps, calendar, handouts, letters, NPCs, quests with notice boards, factions and session plans. Characters, chat, rolls, fights, party stash and members are left out.",
+    "intro": "Exports the prepared content: campaign book with images, maps, calendar, handouts, letters, NPCs, quests with notice boards, factions, session plans and progress clocks. Characters, chat, rolls, fights, party stash and members are left out.",
     "exportTitle": "Export",
     "export": "Download as file",
     "importTitle": "Import",
@@ -4986,7 +4987,8 @@
       "events": "Events",
       "plans": "Plans",
       "images": "Images",
-      "letters": "Letters"
+      "letters": "Letters",
+      "clocks": "Clocks"
     }
   },
   "rolls": {
@@ -5928,7 +5930,8 @@
       "notes": "Campaign book",
       "monsters": "Monsters",
       "dates": "Dates & calendar",
-      "letters": "Letters & notes"
+      "letters": "Letters & notes",
+      "clocks": "Clocks"
     }
   },
   "letters": {
@@ -5990,5 +5993,46 @@
       "letter": "{{name}} hands you a letter.",
       "note": "{{name}} slips you a note."
     }
+  },
+  "clocks": {
+    "title": "Progress clocks",
+    "hint": "A clock fills up segment by segment, for example until a ritual is complete. For a chase, two of them race each other. Only you see new clocks. You can also advance clocks above maps, combat, the run sheet and the overview.",
+    "add": "Add clock",
+    "edit": "Edit “{{name}}”",
+    "empty": "No clocks yet.",
+    "presets": {
+      "ritual": "Ritual",
+      "chase": "Chase",
+      "chaseHint": "Adds two clocks: escape and pursuers",
+      "escape": "Escape",
+      "pursuers": "Pursuers"
+    },
+    "count": "{{filled}} of {{segments}}",
+    "full": "Full!",
+    "fullToast": "“{{name}}” is full!",
+    "forward": "{{name}}: one forward",
+    "back": "{{name}}: one back",
+    "visible": "Players see it",
+    "hidden": "Only for you",
+    "onTv": "On the table display",
+    "tv": {
+      "label": "On the table display",
+      "off": "Off",
+      "edge": "At the edge",
+      "large": "Large",
+      "hint": "Players also see in the app whatever is on the table display. When you send something new to the display, large clocks move to the edge."
+    },
+    "name": "Name",
+    "namePlaceholder": "e.g. The cultists’ ritual",
+    "segments": "Segments: {{n}}",
+    "tone": "Meaning",
+    "tones": {
+      "danger": "Danger (red)",
+      "progress": "Progress (green)",
+      "neutral": "Neutral (yellow)"
+    },
+    "note": "Note, only for you",
+    "notePlaceholder": "e.g. At 6 the portal opens.",
+    "deleteConfirm": "Delete clock “{{name}}”?"
   }
 }

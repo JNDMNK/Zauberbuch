@@ -1239,6 +1239,7 @@ braucht der automatische Nebel die Figur mindestens eines Spielercharakters auf 
   **Initiative-Reihenfolge** mit Runde, Teilnehmer am Zug, Zustandsbalken und Zuständen – Monsterwerte bleiben
   verborgen wie für Spieler. Ohne Karte nur die Initiative, groß.
 - **Handout:** Bild und Text groß.
+- **Fortschrittsuhren:** klein am Rand oder groß über dem ganzen Bild (siehe [Fortschrittsuhren](#fortschrittsuhren)).
 - **Rückblick:** der letzte Sitzungsbericht als „Was bisher geschah“ (siehe [Spielabend starten](#spielabend-starten)).
 
 Der Link zeigt nur den gerade geschickten Inhalt (andere Karten oder Handouts sind darüber nicht abrufbar). Mit
@@ -1338,7 +1339,7 @@ Gesamtzählung läuft weiter, auch wenn der Verlauf gekürzt wird. Der DM kann d
 Wer die gewählte Geschichte leitet, hat im Hauptmenü **„DM“** (`/dm`) statt „Kampf“. Dort liegt alles für den Dungeon
 Master an einem Ort, links in einer festen Leiste (einklappbar; am Handy über den Knopf „Alle Bereiche“):
 
-- **Spielabend:** Überblick ([DM-Bildschirm](#dm-bildschirm)), Ablauf, Kampf
+- **Spielabend:** Überblick ([DM-Bildschirm](#dm-bildschirm)), Ablauf, Kampf, [Uhren](#fortschrittsuhren)
 - **Welt:** Karten, NPCs & Fraktionen, Quests, Handouts, Briefe & Zettel, Reisen
 - **Gruppe:** Kasse & Beute, Läden
 - **Vorbereitung:** Kampagnenbuch, Monster, Termine & Kalender
@@ -1348,6 +1349,20 @@ Geschichten verwalten und Papierkorb stecken unter **„Mehr“**. Die Infotafel
 **Termine**; wo diese Anleitung „Infotafel → Karten“, „→ Quests“ usw. nennt, findet der DM den Bereich hier. Alte Adressen
 (`/dm-screen/…`, `/board/…?tab=maps`, `/combat/…`) führen automatisch hierher. Wer in der Ansicht „Allgemein“ sowohl
 leitet als auch mitspielt, sieht „DM“ und „Kampf“. Archivierte Geschichten bleiben vollständig auf der Infotafel.
+
+### Fortschrittsuhren
+
+**DM-Bereich → Uhren:** Eine Uhr ist ein Kreis mit 2 bis 12 Abschnitten, der sich nach und nach füllt, z. B. „Ritual: 3 von 6“.
+**„Ritual“** legt eine fertige Uhr an, **„Verfolgungsjagd“** zwei, die gegeneinander laufen (Flucht und Verfolger), **„Uhr
+anlegen“** eine eigene mit Name, Abschnitten, Bedeutung (Gefahr rot, Fortschritt grün, neutral gelb) und einer Notiz, die nur
+der DM sieht („Bei 6 öffnet sich das Portal“).
+
+- **Stellen:** mit − und + oder durch Antippen eines Abschnitts. Dieselben Knöpfe stehen als schmale Leiste über Überblick,
+  Ablauf, Kampf und Karten, sobald es Uhren gibt. Ist eine Uhr voll, meldet die App das dem DM mit seiner Notiz.
+- **Spieler:** Neue Uhren sieht nur der DM. Freigegebene erscheinen bei den Spielern auf der Infotafel und im Kampf.
+- **Tisch-Anzeige:** je Uhr **„Am Rand“** (klein unten links, erscheint bei jeder Änderung kurz groß) oder **„Groß“** (über dem
+  ganzen Bild, mehrere nebeneinander). Was dort steht, sehen auch die Spieler in der App. Schickt der DM etwas Neues auf die
+  Anzeige, rücken große Uhren an den Rand.
 
 ### DM-Bildschirm
 
@@ -1486,8 +1501,8 @@ Nur der DM sieht den Check. Rot heißt, der Schritt lässt sich so nicht starten
 ### Geschichte exportieren/importieren
 
 DM-Bereich → **Mehr → „Export/Import“**: Die vorbereiteten Inhalte – Kampagnenbuch mit
-Bildern, Karten (ohne Figuren der Runde), Kalender, Handouts, Briefe und Zettel, NPCs, Quests mit schwarzen Brettern, Fraktionen und
-Sitzungspläne – als `.zauberbuch.json` herunterladen. Beim **Import** werden die Inhalte einer solchen Datei zu der
+Bildern, Karten (ohne Figuren der Runde), Kalender, Handouts, Briefe und Zettel, NPCs, Quests mit schwarzen Brettern, Fraktionen,
+Sitzungspläne und Fortschrittsuhren (beim Import leer und verborgen) – als `.zauberbuch.json` herunterladen. Beim **Import** werden die Inhalte einer solchen Datei zu der
 gewählten Geschichte hinzugefügt; alle Einträge bekommen neue Kennungen, Verweise untereinander (Bildadressen in
 Texten, Folge-Quests, Bretter, Ruf, Kartenübergänge, Schritte im Ablauf) werden umgeschrieben. So lässt sich ein
 vorbereitetes Abenteuer mit einer neuen Gruppe spielen. Charaktere, Chat, Würfe, Kämpfe, Gruppenkasse und
@@ -2448,6 +2463,7 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `GET /api/search?q=…&locale=de\|en` | angemeldet | Schnellsuche (ab 2 Zeichen): `{ hits: [{ kind: spell\|character\|story\|npc\|map\|quest\|wiki, id, title, subtitle, link }] }`, je Bereich bis zu 6 Treffer, nur Sichtbares |
 | `GET /api/setup` · `PUT /api/setup` | Admin | Status des Einrichtungs-Assistenten (`done`, `initialPassword`, `users`, `stories`, `mail`, `autoBackup`, `remoteBackup`) bzw. `{ done }` setzen |
 | `GET`/`POST /api/relations/stories/:storyId` · `PUT`/`DELETE /api/relations/:id` | Mitglied (ändern: DM) | Beziehungsnetz: `{ nodes, relations, canManage }`; Verbindung `{ fromKind, fromId, toKind, toId (npc\|faction\|pc), label, tone, public }` |
+| `GET`/`POST /api/clocks/stories/:storyId` · `PATCH`/`DELETE /api/clocks/:id` · `POST /api/clocks/:id/tick` | Mitglied (ändern: DM) | Fortschrittsuhren: `{ clocks, canManage }`, Spieler nur sichtbare und ohne `note`; Uhr `{ name, segments (2…12), filled, tone: danger\|progress\|neutral, note, visible, tv: off\|edge\|large }`; `tick` stellt um `{ delta }` weiter oder zurück. Live-Ereignis `clocks` |
 | `GET /api/game-nights/stories/:storyId` · `GET …/prepare` · `POST …/start` · `PUT /api/game-nights/:id` · `POST /api/game-nights/:id/end` | Mitglied (alles außer dem ersten: DM) | Spielabend: laufender Abend; Vorschlag für den Start; Start `{ title?, present: [userId], showRecap?, planId? }`; Anwesenheit `{ present }`; Ende |
 | `GET`/`POST /api/story-tools/stories/:storyId/factions` · `PUT`/`DELETE /api/story-tools/factions/:id` · `GET`/`POST /api/story-tools/stories/:storyId/plans` · `PUT`/`DELETE /api/story-tools/plans/:id` · `POST /api/story-tools/plans/:id/steps/:stepId/start` · `GET /api/story-tools/stories/:storyId/chronicle` | Mitglied (Fraktionen ändern, Pläne: DM) | Fraktionen `{ name, description, reputation (−3…3), public }`; Sitzungspläne `{ title, steps: [{ id, kind, refId, text, done, scene?, combat?: { templateId, mapId, initiative } }], current }`; `start` legt den Kampf eines Kampf-Schritts an bzw. öffnet ihn; Chronik aus Sitzungsberichten, erfüllten Quests, beendeten Kämpfen und vergangenen Ereignissen. Quests haben zusätzlich `objectives`, `nextQuestId` und `reputation: [{ factionId, delta }]` |
 | `GET`/`POST /api/roll-requests/stories/:storyId` · `POST /api/roll-requests/:id/roll` · `DELETE /api/roll-requests/:id` | Mitglied (Anfordern/Abschließen: DM; Würfeln: eigene Charaktere oder DM) | Gruppenwurf `{ kind: check\|save, skill?, ability?, dc?, label, hidden, characterIds }`; Wurf `{ characterId, total? }` – ohne `total` würfelt der Server, mit `total` gilt der eingetragene Wert (gilt ebenso für `…/save-request/roll`). Live-Ereignis `roll_request` |
@@ -2590,7 +2606,7 @@ Browsern durch: Kampf (Schaden, Zugwechsel mit Ansage beim Spieler), Karte mit N
 nach dem Aufdecken an), Charakterbogen (automatisch speichern, nach Neuladen erhalten), Einladung per E-Mail (der
 Testserver schreibt Mails mit `SMTP_HOST=json` und `MAIL_OUTBOX_DIR` als `mails.jsonl`, der Test öffnet den Link und
 setzt das Passwort) sowie Laden und Reise. `e2e/gamenight.spec.ts` spielt einen ganzen Spielabend vom Start bis
-zum Sitzungsbericht. `e2e/sight.spec.ts` prüft die geraden Sichtkanten durch ein Fenster, `e2e/daylight.spec.ts` das Tageslicht in Räumen, `e2e/map-mood.spec.ts` Licht, Dächer, gleitende Figuren und Wetter nur draußen, `e2e/editor-simple.spec.ts` Antippen, Suche, Favoriten und Handy-Bedienung im Karten-Editor und das kurze Menü selbst gebauter Karten, `e2e/roofs.spec.ts` das Dach einzelner Gebäude im Editor, `e2e/letters.spec.ts` Briefe vom Editor bis ins Inventar, `e2e/openings.spec.ts` breite Türen, Tore und Fenster, `e2e/starts-hidden.spec.ts` Startplätze, verborgene Gegner und Aufladung, `e2e/tools.spec.ts` Sichtlinie, Rückgängig, Meilensteine, Monster-Baukasten,
+zum Sitzungsbericht. `e2e/sight.spec.ts` prüft die geraden Sichtkanten durch ein Fenster, `e2e/daylight.spec.ts` das Tageslicht in Räumen, `e2e/map-mood.spec.ts` Licht, Dächer, gleitende Figuren und Wetter nur draußen, `e2e/editor-simple.spec.ts` Antippen, Suche, Favoriten und Handy-Bedienung im Karten-Editor und das kurze Menü selbst gebauter Karten, `e2e/roofs.spec.ts` das Dach einzelner Gebäude im Editor, `e2e/clocks.spec.ts` Fortschrittsuhren bei DM, Spieler und auf der Tisch-Anzeige, `e2e/letters.spec.ts` Briefe vom Editor bis ins Inventar, `e2e/openings.spec.ts` breite Türen, Tore und Fenster, `e2e/starts-hidden.spec.ts` Startplätze, verborgene Gegner und Aufladung, `e2e/tools.spec.ts` Sichtlinie, Rückgängig, Meilensteine, Monster-Baukasten,
 Vorbereitungs-Check und Papierkorb. `e2e/mobile.spec.ts` prüft auf Handybreite, dass nichts seitlich übersteht,
 kein Titel neben Knöpfe gequetscht wird und Aufklappmenüs im Bild bleiben. Außerdem
 müssen Leiste, Kopfzeile, Fenster und Chat die sicheren Ränder des iPhones einhalten. In GitHub Actions läuft der Job „Browser-Tests“ für jeden neuen Stand einmal; das Image

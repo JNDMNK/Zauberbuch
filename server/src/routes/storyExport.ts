@@ -1,6 +1,6 @@
 import express, { Router } from "express";
 import { randomBytes } from "node:crypto";
-import { MAX_CONTAINERS, containerSaveSchema } from "@zauberbuch/shared";
+import { CLOCK_MAX, CLOCK_MIN, CLOCK_TONES, MAX_CONTAINERS, containerSaveSchema } from "@zauberbuch/shared";
 import { prisma } from "../lib/prisma";
 import { badRequest, conflict, forbidden, notFound } from "../lib/errors";
 import { requireAuth } from "../middleware/auth";
@@ -9,7 +9,7 @@ import { publishToStory } from "../lib/events";
 
 /**
  * Geschichte exportieren/importieren: Die vorbereiteten Inhalte des DMs (Kampagnenbuch mit Bildern, Karten, Kalender,
- * Handouts, Briefe, NPCs, Quests mit Brettern, Fraktionen, Sitzungspläne) als JSON-Datei – zum Sichern, Umziehen oder um ein
+ * Handouts, Briefe, NPCs, Quests mit Brettern, Fraktionen, Sitzungspläne, Fortschrittsuhren) als JSON-Datei – zum Sichern, Umziehen oder um ein
  * Abenteuer in einer anderen Runde wiederzuverwenden. Spielerbezogenes (Charaktere, Chat, Würfe, Kämpfe, Gruppenkasse,
  * Mitglieder) bleibt draußen. Beim Import bekommen alle Einträge neue Kennungen; Verweise untereinander (auch in Texten,
  * Bildadressen und JSON-Feldern) werden umgeschrieben.
@@ -136,6 +136,8 @@ const SPECS = {
     public: "b",
   },
   plans: { id: "s", title: "s", steps: "s", current: "n" },
+  // Stand und Sichtbarkeit gehören zur Runde: importierte Uhren sind leer und verborgen
+  clocks: { id: "s", name: "s", segments: "n", tone: "s", note: "s", createdAt: "d" },
 } satisfies Record<string, Spec>;
 type Table = keyof typeof SPECS;
 const TABLES = Object.keys(SPECS) as Table[];
@@ -181,6 +183,7 @@ storyExportRouter.get("/stories/:storyId/export", async (req, res) => {
     quests,
     factions,
     plans,
+    clocks,
   ] = await Promise.all([
     prisma.dmNoteImage.findMany({ where }),
     prisma.dmNote.findMany({ where, orderBy: { position: "asc" } }),
@@ -198,6 +201,7 @@ storyExportRouter.get("/stories/:storyId/export", async (req, res) => {
     prisma.quest.findMany({ where }),
     prisma.faction.findMany({ where }),
     prisma.sessionPlan.findMany({ where }),
+    prisma.storyClock.findMany({ where }),
   ]);
   // Figuren von Charakteren und Kampfteilnehmern gehören zur Runde, nicht zum Abenteuer
   const cleanTokens = (json: string) => {
@@ -260,6 +264,7 @@ storyExportRouter.get("/stories/:storyId/export", async (req, res) => {
     quests: quests.map((r) => pick(r, SPECS.quests)),
     factions: factions.map((r) => pick(r, SPECS.factions)),
     plans: plans.map((r) => pick(r, SPECS.plans)),
+    clocks: clocks.map((r) => pick(r, SPECS.clocks)),
   };
   const file = `${
     story.name
@@ -290,6 +295,7 @@ const LIMITS: Record<Table, number> = {
   quests: 5000,
   factions: 500,
   plans: 500,
+  clocks: 500,
 };
 const largeJson = express.json({ limit: "300mb" });
 
@@ -440,6 +446,13 @@ async function importInto(storyId: string, body: unknown) {
       reputation: Math.max(-3, Math.min(3, Number(r.reputation ?? 0))),
     }));
   clean.plans = clean.plans.filter((r) => has(r, "title"));
+  clean.clocks = clean.clocks
+    .filter((r) => has(r, "name"))
+    .map((r) => ({
+      ...r,
+      segments: Math.max(CLOCK_MIN, Math.min(CLOCK_MAX, Number(r.segments ?? 6))),
+      tone: CLOCK_TONES.find((t) => t === r.tone) ?? "danger",
+    }));
   // Behälter der Karten (ältere Dateien haben keine)
   const kept = new Set(clean.maps.map((r) => r.id));
   const containers = rows.maps.flatMap((r) => {
@@ -484,6 +497,7 @@ async function importInto(storyId: string, body: unknown) {
     quests: "quest",
     factions: "faction",
     plans: "sessionPlan",
+    clocks: "storyClock",
   };
   await prisma.$transaction(
     async (tx) => {
@@ -520,6 +534,7 @@ async function importInto(storyId: string, body: unknown) {
     publishToStory(storyId, { type, storyId });
   publishToStory(storyId, { type: "plans", storyId }, "dm");
   publishToStory(storyId, { type: "letters", storyId }, "dm");
+  publishToStory(storyId, { type: "clocks", storyId }, "dm");
   return {
     ...Object.fromEntries(TABLES.map((t) => [t, clean[t].length])),
     calendar: !!calendar,

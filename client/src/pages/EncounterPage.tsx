@@ -48,6 +48,7 @@ import { TurnPlanBox } from '../components/combat/TurnPlan';
 import { CombatantCard } from '../components/combat/CombatantCard';
 import { MapViewer, type TokenCombatInfo } from '../components/maps/MapViewer';
 import { HazardBox } from '../components/maps/HazardBox';
+import { ClockStrip } from '../components/clocks/ClockStrip';
 import { useCombatNotices } from '../components/combat/useCombatNotices';
 import { StatBlock } from '../components/bestiary/StatBlock';
 import { DamageInput, checkDamage, type DamageState } from '../components/DamageInput';
@@ -396,6 +397,8 @@ export function EncounterPage() {
           {t('combat.backToList')}
         </Link>
       </div>
+      {/* der DM hat die Leiste schon über dem Kampf */}
+      {!manage && <ClockStrip storyId={enc.storyId} />}
 
       {stuck &&
         createPortal(

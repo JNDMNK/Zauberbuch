@@ -278,6 +278,7 @@ model Story {
   gameSeries      GameSeries[]
   gameNights      GameNight[]
   activeEffects   ActiveEffect[]
+  clocks          StoryClock[]
 }
 
 /**
@@ -1468,6 +1469,27 @@ model Faction {
   /// für Spieler sichtbar
   public      Boolean  @default(true)
   createdAt   DateTime @default(now())
+
+  @@index([storyId])
+}
+
+/// Fortschrittsuhr, z. B. „Ritual: 3 von 6“
+model StoryClock {
+  id        String   @id @default(cuid())
+  storyId   String
+  story     Story    @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  name      String
+  segments  Int      @default(6)
+  filled    Int      @default(0)
+  /// danger | progress | neutral
+  tone      String   @default("danger")
+  /// nur für den DM
+  note      String   @default("")
+  /// für Spieler sichtbar
+  visible   Boolean  @default(false)
+  /// Tisch-Anzeige: off | edge | large
+  tv        String   @default("off")
+  createdAt DateTime @default(now())
 
   @@index([storyId])
 }

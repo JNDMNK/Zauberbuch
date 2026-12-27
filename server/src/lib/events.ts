@@ -32,6 +32,8 @@ export type LiveEvent =
   | { type: 'letter_given'; storyId: string; letterId: string; from: string }
   | { type: 'npcs'; storyId: string }
   | { type: 'relations'; storyId: string }
+  /** Fortschrittsuhren (verborgene nur an DMs) */
+  | { type: 'clocks'; storyId: string }
   | { type: 'quests'; storyId: string }
   | { type: 'map_ping'; storyId: string; mapId: string; x: number; y: number; by: string; userId: string }
   /** Karte bei den Spielern groß öffnen */
@@ -84,7 +86,7 @@ interface DisplayClient {
 }
 const displays = new Set<DisplayClient>();
 /** Ereignisse, die eine Tisch-Anzeige bekommt (nur Signale; Inhalte lädt sie über ihren Link nach) */
-const DISPLAY_EVENTS = new Set<LiveEvent['type']>(['maps', 'combat', 'map_ping', 'display', 'quests', 'display_roll', 'dice', 'turn']);
+const DISPLAY_EVENTS = new Set<LiveEvent['type']>(['maps', 'combat', 'map_ping', 'display', 'quests', 'display_roll', 'dice', 'turn', 'clocks']);
 
 function openStream(res: Response) {
   res.status(200);

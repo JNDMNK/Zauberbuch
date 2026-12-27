@@ -34,6 +34,7 @@ import { StoryTransferButton } from '../components/story/StoryTransfer';
 import { GeneratorsButton } from '../components/story/Generators';
 import { recapDraft } from '../lib/recapDraft';
 import { GameNightBar } from '../components/board/GameNight';
+import { ClockStrip } from '../components/clocks/ClockStrip';
 import { SeriesPanel } from '../components/board/SeriesPanel';
 
 /** Sicherheitsnetz; neue Beiträge kommen normalerweise sofort per Live-Ereignis */
@@ -162,6 +163,7 @@ export function BoardPage() {
               {t('board.showArchived')}
             </label>
           </div>
+          {story && story.myRole !== 'dm' && <ClockStrip key={`clocks-${story.id}`} storyId={story.id} />}
           {story && <StoryBoard key={story.id} story={story} onRead={clearUnread} />}
         </>
       )}

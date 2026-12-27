@@ -1,7 +1,7 @@
 import type { startAuthentication, startRegistration } from '@simplewebauthn/browser';
 type PublicKeyCredentialCreationOptionsJSON = Parameters<typeof startRegistration>[0]['optionsJSON'];
 type PublicKeyCredentialRequestOptionsJSON = Parameters<typeof startAuthentication>[0]['optionsJSON'];
-import type { RsvpStatus, SeriesDto, EncounterSuggestion, RandomDifficulty, Terrain, Ambience, SoundDto, RollCandidateDto, RollRequestDto, RollRequestInput, FactionDto, SessionPlanDto,
+import type { RsvpStatus, SeriesDto, EncounterSuggestion, RandomDifficulty, Terrain, Ambience, SoundDto, RollCandidateDto, RollRequestDto, RollRequestInput, FactionDto, ClockDto, ClockInput, SessionPlanDto,
   PlanCombatStartDto,
   SightDto,
   TrashItemDto,
@@ -509,6 +509,11 @@ export const api = {
   createFaction: (storyId: string, input: { name: string; description?: string; reputation?: number; public?: boolean }) => request<{ faction: FactionDto }>('POST', `/api/story-tools/stories/${storyId}/factions`, input),
   updateFaction: (id: string, input: Partial<{ name: string; description: string; reputation: number; public: boolean }>) => request<{ faction: FactionDto }>('PUT', `/api/story-tools/factions/${id}`, input),
   deleteFaction: (id: string) => request<void>('DELETE', `/api/story-tools/factions/${id}`),
+  clocks: (storyId: string) => request<{ clocks: ClockDto[]; canManage: boolean }>('GET', `/api/clocks/stories/${storyId}`),
+  createClock: (storyId: string, input: ClockInput) => request<{ clock: ClockDto }>('POST', `/api/clocks/stories/${storyId}`, input),
+  updateClock: (id: string, input: Partial<ClockInput>) => request<{ clock: ClockDto }>('PATCH', `/api/clocks/${id}`, input),
+  tickClock: (id: string, delta: number) => request<{ clock: ClockDto }>('POST', `/api/clocks/${id}/tick`, { delta }),
+  deleteClock: (id: string) => request<void>('DELETE', `/api/clocks/${id}`),
   prepCheck: (storyId: string, planId?: string | null) => request<PrepCheckDto>('GET', `/api/story-tools/stories/${storyId}/prep-check${planId ? `?planId=${encodeURIComponent(planId)}` : ''}`),
   plans: (storyId: string) => request<{ plans: SessionPlanDto[] }>('GET', `/api/story-tools/stories/${storyId}/plans`),
   createPlan: (storyId: string, input: { title: string; steps?: SessionPlanDto['steps'] }) => request<{ plan: SessionPlanDto }>('POST', `/api/story-tools/stories/${storyId}/plans`, input),

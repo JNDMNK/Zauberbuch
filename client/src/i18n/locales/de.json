@@ -569,7 +569,8 @@
     "letter_too_far": "Deine Figur darf höchstens 2 Felder von dem Brief entfernt stehen.",
     "letter_have": "Dieser Charakter hat den Brief schon.",
     "letter_empty": "Schreibe einen Text oder wähle ein Bild.",
-    "map_plan_size": "Die Karte hat inzwischen eine andere Größe. Lade die Seite neu, dein Entwurf bleibt erhalten."
+    "map_plan_size": "Die Karte hat inzwischen eine andere Größe. Lade die Seite neu, dein Entwurf bleibt erhalten.",
+    "too_many_clocks": "Höchstens 30 Uhren je Geschichte sind möglich."
   },
   "damageType": {
     "acid": "Säure",
@@ -4964,7 +4965,7 @@
     "button": "Export/Import",
     "hint": "Inhalte der Geschichte sichern oder aus einer Datei übernehmen",
     "title": "Geschichte exportieren/importieren",
-    "intro": "Gesichert werden die vorbereiteten Inhalte: Kampagnenbuch mit Bildern, Karten, Kalender, Handouts, Briefe, NPCs, Quests mit schwarzen Brettern, Fraktionen und Sitzungspläne. Charaktere, Chat, Würfe, Kämpfe, Gruppenkasse und Mitglieder bleiben draußen.",
+    "intro": "Gesichert werden die vorbereiteten Inhalte: Kampagnenbuch mit Bildern, Karten, Kalender, Handouts, Briefe, NPCs, Quests mit schwarzen Brettern, Fraktionen, Sitzungspläne und Fortschrittsuhren. Charaktere, Chat, Würfe, Kämpfe, Gruppenkasse und Mitglieder bleiben draußen.",
     "exportTitle": "Exportieren",
     "export": "Als Datei herunterladen",
     "importTitle": "Importieren",
@@ -4986,7 +4987,8 @@
       "events": "Ereignisse",
       "plans": "Pläne",
       "images": "Bilder",
-      "letters": "Briefe"
+      "letters": "Briefe",
+      "clocks": "Uhren"
     }
   },
   "rolls": {
@@ -5928,7 +5930,8 @@
       "notes": "Kampagnenbuch",
       "monsters": "Monster",
       "dates": "Termine & Kalender",
-      "letters": "Briefe & Zettel"
+      "letters": "Briefe & Zettel",
+      "clocks": "Uhren"
     }
   },
   "letters": {
@@ -5990,5 +5993,46 @@
       "letter": "{{name}} übergibt dir einen Brief.",
       "note": "{{name}} steckt dir einen Zettel zu."
     }
+  },
+  "clocks": {
+    "title": "Fortschrittsuhren",
+    "hint": "Eine Uhr füllt sich Abschnitt für Abschnitt, zum Beispiel bis ein Ritual vollendet ist. Für eine Verfolgungsjagd laufen zwei gegeneinander. Neue Uhren siehst nur du. Uhren lassen sich auch über Karte, Kampf, Ablauf und Überblick weiterstellen.",
+    "add": "Uhr anlegen",
+    "edit": "„{{name}}“ bearbeiten",
+    "empty": "Noch keine Uhren.",
+    "presets": {
+      "ritual": "Ritual",
+      "chase": "Verfolgungsjagd",
+      "chaseHint": "Legt zwei Uhren an: Flucht und Verfolger",
+      "escape": "Flucht",
+      "pursuers": "Verfolger"
+    },
+    "count": "{{filled}} von {{segments}}",
+    "full": "Voll!",
+    "fullToast": "„{{name}}“ ist voll!",
+    "forward": "{{name}}: eins weiter",
+    "back": "{{name}}: eins zurück",
+    "visible": "Spieler sehen sie",
+    "hidden": "Nur für dich",
+    "onTv": "Auf der Tisch-Anzeige",
+    "tv": {
+      "label": "Auf der Tisch-Anzeige",
+      "off": "Aus",
+      "edge": "Am Rand",
+      "large": "Groß",
+      "hint": "Was auf der Tisch-Anzeige steht, sehen auch die Spieler in der App. Schickst du etwas Neues auf die Anzeige, rücken große Uhren an den Rand."
+    },
+    "name": "Name",
+    "namePlaceholder": "z. B. Ritual der Kultisten",
+    "segments": "Abschnitte: {{n}}",
+    "tone": "Bedeutung",
+    "tones": {
+      "danger": "Gefahr (rot)",
+      "progress": "Fortschritt (grün)",
+      "neutral": "Neutral (gelb)"
+    },
+    "note": "Notiz, nur für dich",
+    "notePlaceholder": "z. B. Bei 6 öffnet sich das Portal.",
+    "deleteConfirm": "Uhr „{{name}}“ löschen?"
   }
 }

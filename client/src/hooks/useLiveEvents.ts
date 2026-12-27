@@ -41,6 +41,7 @@ export type LiveEvent =
   | { type: 'quest_board'; storyId: string; boardId: string }
   | { type: 'save_request'; storyId: string; encounterId: string }
   | { type: 'factions'; storyId: string }
+  | { type: 'clocks'; storyId: string }
   | { type: 'plans'; storyId: string }
   /** laufende Effekte eines Charakters (Besitzer und DM) */
   | { type: 'effects'; storyId: string | null; characterId: string }

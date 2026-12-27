@@ -50,6 +50,7 @@ import { mapsRouter } from './routes/maps';
 import { containersRouter } from './routes/containers';
 import { npcsRouter } from './routes/npcs';
 import { relationsRouter } from './routes/relations';
+import { clocksRouter } from './routes/clocks';
 import { searchRouter } from './routes/search';
 import { dmScreenRouter } from './routes/dmScreen';
 import { shopsRouter } from './routes/shops';
@@ -167,6 +168,7 @@ export function createApp(options: { accessLog?: boolean } = {}) {
   api.use('/containers', containersRouter);
   api.use('/npcs', npcsRouter);
   api.use('/relations', relationsRouter);
+  api.use('/clocks', clocksRouter);
   api.use('/search', searchRouter);
   api.use('/setup', setupRouter);
   api.use('/dm-screen', dmScreenRouter);
