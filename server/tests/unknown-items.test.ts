@@ -6,7 +6,8 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
 const RING = { name: 'Ring des Schutzes', nameEn: 'Ring of Protection', description: '+1 auf RK', value: '3500 GM', attunement: true, weight: 0.5 };
 const SEEN = { unknownName: 'verzierter Ring', unknownNameEn: 'ornate ring', unknownDescription: 'Er fühlt sich warm an.' };
 /** nichts, was Spieler zu sehen bekommen, darf das verraten */
-const SECRET = /Schutzes|Protection|RK|3500/;
+// 3500 nur als ganze Zahl: zufällige ids können die Ziffern enthalten (z. B. cmy6dch35002v…)
+const SECRET = /Schutzes|Protection|RK|\b3500\b/;
 
 async function setup() {
   const dm = await createUser('meister');
