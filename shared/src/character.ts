@@ -107,6 +107,8 @@ export const itemSchema = z.object({
   ref: z.string().max(64).nullable().catch(null).default(null),
   /** Brief oder Zettel des DMs (Letter.id), lässt sich im Bogen öffnen */
   letterId: z.string().max(64).catch('').optional(),
+  /** Schlüssel des DMs (DoorKey.id), passt in die Schlösser, denen er zugeordnet ist */
+  keyId: z.string().max(64).catch('').optional(),
 });
 
 export const sheetSpellSchema = z.object({

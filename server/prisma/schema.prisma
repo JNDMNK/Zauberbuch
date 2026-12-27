@@ -265,6 +265,7 @@ model Story {
   chatGroups      ChatGroup[]
   handouts        Handout[]
   letters         Letter[]
+  doorKeys        DoorKey[]
   partyStash      PartyStash?
   partyItems      PartyItem[]
   partyLogs       PartyLog[]
@@ -886,6 +887,8 @@ model MapContainerItem {
   qty         Int          @default(1)
   magicItemId String?
   catalogId   String?
+  /// Schlüssel (DoorKey.id)
+  keyId       String?
 
   @@index([containerId])
 }
@@ -980,6 +983,8 @@ model PartyItem {
   ref       String?
   /// Brief oder Zettel (Letter.id), bleibt in der Gruppenkasse lesbar
   letterId  String?
+  /// Schlüssel (DoorKey.id)
+  keyId     String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -1041,6 +1046,17 @@ model Letter {
   note      String   @default("")
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([storyId])
+}
+
+/// Schlüssel, den der DM für Türen auf Karten anlegt (StoryMap.walls[].lock.keyId); als Gegenstand trägt er keyId
+model DoorKey {
+  id        String   @id @default(cuid())
+  storyId   String
+  story     Story    @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  name      String
+  createdAt DateTime @default(now())
 
   @@index([storyId])
 }

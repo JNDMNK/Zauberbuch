@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, BrickWall, Check, ChevronDown, ChevronUp, CircleHelp, SquareRoundCorner, Crown, DoorClosed, DoorOpen, Eraser, Fence, Joystick, Lightbulb, Lock, Maximize, Minus, Moon, MousePointer2, Paintbrush, Pencil, Play, Plus, Redo2, RotateCw, Save, Scaling, Search, Sofa, SquareDashed, Sun, Trash2, Undo2, X } from 'lucide-react';
-import { closeOpening, openingNear, paintRoom, restyleRoom, restyleWall, roomNear, wallNear, MAX_SKIES, keepSkies, planRooms, roofTarget, roomArea, toggleRoof, containerEmpty, planContainers, planDoors, setLoot, tidyLocks, toggleLock, MAX_MAP_LETTERS, MAX_STARTS, type StartSide, dragThing, type MapLetter, planBoards, setBoard, type QuestBoardDto, MAX_LINKS, arrivesAt, planPassages, setLink, wayPassage, type PlanWay, type StoryMapDto, PIECE_MAX_LINES, PIECE_MAX_NOTES, PIECE_MAX_THINGS, PIECE_MAX_TRAPS, clampPiece, clearPiece, cutPiece, movePiece, pastePiece, pieceFits, rotatePiece, type PlanRect, type RoomTemplateDto, FLOORS, MAX_HEIGHT, RAMP_KINDS, cliffNear, heightAt, levelOf, leverTargets, planLevers, planRelief, pullLever, setLever, toggleTarget, type MapNote, type MapTrap, setHeight, setRamp, type RampKind, WALL_STYLE_KEYS, seeThrough, addThing, addWall, addRoom, changeThing, addExplored, computeDaylight, roomShade, computeSightArea, computeVisibility, derivePlan, edgeNear, floorAt, lineLength, lineNear, onLine, ownIdOf, ownType, paintAt, paintFloor, parseEdge, planGrid, removeLine, removeThing, setEdges, setOwn, sizeOf, splitMarks, swapOwn, thingAt, thingInfo, tidyPlan, OPENING_WIDTHS, MAX_ROUND, arcEdges, arcNear, arcPoints, cornerNear, setRound, tidyRounds, eraseEdge, holeWidth, openingAt, openingKeys, openingPreview, openings, placeOpening, targetDistance, type WallSpot, type EdgeKind, type Floor, type MapPlan, type MapWall, type WallStyle, type OwnThing, type OwnThingDto, type FogDetail, hazardDice, hazardOfFloor, setHazardDice } from '@zauberbuch/shared';
+import { closeOpening, openingNear, paintRoom, restyleRoom, restyleWall, roomNear, wallNear, MAX_SKIES, keepSkies, planRooms, roofTarget, roomArea, toggleRoof, containerEmpty, planContainers, planDoors, setLoot, tidyLocks, setLock, toggleLock, MAX_MAP_LETTERS, MAX_STARTS, type StartSide, dragThing, type MapLetter, planBoards, setBoard, type QuestBoardDto, MAX_LINKS, arrivesAt, planPassages, setLink, wayPassage, type PlanWay, type StoryMapDto, PIECE_MAX_LINES, PIECE_MAX_NOTES, PIECE_MAX_THINGS, PIECE_MAX_TRAPS, clampPiece, clearPiece, cutPiece, movePiece, pastePiece, pieceFits, rotatePiece, type PlanRect, type RoomTemplateDto, FLOORS, MAX_HEIGHT, RAMP_KINDS, cliffNear, heightAt, levelOf, leverTargets, planLevers, planRelief, pullLever, setLever, toggleTarget, type MapNote, type MapTrap, setHeight, setRamp, type RampKind, WALL_STYLE_KEYS, seeThrough, addThing, addWall, addRoom, changeThing, addExplored, computeDaylight, roomShade, computeSightArea, computeVisibility, derivePlan, edgeNear, floorAt, lineLength, lineNear, onLine, ownIdOf, ownType, paintAt, paintFloor, parseEdge, planGrid, removeLine, removeThing, setEdges, setOwn, sizeOf, splitMarks, swapOwn, thingAt, thingInfo, tidyPlan, OPENING_WIDTHS, MAX_ROUND, arcEdges, arcNear, arcPoints, cornerNear, setRound, tidyRounds, eraseEdge, holeWidth, openingAt, openingKeys, openingPreview, openings, placeOpening, targetDistance, type WallSpot, type EdgeKind, type Floor, type MapPlan, type MapWall, type WallStyle, type OwnThing, type OwnThingDto, type FogDetail, hazardDice, hazardOfFloor, setHazardDice } from '@zauberbuch/shared';
 import { PlaceLetterDialog, useLetters } from '../../letters/LetterForms';
 import { PlanLetters } from '../../letters/LettersLayer';
 import { LinkDialog, LinksLayer, NoteDialog, NotesLayer, StartsLayer, TrapDialog, TrapsLayer } from '../MapLayers';
@@ -18,6 +18,7 @@ import { Chips, PickTiles, SearchBox, StarButton, Swatch, ThingPalette, useThing
 import { FindResults, type Found } from './FindResults';
 import { MarkPick, OpeningPick, PickFrame, RoomPick, WallPick } from './PickPanel';
 import { useQuick } from './quick';
+import { KeysDialog, LockFields } from '../Locks';
 import { MapPopover } from '../MapPopover';
 import { useMediaQuery } from '../../../hooks/useMediaQuery';
 import { LeverPanel } from './LeverPanel';
@@ -139,6 +140,7 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, map
   const [resizing, setResizing] = useState(false);
   /** Fenster zum Befüllen der gewählten Truhe */
   const [lootOpen, setLootOpen] = useState(false);
+  const [keysOpen, setKeysOpen] = useState(false);
   const [leave, setLeave] = useState(false);
   const [saving, setSaving] = useState(false);
   // eigene Objekte: Sammlung des Servers, dazu Kopien, die nur noch auf dieser Karte stehen
@@ -1057,7 +1059,7 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, map
   };
 
   /** ein Fenster liegt über dem Editor */
-  const busy = done || leave || resizing || lootOpen || !!(object || trapEdit || noteEdit || letterEdit || linkFor || wayEdit);
+  const busy = done || leave || resizing || lootOpen || keysOpen || !!(object || trapEdit || noteEdit || letterEdit || linkFor || wayEdit);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement).closest('input,select,textarea,[role=dialog]:not([data-sticky]),[role=alertdialog]') || busy) return;
@@ -1272,7 +1274,7 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, map
       return {
         title: t(`maps.wallModes.${o.kind}`),
         box,
-        body: <OpeningPick opening={o} locked={!!plan.locked?.includes(o.id)} onKind={(k) => setOpening(o, k, o.n)} onWidth={(n) => setOpening(o, o.kind, n)} onLock={() => commit(toggleLock(hist.now, o.id))} onClose={removeTarget} />,
+        body: <OpeningPick opening={o} locked={!!plan.locked?.includes(o.id)} lock={<LockFields key={o.id} storyId={storyId} lock={plan.locks?.[o.id]} onChange={(l) => commit(setLock(hist.now, o.id, l))} onManage={() => setKeysOpen(true)} />} onKind={(k) => setOpening(o, k, o.n)} onWidth={(n) => setOpening(o, o.kind, n)} onLock={() => commit(toggleLock(hist.now, o.id))} onClose={removeTarget} />,
       };
     }
     if (target.what === 'wall') {
@@ -1580,6 +1582,7 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, map
         />
       )}
       {lootOpen && chest && <LootDialog storyId={storyId} loot={chest} onClose={() => setLootOpen(false)} onSave={(l) => (commit(setLoot(hist.now, l)), setLootOpen(false))} />}
+      {keysOpen && <KeysDialog storyId={storyId} onClose={() => setKeysOpen(false)} />}
       {resizing && <ResizeDialog plan={hist.now} onClose={() => setResizing(false)} onApply={(p) => (commit(p), setSel(null), setArea(null), setResizing(false))} />}
       {done && <DoneDialog plan={hist.now} name={name} saving={saving} onSave={() => void save(true)} onClose={() => !saving && setDone(false)} />}
       {leave && (

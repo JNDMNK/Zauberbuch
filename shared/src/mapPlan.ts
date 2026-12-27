@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { blocksSight, encodeFog, MAX_MAP_LETTERS, MAX_STARTS, mapStartSchema, type MapSky, type MapStart, type StartSide, cellAt, mapLetterSchema, mapLinkSchema, mapNoteSchema, mapTrapSchema, type MapGrid, type MapLight, type MapLeverDto, type MapBoardDto, type MapLetter, type MapLink, type MapNote, type MapToken, type MapTrap, type MapWall } from './maps';
+import { blocksSight, encodeFog, MAX_MAP_LETTERS, MAX_STARTS, mapStartSchema, doorLockSchema, type MapSky, type MapStart, type StartSide, cellAt, mapLetterSchema, mapLinkSchema, mapNoteSchema, mapTrapSchema, type MapGrid, type MapLight, type MapLeverDto, type MapBoardDto, type MapLetter, type MapLink, type MapNote, type MapToken, type MapTrap, type MapWall } from './maps';
 import { blockerIndex, lineOfSight } from './vision';
 import { tokenAnchor } from './tactics';
 import { MAX_HEIGHT, RAMP_KINDS, reliefOf, type RampKind, type Relief } from './relief';
@@ -93,6 +93,8 @@ export const MAX_LINKS = 50;
 const pos = z.number().int().min(0).max(PLAN_MAX);
 /** targets = Kennungen aus derivePlan (Türen, Gittertore, Lichter), die jedes Umlegen umschaltet; players = Spieler dürfen ihn umlegen */
 const partId = z.string().regex(/^plan-[a-z0-9.,-]{1,34}$/);
+const planLockSchema = doorLockSchema.omit({ tried: true });
+export type PlanLock = z.output<typeof planLockSchema>;
 const leverSchema = z.object({ targets: z.array(partId).max(40), players: z.boolean() });
 /** id = schwarzes Brett der Geschichte (QuestBoard); players = Spieler dürfen es öffnen, wenn ihre Figur nah genug steht */
 const boardSchema = z.object({ id: z.string().regex(/^[a-z0-9]{1,40}$/), players: z.boolean() });
@@ -184,6 +186,8 @@ const planShape = z.object({
   ways: z.array(planWaySchema).max(MAX_LINKS).optional(),
   /** abgeschlossene Türen (Kennungen aus derivePlan); gespeichert wird der Zustand in StoryMap.walls */
   locked: z.array(partId).max(PLAN_MAX_WALLS).optional(),
+  /** Schlüssel und SG je Tür; auch sie stehen in StoryMap.walls */
+  locks: z.record(partId, planLockSchema).optional(),
   /** nur im Editor: Inhalt der Behälter, gespeichert in MapContainer */
   loot: z.array(planLootSchema).max(MAX_CONTAINERS).optional(),
   /** nur im Editor: um so viele Felder ist die Karte seit dem Öffnen nach rechts und unten gerückt (vergrößern, zuschneiden) */
@@ -525,13 +529,17 @@ export interface PlanContainer {
 }
 /** Abgeschlossene Türen, die es nicht mehr gibt, vergessen */
 export function tidyLocks(p: MapPlan): MapPlan {
-  if (!p.locked?.length) return p;
-  const doors = new Set(planDoors(p).map((d) => d.id)), locked = p.locked.filter((id) => doors.has(id));
-  return locked.length === p.locked.length ? p : { ...p, locked };
+  const set = Object.keys(p.locks ?? {});
+  if (!p.locked?.length && !set.length) return p;
+  const doors = new Set(planDoors(p).map((d) => d.id)), gone = (id: string) => !doors.has(id);
+  if (!p.locked?.some(gone) && !set.some(gone)) return p;
+  return { ...p, ...(p.locked && { locked: p.locked.filter((id) => doors.has(id)) }), ...(p.locks && { locks: Object.fromEntries(Object.entries(p.locks).filter(([id]) => doors.has(id))) }) };
 }
 /** alle Türen, Gittertore und Geheimtüren mit ihrer Mitte in Feldern */
 export const planDoors = (p: MapPlan) => leverTargets(p).filter((x) => x.kind !== 'light');
 export const toggleLock = (p: MapPlan, id: string): MapPlan => ({ ...p, locked: p.locked?.includes(id) ? p.locked.filter((x) => x !== id) : [...(p.locked ?? []), id] });
+/** Schlüssel und SG einer Tür */
+export const setLock = (p: MapPlan, id: string, lock: PlanLock): MapPlan => ({ ...p, locks: { ...p.locks, [id]: lock } });
 export const setLoot = (p: MapPlan, loot: PlanLoot): MapPlan => ({ ...p, loot: [...(p.loot ?? []).filter((l) => l.id !== loot.id), loot] });
 
 export const planContainers = (p: MapPlan): PlanContainer[] =>
@@ -669,14 +677,14 @@ export const withMarks = (p: MapPlan, m: Omit<PlanMarks, 'letters' | 'starts' | 
   ...(m.skies && { skies: scaled(m.skies.map(({ x, y }) => ({ id: `at${Math.round(x * 1e5)}-${Math.round(y * 1e5)}`, x, y })), p.cols, p.rows, PLAN_MAX) }),
   ...(m.links && { ways: scaled(bindLinks(p, m.links).filter((l) => !isPlanPart(l)).map(({ id, x, y, targetMapId, tx, ty, label }) => ({ id, x, y, targetMapId, tx, ty, label })), p.cols, p.rows, PLAN_MAX) }),
   ...(m.links && { links: bindLinks(p, m.links).filter(isPlanPart).map(({ id, targetMapId, tx, ty, label }) => ({ id: id.slice(5), targetMapId, tx, ty, label })) }),
-  ...(m.walls && { locked: m.walls.filter((w) => w.locked && isPlanPart(w)).map((w) => w.id) }),
+  ...(m.walls && { locked: m.walls.filter((w) => w.locked && isPlanPart(w)).map((w) => w.id), locks: Object.fromEntries(m.walls.flatMap((w) => (w.lock && isPlanPart(w) ? [[w.id, { keyId: w.lock.keyId, dc: w.lock.dc, retry: w.lock.retry }]] : []))) }),
 });
 /** Gegenstück beim Speichern: Bauplan ohne Fallen, Notizen, Übergänge und Schlösser, diese wieder in Anteilen des Bildes */
-export function splitMarks({ traps, notes, letters, starts, skies, links, ways, locked, loot: _loot, shift: _shift, ...plan }: MapPlan): { plan: MapPlan; links?: PlacedLink[]; ways?: PlacedLink[]; locked?: string[] } & Partial<PlanMarks> {
+export function splitMarks({ traps, notes, letters, starts, skies, links, ways, locked, locks, loot: _loot, shift: _shift, ...plan }: MapPlan): { plan: MapPlan; links?: PlacedLink[]; ways?: PlacedLink[]; locked?: string[]; locks?: Record<string, PlanLock> } & Partial<PlanMarks> {
   const at = new Map(links && planPassages(plan).map((q) => [q.id, q]));
   // Übergänge gelöschter Treppen fallen weg
   const placed = links?.flatMap((l) => (at.has(l.id) ? [{ ...l, id: `plan-${l.id}`, x: at.get(l.id)!.x, y: at.get(l.id)!.y }] : []));
-  return { plan, ...(placed && { links: placed }), ...(ways && { ways: scaled(ways.filter((l) => !isPlanPart(l)), 1 / plan.cols, 1 / plan.rows, 1) }), ...(locked && { locked }), ...(traps && { traps: scaled(traps, 1 / plan.cols, 1 / plan.rows, 1) }), ...(notes && { notes: scaled(notes, 1 / plan.cols, 1 / plan.rows, 1) }), ...(letters && { letters: scaled(letters, 1 / plan.cols, 1 / plan.rows, 1) }), ...(starts && { starts: scaled(starts, 1 / plan.cols, 1 / plan.rows, 1) }), ...(skies && { skies: scaled(skies.map(({ x, y }) => ({ x, y })), 1 / plan.cols, 1 / plan.rows, 1) }) };
+  return { plan, ...(placed && { links: placed }), ...(ways && { ways: scaled(ways.filter((l) => !isPlanPart(l)), 1 / plan.cols, 1 / plan.rows, 1) }), ...(locked && { locked }), ...(locks && { locks }), ...(traps && { traps: scaled(traps, 1 / plan.cols, 1 / plan.rows, 1) }), ...(notes && { notes: scaled(notes, 1 / plan.cols, 1 / plan.rows, 1) }), ...(letters && { letters: scaled(letters, 1 / plan.cols, 1 / plan.rows, 1) }), ...(starts && { starts: scaled(starts, 1 / plan.cols, 1 / plan.rows, 1) }), ...(skies && { skies: scaled(skies.map(({ x, y }) => ({ x, y })), 1 / plan.cols, 1 / plan.rows, 1) }) };
 }
 /** Was sich auf der Karte geändert hat, während der Editor offen war (z. B. eine ausgelöste Falle), bleibt erhalten */
 export function mergeMarks<T extends { id: string }>(before: T[], mine: T[], live: T[]): T[] {

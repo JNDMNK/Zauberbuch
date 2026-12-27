@@ -58,6 +58,8 @@ export interface PartyItemDto {
   ref: string | null;
   /** Brief oder Zettel, den alle Mitglieder lesen können */
   letterId: string | null;
+  /** Schlüssel des DMs */
+  isKey: boolean;
   updatedAt: string;
 }
 
@@ -114,6 +116,7 @@ export const lootSchema = z
           /** Verknüpfung: magischer Gegenstand bzw. Eintrag der Wiki-Ausrüstung */
           magicItemId: z.string().min(1).max(64).nullable().default(null),
           catalogId: z.string().min(1).max(64).nullable().default(null),
+          keyId: z.string().min(1).max(64).nullable().default(null),
         }),
       )
       .max(30)

@@ -28,6 +28,7 @@ export * from './calendar';
 export * from './maps';
 export * from './mapThings';
 export * from './mapPlan';
+export * from './doorLocks';
 export * from './openings';
 export * from './rounds';
 export * from './hazards';

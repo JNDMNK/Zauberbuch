@@ -15,7 +15,7 @@ import type { RsvpStatus, SeriesDto, EncounterSuggestion, RandomDifficulty, Terr
   GameNightDto,
   GameNightPrepareDto,
   GameNightStartInput, ChronicleEntryDto, MapLink, MapPlan,
-  OwnThing, OwnThingDto, RoomTemplate, RoomTemplateDto, MapLight, LootInput, DisplaySettingsDto, DisplayState, MapBoardViewDto, QuestBoardDto, QuestOfferInput, QuestDto, QuestInput, MapToken, RemoteBackupDto, RemoteBackupSettingsInput, AuthSessionDto, ChangelogEntryDto, ServerStatusDto, NpcDto, NpcInput, SessionRecapDto, SessionRecapSessionDto, StoryMapDto, CalendarConfig, CalendarDto, CalendarEventInput, GameDate, CharacterVersionDto, SheetPatch, CombatLogDto, PasskeyDto, TotpSetupDto, PartyRestDto, PartyStateDto, ShopsStateDto, TravelStateDto, CalendarFeedDto, JourneyInput, JourneyDay, ShopInput, ShopItemInput, ShopBuyInput, ShopSellInput, PartyCoinsInput, PartyItemInput, HandoutDto, HandoutInput, MapLetter, LetterAdminDto, LetterDto, LetterInput, MapLetterViewDto, CombatNotice, AutoBackupSettings, BackupFileDto, PollAnswer, PollDto, PollInput, DiceRollDto, DiceStatsDto, DiceStatsRange, DmScreenDto, ServerRollInput, CharacterNoteDto, CharacterNoteInput, ChatMessageDto, ChatGroupInput, ChatMessageInput, ChatStoryDto } from '@zauberbuch/shared';
+  DoorKeyDto, DoorLockUpdate, DoorLockViewDto, DoorUnlockInput, DoorUnlockResult, OwnThing, OwnThingDto, RoomTemplate, RoomTemplateDto, MapLight, LootInput, DisplaySettingsDto, DisplayState, MapBoardViewDto, QuestBoardDto, QuestOfferInput, QuestDto, QuestInput, MapToken, RemoteBackupDto, RemoteBackupSettingsInput, AuthSessionDto, ChangelogEntryDto, ServerStatusDto, NpcDto, NpcInput, SessionRecapDto, SessionRecapSessionDto, StoryMapDto, CalendarConfig, CalendarDto, CalendarEventInput, GameDate, CharacterVersionDto, SheetPatch, CombatLogDto, PasskeyDto, TotpSetupDto, PartyRestDto, PartyStateDto, ShopsStateDto, TravelStateDto, CalendarFeedDto, JourneyInput, JourneyDay, ShopInput, ShopItemInput, ShopBuyInput, ShopSellInput, PartyCoinsInput, PartyItemInput, HandoutDto, HandoutInput, MapLetter, LetterAdminDto, LetterDto, LetterInput, MapLetterViewDto, CombatNotice, AutoBackupSettings, BackupFileDto, PollAnswer, PollDto, PollInput, DiceRollDto, DiceStatsDto, DiceStatsRange, DmScreenDto, ServerRollInput, CharacterNoteDto, CharacterNoteInput, ChatMessageDto, ChatGroupInput, ChatMessageInput, ChatStoryDto } from '@zauberbuch/shared';
 import type {
   MapContainerDto,
   PlanResize,
@@ -558,6 +558,14 @@ export const api = {
   updateMapPlan: (id: string, input: { plan: MapPlan; imageUrl: string; resize?: PlanResize }) => request<{ map: StoryMapDto }>('PUT', `/api/maps/${id}/plan`, input),
   setMapGrid: (id: string, input: { cell: number; offsetX: number; offsetY: number; aspect: number }) => request<{ map: StoryMapDto }>('PUT', `/api/maps/${id}/grid`, input),
   toggleDoor: (id: string, wallId: string, input: { open: boolean; locked?: boolean }) => request<{ map: StoryMapDto }>('PUT', `/api/maps/${id}/doors/${wallId}`, input),
+  doorLock: (id: string, wallId: string) => request<DoorLockViewDto>('GET', `/api/maps/${id}/doors/${encodeURIComponent(wallId)}/lock`),
+  setDoorLock: (id: string, wallId: string, input: DoorLockUpdate) => request<{ map: StoryMapDto }>('PUT', `/api/maps/${id}/doors/${encodeURIComponent(wallId)}/lock`, input),
+  unlockDoor: (id: string, wallId: string, input: DoorUnlockInput) => request<{ map: StoryMapDto; result: DoorUnlockResult }>('POST', `/api/maps/${id}/doors/${encodeURIComponent(wallId)}/unlock`, input),
+  keys: (storyId: string) => request<{ keys: DoorKeyDto[]; characters: { id: string; name: string }[] }>('GET', `/api/keys/stories/${storyId}`),
+  createKey: (storyId: string, name: string) => request<{ key: DoorKeyDto }>('POST', `/api/keys/stories/${storyId}`, { name }),
+  renameKey: (id: string, name: string) => request<{ key: DoorKeyDto }>('PUT', `/api/keys/${id}`, { name }),
+  deleteKey: (id: string) => request<void>('DELETE', `/api/keys/${id}`),
+  giveKey: (id: string, characterIds: string[]) => request<{ key: DoorKeyDto }>('POST', `/api/keys/${id}/give`, { characterIds }),
   pullLever: (id: string, leverId: string) => request<{ map: StoryMapDto }>('POST', `/api/maps/${id}/levers/${leverId}/pull`),
   moveMapToken: (id: string, tokenId: string, x: number, y: number) => request<{ map: StoryMapDto }>('PUT', `/api/maps/${id}/tokens/${tokenId}`, { x, y }),
   mapSight: (id: string, from: string, to: string, signal?: AbortSignal) => request<{ sight: SightDto }>('GET', `/api/maps/${id}/sight?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`, undefined, signal),

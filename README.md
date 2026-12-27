@@ -877,7 +877,8 @@ Werkzeugen wieder auf. Die Lupe öffnet die Suche, das „?“ die Erklärung zu
   als Ganzes auf und zu, hat ein Schloss und lässt sich als Ganzes mit einem Hebel verbinden. Ist die Mauer bis zur nächsten Ecke oder
   Abzweigung kürzer, wird die Öffnung schmaler. Ein Tipp auf eine vorhandene Öffnung gibt ihr die gewählte Art und Breite; zwei Türen
   nebeneinander werden so zu einer. Stimmt beides schon, macht der Tipp wieder Mauer daraus. **„Abschließen“** und ein Tipp auf eine
-  Tür schließt sie ab oder wieder auf; im Spiel öffnet sie dann nur der DM.
+  Tür schließt sie ab oder wieder auf. Tippst du die Tür mit „Auswählen“ an, legst du Schlüssel und Schwierigkeit fest (siehe
+  „Schlüssel und Schlösser“); ohne beides öffnet sie nur der DM.
   **17 Mauerarten:** Stein, dunkler Stein, Sandstein, Ziegel, Marmor, Holz, Fachwerk, Palisade, Fels, Hecke, Eis und Knochen
   versperren Weg und Sicht; über **niedrige Mauer, Ruine, Zaun, Gitter und Energiewand** kann man hinwegsehen, aber nicht
   hindurchgehen. Ein **Gittertor** ist eine Tür, durch die man auch geschlossen hindurchsieht. Ein Tipp mit dem Mauer-Werkzeug (oder darüberziehen) ändert die Art einer vorhandenen Mauer.
@@ -971,6 +972,17 @@ Offenes schließt, Geschlossenes öffnet, Lichter gehen aus oder an. Der DM legt
 aufgedeckten Bereich, wenn ihre Figur direkt daneben steht (nicht durch eine Mauer); der DM bekommt dann eine Meldung.
 Türen an einem Hebel können Spieler nicht von Hand bewegen. Wohin ein Hebel führt, sehen sie nicht. Nicht verbundene
 Hebel, auch die auf früher gebauten Karten, bleiben Dekoration. Das Beispiel „Gruft“ enthält einen.
+
+**Schlüssel und Schlösser:** Eine abgeschlossene Tür bekommt im Karten-Editor (Tür antippen) oder auf der Karte (Klick auf das
+Schloss) einen **Schlüssel** und eine **Schwierigkeit zum Knacken**. Schlüssel legst du dort an, einer kann in mehrere Türen
+passen. „Schlüssel verwalten“ zeigt, wo jeder passt und wer ihn hat, und gibt ihn direkt einem Charakter. Beim Befüllen von
+Truhen und beim Verteilen von Beute findet ihn die Suche. Es zählt nur der angelegte Schlüssel, ein gleichnamiger Gegenstand
+passt nicht; Umbenennen im Bogen, Weitergeben und die Gruppenkasse schaden ihm nicht. **Spieler** klicken auf das Schloss, wenn
+ihre Figur direkt davor oder schräg daneben steht: Mit dem Schlüssel im Inventar geht die Tür auf, sonst würfeln sie
+W20 + Geschicklichkeit, mit Übung im Diebeswerkzeug plus Übungsbonus („Expertise“ dahinter verdoppelt ihn), oder tragen ihren eigenen Wurf ein. Dafür
+brauchen sie Diebeswerkzeug im Inventar oder die Übung darin. Nach einem Fehlschlag ist für diesen Charakter Schluss, bis der DM
+neue Versuche erlaubt; je Schloss lässt sich einstellen, dass gleich wieder gewürfelt werden darf. Den SG und den gesuchten
+Schlüssel erfahren Spieler nicht, der DM bekommt bei jedem Versuch eine Meldung. Türen an einem Hebel lassen sich so nicht öffnen.
 
 **Schwarzes Brett im Spiel:** Jedes verknüpfte Brett trägt auf der Karte einen Knopf. Klickt der **DM** darauf, zeigt die
 Tisch-Anzeige das Brett mit seinen Zetteln. Über der Karte steht dann **„Zurück zur Karte“**, damit zeigt die Anzeige wieder
@@ -2468,6 +2480,8 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `GET /api/quests/maps/:mapId/boards/:thingId` | DM; Spieler, wenn freigegeben und die eigene Figur höchstens 2 Felder entfernt steht | Verknüpftes schwarzes Brett einer selbst gebauten Karte mit seinen Zetteln lesen |
 | `POST /api/maps/:id/duplicate` | DM | Karte kopieren `{ name, loot }` (`loot` = Inhalt der Behälter mitnehmen, Standard ja), liefert die Kopie |
 | `POST /api/maps/:id/levers/:leverId/pull` | DM; Spieler, wenn freigegeben und die eigene Figur daneben steht | Hebel einer selbst gebauten Karte umlegen, liefert die Karte |
+| `GET /api/maps/:id/doors/:wallId/lock` · `POST …/unlock` · `PUT …/lock` | Spieler mit Figur auf der Karte (Einstellen: DM) | Verschlossene Tür: was die eigenen Charaktere tun können; öffnen `{ characterId, how: key\|pick, total? }` → `{ map, result }`; Schloss einstellen `{ keyId?, dc?, retry?, reset? }` |
+| `GET`/`POST /api/keys/stories/:storyId` · `PUT`/`DELETE /api/keys/:id` · `POST /api/keys/:id/give` | DM | Schlüssel `{ name }` mit Türen, Besitzern und Truhen; übergeben `{ characterIds }` |
 | `GET`/`POST /api/effects/characters/:id` · `POST /api/effects/characters/:id/rest` · `PUT`/`DELETE /api/effects/:id` | Besitzer, Mitbearbeiter, DM der Geschichte | Laufende Effekte `{ name, note?, hours?, rest?: none\|short\|long, hidden? }` (verdeckt: nur DM); Rast `{ kind: short\|long }`; aufdecken `{ hidden }` (DM); beenden |
 | `PUT /api/combat/combatants/:id/plan` | Besitzer des Charakters | Zug vorplanen: `{ plan: { kind, name?, targets?, bonus?, note? } \| null }`; `plan` im Kampf sehen nur Besitzer und DM |
 | `GET /api/calendar/stories/:storyId` · `PUT …/config` · `PUT …/date` · `GET …/rest` · `POST …/advance` · `POST …/events` · `PUT`/`DELETE /api/calendar/events/:id` | Mitglied (ändern: DM) | Kampagnenkalender: Monate/Wochentage `{ months: [{ name, days }], weekdays, yearSuffix }`, Datum `{ year, month, day, hour }`, Zeit vergehen `{ hours, rest?, characterIds? }` (mit `characterIds` füllt die lange Rast diese Bögen auf, Vorschau über `…/rest`), Ereignis `{ title, description?, year, month, day, yearly?, public?, kind? }` |

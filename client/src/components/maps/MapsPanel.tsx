@@ -403,7 +403,7 @@ export function MapsPanel({ storyId, readOnly }: { storyId: string; readOnly: bo
 const lootOf = (l: MapContainerDto[]): PlanLoot[] => l.flatMap(({ thingId, name, note, coins, items, rev }) => (thingId ? [{ id: thingId, name, note, coins, items: items.map(({ id: _id, ...i }) => i), rev }] : []));
 const emptied = (l: PlanLoot): PlanLoot => ({ ...l, note: '', coins: { pp: 0, gp: 0, ep: 0, sp: 0, cp: 0 }, items: [] });
 const sameLoot = (a: PlanLoot, b: PlanLoot) => {
-  const key = ({ name, note, coins, items }: PlanLoot) => JSON.stringify([name, note, coins.pp, coins.gp, coins.ep, coins.sp, coins.cp, items.map((i) => [i.name, i.qty, i.magicItemId, i.catalogId])]);
+  const key = ({ name, note, coins, items }: PlanLoot) => JSON.stringify([name, note, coins.pp, coins.gp, coins.ep, coins.sp, coins.cp, items.map((i) => [i.name, i.qty, i.magicItemId, i.catalogId, i.keyId])]);
   return key(a) === key(b);
 };
 /** same = Karte unverändert seit dem Entwurf, changed = inzwischen gespeichert, lost = gelöscht oder anders groß */

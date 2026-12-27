@@ -569,7 +569,15 @@
     "letter_too_far": "Deine Figur darf höchstens 2 Felder von dem Brief entfernt stehen.",
     "letter_have": "Dieser Charakter hat den Brief schon.",
     "letter_empty": "Schreibe einen Text oder wähle ein Bild.",
-    "map_plan_size": "Die Karte hat inzwischen eine andere Größe. Lade die Seite neu, dein Entwurf bleibt erhalten."
+    "map_plan_size": "Die Karte hat inzwischen eine andere Größe. Lade die Seite neu, dein Entwurf bleibt erhalten.",
+    "door_too_far": "Deine Figur muss direkt an der Tür stehen.",
+    "door_no_key": "Der passende Schlüssel fehlt.",
+    "door_unlocked": "Die Tür ist nicht mehr abgeschlossen.",
+    "lock_unpickable": "Dieses Schloss lässt sich nicht knacken.",
+    "lock_no_tool": "Dafür brauchst du Diebeswerkzeug.",
+    "lock_tried": "Du hast es schon versucht. Erst der DM kann einen neuen Versuch erlauben.",
+    "key_not_found": "Schlüssel nicht gefunden.",
+    "keys_full": "Mehr Schlüssel passen nicht in eine Geschichte."
   },
   "damageType": {
     "acid": "Säure",
@@ -4016,7 +4024,7 @@
       "openingWidth": "Breite (Felder)",
       "openingHint": "Wähle die Breite und tippe auf eine Mauer. Ein Tipp auf eine vorhandene Tür oder ein Fenster ändert Art und Breite, ist beides gleich, wird wieder Mauer daraus.",
       "lock": "Abschließen",
-      "lockHint": "Tippe auf eine Tür, um sie abzuschließen oder wieder aufzuschließen. Abgeschlossene Türen öffnest nur du.",
+      "lockHint": "Tippe auf eine Tür, um sie abzuschließen oder wieder aufzuschließen. Schlüssel und Schwierigkeit stellst du ein, wenn du die Tür mit „Auswählen“ antippst.",
       "noDoor": "Hier ist keine Tür.",
       "loot": {
         "empty": "Noch leer.",
@@ -4220,7 +4228,8 @@
       "full": "Mehr Startplätze passen nicht auf eine Karte."
     },
     "editInBuilder": "Umbauen im Karten-Editor",
-    "editInBuilderHint": "Mauern, Türen, Dach, Gelände, Übergänge, Startplätze"
+    "editInBuilderHint": "Mauern, Türen, Dach, Gelände, Übergänge, Startplätze",
+    "doorHintLocked": "Klick zeigt das Schloss"
   },
   "recap": {
     "button": "Sitzungsbericht",
@@ -4986,7 +4995,8 @@
       "events": "Ereignisse",
       "plans": "Pläne",
       "images": "Bilder",
-      "letters": "Briefe"
+      "letters": "Briefe",
+      "keys": "Schlüssel"
     }
   },
   "rolls": {
@@ -5990,5 +6000,53 @@
       "letter": "{{name}} übergibt dir einen Brief.",
       "note": "{{name}} steckt dir einen Zettel zu."
     }
+  },
+  "locks": {
+    "key": "Schlüssel",
+    "keyName": "Name des Schlüssels",
+    "noKey": "Kein Schlüssel",
+    "newKey": "Neuer Schlüssel …",
+    "namePlaceholder": "z. B. Kellerschlüssel",
+    "create": "Anlegen",
+    "pick": "Schloss knacken",
+    "unpickable": "Nicht möglich",
+    "dc": "SG {{dc}}",
+    "retry": "Nach Fehlschlag gleich wieder versuchen",
+    "manage": "Schlüssel verwalten",
+    "title": "Schlüssel",
+    "hint": "Gib einen Schlüssel direkt einem Charakter oder lege ihn in eine Truhe: Beim Befüllen findest du ihn in der Suche.",
+    "fits": "Passt in: {{list}}",
+    "fitsNone": "Passt noch in keine Tür",
+    "heldBy": "Bei: {{names}}",
+    "inChest": "In „{{name}}“ ({{map}})",
+    "inStash": "In der Gruppenkasse",
+    "nowhere": "Noch nicht verteilt",
+    "give": "Geben",
+    "giveNow": "Übergeben",
+    "given": "Schlüssel übergeben.",
+    "rename": "Umbenennen",
+    "none": "Noch keine Schlüssel.",
+    "deleteTitle": "Schlüssel löschen?",
+    "deleteText": "„{{name}}“ passt danach in keine Tür mehr. In Inventaren und Truhen bleibt er als gewöhnlicher Gegenstand liegen.",
+    "doorTitle": "Abgeschlossen",
+    "unlockOpen": "Aufschließen und öffnen",
+    "unlockOnly": "Nur aufschließen",
+    "reset_one": "Neuen Versuch erlauben ({{count}} Fehlschlag)",
+    "reset_other": "Neue Versuche erlauben ({{count}} Fehlschläge)",
+    "opened": "Aufgeschlossen, die Tür ist offen.",
+    "picked": "Geschafft mit {{total}}, die Tür ist offen.",
+    "missed": "{{total}} reicht nicht, das Schloss hält.",
+    "useKey": "Mit Schlüssel aufschließen",
+    "pickNow": "Schloss knacken (W20 {{bonus}})",
+    "ownRoll": "Selbst gewürfelt (Ergebnis mit Bonus)",
+    "enter": "Eintragen",
+    "who": "Charakter",
+    "noToken": "Du hast keine Figur auf dieser Karte.",
+    "stuck": "Keiner deiner Schlüssel passt, und das Schloss lässt sich nicht knacken.",
+    "noTool": "Keiner deiner Schlüssel passt. Zum Knacken brauchst du Diebeswerkzeug.",
+    "toolOnly": "Zum Knacken brauchst du Diebeswerkzeug.",
+    "byKey": "{{name}} schließt eine Tür auf.",
+    "byPick": "{{name}} knackt ein Schloss ({{total}}).",
+    "byMiss": "{{name}} scheitert an einem Schloss ({{total}})."
   }
 }

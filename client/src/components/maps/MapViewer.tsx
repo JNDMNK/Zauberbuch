@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Bomb, Flag, VenetianMask, Mail, Package, StickyNote, Sun, BrickWall, Brush, CircleUser, DoorClosed, DoorOpen, Eraser, Fence, Grid3x3, Lock, Ruler, Eye, EyeOff, Hand, Hammer, MapPin, Minus, ScanEye, Plus, Presentation, Pencil, Radio, Signpost, Mountain, Flame, Pin, Users, Scan, Settings2, Shapes, Trash2, X } from 'lucide-react';
 import { useLiveEvent, useLiveEventRaw } from '../../hooks/useLiveEvents';
@@ -14,6 +14,7 @@ import { gridBoxStyle } from './gridStyle';
 import { DmFog } from './SightFog';
 import { HazardBox } from './HazardBox';
 import { MapPopover } from './MapPopover';
+import { DoorLockSettings, DoorTry, KeysDialog } from './Locks';
 import { LiquidLayer } from './LiquidLayer';
 import { MoodLayer } from './MoodLayer';
 import { useStoredFlag } from '../../hooks/useStoredFlag';
@@ -323,7 +324,12 @@ export function MapViewer({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [tool]);
+  /** verschlossene Tür, deren Fenster offen ist (Kennung) */
+  const [lockedAt, setLockedAt] = useState<string | null>(null);
+  const [keysOpen, setKeysOpen] = useState(false);
   const toggleDoor = async (w: MapWall, lock: boolean) => {
+    // offen und abgeschlossen (ältere Karten): der DM macht sie wie bisher zu
+    if (w.locked && !lock && !(manage && w.open)) return setLockedAt((id) => (id === w.id ? null : w.id));
     try {
       onChange?.((await api.toggleDoor(map.id, w.id, lock ? { open: w.open, locked: !w.locked } : { open: !w.open })).map);
     } catch (err) {
@@ -346,6 +352,10 @@ export function MapViewer({
     const back = displayState?.kind === 'combat' ? displayState : { kind: 'map' as const, id: map.id };
     void api.setDisplay(storyId, { kind: 'board', id: b.boardId, back }).then((r) => (r.path ? toast.success(t('maps.board.shown', { name: b.name })) : toast.show(t('display.shownNoLink'))), (err) => toast.error(errorMessage(t, err)));
   };
+  useLiveEventRaw((e) => {
+    if (e.type !== 'door_tried' || e.mapId !== map.id || !manage || display) return;
+    toast.show(t(e.how === 'key' ? 'locks.byKey' : e.success ? 'locks.byPick' : 'locks.byMiss', { name: e.name, total: e.total }));
+  });
   useLiveEventRaw((e) => {
     if (e.type === 'lever_pulled' && e.mapId === map.id && manage && !display) toast.show(t('maps.lever.pulledBy', { token: e.token, name: e.name || t('maps.lever.lever') }));
   });
@@ -1330,7 +1340,11 @@ export function MapViewer({
                 <Sun className="h-3.5 w-3.5" />
               </span>
             ))}
-          <WallsLayer walls={map.walls} manage={manage} editing={tool === 'walls'} preview={tool === 'walls' && wallStart && wallHover ? { a: wallStart, b: wallHover, kind: wallMode } : null} room={roomRect} onDoor={tool === 'view' || !manage ? toggleDoor : undefined} />
+          <WallsLayer walls={map.walls} manage={manage} editing={tool === 'walls'} preview={tool === 'walls' && wallStart && wallHover ? { a: wallStart, b: wallHover, kind: wallMode } : null} room={roomRect} onDoor={tool === 'view' || !manage ? toggleDoor : undefined} popover={(w) => {
+            if (display || w.id !== lockedAt || !w.locked) return null;
+            const props = { map, door: w, onChange: (m: StoryMapDto) => onChange?.(m), onClose: () => setLockedAt(null) };
+            return manage ? <DoorLockSettings {...props} storyId={storyId ?? chests.storyId} onManage={() => (setLockedAt(null), setKeysOpen(true))} /> : <DoorTry {...props} />;
+          }} />
           {tool === 'sight' && sightPick?.to && <SightLineLayer map={map} pick={sightPick} sight={sight} />}
           {measure && (measure.a.x !== measure.b.x || measure.a.y !== measure.b.y) && <MeasureLine g={g} a={measure.a} b={measure.b} />}
           {tool === 'template' && rangeRing && (() => {
@@ -1380,6 +1394,7 @@ export function MapViewer({
         </div>
       </div>
       </div>
+      {keysOpen && <KeysDialog storyId={storyId ?? chests.storyId} onClose={() => setKeysOpen(false)} />}
       {chestEdit && <ContainerDialog map={map} storyId={chests.storyId} container={chests.list.find((c) => (chestEdit.id ? c.id === chestEdit.id : chestEdit.thingId && c.thingId === chestEdit.thingId)) ?? chestEdit} characters={chests.characters} onSaved={(c) => (chests.reload(), setChestEdit(c))} onClose={() => (setChestEdit(null), chests.reload())} />}
       {trapEdit && <TrapDialog trap={trapEdit} onClose={() => setTrapEdit(null)} onSave={(tr) => (void save({ traps: upsert(map.traps, tr) }), setTrapEdit(null))} onDelete={() => (void save({ traps: map.traps.filter((x) => x.id !== trapEdit.id) }), setTrapEdit(null))} />}
       {pinEdit && <PinDialog pin={pinEdit} canDelete={manage} onClose={() => setPinEdit(null)} onSave={(p) => void savePin(p)} onDelete={() => void deletePin(pinEdit)} />}
@@ -1738,7 +1753,7 @@ function segDist(p: Pt, a: Pt, b: Pt, aspect: number) {
 }
 
 /** Mauern (nur DM), Fenster und Türen; Türen sind anklickbar (öffnen, mit Umschalt ab-/aufschließen) */
-function WallsLayer({ walls, manage, editing, preview, room, onDoor }: { walls: MapWall[]; manage: boolean; editing: boolean; preview: { a: Pt; b: Pt; kind: WallMode } | null; room: { a: Pt; b: Pt } | null; onDoor?: (w: MapWall, lock: boolean) => void }) {
+function WallsLayer({ walls, manage, editing, preview, room, onDoor, popover }: { /** Fenster an einer Tür */ popover?: (w: MapWall) => ReactNode; walls: MapWall[]; manage: boolean; editing: boolean; preview: { a: Pt; b: Pt; kind: WallMode } | null; room: { a: Pt; b: Pt } | null; onDoor?: (w: MapWall, lock: boolean) => void }) {
   const { t } = useTranslation();
   const stroke = (w: Pick<MapWall, 'kind' | 'open'> & { secret?: boolean; gate?: boolean }) => (w.kind === 'window' ? '#38bdf8' : w.kind === 'door' ? (w.secret && !w.open ? '#a855f7' : w.open ? '#22c55e' : w.gate ? '#64748b' : '#b45309') : '#dc2626');
   return (
@@ -1756,18 +1771,19 @@ function WallsLayer({ walls, manage, editing, preview, room, onDoor }: { walls: 
         walls
           .filter((w) => w.kind === 'door')
           .map((w) => (
-            <button
-              key={`b${w.id}`}
-              type="button"
-              className={`absolute z-[6] flex h-6 w-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white shadow ${w.secret && !w.open ? 'bg-purple-600' : w.open ? 'bg-emerald-600' : w.gate ? 'bg-slate-600' : 'bg-amber-700'} text-white`}
-              style={{ left: `${((w.x1 + w.x2) / 2) * 100}%`, top: `${((w.y1 + w.y2) / 2) * 100}%` }}
-              onPointerDown={(e) => e.stopPropagation()}
-              onClick={(e) => onDoor(w, manage && e.shiftKey)}
-              title={`${w.secret ? `${t('maps.secretDoor')} · ` : w.gate ? `${t('maps.gate')} · ` : ''}${w.open ? t('maps.doorOpen') : t('maps.doorClosed')}${w.locked ? ` · ${t('maps.doorLocked')}` : ''}${manage ? ` – ${t('maps.doorHintDm')}` : ''}`}
-              aria-label={`${t(w.gate ? 'maps.gate' : 'maps.door')}: ${w.open ? t('maps.doorOpen') : t('maps.doorClosed')}${w.locked ? `, ${t('maps.doorLocked')}` : ''}`}
-            >
-              {w.locked ? <Lock className="h-3 w-3" /> : w.open ? <DoorOpen className="h-3.5 w-3.5" /> : w.gate ? <Fence className="h-3.5 w-3.5" /> : <DoorClosed className="h-3.5 w-3.5" />}
-            </button>
+            <span key={`b${w.id}`} className="absolute z-[6] h-6 w-6 -translate-x-1/2 -translate-y-1/2" style={{ left: `${((w.x1 + w.x2) / 2) * 100}%`, top: `${((w.y1 + w.y2) / 2) * 100}%` }}>
+              <button
+                type="button"
+                className={`flex h-6 w-6 items-center justify-center rounded-full border-2 border-white shadow ${w.secret && !w.open ? 'bg-purple-600' : w.open ? 'bg-emerald-600' : w.gate ? 'bg-slate-600' : 'bg-amber-700'} text-white`}
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={(e) => onDoor(w, manage && e.shiftKey)}
+                title={`${w.secret ? `${t('maps.secretDoor')} · ` : w.gate ? `${t('maps.gate')} · ` : ''}${w.open ? t('maps.doorOpen') : t('maps.doorClosed')}${w.locked ? ` · ${t('maps.doorLocked')}` : ''}${manage ? ` – ${t(w.locked && !w.open ? 'maps.doorHintLocked' : 'maps.doorHintDm')}` : ''}`}
+                aria-label={`${t(w.gate ? 'maps.gate' : 'maps.door')}: ${w.open ? t('maps.doorOpen') : t('maps.doorClosed')}${w.locked ? `, ${t('maps.doorLocked')}` : ''}`}
+              >
+                {w.locked ? <Lock className="h-3 w-3" /> : w.open ? <DoorOpen className="h-3.5 w-3.5" /> : w.gate ? <Fence className="h-3.5 w-3.5" /> : <DoorClosed className="h-3.5 w-3.5" />}
+              </button>
+              {popover?.(w)}
+            </span>
           ))}
     </>
   );

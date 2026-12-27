@@ -25,6 +25,10 @@ export type LiveEvent =
   | { type: 'containers'; storyId: string; mapId: string; containerId: string; open?: boolean }
   /** nur DM: Brief geändert, mitgenommen oder übergeben */
   | { type: 'letters'; storyId: string }
+  /** nur DM: Schlüssel angelegt, geändert oder gegeben */
+  | { type: 'keys'; storyId: string }
+  /** nur DM: ein Spieler war an einem Schloss (total = Wurf beim Knacken) */
+  | { type: 'door_tried'; storyId: string; mapId: string; name: string; how: 'key' | 'pick'; success: boolean; total: number | null }
   /** Brief an einen Charakter übergeben (öffnet sich groß) */
   | { type: 'letter_given'; storyId: string; letterId: string; from: string }
   | { type: 'npcs'; storyId: string }

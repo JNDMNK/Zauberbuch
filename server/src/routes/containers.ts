@@ -56,7 +56,7 @@ function toDto(c: Row, chars: Char[], userId: string, dm: boolean): MapContainer
     x: c.x,
     y: c.y,
     coins: Object.fromEntries(COIN_KEYS.map((k) => [k, c[k]])) as Coins,
-    items: c.items.map(({ id, name, qty, magicItemId, catalogId }) => ({ id, name, qty, magicItemId, catalogId })),
+    items: c.items.map(({ id, name, qty, magicItemId, catalogId, keyId }) => ({ id, name, qty, magicItemId, catalogId, keyId: dm ? keyId : keyId && 'key' })),
     taken: list(c.taken),
     open: all.length > 0,
     openFor: all.filter((x) => dm || plays(x, userId)).map((x) => ({ id: x.id, name: x.name || '—' })),
@@ -183,7 +183,7 @@ containersRouter.post('/:id/take', async (req, res) => {
     const given = await distributeLoot(
       map.storyId,
       req.user!,
-      { coins, coinsTarget: input.coins === 'split' ? 'split' : input.target, splitAmong: input.coins === 'split' ? open.map((x) => x.id) : [], items: items.map(({ item, qty }) => ({ name: item.name, qty, target: input.target, magicItemId: item.magicItemId, catalogId: item.catalogId })) },
+      { coins, coinsTarget: input.coins === 'split' ? 'split' : input.target, splitAmong: input.coins === 'split' ? open.map((x) => x.id) : [], items: items.map(({ item, qty }) => ({ name: item.name, qty, target: input.target, magicItemId: item.magicItemId, catalogId: item.catalogId, keyId: item.keyId })) },
       c.name,
       [],
     );
