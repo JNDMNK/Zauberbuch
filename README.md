@@ -828,10 +828,13 @@ großem Bild.
 
 **Werkzeugleiste (eine Zeile):** links **Ansehen, Ping, Messen, Schablone, Sichtlinie, Notiz-Nadel** (für alle); die DM-Werkzeuge liegen im
 Dropdown – unter Infotafel → Karten **„Bearbeiten“** (Aufdecken, Verdecken, Markierung, Figur, Mauern & Türen, Raster
-anpassen), in der Kampfhilfe nur **„Nebel & Markierung“** (Aufdecken, Verdecken, Markierung; Raster, Mauern und freie
+anpassen und mehr), in der Kampfhilfe nur **„Nebel & Markierung“** (Aufdecken, Verdecken, Markierung; Raster, Mauern und freie
 Figuren richtet man in der Vorbereitung ein). Rechts Zoom und **„Ganze Karte“**, **„Zeigen“** (Den Spielern zeigen,
 Auf Tisch-Anzeige) und das **Zahnrad** mit den Karten-Einstellungen (Für Spieler freigegeben, Nebel des Krieges,
 Automatischer Nebel, Sicht der Gruppe, Licht, Raster anzeigen, Bewegung anzeigen, Figuren anderer Kämpfe entfernen).
+Auf **selbst gebauten Karten** ist „Bearbeiten“ kürzer: Mauern & Türen (samt „Innenhof“), Gelände, Übergänge und
+Startplätze ändert man im Karten-Editor, den der Eintrag **„Umbauen im Karten-Editor“** öffnet. Wurde auf einer solchen Karte
+schon etwas davon von Hand ergänzt, bleibt das passende Werkzeug da.
 Zusatzoptionen (Pinsel, Mauer-Art, Schablonen-Form) erscheinen nur beim gewählten Werkzeug darunter. Bei „Nur Karte“
 in der Kampfhilfe schwebt die Leiste über der Karte (auf dem Handy steht sie darüber). Auf schmalen Bildschirmen zeigen
 Werkzeuge und Menüs nur Symbole (Beschriftung als Tooltip), damit nichts über den Rand ragt. Die **Namen der Figuren**
@@ -846,17 +849,30 @@ ein fertiges Bild (Dungeon-, Stadt- oder Weltkarte), **„Selbst bauen“** öff
 erzeugt eine fertige Karte zum Weiterbauen.
 
 **Karten-Editor:** Start mit leerer Karte (16 × 12 bis 50 × 36 Felder, Untergrund wählbar) oder einem Beispiel
-(Taverne, Gruft, Felsenpass). Werkzeuge (Tasten 1 bis 9 und 0):
+(Taverne, Gruft, Felsenpass). Es gibt sechs Werkzeuge (Tasten 1 bis 6): **Auswählen, Raum, Mauern & Türen, Boden &
+Höhe, Objekte, Spielleitung**. Der **Radierer** (Taste E) steht oben neben „Rückgängig“.
 
-- **Raum:** Rechteck aufziehen, Boden und Mauern entstehen zusammen, wahlweise mit **schrägen oder runden
+**Suchen und Favoriten:** Ein Suchfeld (Taste F oder /) findet alles: Werkzeuge, Türen, Böden, Mauerarten, Vorlagen und Objekte,
+auch über verwandte Wörter (z. B. „Schatz“). Ein Klick auf den Treffer stellt ihn gleich zum Zeichnen ein. Zuletzt Benutztes steht in
+jeder Auswahl vorn, der **Stern** hält Favoriten dauerhaft dort. Beides merkt sich das jeweilige Gerät.
+
+**Am Handy** bleibt die Karte groß: Die Einstellungen klappen beim Zeichnen weg und mit einem Tipp auf die Zeile über den
+Werkzeugen wieder auf. Die Lupe öffnet die Suche, das „?“ die Erklärung zum Werkzeug.
+
+- **Auswählen** (beim Öffnen einer Karte aktiv): Etwas antippen, dann öffnet sich direkt daneben ein Fenster mit seinen
+  Einstellungen. **Tür, Tor, Fenster:** Art, Breite, Schloss, zumauern. **Mauer:** Mauerart, Tür oder Fenster einsetzen,
+  entfernen. **Raum:** Boden, Mauerart, Dach, verschieben oder kopieren. **Objekt:** drehen, löschen, dazu Beute, Treppenziel,
+  Hebel oder Brett. **Falle, Notiz, Brief, Übergang, Startplatz:** bearbeiten oder löschen. Noch ein Tipp auf dieselbe Stelle wählt, was
+  darunter liegt. Ausgewählte Objekte und Symbole lassen sich ziehen, sonst verschiebt Ziehen die Karte.
+- **Raum bauen** (bei „Raum“, auf einer leeren Karte gleich aktiv): Rechteck aufziehen, Boden und Mauern entstehen zusammen, wahlweise mit **schrägen oder runden
   Ecken** (Radius 1 bis 8, bei einem Quadrat mit halber Seitenlänge entsteht ein runder Turm). Räume nebeneinander
   teilen sich die Mauer. „Bodenart“ und „Mauerart“ schalten die Auswahl um.
-- **Boden:** 30 Böden mit Pinsel, vom Marmor über Teppich und Höhle bis Sumpf, Säure und Abgrund. Teilt eine schräge Mauer ein Feld, füllt der Pinsel 1 × 1 nur die Seite unter dem Zeiger.
-- **Höhe:** Berge, Hügel und Kliffs. Eine **Stufe von 0 (Grund) bis 6** wählen und auf die Felder malen. Wo zwei Höhen
+- **Boden** (bei „Boden & Höhe“): 30 Böden mit Pinsel, vom Marmor über Teppich und Höhle bis Sumpf, Säure und Abgrund. Teilt eine schräge Mauer ein Feld, füllt der Pinsel 1 × 1 nur die Seite unter dem Zeiger.
+- **Höhe** (bei „Boden & Höhe“): Berge, Hügel und Kliffs. Eine **Stufe von 0 (Grund) bis 6** wählen und auf die Felder malen. Wo zwei Höhen
   aneinandergrenzen, entsteht von selbst eine Felswand. An eine Kliffkante setzt ein Tipp **Rampe, Treppe oder
   Kletterstelle**, Ziehen setzt mehrere nebeneinander, ein zweiter Tipp entfernt sie. Solange das Werkzeug gewählt ist,
   steht auf jedem erhöhten Feld seine Stufe. **„Ecke runden“** macht die Ecken eines Bergs rund, siehe unten.
-- **Mauer:** von Punkt zu Punkt ziehen, **gerade oder in jedem Winkel schräg**. Türen, Gittertore, Geheimtüren und Fenster kommen per Tipp
+- **Mauern & Türen:** von Punkt zu Punkt ziehen, **gerade oder in jedem Winkel schräg**. Türen, Gittertore, Geheimtüren und Fenster kommen per Tipp
   auf eine Mauer, auch auf eine schräge, **1 bis 8 Felder breit**. Eine breite Tür (Tor, Geheimtür, Fenster) ist ein einziges Element: Sie geht
   als Ganzes auf und zu, hat ein Schloss und lässt sich als Ganzes mit einem Hebel verbinden. Ist die Mauer bis zur nächsten Ecke oder
   Abzweigung kürzer, wird die Öffnung schmaler. Ein Tipp auf eine vorhandene Öffnung gibt ihr die gewählte Art und Breite; zwei Türen
@@ -865,17 +881,17 @@ erzeugt eine fertige Karte zum Weiterbauen.
   **17 Mauerarten:** Stein, dunkler Stein, Sandstein, Ziegel, Marmor, Holz, Fachwerk, Palisade, Fels, Hecke, Eis und Knochen
   versperren Weg und Sicht; über **niedrige Mauer, Ruine, Zaun, Gitter und Energiewand** kann man hinwegsehen, aber nicht
   hindurchgehen. Ein **Gittertor** ist eine Tür, durch die man auch geschlossen hindurchsieht. Ein Tipp mit dem Mauer-Werkzeug (oder darüberziehen) ändert die Art einer vorhandenen Mauer.
-- **Ecke runden** (bei „Mauer“ und „Höhe“): Radius wählen und auf eine Ecke tippen oder über mehrere ziehen. Derselbe Radius
+- **Ecke runden** (bei „Mauern & Türen“ und „Höhe“): Radius wählen und auf eine Ecke tippen oder über mehrere ziehen. Derselbe Radius
   noch einmal macht sie wieder eckig. Sicht, Licht, Bewegung und Dächer folgen dem Bogen, und jenseits davon liegt der Boden
   von der anderen Seite. Neben Türen, Fenstern, Abzweigungen, Aufgängen und Nachbarecken wird der Bogen so klein, wie Platz ist.
   Bei Mauern müssen genau zwei gerade Mauern aufeinandertreffen. Ob ein Feld betretbar ist, entscheidet seine Mitte.
-- **Dach:** Ein Tipp in ein Gebäude schaltet sein Dach aus, noch einer setzt es wieder drauf. **„Ganzes Gebäude“** nimmt alle
+- **Dach** (bei „Raum“): Ein Tipp in ein Gebäude schaltet sein Dach aus, noch einer setzt es wieder drauf. **„Ganzes Gebäude“** nimmt alle
   aneinandergrenzenden Räume, **„Nur diesen Raum“** einen einzelnen (z. B. einen Innenhof oder ein eingestürztes Zimmer). Ohne Dach fallen Tageslicht,
   Regen und Schnee hinein, und Spieler sehen von außen kein Dach; der Innenraum bleibt im Nebel, bis ihn jemand sieht. Rot
   heißt mit Dach, die Sonne ohne. Teilt eine neue Mauer einen offenen Raum, bleibt das größte Stück offen. Nötig ist
   „Räume sind überdacht“ in den Karten-Einstellungen.
 - **Objekte:** 192 Möbel, Behälter, Lichter, Verlies-, Handwerks-, Natur- und Außenobjekte aufstellen, drehen (R),
-  verschieben, löschen (Entf). Die **Suche** findet auch verwandte Wörter (z. B. „Schatz“), Gruppen grenzen die Auswahl ein.
+  verschieben, löschen (Entf). Gruppen grenzen die Auswahl ein.
 - **Truhen füllen:** eine Truhe (Fass, Schrank …) antippen, **„Befüllen“** wählen und Münzen, Gegenstände und Notiz
   eintragen. Ein goldener Punkt zeigt befüllte Behälter. Es ist derselbe Inhalt wie in der Kartenansicht; nimmt dort
   jemand etwas heraus, während der Editor offen ist, bleibt der Stand vom Spieltisch.
@@ -897,20 +913,20 @@ erzeugt eine fertige Karte zum Weiterbauen.
   der schwarzen Bretter auswählen, die unter Quests angelegt sind, und festlegen, ob **Spieler es selbst öffnen dürfen**.
   Kopien auf derselben Karte behalten die Verknüpfung, Raumvorlagen nicht. Eigene Objekte werden im Baukasten mit „Schwarzes
   Brett“ dazu.
-- **Fallen, Notizen, Briefe:** Fallen, Raumnotizen und [Briefe](#briefe-und-zettel) schon beim Bauen setzen, verschieben und bearbeiten. Es sind
+- **Spielleitung – Fallen, Notizen, Briefe:** Fallen, Raumnotizen und [Briefe](#briefe-und-zettel) schon beim Bauen setzen, verschieben und bearbeiten. Es sind
   dieselben wie in der Kartenansicht: Was dort eingetragen wurde, erscheint auch im Editor, und umgekehrt. Ein Brief auf
   einem Tisch oder Brett wandert mit, wenn das Objekt verschoben wird. Kopien behalten Briefe, Raumvorlagen nicht.
-- **Übergänge, Startplätze:** Ein **Übergang** auf freier Stelle führt ohne Treppe auf eine andere Karte, etwa am Ende eines
+- **Spielleitung – Übergänge, Startplätze:** Ein **Übergang** auf freier Stelle führt ohne Treppe auf eine andere Karte, etwa am Ende eines
   Weges, am Kartenrand oder an einem Stadttor. Antippen, Zielkarte (auch ein hochgeladenes Bild), Ankunftspunkt und auf Wunsch
   den Rückweg wählen. Ein Tipp auf einen Übergang ändert ihn, Ziehen verschiebt ihn, und Wege, die dort ankommen, ziehen beim
   Speichern mit. Ein Tipp auf eine Treppe legt deren Ziel fest. In der Kartenansicht gesetzte Übergänge erscheinen hier
   ebenfalls. **Startplätze** legen fest, wo ein [Kampf](#karte-im-kampf) die Gruppe und die Gegner aufstellt.
-- **Bereich:** Rahmen um ein Stück Karte ziehen, dann **verschieben** (einfach ziehen), **kopieren, drehen, löschen** oder
+- **Bereich, Vorlagen** (bei „Auswählen“): Rahmen um ein Stück Karte ziehen, dann **verschieben** (einfach ziehen), **kopieren, drehen, löschen** oder
   **als Vorlage speichern**. Mit kommt alles, was ganz im Rahmen liegt: Böden, Höhen, Mauern samt Rand, Türen, Objekte,
   Fallen und Notizen. Hebel bleiben mit allem verbunden, was mitkommt. Eine Kopie schwebt, bis „Einsetzen“ sie festmacht (Pfeiltasten schieben sie feldweise, R dreht, Esc bricht ab).
   Leerer Fels im Stück überdeckt nichts, Türen in einer gemeinsamen Mauer bleiben. Wo etwas wegkommt, wird der Boden wie
   die Umgebung. Beim Verschieben behalten Truhen ihren Inhalt, Kopien sind leer. **Strg/⌘ + C** und **V** gehen auch.
-- **Vorlagen** (im Werkzeug „Bereich“) auf jeder Karte einsetzen, sortiert in drei Gruppen:
+- **Vorlagen** auf jeder Karte einsetzen, sortiert in drei Gruppen:
   - **Räume:** die eigenen Vorlagen, dazu Schankraum, Küche, Schlafzimmer, Altarraum, Grabkammer, Wachstube, Kerker,
     Schatzkammer, Ritualraum, Alchemielabor, Bibliothek, Thronsaal, Kapelle, Schmiede, Lagerraum, Pferdestall, Badehaus
     und Höhlenlager.
@@ -921,11 +937,11 @@ erzeugt eine fertige Karte zum Weiterbauen.
 
   Hebel in Kerker, Torhaus und Burg sind schon mit ihren Gittertoren verbunden. Die Sammlung eigener Vorlagen teilen sich
   alle Dungeon Master; umbenennen und löschen geht, während die Vorlage schwebt. Karten behalten, was schon eingesetzt ist.
-- **Größe ändern:** oben über die Feldzahl (z. B. „24 × 17“) oder im Werkzeug „Bereich“. An jeder Seite kommen Felder dazu
+- **Größe ändern:** oben über die Feldzahl (z. B. „24 × 17“) oder unter „Bereich, Vorlagen“. An jeder Seite kommen Felder dazu
   oder fallen weg (4 × 4 bis 60 × 60), eine Vorschau zeigt das Ergebnis und was dabei verloren geht. Neue Felder bekommen
   den Boden, der am Rand vorherrscht. Beim Speichern rücken Nebel, Figuren, Markierungen, Nadeln, offene Türen, von Hand
   Ergänztes und Wege von anderen Karten mit; Figuren und Nadeln außerhalb landen am Rand.
-- **Radierer** und **Bewegen**; zwei Finger oder das Mausrad zoomen immer. **Strg/⌘ + Z** macht rückgängig.
+- Zwei Finger oder das Mausrad zoomen immer, zwei Finger verschieben die Karte bei jedem Werkzeug. **Strg/⌘ + Z** macht rückgängig.
 
 **Dungeon auswürfeln:** Name, Größe und Stil wählen (**Verlies, Gruft, Kanalisation, Höhle**), „Neu würfeln“, bis die
 Vorschau gefällt, dann „Im Editor öffnen“. Räume, Gänge, Türen, Licht und Einrichtung sind gesetzt, dazu ein Eingang und
@@ -1064,8 +1080,8 @@ fällt Licht als Kegel hinein (bis 6 m, Mauern halten ihn auf), der Rest des Rau
 draußen also dämmrig, bei *dämmrig* draußen dunkel. Ohne Fenster und mit geschlossener Tür ist der Raum **dunkel** –
 dort sieht nur, wer Dunkelsicht oder eine Lichtquelle hat. Über eine offene Tür zum Nebenraum geht es genauso eine
 Stufe dunkler weiter. DM, Spieler und Tisch-Anzeige sehen dämmrige und dunkle Räume abgedunkelt. **Innenhöfe:** Im
-Werkzeug „Mauern & Türen“ nimmt **„Innenhof“** einem Bereich per Klick das Dach, ein zweiter Klick setzt es wieder
-drauf. Für ganze Gebäude geht das im Karten-Editor mit dem Werkzeug **„Dach“**. Zäune, Ruinen und niedrige Mauern tragen kein Dach, Gitter und Energiewände schon (auf früher gebauten Karten
+Werkzeug „Mauern & Türen“ (hochgeladene Karten) nimmt **„Innenhof“** einem Bereich per Klick das Dach, ein zweiter Klick setzt es wieder
+drauf. Auf selbst gebauten Karten geht das im Karten-Editor mit **„Dach“**, auch für ganze Gebäude. Zäune, Ruinen und niedrige Mauern tragen kein Dach, Gitter und Energiewände schon (auf früher gebauten Karten
 erst nach erneutem Speichern über „Weiterbauen“). Hat eine Mauer eine Lücke, gilt der Bereich als draußen. Neue Karten
 haben den Schalter an, Karten von früher bleiben unverändert, bis der DM ihn einschaltet. Auch das Probespiel im
 Karten-Editor rechnet damit.
@@ -1076,7 +1092,7 @@ eingepasst.
 
 **Kartenebenen (Übergänge):** Mit **„Übergang“** (Bearbeiten-Menü, Taste U) setzt der DM eine Treppe, Tür oder einen
 Höhleneingang, der zu einer **anderen Karte** führt – mit **Ankunftspunkt** (Klick ins Vorschaubild der Zielkarte) und
-auf Wunsch gleich dem **Rückweg**. Auf selbst gebauten Karten geht das für Treppen und Leitern schon im Karten-Editor. Übergänge lassen sich im Werkzeug „Übergang“ **per Ziehen verschieben** (auch der
+auf Wunsch gleich dem **Rückweg**. Auf selbst gebauten Karten geht das im Karten-Editor, für Treppen und Leitern ebenso wie auf freier Stelle. Übergänge lassen sich im Werkzeug „Übergang“ **per Ziehen verschieben** (auch der
 automatisch angelegte Rückweg); der Ankunftspunkt des Gegenstücks auf der anderen Karte zieht mit. Ein Klick auf den
 Übergang bietet **„Gruppe hinüberführen“** (alle Spielerfiguren wechseln auf die Zielkarte rund um den Ankunftspunkt;
 die Zielkarte wird freigegeben) und in der Kampfhilfe als Hauptknopf **„Mit dem ganzen Kampf hinüber“** (auch die
@@ -1095,8 +1111,8 @@ Rettungswurf-Aufforderung (würfeln oder eigenen Wert eintragen); standardmäßi
 entschärft (grau). **„Raumnotiz“** (Taste O) setzt Nadeln mit Titel und Text – ein Klick zeigt z. B. den Vorlesetext
 des Raums, ohne das Kampagnenbuch zu öffnen.
 
-**Startplätze (nur DM):** Mit dem Werkzeug **„Startplätze“** (Taste Y, im Karten-Editor unter „Übergänge,
-Startplätze“) tippt der DM Felder an, auf denen die **Gruppe** (samt Verbündeten) oder die **Gegner** beginnen; noch ein
+**Startplätze (nur DM):** Mit dem Werkzeug **„Startplätze“** (Taste Y, bei selbst gebauten Karten im
+Karten-Editor unter „Spielleitung“) tippt der DM Felder an, auf denen die **Gruppe** (samt Verbündeten) oder die **Gegner** beginnen; noch ein
 Tipp entfernt den Platz. Die Beispielkarten bringen Startplätze mit. Spieler erfahren nichts davon.
 
 **Behälter mit Beute (Truhen, Fässer, Schränke):** Auf selbst gebauten Karten sind Truhen, Fässer, Kisten, Regale und
@@ -1131,7 +1147,7 @@ zeigt die Reichweite als gestrichelten Ring um die eigene Figur.
 allen (auch auf der Tisch-Anzeige) mit Namen dessen, der sie gelegt hat, bis sie entfernt wird (Spieler: eigene, DM:
 jede oder alle auf einmal).
 
-**Schwieriges Gelände:** Mit **„Gelände“** (Taste G) malt der DM Geröll, Sumpf oder Unterholz (schraffiert). Wo der gebaute Boden es schon zeigt (Wasser, Eis, Geröll …),
+**Schwieriges Gelände:** Mit **„Gelände“** (Taste G, auf hochgeladenen Karten) malt der DM Geröll, Sumpf oder Unterholz (schraffiert). Wo der gebaute Boden es schon zeigt (Wasser, Eis, Geröll …),
 entfällt die Schraffur, außer der DM malt gerade Gelände. Jeder Schritt
 hinein kostet doppelt – die grüne Bewegungsanzeige im Kampf rechnet das mit ein. Spieler sehen Gelände im aufgedeckten
 Bereich.
@@ -1498,7 +1514,7 @@ zeigt der Filter **„Gemerkt“** nur diese (für jeden einzeln, auf allen Ger�
 Unter **DM-Bereich → Briefe & Zettel** schreibt der DM Briefe und Zettel mit Überschrift, Text (Markdown), Bild und
 Absender. Sie kommen auf zwei Wegen zu den Spielern:
 
-- **Auf der Karte:** Im Karten-Editor („Fallen, Notizen, Briefe“) oder in der Kartenansicht (Werkzeug **„Brief oder
+- **Auf der Karte:** Im Karten-Editor („Spielleitung“) oder in der Kartenansicht (Werkzeug **„Brief oder
   Zettel“**, Taste Q, auch auf hochgeladenen Karten) auf einen Tisch, ein schwarzes Brett oder eine andere Stelle legen.
   Spieler sehen im aufgedeckten Bereich nur, dass dort etwas liegt. Lesen und mitnehmen können sie es, wenn ihre Figur
   höchstens 2 Felder entfernt steht und keine Mauer dazwischen ist. Hängt es an einem verknüpften Brett, das Spieler
@@ -2574,7 +2590,7 @@ Browsern durch: Kampf (Schaden, Zugwechsel mit Ansage beim Spieler), Karte mit N
 nach dem Aufdecken an), Charakterbogen (automatisch speichern, nach Neuladen erhalten), Einladung per E-Mail (der
 Testserver schreibt Mails mit `SMTP_HOST=json` und `MAIL_OUTBOX_DIR` als `mails.jsonl`, der Test öffnet den Link und
 setzt das Passwort) sowie Laden und Reise. `e2e/gamenight.spec.ts` spielt einen ganzen Spielabend vom Start bis
-zum Sitzungsbericht. `e2e/sight.spec.ts` prüft die geraden Sichtkanten durch ein Fenster, `e2e/daylight.spec.ts` das Tageslicht in Räumen, `e2e/map-mood.spec.ts` Licht, Dächer, gleitende Figuren und Wetter nur draußen, `e2e/roofs.spec.ts` das Dach einzelner Gebäude im Editor, `e2e/letters.spec.ts` Briefe vom Editor bis ins Inventar, `e2e/openings.spec.ts` breite Türen, Tore und Fenster, `e2e/starts-hidden.spec.ts` Startplätze, verborgene Gegner und Aufladung, `e2e/tools.spec.ts` Sichtlinie, Rückgängig, Meilensteine, Monster-Baukasten,
+zum Sitzungsbericht. `e2e/sight.spec.ts` prüft die geraden Sichtkanten durch ein Fenster, `e2e/daylight.spec.ts` das Tageslicht in Räumen, `e2e/map-mood.spec.ts` Licht, Dächer, gleitende Figuren und Wetter nur draußen, `e2e/editor-simple.spec.ts` Antippen, Suche, Favoriten und Handy-Bedienung im Karten-Editor und das kurze Menü selbst gebauter Karten, `e2e/roofs.spec.ts` das Dach einzelner Gebäude im Editor, `e2e/letters.spec.ts` Briefe vom Editor bis ins Inventar, `e2e/openings.spec.ts` breite Türen, Tore und Fenster, `e2e/starts-hidden.spec.ts` Startplätze, verborgene Gegner und Aufladung, `e2e/tools.spec.ts` Sichtlinie, Rückgängig, Meilensteine, Monster-Baukasten,
 Vorbereitungs-Check und Papierkorb. `e2e/mobile.spec.ts` prüft auf Handybreite, dass nichts seitlich übersteht,
 kein Titel neben Knöpfe gequetscht wird und Aufklappmenüs im Bild bleiben. Außerdem
 müssen Leiste, Kopfzeile, Fenster und Chat die sicheren Ränder des iPhones einhalten. In GitHub Actions läuft der Job „Browser-Tests“ für jeden neuen Stand einmal; das Image

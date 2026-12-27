@@ -88,3 +88,17 @@ export async function expectPopoversVisible(page: Page) {
       await expect(pop).toHaveCount(0);
     }
 }
+
+/** Werkzeug im Karten-Editor wählen: Gruppe in der Leiste, dann der Eintrag darunter */
+const TOOLS = {
+  Auswählen: ['Auswählen'], Bereich: ['Auswählen', 'Bereich, Vorlagen'], Raum: ['Raum', 'Raum bauen'], Dach: ['Raum', 'Dach'], Mauer: ['Mauern & Türen'], Boden: ['Boden & Höhe', 'Boden'], Höhe: ['Boden & Höhe', 'Höhe'], Objekte: ['Objekte'],
+  Falle: ['Spielleitung', 'Falle'], Raumnotiz: ['Spielleitung', 'Raumnotiz'], Brief: ['Spielleitung', 'Brief oder Zettel'], Übergang: ['Spielleitung', 'Übergang'], 'Startplatz Gruppe': ['Spielleitung', 'Startplatz Gruppe'], 'Startplatz Gegner': ['Spielleitung', 'Startplatz Gegner'],
+} as const;
+export async function tool(page: Page, name: keyof typeof TOOLS) {
+  for (const n of TOOLS[name]) await page.getByTestId('map-builder').getByRole('radio', { name: n, exact: true }).click();
+}
+/** Suche im Karten-Editor: tippen und den Treffer anklicken */
+export async function find(page: Page, q: string, name: string) {
+  await page.getByLabel('Werkzeug, Boden, Objekt suchen').fill(q);
+  await page.getByRole('group', { name: 'Treffer' }).getByRole('button', { name, exact: true }).first().click();
+}

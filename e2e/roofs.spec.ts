@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addRoom, addThing, emptyPlan, setEdges, type MapPlan, type StoryMapDto } from '@zauberbuch/shared';
-import { ADMIN, call, loggedIn, login, mapImage, storyWithPlayer, unique } from './helpers';
+import { ADMIN, call, loggedIn, login, mapImage, storyWithPlayer, unique, tool } from './helpers';
 
 /** Dach einzelner Gebäude im Karten-Editor ausschalten: links ein Haus mit zwei Räumen, rechts ein einzelnes */
 const COLS = 20, ROWS = 12;
@@ -24,7 +24,7 @@ test('Dach aus: Gebäude antippen, Raum einzeln, Rückgängig; Regen und Tagesli
   await page.getByRole('button', { name: 'Weiterbauen' }).click();
   const stage = page.getByTestId('builder-stage');
   await expect(stage).toHaveAttribute('data-ready', '1');
-  await page.getByRole('radio', { name: 'Dach' }).click();
+  await tool(page, 'Dach');
   await page.waitForTimeout(300);
   const b = (await stage.boundingBox())!, k = Math.min((b.width - 24) / COLS, (b.height - 24) / ROWS);
   const spot = (x: number, y: number) => [b.x + (b.width - COLS * k) / 2 + x * k, b.y + (b.height - ROWS * k) / 2 + y * k] as const;

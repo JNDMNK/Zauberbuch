@@ -3290,7 +3290,6 @@
         "mark": "Fallen, Notizen, Briefe",
         "place": "Übergänge, Startplätze",
         "erase": "Radierer",
-        "pan": "Bewegen",
         "select": "Bereich",
         "roof": "Dach"
       },
@@ -3301,9 +3300,9 @@
         "edge": "Ziehe von Punkt zu Punkt, gerade oder schräg. Ein Tipp auf eine Mauer ändert ihre Art. Türen und Fenster setzt du ebenfalls mit einem Tipp.",
         "thing": "Tippe auf ein freies Feld zum Aufstellen. Ein Tipp auf ein Objekt wählt es aus, Ziehen verschiebt es.",
         "erase": "Entfernt, was du zuerst triffst: Falle, Notiz, Brief, Startplatz, Übergang, Objekt, Mauer, Aufgang oder Boden samt Höhe.",
-        "pan": "Verschiebe die Karte. Zwei Finger verschieben und zoomen immer.",
         "select": "Ziehe einen Rahmen um ein Stück der Karte oder setze eine Vorlage ein.",
-        "roof": "Tippe in ein Gebäude, um sein Dach auszuschalten: Dann fallen Tageslicht, Regen und Schnee hinein. Noch ein Tipp setzt das Dach wieder drauf. Rot = mit Dach, Sonne = ohne."
+        "roof": "Tippe in ein Gebäude, um sein Dach auszuschalten: Dann fallen Tageslicht, Regen und Schnee hinein. Noch ein Tipp setzt das Dach wieder drauf. Rot = mit Dach, Sonne = ohne.",
+        "pick": "Tippe eine Tür, eine Mauer, einen Raum oder ein Objekt an, um es zu ändern. Noch ein Tipp wählt, was darunter liegt. Ausgewähltes lässt sich ziehen, sonst verschiebt Ziehen die Karte."
       },
       "markHints": {
         "trap": "Tippe auf ein Feld, um dort eine Falle zu legen. Ein Tipp auf eine Falle bearbeitet sie, Ziehen verschiebt sie. Nur du siehst sie.",
@@ -3313,8 +3312,6 @@
         "foe": "Tippe auf Felder, um dort die Gegner starten zu lassen. Noch ein Tipp entfernt den Platz, Ziehen verschiebt ihn. Ein Kampf auf dieser Karte stellt seine Figuren hier auf, nur du siehst die Plätze.",
         "way": "Tippe auf eine Stelle, an der es auf eine andere Karte geht, etwa ans Ende eines Weges oder an ein Stadttor. Ein Tipp auf einen Übergang oder eine Treppe legt das Ziel fest, Ziehen verschiebt ihn."
       },
-      "markKind": "Falle, Notiz oder Brief",
-      "placeKind": "Übergang oder Startplatz",
       "marksFull": "Mehr passen nicht auf eine Karte.",
       "heightMode": "Höhe oder Aufgang",
       "level": "Höhenstufe",
@@ -4068,7 +4065,98 @@
       "roofOff": "Auf dieser Karte hat kein Raum ein Dach. Schalte in den Karten-Einstellungen „Räume sind überdacht“ ein, dann gilt, was du hier festlegst.",
       "roofScope": "Dach ändern für",
       "wholeBuilding": "Ganzes Gebäude",
-      "oneRoom": "Nur diesen Raum"
+      "oneRoom": "Nur diesen Raum",
+      "toolGroups": {
+        "pick": "Auswählen",
+        "room": "Raum",
+        "edge": "Mauern & Türen",
+        "ground": "Boden & Höhe",
+        "thing": "Objekte",
+        "dm": "Spielleitung"
+      },
+      "modes": {
+        "pick": "Antippen",
+        "select": "Bereich, Vorlagen",
+        "room": "Raum bauen",
+        "roof": "Dach",
+        "floor": "Boden",
+        "height": "Höhe"
+      },
+      "modeKind": "Was tun",
+      "help": "Hilfe",
+      "options": "Einstellungen",
+      "eraseOff": "Radierer ausschalten",
+      "dragRoom": "Halte gedrückt und ziehe ein Rechteck auf.",
+      "pickPanel": {
+        "wall": "Mauer",
+        "room": "Raum",
+        "style": "Mauerart",
+        "floor": "Boden",
+        "wider": "Breiter",
+        "narrower": "Schmaler",
+        "width_one": "{{count}} Feld breit",
+        "width_other": "{{count}} Felder breit",
+        "noWider": "Breiter geht es an dieser Stelle nicht.",
+        "locked": "Abgeschlossen",
+        "close": "Zumauern",
+        "insert": "Einsetzen",
+        "removeWall": "Mauer entfernen",
+        "roofOn": "Mit Dach",
+        "roofOff": "Ohne Dach",
+        "roofAll": "Ganzes Gebäude",
+        "roofOne": "Nur diesen Raum",
+        "takeOff": "Dach abnehmen",
+        "putOn": "Dach aufsetzen",
+        "area": "Verschieben, kopieren, Vorlage",
+        "edit": "Bearbeiten",
+        "start": "Startplatz"
+      },
+      "find": {
+        "label": "Werkzeug, Boden, Objekt suchen",
+        "open": "Suchen",
+        "none": "Nichts gefunden.",
+        "hits": "Treffer",
+        "kinds": {
+          "tool": "Werkzeug",
+          "wall": "Mauerart",
+          "floor": "Boden",
+          "opening": "Mauern & Türen",
+          "rise": "Höhe",
+          "mark": "Spielleitung",
+          "room": "Vorlage",
+          "thing": "Objekt"
+        },
+        "words": {
+          "pick": "verschieben bewegen ändern bearbeiten",
+          "room": "zimmer haus gebäude",
+          "roof": "innenhof regen himmel ziegel überdacht",
+          "select": "kopieren verschieben ausschneiden vorlage",
+          "resize": "größer kleiner zuschneiden felder",
+          "erase": "löschen entfernen",
+          "height": "berg hügel kliff klippe stufe",
+          "edge": "wand",
+          "round": "turm bogen rund",
+          "door": "eingang",
+          "gate": "gitter fallgatter burgtor",
+          "secret": "versteckt verborgen",
+          "window": "glas",
+          "lock": "schloss abgeschlossen schlüssel",
+          "ramp": "aufgang",
+          "stairs": "aufgang stufen",
+          "climb": "klettern aufgang",
+          "trap": "fallgrube",
+          "note": "text",
+          "letter": "zettel post",
+          "way": "ausgang ziel karte reise",
+          "party": "spieler helden start",
+          "foe": "monster start"
+        }
+      },
+      "quick": {
+        "label": "Favoriten und zuletzt benutzt",
+        "add": "Zu den Favoriten: {{name}}",
+        "remove": "Aus den Favoriten: {{name}}"
+      }
     },
     "container": {
       "container": "Behälter",
@@ -4130,7 +4218,9 @@
       },
       "hint": "Tippe auf ein Feld, um dort einen Startplatz zu setzen, noch einmal, um ihn zu entfernen. Ein Kampf auf dieser Karte stellt seine Figuren dort auf. Nur du siehst die Plätze.",
       "full": "Mehr Startplätze passen nicht auf eine Karte."
-    }
+    },
+    "editInBuilder": "Umbauen im Karten-Editor",
+    "editInBuilderHint": "Mauern, Türen, Dach, Gelände, Übergänge, Startplätze"
   },
   "recap": {
     "button": "Sitzungsbericht",

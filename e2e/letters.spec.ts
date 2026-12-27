@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { StoryMapDto } from '@zauberbuch/shared';
-import { ADMIN, call, loggedIn, login, storyWithPlayer, unique } from './helpers';
+import { ADMIN, call, loggedIn, login, storyWithPlayer, unique, find, tool } from './helpers';
 
 /** Briefe im Editor auf Tisch und Brett legen, als Spieler finden, mitnehmen, wieder öffnen; der DM übergibt einen von einem NPC */
 const COLS = 24, ROWS = 17;
@@ -44,10 +44,9 @@ test('Briefe und Zettel: auf Tisch und Brett legen, mitnehmen, übergeben, im In
     await page.mouse.up();
   };
   await drag(await at(2.5, 2.5), await at(16.5, 12.5));
-  await page.getByRole('radio', { name: 'Objekte' }).click();
+  await tool(page, 'Objekte');
   const place = async (search: string, name: string, x: number, y: number) => {
-    await page.getByLabel('Objekte suchen').fill(search);
-    await page.getByRole('group', { name: 'Objekte' }).getByRole('button', { name, exact: true }).click();
+    await find(page, search, name);
     await page.mouse.click(...(await at(x, y)));
   };
   await place('stuhl', 'Stuhl', 5.5, 5.5);
@@ -55,7 +54,7 @@ test('Briefe und Zettel: auf Tisch und Brett legen, mitnehmen, übergeben, im In
   await page.getByTestId('board-panel').getByLabel('Verknüpftes Brett').selectOption({ label: 'Zum tänzelnden Pony' });
 
   // Brief: neu schreiben und auf den Stuhl legen, Zettel ans Brett hängen
-  await page.getByRole('radio', { name: 'Fallen, Notizen, Briefe' }).click();
+  await tool(page, 'Falle');
   await page.getByRole('radio', { name: 'Brief oder Zettel' }).click();
   await page.mouse.click(...(await at(5.5, 5.5)));
   await page.getByTestId('letter-place').getByRole('button', { name: 'Neuer Brief oder Zettel' }).click();
@@ -69,7 +68,7 @@ test('Briefe und Zettel: auf Tisch und Brett legen, mitnehmen, übergeben, im In
   await expect(page.getByTestId('map-letter-mark')).toHaveCount(2);
 
   // Stuhl verschieben: der Brief kommt mit
-  await page.getByRole('radio', { name: 'Objekte' }).click();
+  await tool(page, 'Objekte');
   await drag(await at(5.5, 5.5), await at(6.5, 7.5));
   if (process.env.SHOTS) await page.screenshot(shot('editor'));
   await page.getByRole('button', { name: 'Fertig' }).click();

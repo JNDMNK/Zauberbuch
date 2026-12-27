@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, Bomb, BrickWall, Check, SquareRoundCorner, Copy, DoorClosed, DoorOpen, Eraser, Fence, Hand, House, Joystick, Lightbulb, Lock, Maximize, Minus, Moon, Mountain, Paintbrush, Pencil, Play, Plus, Redo2, RotateCw, Save, Scaling, Signpost, Sofa, SquareDashed, Sun, Trash2, Undo2 } from 'lucide-react';
-import { MAX_SKIES, keepSkies, planRooms, roofTarget, roomArea, toggleRoof, containerEmpty, planContainers, planDoors, setLoot, tidyLocks, toggleLock, MAX_MAP_LETTERS, MAX_STARTS, type StartSide, dragThing, type MapLetter, planBoards, setBoard, type QuestBoardDto, MAX_LINKS, arrivesAt, planPassages, setLink, wayPassage, type PlanWay, type StoryMapDto, PIECE_MAX_LINES, PIECE_MAX_NOTES, PIECE_MAX_THINGS, PIECE_MAX_TRAPS, clampPiece, clearPiece, cutPiece, movePiece, pastePiece, pieceFits, rotatePiece, type PlanRect, type RoomTemplateDto, FLOORS, MAX_HEIGHT, RAMP_KINDS, cliffNear, heightAt, levelOf, leverTargets, planLevers, planRelief, pullLever, setLever, toggleTarget, type MapNote, type MapTrap, setHeight, setRamp, type RampKind, WALL_STYLE_KEYS, seeThrough, addThing, addWall, addRoom, changeThing, addExplored, computeDaylight, roomShade, computeSightArea, computeVisibility, derivePlan, edgeNear, floorAt, lineLength, lineNear, onLine, ownIdOf, ownType, paintAt, paintFloor, parseEdge, planGrid, removeLine, removeThing, setEdges, setOwn, sizeOf, splitMarks, swapOwn, thingAt, thingInfo, tidyPlan, OPENING_WIDTHS, MAX_ROUND, arcEdges, arcNear, arcPoints, cornerNear, setRound, tidyRounds, eraseEdge, holeWidth, openingAt, openingKeys, openingPreview, openings, placeOpening, targetDistance, type WallSpot, type EdgeKind, type Floor, type MapPlan, type MapWall, type WallStyle, type OwnThing, type OwnThingDto, type FogDetail, hazardDice, hazardOfFloor, setHazardDice } from '@zauberbuch/shared';
+import { ArrowLeft, BrickWall, Check, ChevronDown, ChevronUp, CircleHelp, SquareRoundCorner, Crown, DoorClosed, DoorOpen, Eraser, Fence, Joystick, Lightbulb, Lock, Maximize, Minus, Moon, MousePointer2, Paintbrush, Pencil, Play, Plus, Redo2, RotateCw, Save, Scaling, Search, Sofa, SquareDashed, Sun, Trash2, Undo2, X } from 'lucide-react';
+import { closeOpening, openingNear, paintRoom, restyleRoom, restyleWall, roomNear, wallNear, MAX_SKIES, keepSkies, planRooms, roofTarget, roomArea, toggleRoof, containerEmpty, planContainers, planDoors, setLoot, tidyLocks, toggleLock, MAX_MAP_LETTERS, MAX_STARTS, type StartSide, dragThing, type MapLetter, planBoards, setBoard, type QuestBoardDto, MAX_LINKS, arrivesAt, planPassages, setLink, wayPassage, type PlanWay, type StoryMapDto, PIECE_MAX_LINES, PIECE_MAX_NOTES, PIECE_MAX_THINGS, PIECE_MAX_TRAPS, clampPiece, clearPiece, cutPiece, movePiece, pastePiece, pieceFits, rotatePiece, type PlanRect, type RoomTemplateDto, FLOORS, MAX_HEIGHT, RAMP_KINDS, cliffNear, heightAt, levelOf, leverTargets, planLevers, planRelief, pullLever, setLever, toggleTarget, type MapNote, type MapTrap, setHeight, setRamp, type RampKind, WALL_STYLE_KEYS, seeThrough, addThing, addWall, addRoom, changeThing, addExplored, computeDaylight, roomShade, computeSightArea, computeVisibility, derivePlan, edgeNear, floorAt, lineLength, lineNear, onLine, ownIdOf, ownType, paintAt, paintFloor, parseEdge, planGrid, removeLine, removeThing, setEdges, setOwn, sizeOf, splitMarks, swapOwn, thingAt, thingInfo, tidyPlan, OPENING_WIDTHS, MAX_ROUND, arcEdges, arcNear, arcPoints, cornerNear, setRound, tidyRounds, eraseEdge, holeWidth, openingAt, openingKeys, openingPreview, openings, placeOpening, targetDistance, type WallSpot, type EdgeKind, type Floor, type MapPlan, type MapWall, type WallStyle, type OwnThing, type OwnThingDto, type FogDetail, hazardDice, hazardOfFloor, setHazardDice } from '@zauberbuch/shared';
 import { PlaceLetterDialog, useLetters } from '../../letters/LetterForms';
 import { PlanLetters } from '../../letters/LettersLayer';
 import { LinkDialog, LinksLayer, NoteDialog, NotesLayer, StartsLayer, TrapDialog, TrapsLayer } from '../MapLayers';
@@ -14,7 +14,12 @@ import { Spinner } from '../../ui';
 import { HazardDamage } from './HazardDamage';
 import { floorSwatch, planImage, renderPlan, wallSwatch } from './paint';
 import { S } from './sketch';
-import { Chips, Swatch, ThingPalette, Tile, Tiles, useThingName } from './controls';
+import { Chips, PickTiles, SearchBox, StarButton, Swatch, ThingPalette, useThingName } from './controls';
+import { FindResults, type Found } from './FindResults';
+import { MarkPick, OpeningPick, PickFrame, RoomPick, WallPick } from './PickPanel';
+import { useQuick } from './quick';
+import { MapPopover } from '../MapPopover';
+import { useMediaQuery } from '../../../hooks/useMediaQuery';
 import { LeverPanel } from './LeverPanel';
 import { LinkPanel } from './LinkPanel';
 import { BoardPanel } from './BoardPanel';
@@ -27,10 +32,23 @@ import { useLeaveGuard } from '../../../hooks/useLeaveGuard';
 import { dropDraft, storeDraft } from '../../../lib/mapDrafts';
 import { api } from '../../../lib/api';
 
-type Tool = 'room' | 'floor' | 'height' | 'edge' | 'thing' | 'mark' | 'place' | 'erase' | 'pan' | 'select' | 'roof';
-const TOOLS: [Tool, typeof Hand][] = [['room', SquareDashed], ['floor', Paintbrush], ['height', Mountain], ['edge', BrickWall], ['thing', Sofa], ['mark', Bomb], ['place', Signpost], ['erase', Eraser], ['pan', Hand], ['select', Copy], ['roof', House]];
+type Tool = 'pick' | 'select' | 'room' | 'roof' | 'edge' | 'floor' | 'height' | 'thing' | 'mark' | 'place' | 'erase';
+/** Leiste: sechs Gruppen (Tasten 1 bis 6), der erste Eintrag gilt beim Antippen; der Radierer steht neben „Rückgängig“ */
+const GROUPS = [
+  ['pick', MousePointer2, ['pick', 'select']],
+  ['room', SquareDashed, ['room', 'roof']],
+  ['edge', BrickWall, ['edge']],
+  ['ground', Paintbrush, ['floor', 'height']],
+  ['thing', Sofa, ['thing']],
+  ['dm', Crown, ['mark', 'place']],
+] as const satisfies readonly (readonly [string, typeof Crown, readonly Tool[]])[];
+const groupOf = (tool: Tool) => GROUPS.find(([, , l]) => (l as readonly Tool[]).includes(tool));
+/** mit „Auswählen“ angetippt; Objekte stehen daneben in sel. q = Punkt, an dem das Teil gesucht wird */
+type Pick = { what: 'mark'; id: string } | { what: 'opening' | 'wall' | 'room'; q: Pt };
+type Candidate = { key: string } & (Pick | { what: 'thing'; id: string });
 /** lock = Türen abschließen und wieder aufschließen */
 type EdgeTool = EdgeKind | 'round' | 'lock';
+const FLOOR_KEYS = (Object.keys(FLOORS) as Floor[]).filter((f) => f !== '.');
 const EDGES: EdgeTool[] = ['wall', 'round', 'door', 'gate', 'secret', 'window', 'lock'];
 const RADII = Array.from({ length: MAX_ROUND }, (_, n) => [n + 1, String(n + 1)] as const);
 type Pt = { x: number; y: number };
@@ -48,7 +66,7 @@ type Gesture =
   | { kind: 'erase'; base: MapPlan; what: Erased }
   | { kind: 'mark'; base: MapPlan; id: string; from: Pt; dx: number; dy: number }
   | { kind: 'move'; base: MapPlan; id: string; dx: number; dy: number }
-  | { kind: 'pan'; sx: number; sy: number; v: View }
+  | { kind: 'pan'; sx: number; sy: number; v: View; /** erst ab einer Fingerbreite ziehen, sonst war es ein Tipp */ tap?: boolean }
   | { kind: 'hero' }
   | { kind: 'area'; a: Pt; b: Pt }
   | { kind: 'carry'; dx: number; dy: number; /** gewählter Bereich: beim Loslassen gleich einsetzen */ drop: boolean };
@@ -60,7 +78,7 @@ const straighten = (a: Pt, b: Pt): Pt => {
 };
 
 /** Karten-Editor (nur DM), bildschirmfüllend. onSave bekommt den gespeicherten Stand, den Bauplan und das daraus gezeichnete Bild und liefert den neuen Stand; now weicht davon ab, wenn etwas nicht gespeichert werden konnte. */
-export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, mapId, maps, onClose, onSave }: { storyId: string; initial: MapPlan; /** gespeicherter Stand; null = noch nichts davon gespeichert */ base: MapPlan | null; /** Platz des Entwurfs auf dem Gerät */ draftKey: string; name: string; /** Räume sind überdacht (Karten-Einstellung) */ indoor: boolean; /** null = neue Karte */ mapId: string | null; /** Karten der Geschichte, mögliche Ziele für Treppen */ maps: StoryMapDto[]; onClose: () => void; onSave: (saved: MapPlan | null, plan: MapPlan, image: string) => Promise<{ saved: MapPlan; now: MapPlan }> }) {
+export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, mapId, maps, onClose, onSave, userId }: { userId: string; storyId: string; initial: MapPlan; /** gespeicherter Stand; null = noch nichts davon gespeichert */ base: MapPlan | null; /** Platz des Entwurfs auf dem Gerät */ draftKey: string; name: string; /** Räume sind überdacht (Karten-Einstellung) */ indoor: boolean; /** null = neue Karte */ mapId: string | null; /** Karten der Geschichte, mögliche Ziele für Treppen */ maps: StoryMapDto[]; onClose: () => void; onSave: (saved: MapPlan | null, plan: MapPlan, image: string) => Promise<{ saved: MapPlan; now: MapPlan }> }) {
   const { t, i18n } = useTranslation();
   const toast = useToast();
   const [hist, setHist] = useState<{ past: MapPlan[]; now: MapPlan; next: MapPlan[] }>({ past: [], now: initial, next: [] });
@@ -70,7 +88,22 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, map
   const [float, setFloat] = useState<Float | null>(null);
   const floated = useMemo(() => float && (float.from ? movePiece(float.base, float.from, float) : pastePiece(float.base, float.piece, float.i, float.j)), [float]);
   const plan = live ?? floated ?? hist.now;
-  const [tool, setTool] = useState<Tool>('room');
+  // auf einer leeren Karte gibt es noch nichts auszuwählen
+  const [tool, setTool] = useState<Tool>(() => initial.things.length || initial.lines.length || Object.keys(initial.edges).length ? 'pick' : 'room');
+  const [pick, setPick] = useState<Pick | null>(null);
+  const quick = useQuick(userId);
+  /** Laptop: Einstellungen stehen fest neben der Karte. Handy: Sie liegen über der Karte und klappen beim Zeichnen weg */
+  const wide = useMediaQuery('(min-width: 1024px)');
+  const [sheet, setSheet] = useState(false);
+  const [help, setHelp] = useState(false);
+  /** Suche über alles; finding = am Handy geöffnet */
+  const [find, setFind] = useState('');
+  const [finding, setFinding] = useState(false);
+  const findBox = useRef<HTMLInputElement>(null);
+  /** Werkzeug vor dem Radierer */
+  const before = useRef<Tool>('pick');
+  /** Stelle, an der der Zeiger aufsetzte (Bildschirm) */
+  const downAt = useRef<Pt>({ x: 0, y: 0 });
   const [floor, setFloor] = useState<Floor>('s');
   const [brush, setBrush] = useState(1);
   const [level, setLevel] = useState(1);
@@ -148,8 +181,8 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, map
     return p === h.now ? h : { past: [...h.past.slice(-79), h.now], now: p, next: [] };
   }), []);
   // ein schwebendes Stück ist noch kein Schritt, Rückgängig nimmt es einfach weg
-  const undo = () => float ? setFloat(null) : (setSel(null), setArea(null), setHist((h) => (h.past.length ? { past: h.past.slice(0, -1), now: h.past[h.past.length - 1], next: [h.now, ...h.next] } : h)));
-  const redo = () => (setSel(null), setArea(null), setFloat(null), setHist((h) => (h.next.length ? { past: [...h.past, h.now], now: h.next[0], next: h.next.slice(1) } : h)));
+  const undo = () => float ? setFloat(null) : (setSel(null), setArea(null), setPick(null), setHist((h) => (h.past.length ? { past: h.past.slice(0, -1), now: h.past[h.past.length - 1], next: [h.now, ...h.next] } : h)));
+  const redo = () => (setSel(null), setPick(null), setArea(null), setFloat(null), setHist((h) => (h.next.length ? { past: [...h.past, h.now], now: h.next[0], next: h.next.slice(1) } : h)));
   const dirty = hist.now !== saved || !!float;
   useEffect(() => {
     if (!dirty) return;
@@ -248,12 +281,14 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, map
   const [rooms, setRooms] = useState<RoomTemplateDto[] | null>(null);
   const clip = useRef<MapPlan | null>(null);
   useEffect(() => {
-    if (tool !== 'select' || rooms) return;
+    if ((tool !== 'select' && !find && !finding) || rooms) return;
     let on = true;
     api.mapRooms(storyId).then((r) => on && setRooms(r.rooms)).catch((err) => on && toast.error(errorMessage(t, err)));
     return () => void (on = false);
-  }, [storyId, tool, rooms]);
-  const pickTool = (k: Tool) => (setTool(k), setSel(null), setHover(null), setArea(null), setFloat(null));
+  }, [storyId, tool, rooms, find, finding]);
+  const pickTool = (k: Tool, open = k !== 'pick' && k !== 'erase') => (setTool(k), setSel(null), setPick(null), setHover(null), setArea(null), setFloat(null), setFind(''), setFinding(false), setHelp(false), setSheet(open));
+  const pickGroup = ([, , tools]: (typeof GROUPS)[number]) => ((tools as readonly Tool[]).includes(tool) && tool !== 'pick' ? (setFind(''), setSheet((v) => !v)) : pickTool(tools[0]));
+  const toggleErase = () => (tool === 'erase' ? pickTool(before.current, false) : ((before.current = tool), pickTool('erase')));
   /** schwebendes Stück einsetzen; falsch, wenn die Karte dafür zu voll ist */
   const settle = () => {
     if (!float || !floated) return true;
@@ -402,10 +437,12 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, map
   };
 
   useEffect(() => (setWire(null), setLootOpen(false)), [sel]);
+  /** Objekte lassen sich mit „Objekte“ und mit „Auswählen“ einstellen */
+  const onThing = tool === 'thing' || tool === 'pick';
   const picked = hist.now.things.find((t) => t.id === sel);
-  const lever = tool === 'thing' && picked && thingInfo(plan, picked.type).lever ? plan.things.find((x) => x.id === picked.id) : undefined;
-  const chest = tool === 'thing' && picked && thingInfo(plan, picked.type).container && (plan.loot || !mapId) ? (plan.loot?.find((l) => l.id === picked.id) ?? emptyLoot(picked.id, thingName(picked.type).slice(0, 60))) : undefined;
-  const passage = tool === 'thing' && picked ? planPassages(plan).find((q) => q.id === picked.id) : undefined;
+  const lever = onThing && picked && thingInfo(plan, picked.type).lever ? plan.things.find((x) => x.id === picked.id) : undefined;
+  const chest = onThing && picked && thingInfo(plan, picked.type).container && (plan.loot || !mapId) ? (plan.loot?.find((l) => l.id === picked.id) ?? emptyLoot(picked.id, thingName(picked.type).slice(0, 60))) : undefined;
+  const passage = onThing && picked ? planPassages(plan).find((q) => q.id === picked.id) : undefined;
   const link = passage && plan.links?.find((l) => l.id === passage.id);
   const linksFull = (plan.links?.length ?? 0) + (plan.ways?.length ?? 0) >= MAX_LINKS;
   /** Ziel einer Treppe festlegen oder ändern */
@@ -420,11 +457,88 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, map
     const q = way ? wayPassage(way) : stored?.plan && planPassages(stored.plan).find((x) => x.id === linkFor);
     return !!stored?.plan && !!q && !!maps.find((m) => m.id === target)?.links.some((k) => k.targetMapId === mapId && arrivesAt(stored.plan!, q, k));
   };
-  const notice = tool === 'thing' && picked && thingInfo(plan, picked.type).board ? picked : undefined;
+  const notice = onThing && picked && thingInfo(plan, picked.type).board ? picked : undefined;
   const wiring = !!lever && wire === lever.id;
   const targets = useMemo(() => (lever ? leverTargets(plan) : []), [plan, lever]);
 
-  const houses = useMemo(() => (tool === 'roof' && !play ? planRooms(plan, made.walls) : null), [tool, play, plan, made]);
+  // hängt nur an den Mauern: beim Schieben von Objekten nicht neu berechnen
+  const wantRooms = (tool === 'roof' || tool === 'pick') && !play;
+  const houses = useMemo(() => (wantRooms ? planRooms(plan, made.walls) : null), [wantRooms, plan.cols, plan.rows, plan.edges, plan.lines, plan.cuts, plan.rounds, plan.styles, plan.skies]);
+
+  // ---- Auswählen: was unter einem Punkt liegt, das Oberste zuerst
+  const allMarks = (p: MapPlan) => [...(p.traps ?? []), ...(p.notes ?? []), ...(p.letters ?? []), ...(p.ways ?? []), ...(p.starts ?? [])];
+  const wallKey = (w: NonNullable<ReturnType<typeof wallNear>>) => `wall:${w.line ? [w.line.x1, w.line.y1, w.line.x2, w.line.y2].join() : w.keys.join()}`;
+  const candidates = (p: Pt): Candidate[] => {
+    const out: Candidate[] = [], b = hist.now, k = view!.k;
+    const m = markAt(b, p) ?? wayAt(b, p) ?? startAt(b, p);
+    if (m) out.push({ key: `mark:${m.id}`, what: 'mark', id: m.id });
+    const thing = thingAt(b, p.x, p.y), solid = !!thing && !thingInfo(b, thing.type).flat;
+    // am Handy mindestens eine halbe Fingerbreite; auf einem Objekt zählt die Mauer daneben nur knapp
+    const door = openingNear(b, p, solid ? 0.2 : Math.min(0.6, Math.max(0.35, 12 / k)));
+    if (door) out.push({ key: `opening:${door.id}`, what: 'opening', q: door.mid });
+    const object: Candidate[] = thing ? [{ key: `thing:${thing.id}`, what: 'thing', id: thing.id }] : [];
+    const wall = door ? null : wallNear(b, p, solid ? 0.12 : Math.min(0.45, Math.max(0.25, 8 / k)));
+    const strip: Candidate[] = wall ? [{ key: wallKey(wall), what: 'wall', q: p }] : [];
+    out.push(...(solid ? [...object, ...strip] : [...strip, ...object]));
+    const room = houses?.rooms.at(p);
+    if (room) out.push({ key: `room:${room}`, what: 'room', q: p });
+    return out;
+  };
+  /** das ausgewählte Teil im jetzigen Bauplan; ist es weg, ist nichts mehr ausgewählt */
+  const target = useMemo(() => {
+    if (!pick || tool !== 'pick' || play) return null;
+    if (pick.what === 'mark') {
+      const m = allMarks(plan).find((x) => x.id === pick.id);
+      return m ? { what: 'mark' as const, key: `mark:${m.id}`, id: m.id, m, segs: [], box: [m.x - 0.4, m.y - 0.4, m.x + 0.4, m.y + 0.4] } : null;
+    }
+    const { q } = pick, at = [q.x, q.y, q.x, q.y];
+    if (pick.what === 'opening') {
+      const o = openingNear(plan, q, 0.3);
+      if (!o) return null;
+      const [a, b] = o.seg;
+      return { what: 'opening' as const, key: `opening:${o.id}`, o, segs: [o.seg], box: [Math.min(a.x, b.x) - 0.2, Math.min(a.y, b.y) - 0.2, Math.max(a.x, b.x) + 0.2, Math.max(a.y, b.y) + 0.2] };
+    }
+    if (pick.what === 'wall') {
+      const wall = wallNear(plan, q, 0.45);
+      return wall ? { what: 'wall' as const, key: wallKey(wall), wall, segs: wall.segs, box: at } : null;
+    }
+    const room = houses && roomNear(plan, houses.rooms, q);
+    return room ? { what: 'room' as const, key: `room:${room.id}`, room, q, segs: [], box: [room.rect.i, room.rect.j, room.rect.i + room.rect.w, room.rect.j + room.rect.h] } : null;
+  }, [pick, tool, play, plan, houses]);
+  const choose = (c: Candidate | null) => (setSel(c?.what === 'thing' ? c.id : null), setPick(c && c.what !== 'thing' ? c : null));
+  /** Tipp: das Oberste auswählen, ein weiterer Tipp nimmt das Nächste darunter */
+  const pickAt = (p: Pt) => {
+    const list = inside(p) ? candidates(p) : [], key = sel ? `thing:${sel}` : target?.key;
+    const n = list.findIndex((c) => c.key === key);
+    choose(list.length === 1 && n === 0 ? null : (list[(n + 1) % list.length] ?? null));
+  };
+  const roofAt = (q: Pt, all: boolean) => {
+    const next = houses && toggleRoof(hist.now, houses, q, all);
+    if (!next) toast.error(t('maps.builder.noRoof'));
+    else if (next.skies!.length > MAX_SKIES) toast.error(t('maps.builder.marksFull'));
+    else commit(next);
+  };
+  const setOpening = (o: NonNullable<ReturnType<typeof openingNear>>, kind: typeof o.kind, n: number) => {
+    if (kind === o.kind && n === o.n) return;
+    const next = placeOpening(hist.now, o.spot, o.mid, kind, n), now = openingNear(next, o.mid, 0.3);
+    // zwischen zwei Ecken ist kein Platz mehr: nichts ändern
+    if (!now || (n > o.n && now.n <= o.n)) return void toast.error(t('maps.builder.pickPanel.noWider'));
+    commit(next);
+    setPick({ what: 'opening', q: now.mid });
+  };
+  const editMark = (id: string) => {
+    setWayEdit(hist.now.ways?.find((m) => m.id === id) ?? null);
+    setTrapEdit(hist.now.traps?.find((m) => m.id === id) ?? null);
+    setNoteEdit(hist.now.notes?.find((m) => m.id === id) ?? null);
+    setLetterEdit(hist.now.letters?.find((m) => m.id === id) ?? null);
+  };
+  const removeTarget = () => {
+    if (!target || target.what === 'room') return;
+    if (target.what === 'mark') commit(dropMark(hist.now, target.id));
+    else if (target.what === 'opening') commit(closeOpening(hist.now, target.o));
+    else commit(target.wall.line ? removeLine(hist.now, target.wall.line) : tidyRounds(setEdges(hist.now, target.wall.keys, null)));
+    setPick(null);
+  };
 
   // ---- Zeichnen
   const rounding = tool === 'edge' && edge === 'round' ? ('wall' as const) : tool === 'height' && rise === 'round' ? ('cliff' as const) : null;
@@ -488,15 +602,15 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, map
           c.textAlign = 'left';
         }
         const hot = '#ffd65a';
-        if (houses) {
+        const roomPath = (want: (n: number) => boolean) => {
+          const d = new Path2D();
+          for (const [[x0, y0], , [x1, y1]] of roomArea(planGrid(plan), houses!.rooms, want, 0)) d.rect(x0, y0, x1 - x0, y1 - y0);
+          return d;
+        };
+        if (houses && tool === 'roof') {
           // mit Dach: Ziegelrot mit Reihen, ohne: heller Himmel mit Sonne
-          const { rooms, open } = houses, g = planGrid(plan);
+          const { rooms, open } = houses, area = roomPath;
           const target = hover ? roofTarget(plan, houses, hover, whole) : new Set<number>();
-          const area = (want: (n: number) => boolean) => {
-            const d = new Path2D();
-            for (const [[x0, y0], , [x1, y1]] of roomArea(g, rooms, want, 0)) d.rect(x0, y0, x1 - x0, y1 - y0);
-            return d;
-          };
           const roofed = area((n) => n > 0 && !open.has(n));
           c.fillStyle = 'rgba(150,62,38,.62)';
           c.fill(roofed);
@@ -568,6 +682,26 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, map
             c.beginPath(), c.moveTo(a.x, a.y), c.lineTo(b.x, b.y), c.stroke();
           }
         };
+        if (tool === 'pick') {
+          // ausgewählt: kräftig, unter der Maus: dezent
+          if (target?.what === 'room' && houses) (c.fillStyle = 'rgba(255,214,90,.3)', c.fill(roomPath((n) => n === target.room.id)));
+          const top = !gesture && hover ? candidates(hover)[0] : undefined;
+          if (top && top.key !== target?.key && !(top.what === 'thing' && top.id === sel)) {
+            c.save();
+            c.globalAlpha = 0.55;
+            if (top.what === 'opening') line(...openingNear(plan, top.q, 0.3)!.seg);
+            else if (top.what === 'wall') wallNear(plan, top.q, 0.45)?.segs.forEach((x) => line(...x));
+            else if (top.what === 'room') (c.fillStyle = 'rgba(255,214,90,.22)', c.fill(roomPath((n) => n === houses!.rooms.at(top.q))));
+            else {
+              const x = top.what === 'thing' ? plan.things.find((y) => y.id === top.id) : undefined, m = top.what === 'mark' ? allMarks(plan).find((y) => y.id === top.id) : undefined;
+              if (x) frame(x.i, x.j, sizeOf(plan, x).w, sizeOf(plan, x).h, false);
+              else if (m) frame(m.x - 0.5, m.y - 0.5, 1, 1, false);
+            }
+            c.restore();
+          }
+          target?.segs.forEach((x) => line(...x));
+          if (target?.what === 'mark') frame(target.m.x - 0.5, target.m.y - 0.5, 1, 1, false);
+        }
         const chosen = gesture?.kind === 'area' ? rectOf(gesture.a, gesture.b) : float ? { i: float.i, j: float.j, w: float.piece.cols, h: float.piece.rows } : area;
         if (tool === 'select' && chosen) frame(chosen.i, chosen.j, chosen.w, chosen.h, gesture?.kind === 'area');
         if (gesture?.kind === 'room' || gesture?.kind === 'area') {
@@ -662,7 +796,7 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, map
       }
     });
     return () => cancelAnimationFrame(id);
-  }, [houses, whole, plan, made, view, size, gesture, hover, tool, brush, rise, edge, width, radius, thing, own, rot, sel, lever, targets, wiring, play, visible, seen, hero, walls, area, float, i18n.language]);
+  }, [houses, target, whole, plan, made, view, size, gesture, hover, tool, brush, rise, edge, width, radius, thing, own, rot, sel, lever, targets, wiring, play, visible, seen, hero, walls, area, float, i18n.language]);
 
   // ---- Zeiger
   /** Ecke unter dem Zeiger runden (set = Radius) oder wieder eckig machen (null) */
@@ -730,13 +864,22 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, map
       return;
     }
     if (pointers.current.size > 2) return;
+    downAt.current = s;
     const p = toMap(s);
-    if (tool === 'pan' && !play || e.button === 1 || e.button === 2) return setGesture({ kind: 'pan', sx: s.x, sy: s.y, v: view });
+    if (e.button === 1 || e.button === 2) return setGesture({ kind: 'pan', sx: s.x, sy: s.y, v: view });
     if (play) {
       if (Math.hypot(p.x - hero.x, p.y - hero.y) < Math.max(0.7, 24 / view.k)) return setGesture({ kind: 'hero' });
       return setGesture({ kind: 'pan', sx: s.x, sy: s.y, v: view });
     }
+    if (tool === 'pick' && !wiring) {
+      // nur Ausgewähltes lässt sich ziehen, alles andere verschiebt die Karte
+      const near = picked && thingAt({ ...hist.now, things: [picked] }, p.x, p.y);
+      if (near) return setGesture({ kind: 'move', base: hist.now, id: near.id, dx: p.x - near.i, dy: p.y - near.j });
+      if (target?.what === 'mark' && Math.hypot(target.m.x - p.x, target.m.y - p.y) <= Math.max(0.5, 16 / view.k)) return setGesture({ kind: 'mark', base: hist.now, id: target.id, from: s, dx: p.x - target.m.x, dy: p.y - target.m.y });
+      return setGesture({ kind: 'pan', sx: s.x, sy: s.y, v: view, tap: true });
+    }
     if (!inside(p)) return;
+    if (!(tool === 'select' && (area || float))) setSheet(false);
     const base = hist.now;
     if (rounding) {
       const c = cornerNear(base, p, rounding, radius);
@@ -745,12 +888,8 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, map
       const set = base.rounds?.[c.key] === radius ? null : radius;
       setLive(setRound(base, c.key, set));
       setGesture({ kind: 'round', base, set });
-    } else if (tool === 'roof') {
-      const next = houses && toggleRoof(base, houses, p, whole);
-      if (!next) toast.error(t('maps.builder.noRoof'));
-      else if (next.skies!.length > MAX_SKIES) toast.error(t('maps.builder.marksFull'));
-      else commit(next);
-    } else if (tool === 'room') setGesture({ kind: 'room', a: clampCell(p), b: clampCell(p) });
+    } else if (tool === 'roof') roofAt(p, whole);
+    else if (tool === 'room') setGesture({ kind: 'room', a: clampCell(p), b: clampCell(p) });
     else if (tool === 'floor') (setGesture({ kind: 'floor', base, last: p }), setLive(dab(base, p, 'floor')));
     else if (tool === 'height' && rise === 'paint') (setGesture({ kind: 'height', base, last: p }), setLive(dab(base, p, 'height')));
     else if (tool === 'height') {
@@ -817,6 +956,7 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, map
         const id = ownIdOf(thing);
         const next = addThing(id ? setOwn(base, id, own[id]) : base, thing, Math.floor(p.x), Math.floor(p.y), rot);
         commit(next);
+        quick.used('thing', thing);
         // Treppen, Leitern und schwarze Bretter gleich auswählen, damit sich ihr Ziel festlegen lässt
         if (thingInfo(next, thing).passage || thingInfo(next, thing).board) setSel(next.things[next.things.length - 1].id);
       }
@@ -835,6 +975,8 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, map
     }
     const p = toMap(s);
     if (!gesture) return setHover(e.pointerType === 'mouse' && inside(p) ? p : null);
+    if (gesture.kind === 'pan' && gesture.tap && Math.hypot(s.x - gesture.sx, s.y - gesture.sy) <= 6) return;
+    if (gesture.kind === 'pan' && gesture.tap) setGesture({ ...gesture, tap: false });
     if (gesture.kind === 'pan') setView({ ...gesture.v, x: gesture.v.x + s.x - gesture.sx, y: gesture.v.y + s.y - gesture.sy });
     else if (gesture.kind === 'hero') {
       const c = clampCell(p);
@@ -881,33 +1023,44 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, map
       if (gesture.kind === 'carry' && gesture.drop) setFloat(null);
       return setLive(null), setGesture(null);
     }
-    if (gesture.kind === 'area') setArea(rectOf(gesture.a, gesture.b));
+    const still = Math.hypot(local(e).x - downAt.current.x, local(e).y - downAt.current.y) <= 6;
+    if (tool === 'pick' && !wiring && !live && still && (gesture.kind === 'pan' ? gesture.tap : gesture.kind === 'move' || gesture.kind === 'mark')) {
+      setGesture(null);
+      return pickAt(toMap(downAt.current));
+    }
+    if (gesture.kind === 'area') (setArea(rectOf(gesture.a, gesture.b)), setSheet(true));
     else if (gesture.kind === 'carry') {
       if (gesture.drop) settle();
     } else if (gesture.kind === 'room') {
       const r = rectOf(gesture.a, gesture.b);
+      // ein Tipp ist noch kein Raum, sonst mauert jedes Versehen ein Feld zu
+      if (still) return setGesture(null), void toast.show(t('maps.builder.dragRoom'));
+      quick.used('floor', floor);
+      quick.used('wall', style);
       commit(addRoom(hist.now, r.i, r.j, r.w, r.h, floor, corner === 'round' ? radius : corner === 'bevel', style));
     } else if (gesture.kind === 'wall') {
       const b = straighten(gesture.a, gesture.b);
+      quick.used('wall', style);
       // nur getippt: die Mauer an dieser Stelle bekommt die gewählte Art
       commit(gesture.a.x === b.x && gesture.a.y === b.y ? restyleAt(hist.now, gesture.from, style) : addWall(hist.now, gesture.a, b, style));
-    } else if (live) commit(live);
-    else if (gesture.kind === 'mark') {
+    } else if (live) {
+      if (gesture.kind === 'floor') quick.used('floor', floor);
+      commit(live);
+    } else if (gesture.kind === 'mark') {
       const start = hist.now.starts?.find((m) => m.id === gesture.id);
       // nur getippt: Startplatz entfernen oder der anderen Seite geben, alles andere bearbeiten
       if (start && spot !== 'way') commit(start.side === spot ? dropMark(hist.now, start.id) : { ...hist.now, starts: hist.now.starts!.map((m) => (m === start ? { ...m, side: spot } : m)) });
-      setWayEdit(hist.now.ways?.find((m) => m.id === gesture.id) ?? null);
-      setTrapEdit(hist.now.traps?.find((m) => m.id === gesture.id) ?? null);
-      setNoteEdit(hist.now.notes?.find((m) => m.id === gesture.id) ?? null);
-      setLetterEdit(hist.now.letters?.find((m) => m.id === gesture.id) ?? null);
+      editMark(gesture.id);
     }
     setLive(null);
     setGesture(null);
   };
 
+  /** ein Fenster liegt über dem Editor */
+  const busy = done || leave || resizing || lootOpen || !!(object || trapEdit || noteEdit || letterEdit || linkFor || wayEdit);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if ((e.target as HTMLElement).closest('input,select,textarea,[role=dialog],[role=alertdialog]') || done || leave || resizing || lootOpen || object || trapEdit || noteEdit || letterEdit || linkFor || wayEdit) return;
+      if ((e.target as HTMLElement).closest('input,select,textarea,[role=dialog]:not([data-sticky]),[role=alertdialog]') || busy) return;
       const mod = e.ctrlKey || e.metaKey;
       if (mod && e.key.toLowerCase() === 's') return e.preventDefault(), void (dirty && !play && save(false));
       if (mod && e.key.toLowerCase() === 'z') (e.preventDefault(), e.shiftKey ? redo() : undo());
@@ -924,9 +1077,11 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, map
       }
       else if (e.key.toLowerCase() === 'r') picked ? commit(changeThing(hist.now, picked.id, { rot: (picked.rot + 1) % 4 })) : setRot((r) => (r + 1) % 4);
       else if ((e.key === 'Delete' || e.key === 'Backspace') && picked) (commit(removeThing(hist.now, picked.id)), setSel(null));
-      else if (e.key === 'Escape') wiring ? setWire(null) : (setSel(null), float ? setFloat(null) : setArea(null));
-      // 1 bis 9, die 0 steht für das zehnte
-      else if (/^\d$/.test(e.key)) pickTool(TOOLS[(Number(e.key) + 9) % 10][0]);
+      else if ((e.key === 'Delete' || e.key === 'Backspace') && target) removeTarget();
+      else if (e.key === 'Escape') wiring ? setWire(null) : (setSel(null), setPick(null), float ? setFloat(null) : setArea(null));
+      else if (/^[1-6]$/.test(e.key)) pickTool(GROUPS[Number(e.key) - 1][2][0]);
+      else if (e.key.toLowerCase() === 'e') toggleErase();
+      else if (e.key === '/' || e.key.toLowerCase() === 'f') (e.preventDefault(), wide ? findBox.current?.focus() : setFinding(true));
     };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
@@ -934,15 +1089,9 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, map
 
   const shown = useMemo(() => splitMarks(plan), [plan]);
   const signs = [...(shown.links ?? []), ...(shown.ways ?? [])];
-  const floorsRow = (
-    <Tiles label={t('maps.builder.tools.floor')}>
-      {(Object.keys(FLOORS) as Floor[]).filter((f) => f !== '.').map((f) => (
-        <Tile key={f} on={floor === f} onClick={() => setFloor(f)} name={t(`maps.builder.floors.${FLOORS[f].key}`)}>
-          <Swatch w={44} h={44} draw={(c) => floorSwatch(f, c)} />
-        </Tile>
-      ))}
-    </Tiles>
-  );
+  const floorName = (f: Floor) => t(`maps.builder.floors.${FLOORS[f].key}`);
+  const styleName = (k: WallStyle) => t(`maps.builder.wallStyles.${k}`);
+  const floorsRow = <PickTiles kind="floor" label={t('maps.builder.tools.floor')} all={FLOOR_KEYS} value={floor} quick={quick} name={floorName} draw={floorSwatch} onPick={setFloor} />;
   // Besonderheit der gewählten Boden- oder Mauerart steht anstelle der Bedienhilfe, das spart am Handy Platz
   const onFloor = tool === 'floor' || (tool === 'room' && roomPart === 'floor');
   const onWall = (tool === 'edge' && edge === 'wall') || (tool === 'room' && roomPart === 'wall');
@@ -950,15 +1099,53 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, map
   const hazard = onFloor ? hazardOfFloor(floor) : null;
   const hazardRow = hazard && <HazardDamage key={`${hazard}:${hazardDice(hist.now, hazard)}`} kind={hazard} value={hazardDice(hist.now, hazard)} onSet={(d) => commit(setHazardDice(hist.now, hazard, d))} />;
   const radiusRow = <Chips row label={t('maps.builder.radius')} icon={<span className="flex shrink-0 items-center gap-1 text-sm font-semibold"><SquareRoundCorner className="h-4 w-4" />{t('maps.builder.radius')}</span>} items={RADII} value={radius} onPick={setRadius} />;
-  const wallsRow = (
-      <Tiles label={t('maps.builder.wallStyle')}>
-        {WALL_STYLE_KEYS.map((k) => (
-          <Tile key={k} on={style === k} onClick={() => setStyle(k)} name={t(`maps.builder.wallStyles.${k}`)}>
-            <Swatch w={44} h={44} draw={(c) => wallSwatch(k, c)} />
-          </Tile>
-        ))}
-      </Tiles>
+  const wallsRow = <PickTiles kind="wall" label={t('maps.builder.wallStyle')} all={WALL_STYLE_KEYS} value={style} quick={quick} name={styleName} draw={wallSwatch} onPick={setStyle} />;
+  /** was gerade aufs Feld käme, mit Stern: am Laptop über der Auswahl, am Handy in der Zeile über den Werkzeugen */
+  const current = tool === 'thing' ? ({ kind: 'thing', key: thing, name: thingName(thing) } as const) : onFloor ? ({ kind: 'floor', key: floor, name: floorName(floor) } as const) : onWall ? ({ kind: 'wall', key: style, name: styleName(style) } as const) : null;
+  const starButton = current && <StarButton on={quick.isFav(current.kind, current.key)} name={current.name} onClick={() => quick.toggle(current.kind, current.key)} />;
+  const nowRow = wide && current && tool !== 'thing' && (
+    <div className="flex items-center gap-1.5">
+      <span className="min-w-0 flex-1 truncate font-semibold">{current.name}</span>
+      {starButton}
+    </div>
   );
+  const turnButton = (
+    <button type="button" className="btn-secondary h-11 w-11 shrink-0 !p-0" onClick={() => (picked ? commit(changeThing(hist.now, picked.id, { rot: (picked.rot + 1) % 4 })) : setRot((r) => (r + 1) % 4))} aria-label={t('maps.builder.rotate')} title={t('maps.builder.rotate')}>
+      <RotateCw className="h-4 w-4" style={{ transform: `rotate(${(picked?.rot ?? rot) * 90}deg)` }} />
+    </button>
+  );
+  const forkLabel = (type: string) => t(ownIdOf(type) ? 'maps.builder.editObject' : 'maps.builder.fromObject');
+  const forkButton = (
+    <button type="button" className="btn-secondary h-11 w-11 shrink-0 !p-0" onClick={() => editObject(thing)} aria-label={forkLabel(thing)} title={forkLabel(thing)}>
+      <Pencil className="h-4 w-4" />
+    </button>
+  );
+  const modeRow = (items: readonly Tool[]) => <Chips label={t('maps.builder.modeKind')} items={items.map((k) => [k, t(`maps.builder.modes.${k}`)] as const)} value={tool} onPick={(k) => pickTool(k)} />;
+  const group = groupOf(tool);
+  const modes: ReactNode =
+    group?.[0] === 'dm' ? (
+      <Chips
+        label={t('maps.builder.toolGroups.dm')}
+        items={[['trap', t('maps.trap.trap')], ['note', t('maps.mapNote.note')], ['letter', t('letters.letterOrNote')], ['way', t('maps.link.link')], ['party', t('maps.start.party')], ['foe', t('maps.start.foe')]] as const}
+        value={tool === 'mark' ? mark : spot}
+        onPick={(k) => apply({ kind: 'mark', mark: k })}
+      />
+    ) : group && group[2].length > 1 ? modeRow(group[2]) : null;
+  /** Treffer der Suche einstellen */
+  const apply = (f: Found) => {
+    if (f.kind === 'tool') {
+      if (f.tool === 'resize') return setFind(''), setFinding(false), void (settle() && setResizing(true));
+      if (f.tool === 'erase') before.current = tool === 'erase' ? before.current : tool;
+      return pickTool(f.tool);
+    }
+    if (f.kind === 'opening') (pickTool('edge'), setEdge(f.edge));
+    else if (f.kind === 'rise') (pickTool('height'), setRise(f.rise));
+    else if (f.kind === 'mark') f.mark === 'trap' || f.mark === 'note' || f.mark === 'letter' ? (pickTool('mark'), setMark(f.mark)) : (pickTool('place'), setSpot(f.mark));
+    else if (f.kind === 'floor') (pickTool('floor', false), setFloor(f.floor));
+    else if (f.kind === 'wall') (pickTool('edge', false), setEdge('wall'), setStyle(f.style));
+    else if (f.kind === 'thing') (pickTool('thing', false), setThing(f.type));
+    else (pickTool('select'), liftCentre(f.make(), f.id));
+  };
   const options: ReactNode =
     tool === 'room' ? (
       <>
@@ -967,12 +1154,14 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, map
           <Chips label={t('maps.builder.corners')} items={[['square', t('maps.builder.square')], ['bevel', t('maps.builder.bevel')], ['round', t('maps.builder.round')]]} value={corner} onPick={setCorner} />
         </div>
         {corner === 'round' && radiusRow}
+        {nowRow}
         {roomPart === 'floor' ? floorsRow : wallsRow}
         {hazardRow}
       </>
     ) : tool === 'floor' ? (
       <>
         <Chips label={t('maps.brush')} items={[[1, '1 × 1'], [2, '2 × 2'], [3, '3 × 3'], [5, '5 × 5']]} value={brush} onPick={setBrush} />
+        {nowRow}
         {floorsRow}
         {hazardRow}
       </>
@@ -990,42 +1179,24 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, map
     ) : tool === 'edge' ? (
       <>
         <Chips label={t('maps.wallMode')} items={EDGES.map((k) => [k, t(k === 'lock' ? 'maps.builder.lock' : k === 'round' ? 'maps.builder.roundCorner' : `maps.wallModes.${k}`)] as const)} value={edge} onPick={setEdge} />
+        {edge === 'wall' && nowRow}
         {edge === 'wall' && wallsRow}
         {edge === 'round' && radiusRow}
         {edge !== 'wall' && edge !== 'round' && edge !== 'lock' && <Chips row label={t('maps.builder.openingWidth')} icon={<span className="shrink-0 text-sm font-semibold">{t('maps.builder.openingWidth')}</span>} items={OPENING_WIDTHS.map((n) => [n, String(n)] as const)} value={width} onPick={setWidth} />}
       </>
-    ) : tool === 'mark' ? (
-      <Chips label={t('maps.builder.markKind')} items={[['trap', t('maps.trap.trap')], ['note', t('maps.mapNote.note')], ['letter', t('letters.letterOrNote')]]} value={mark} onPick={setMark} />
-    ) : tool === 'place' ? (
-      <Chips label={t('maps.builder.placeKind')} items={[['way', t('maps.link.link')], ['party', t('maps.start.party')], ['foe', t('maps.start.foe')]]} value={spot} onPick={setSpot} />
     ) : tool === 'thing' ? (
       <>
-        {lever && <LeverPanel plan={plan} lever={lever} wiring={wiring} onWire={(on) => setWire(on ? lever.id : null)} onPlayers={(players) => commit(setLever(hist.now, lever.id, { players }))} />}
-        {passage && <LinkPanel target={link ? mapName(link.targetMapId) : null} onEdit={() => openLink(passage.id)} />}
-        {notice && <BoardPanel boards={boards} link={notice.board} onChange={(b) => commit(setBoard(hist.now, notice.id, b))} />}
-        {chest && <LootPanel loot={chest} onEdit={() => setLootOpen(true)} />}
-        {!wiring && <ThingPalette
+        <ThingPalette
           own={own}
           types={ownTypes}
           value={thing}
+          quick={quick}
           onPick={(k) => (setThing(k), setSel(null))}
           onNew={() => setObject({ id: null, def: blankObject('') })}
           actions={
-            <>
-              <button type="button" className="btn-secondary h-11 w-11 shrink-0 !p-0" onClick={() => (picked ? commit(changeThing(hist.now, picked.id, { rot: (picked.rot + 1) % 4 })) : setRot((r) => (r + 1) % 4))} aria-label={t('maps.builder.rotate')} title={t('maps.builder.rotate')}>
-                <RotateCw className="h-4 w-4" style={{ transform: `rotate(${(picked?.rot ?? rot) * 90}deg)` }} />
-              </button>
-              <button type="button" className="btn-secondary h-11 w-11 shrink-0 !p-0" onClick={() => editObject(picked?.type ?? thing)} aria-label={t(ownIdOf(picked?.type ?? thing) ? 'maps.builder.editObject' : 'maps.builder.fromObject')} title={t(ownIdOf(picked?.type ?? thing) ? 'maps.builder.editObject' : 'maps.builder.fromObject')}>
-                <Pencil className="h-4 w-4" />
-              </button>
-              {picked && (
-                <button type="button" className="btn-secondary h-11 w-11 shrink-0 !p-0 text-red-800 dark:text-red-300" onClick={() => (commit(removeThing(hist.now, picked.id)), setSel(null))} aria-label={`${t('common.delete')}: ${thingName(picked.type)}`} title={`${t('common.delete')}: ${thingName(picked.type)}`}>
-                  <Trash2 className="h-4 w-4" />
-                </button>
-              )}
-            </>
+            wide ? <><span className="min-w-0 flex-1 truncate font-semibold">{thingName(thing)}</span>{turnButton}{starButton}{forkButton}</> : undefined
           }
-        />}
+        />
       </>
     ) : tool === 'roof' ? (
       <Chips label={t('maps.builder.roofScope')} items={[[true, t('maps.builder.wholeBuilding')], [false, t('maps.builder.oneRoom')]]} value={whole} onPick={setWhole} />
@@ -1048,14 +1219,136 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, map
       />
     ) : null;
 
+  const edgeName = (k: EdgeTool) => t(k === 'lock' ? 'maps.builder.lock' : k === 'round' ? 'maps.builder.roundCorner' : `maps.wallModes.${k}`);
+  /** Handy: was gerade eingestellt ist, in einer Zeile */
+  const summary =
+    tool === 'room' ? `${floorName(floor)} · ${styleName(style)}`
+    : tool === 'floor' ? `${floorName(floor)} · ${brush} × ${brush}`
+    : tool === 'height' ? (rise === 'paint' ? `${t('maps.builder.level')} ${level}` : t(`maps.builder.rises.${rise}`))
+    : tool === 'edge' ? (edge === 'wall' ? `${edgeName(edge)} · ${styleName(style)}` : edge === 'round' ? `${edgeName(edge)} · ${radius}` : edge === 'lock' ? edgeName(edge) : `${edgeName(edge)} · ${t('maps.builder.pickPanel.width', { count: width })}`)
+    : tool === 'thing' ? thingName(thing)
+    : tool === 'mark' ? t(mark === 'trap' ? 'maps.trap.trap' : mark === 'note' ? 'maps.mapNote.note' : 'letters.letterOrNote')
+    : tool === 'place' ? t(spot === 'way' ? 'maps.link.link' : `maps.start.${spot}`)
+    : tool === 'roof' ? `${t('maps.builder.tools.roof')} · ${t(whole ? 'maps.builder.wholeBuilding' : 'maps.builder.oneRoom')}`
+    : tool === 'erase' ? t('maps.builder.tools.erase')
+    : t('maps.builder.modes.select');
+  const hintText = <p className="text-sm leading-snug lg:mb-1">{t(`maps.builder.${hint}`)}</p>;
+
+  // ---- Fenster am ausgewählten Teil
+  const p = (k: string) => t(`maps.builder.pickPanel.${k}`);
+  const popup = ((): { title: string; box: number[]; body: ReactNode } | null => {
+    if (!view || play || busy || saving || gesture || wiring || float) return null;
+    if (picked && onThing) {
+      const z = sizeOf(plan, picked);
+      return {
+        title: thingName(picked.type),
+        box: [picked.i, picked.j, picked.i + z.w, picked.j + z.h],
+        body: (
+          <>
+            {lever && <LeverPanel plan={plan} lever={lever} wiring={false} onWire={(on) => setWire(on ? lever.id : null)} onPlayers={(players) => commit(setLever(hist.now, lever.id, { players }))} />}
+            {passage && <LinkPanel target={link ? mapName(link.targetMapId) : null} onEdit={() => openLink(passage.id)} />}
+            {notice && <BoardPanel boards={boards} link={notice.board} onChange={(b) => commit(setBoard(hist.now, notice.id, b))} />}
+            {chest && <LootPanel loot={chest} onEdit={() => setLootOpen(true)} />}
+            <div className="flex gap-1.5">
+              <button type="button" className="btn-secondary min-h-11 flex-1 !px-3" onClick={() => commit(changeThing(hist.now, picked.id, { rot: (picked.rot + 1) % 4 }))}>
+                <RotateCw className="h-4 w-4" style={{ transform: `rotate(${picked.rot * 90}deg)` }} />
+                {t('maps.builder.rotate')}
+              </button>
+              <button type="button" className="btn-secondary h-11 w-11 shrink-0 !p-0" onClick={() => editObject(picked.type)} aria-label={forkLabel(picked.type)} title={forkLabel(picked.type)}>
+                <Pencil className="h-4 w-4" />
+              </button>
+              <button type="button" className="btn-secondary h-11 w-11 shrink-0 !p-0 text-red-800 dark:text-red-300" onClick={() => (commit(removeThing(hist.now, picked.id)), setSel(null))} aria-label={`${t('common.delete')}: ${thingName(picked.type)}`} title={`${t('common.delete')}: ${thingName(picked.type)}`}>
+                <Trash2 className="h-4 w-4" />
+              </button>
+            </div>
+          </>
+        ),
+      };
+    }
+    if (!target) return null;
+    const { box } = target;
+    if (target.what === 'opening') {
+      const { o } = target;
+      return {
+        title: t(`maps.wallModes.${o.kind}`),
+        box,
+        body: <OpeningPick opening={o} locked={!!plan.locked?.includes(o.id)} onKind={(k) => setOpening(o, k, o.n)} onWidth={(n) => setOpening(o, o.kind, n)} onLock={() => commit(toggleLock(hist.now, o.id))} onClose={removeTarget} />,
+      };
+    }
+    if (target.what === 'wall') {
+      const { wall } = target, at = pick as { q: Pt };
+      return {
+        title: `${p('wall')}: ${styleName(wall.style)}`,
+        box,
+        body: (
+          <WallPick
+            wall={wall}
+            quick={quick}
+            onStyle={(k) => (commit(restyleWall(hist.now, wall, k)), quick.used('wall', k))}
+            onInsert={(k) => {
+              const next = placeOpening(hist.now, wall.spot!, at.q, k, 1), now = openingNear(next, at.q, 1);
+              commit(next);
+              if (now) setPick({ what: 'opening', q: now.mid });
+            }}
+            onRemove={removeTarget}
+          />
+        ),
+      };
+    }
+    if (target.what === 'room') {
+      const { room, q } = target;
+      return {
+        title: p('room'),
+        box,
+        body: (
+          <RoomPick
+            room={room}
+            open={houses!.open.has(room.id)}
+            roofs={indoor}
+            quick={quick}
+            onFloor={(f) => (commit(paintRoom(hist.now, houses!.rooms, room.id, f)), quick.used('floor', f))}
+            onStyle={(k) => (commit(restyleRoom(hist.now, room, k)), quick.used('wall', k))}
+            onRoof={(all) => roofAt(q, all)}
+            onArea={() => (pickTool('select'), setArea(room.rect))}
+          />
+        ),
+      };
+    }
+    const { id } = target, side = plan.starts?.find((m) => m.id === id)?.side, is = (l?: { id: string }[]) => !!l?.some((m) => m.id === id);
+    return {
+      title: side ? p('start') : is(plan.traps) ? t('maps.trap.trap') : is(plan.notes) ? t('maps.mapNote.note') : is(plan.letters) ? t('letters.letterOrNote') : t('maps.link.link'),
+      box,
+      body: <MarkPick side={side} onSide={(to) => commit({ ...hist.now, starts: hist.now.starts!.map((m) => (m.id === id ? { ...m, side: to } : m)) })} onEdit={() => editMark(id)} onRemove={removeTarget} />,
+    };
+  })();
+
+  const search = (auto: boolean) => <SearchBox value={find} onChange={setFind} label={t('maps.builder.find.label')} autoFocus={auto} inputRef={findBox} />;
+  // beim Verbinden neben beziehungsweise unter der Karte, sonst verdeckt es Türen und Lichter
+  const wirePanel = wiring && lever && <LeverPanel plan={plan} lever={lever} wiring onWire={(on) => setWire(on ? lever.id : null)} onPlayers={() => {}} />;
+  const results = <FindResults q={find} own={own} types={ownTypes} rooms={rooms ?? []} onPick={apply} />;
+  const toolbar = (
+    <div role="radiogroup" aria-label={t('maps.tool')} className="grid shrink-0 grid-cols-6 gap-0.5 p-1 lg:grid-cols-3 lg:gap-1 lg:p-2">
+      {GROUPS.map((g) => {
+        const [k, I] = g, on = group?.[0] === k;
+        return (
+          <button key={k} type="button" role="radio" aria-checked={on} onClick={() => pickGroup(g)} className={`flex min-h-[3.25rem] min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg px-0.5 py-1 text-center text-[11px] font-semibold leading-tight sm:text-[13px] ${on ? 'bg-parchment-800 text-parchment-50 dark:bg-parchment-300 dark:text-ink' : 'hover:bg-parchment-200/80 dark:hover:bg-night-700'}`}>
+            <I className="h-5 w-5 shrink-0" />
+            <span className="max-w-full">{t(`maps.builder.toolGroups.${k}`)}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+
   return createPortal(
     <>
-    <div inert={!!object || saving} className="safe-frame fixed inset-0 z-50 flex flex-col bg-parchment-100 dark:bg-night-900" data-testid="map-builder">
+    <div data-popover-top="" inert={!!object || saving} className="safe-frame fixed inset-0 z-50 flex flex-col bg-parchment-100 dark:bg-night-900" data-testid="map-builder">
       <header className="flex items-center gap-1 border-b border-parchment-400/60 px-2 py-1.5 dark:border-night-700 sm:gap-2 sm:px-3">
         <button type="button" className="btn-icon h-11 w-11 shrink-0" onClick={() => (play ? setPlay(false) : dirty ? setLeave(true) : closeWith(onClose))} aria-label={t(play ? 'maps.builder.backToBuild' : 'maps.builder.close')}>
           <ArrowLeft className="h-5 w-5" />
         </button>
-        <h1 className="min-w-0 flex-1 truncate font-display text-base font-bold sm:text-lg">{play ? t('maps.builder.tryTitle') : name}</h1>
+        {!play && <span className="flex-1 sm:hidden" />}
+        <h1 className={`min-w-0 flex-1 truncate font-display text-base font-bold sm:text-lg ${play ? '' : 'max-sm:sr-only'}`}>{play ? t('maps.builder.tryTitle') : name}</h1>
         {play ? (
           <button type="button" className="btn-primary min-h-11" onClick={() => setPlay(false)}>
             {t('maps.builder.backToBuild')}
@@ -1072,6 +1365,9 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, map
             <button type="button" className="btn-icon h-11 w-11 shrink-0 disabled:opacity-35" onClick={redo} disabled={!hist.next.length} aria-label={t('maps.builder.redo')} title={t('maps.builder.redo')}>
               <Redo2 className="h-5 w-5" />
             </button>
+            <button type="button" className={`grid h-11 w-11 shrink-0 place-items-center rounded-full ${tool === 'erase' ? 'bg-parchment-800 text-parchment-50 dark:bg-parchment-300 dark:text-ink' : 'hover:bg-parchment-200/80 dark:hover:bg-night-700'}`} aria-pressed={tool === 'erase'} onClick={toggleErase} aria-label={t('maps.builder.tools.erase')} title={t(tool === 'erase' ? 'maps.builder.eraseOff' : 'maps.builder.tools.erase')}>
+              <Eraser className="h-5 w-5" />
+            </button>
             <button type="button" className="btn-secondary min-h-11 !px-3" onClick={() => settle() && startPlay()} aria-label={t('maps.builder.try')}>
               <Play className="h-4 w-4" />
               <span className="hidden sm:inline">{t('maps.builder.try')}</span>
@@ -1082,13 +1378,13 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, map
             </button>
             <button type="button" className="btn-primary min-h-11 !px-3" onClick={() => (setSel(null), settle() && setDone(true))} aria-label={t('maps.builder.done')}>
               <Check className="h-4 w-4" />
-              <span className="[@media(max-width:360px)]:hidden">{t('maps.builder.done')}</span>
+              <span className="hidden min-[430px]:inline">{t('maps.builder.done')}</span>
             </button>
           </>
         )}
       </header>
 
-      <div className="flex min-h-0 flex-1 flex-col-reverse lg:flex-row">
+      <div className="relative flex min-h-0 flex-1 flex-col-reverse lg:flex-row">
         {play ? (
           <div className="flex flex-wrap items-center gap-2 border-t border-parchment-400/60 p-3 dark:border-night-700 lg:w-80 lg:flex-col lg:items-stretch lg:border-r lg:border-t-0">
             <p className="w-full text-sm">{t('maps.builder.tryHint')}</p>
@@ -1096,25 +1392,82 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, map
             {dark && <p className="flex w-full gap-2 text-sm"><Lightbulb className="mt-0.5 h-4 w-4 shrink-0" />{t('maps.builder.darkHint')}</p>}
           </div>
         ) : (
-          <aside className="flex max-h-[46%] shrink-0 flex-col-reverse border-t border-parchment-400/60 dark:border-night-700 lg:max-h-none lg:w-80 lg:flex-col lg:border-r lg:border-t-0">
-            <div role="radiogroup" aria-label={t('maps.tool')} className="flex shrink-0 gap-0.5 overflow-x-auto p-1.5 lg:grid lg:grid-cols-4 lg:gap-1 lg:p-2">
-              {TOOLS.map(([k, I]) => (
-                <button key={k} type="button" role="radio" aria-checked={tool === k} onClick={() => pickTool(k)} className={`flex min-h-[3.25rem] min-w-[3.2rem] flex-1 flex-col items-center justify-center gap-0.5 rounded-lg py-1 text-[11px] font-semibold leading-tight sm:text-[13px] ${tool === k ? 'bg-parchment-800 text-parchment-50 dark:bg-parchment-300 dark:text-ink' : 'hover:bg-parchment-200/80 dark:hover:bg-night-700'}`}>
-                  <I className="h-5 w-5" />
-                  {t(`maps.builder.tools.${k}`)}
-                </button>
-              ))}
-            </div>
-            <div className="flex min-h-0 flex-col gap-2 overflow-y-auto px-2 pt-2 lg:flex-1 lg:border-t lg:border-parchment-400/60 lg:p-3 lg:dark:border-night-700">
-              <p className={`text-sm leading-snug lg:mb-1 ${wiring ? 'hidden' : tool === 'thing' ? 'hidden lg:block' : ''}`}>{t(`maps.builder.${hint}`)}</p>
-              {options}
-            </div>
+          <aside className="relative z-10 flex shrink-0 flex-col border-t border-parchment-400/60 bg-parchment-100 dark:border-night-700 dark:bg-night-900 lg:w-80 lg:border-r lg:border-t-0">
+            {wide ? (
+              <>
+                {toolbar}
+                <div className="flex shrink-0 px-3 pb-2">{search(false)}</div>
+                <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto border-t border-parchment-400/60 p-3 dark:border-night-700">
+                  {wirePanel ? (
+                    wirePanel
+                  ) : find.trim() ? (
+                    results
+                  ) : (
+                    <>
+                      {modes}
+                      {hintText}
+                      {options}
+                    </>
+                  )}
+                </div>
+              </>
+            ) : (
+              <>
+                {/* liegt über der Karte, damit sie beim Auf- und Zuklappen nicht springt */}
+                {sheet && !wiring && (
+                  <div id="builder-sheet" className="absolute inset-x-0 bottom-full flex max-h-[46dvh] flex-col gap-2 overflow-y-auto border-t border-parchment-400/60 bg-parchment-100 px-2 pt-2 shadow-[0_-8px_20px_rgba(0,0,0,.35)] dark:border-night-700 dark:bg-night-900" data-testid="builder-sheet">
+                    {help && hintText}
+                    {tool !== 'pick' && tool !== 'select' && modes}
+                    {options}
+                  </div>
+                )}
+                <div className="flex items-center gap-1.5 border-b border-parchment-400/60 px-2 py-1 dark:border-night-700">
+                  {tool === 'pick' || tool === 'select' ? (
+                    <div className="min-w-0 flex-1 [&>div]:flex-nowrap [&>div]:!pb-0">{modes}</div>
+                  ) : (
+                    <button type="button" className="flex min-h-11 min-w-0 flex-1 items-center gap-1.5 rounded-lg px-1 text-left font-semibold" aria-expanded={sheet} aria-controls="builder-sheet" disabled={tool === 'erase'} onClick={() => setSheet(!sheet)}>
+                      {tool !== 'erase' && (sheet ? <ChevronDown className="h-5 w-5 shrink-0" /> : <ChevronUp className="h-5 w-5 shrink-0" />)}
+                      <span className="sr-only">{t('maps.builder.options')}: </span>
+                      <span className="min-w-0 truncate">{summary}</span>
+                    </button>
+                  )}
+                  {tool === 'select' && (
+                    <button type="button" className="btn-icon h-11 w-11 shrink-0" aria-expanded={sheet} aria-controls="builder-sheet" onClick={() => setSheet(!sheet)} aria-label={t('maps.builder.options')} title={t('maps.builder.options')}>
+                      {sheet ? <ChevronDown className="h-5 w-5" /> : <ChevronUp className="h-5 w-5" />}
+                    </button>
+                  )}
+                  {tool === 'thing' && turnButton}
+                  {tool === 'thing' && forkButton}
+                  {starButton}
+                  <button type="button" className="btn-icon h-11 w-11 shrink-0" onClick={() => setFinding(true)} aria-label={t('maps.builder.find.open')} title={t('maps.builder.find.open')}>
+                    <Search className="h-5 w-5" />
+                  </button>
+                  <button type="button" className="btn-icon h-11 w-11 shrink-0" aria-pressed={help && sheet} onClick={() => (help && sheet ? (setHelp(false), (tool === 'pick' || tool === 'erase') && setSheet(false)) : (setHelp(true), setSheet(true)))} aria-label={t('maps.builder.help')} title={t('maps.builder.help')}>
+                    <CircleHelp className="h-5 w-5" />
+                  </button>
+                </div>
+                {toolbar}
+                {wirePanel && <div className="absolute inset-0 overflow-y-auto bg-parchment-100 p-1 dark:bg-night-900">{wirePanel}</div>}
+              </>
+            )}
           </aside>
         )}
-        <div className="relative min-h-0 flex-1 bg-[#15110f]">
+        {finding && !wide && !play && (
+          // oben unter der Kopfzeile, damit die Bildschirmtastatur nichts verdeckt
+          <div className="absolute inset-0 z-20 flex flex-col gap-2 overflow-y-auto bg-parchment-100 p-2 dark:bg-night-900">
+            <div className="flex shrink-0 items-center gap-1.5">
+              {search(true)}
+              <button type="button" className="btn-icon h-11 w-11 shrink-0" onClick={() => (setFind(''), setFinding(false))} aria-label={t('common.close')} title={t('common.close')}>
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            {find.trim() && results}
+          </div>
+        )}
+        <div data-map-scroll="" className="relative min-h-0 flex-1 overflow-hidden bg-[#15110f]">
           <div
             ref={box}
-            className={`absolute inset-0 touch-none select-none overflow-hidden ${tool === 'pan' || play || (tool === 'select' && float) ? 'cursor-grab' : 'cursor-crosshair'}`}
+            className={`absolute inset-0 touch-none select-none overflow-hidden ${play || (tool === 'select' && float) ? 'cursor-grab' : tool === 'pick' ? '' : 'cursor-crosshair'}`}
             onPointerDown={down}
             onPointerMove={move}
             onPointerUp={up}
@@ -1126,13 +1479,13 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, map
           >
             <canvas ref={screen} className="block h-full w-full" role="img" aria-label={`${name}, ${plan.cols} × ${plan.rows}`} />
             {view && !play && signs.length > 0 && (
-              <div inert className={`pointer-events-none absolute ${tool === 'thing' || tool === 'place' || tool === 'erase' ? '' : 'opacity-60'}`} style={{ left: view.x, top: view.y, width: plan.cols * view.k, height: plan.rows * view.k }} data-testid="builder-links">
+              <div inert className={`pointer-events-none absolute ${onThing || tool === 'place' || tool === 'erase' ? '' : 'opacity-60'}`} style={{ left: view.x, top: view.y, width: plan.cols * view.k, height: plan.rows * view.k }} data-testid="builder-links">
                 <LinksLayer map={{ links: signs.map((l) => ({ ...l, label: l.label || mapName(l.targetMapId), targetName: mapName(l.targetMapId) })) }} manage editing inCombat={false} onEdit={() => {}} onTravel={() => {}} />
               </div>
             )}
             {view && !play && !!(plan.traps?.length || plan.notes?.length || plan.letters?.length || plan.starts?.length) && (
               // nur Anzeige: getippt und gezogen wird auf der Zeichenfläche
-              <div inert className={`pointer-events-none absolute ${tool === 'mark' || tool === 'place' || tool === 'erase' ? '' : 'opacity-60'}`} style={{ left: view.x, top: view.y, width: plan.cols * view.k, height: plan.rows * view.k }}>
+              <div inert className={`pointer-events-none absolute ${tool === 'pick' || tool === 'mark' || tool === 'place' || tool === 'erase' ? '' : 'opacity-60'}`} style={{ left: view.x, top: view.y, width: plan.cols * view.k, height: plan.rows * view.k }}>
                 <StartsLayer map={{ ...planGrid(plan), starts: shown.starts ?? [] }} />
                 <TrapsLayer map={{ ...planGrid(plan), traps: shown.traps ?? [] }} editing onEdit={() => {}} />
                 <NotesLayer map={{ notes: shown.notes ?? [] }} editing onEdit={() => {}} />
@@ -1140,6 +1493,15 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, map
               </div>
             )}
           </div>
+          {view && popup && (
+            <div className="pointer-events-none absolute" style={{ left: view.x + popup.box[0] * view.k, top: view.y + popup.box[1] * view.k, width: (popup.box[2] - popup.box[0]) * view.k, height: (popup.box[3] - popup.box[1]) * view.k }}>
+              <MapPopover sticky beside={target?.what === 'room'} label={popup.title} gap={10} className="w-80" onClose={() => choose(null)}>
+                <PickFrame title={popup.title} onClose={() => choose(null)}>
+                  {popup.body}
+                </PickFrame>
+              </MapPopover>
+            </div>
+          )}
           {play &&
             view &&
             walls

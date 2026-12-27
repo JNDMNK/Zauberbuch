@@ -26,7 +26,8 @@ test('Lava: Schaden im Editor einstellen, Figur hineinziehen, Vorschlag halbiere
   // Editor: Schaden für diese Karte
   await page.goto(`/dm/${story.id}/maps?map=${map.id}`);
   await page.getByRole('button', { name: 'Weiterbauen' }).click();
-  await page.keyboard.press('2');
+  await expect(page.getByTestId('builder-stage')).toHaveAttribute('data-ready', '1');
+  await page.keyboard.press('4');
   await page.getByRole('button', { name: 'Lava', exact: true }).click();
   const dice = page.getByLabel('Schaden durch Lava');
   await expect(dice).toHaveValue('10W10');

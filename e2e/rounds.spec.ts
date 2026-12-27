@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addRoom, addThing, emptyPlan, setEdges, setHeight, setRound, type StoryMapDto } from '@zauberbuch/shared';
-import { ADMIN, call, loggedIn, login, mapImage, storyWithPlayer, unique } from './helpers';
+import { ADMIN, call, loggedIn, login, mapImage, storyWithPlayer, unique, tool } from './helpers';
 
 /** Runde Ecken: Raum rund aufziehen, Mauer- und Bergecken antippen oder überstreichen, speichern */
 const SHOTS = process.env.SHOTS;
@@ -40,7 +40,7 @@ test('Mauer- und Bergecken runden, wieder eckig machen und speichern', async ({ 
   await g.drag([10.5, 2.5], [15.5, 7.5]);
 
   // zwei Ecken in einem Zug runden, eine davon wieder eckig machen
-  await page.getByRole('radio', { name: 'Mauer', exact: true }).first().click();
+  await tool(page, 'Mauer');
   await page.getByRole('radio', { name: 'Ecke runden' }).click();
   await radius(2);
   await g.drag([10, 2], [16, 2]);
@@ -50,7 +50,7 @@ test('Mauer- und Bergecken runden, wieder eckig machen und speichern', async ({ 
   await g.tap(13.5, 8);
 
   // Berg malen und alle vier Ecken überstreichen
-  await page.getByRole('radio', { name: 'Höhe', exact: true }).click();
+  await tool(page, 'Höhe');
   await page.getByRole('radio', { name: '5 × 5' }).click();
   await g.tap(20.5, 12.5);
   await page.getByRole('radio', { name: 'Ecke runden' }).click();

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { StoryMapDto } from '@zauberbuch/shared';
-import { ADMIN, call, loggedIn, login, storyWithPlayer, unique } from './helpers';
+import { ADMIN, call, loggedIn, login, storyWithPlayer, unique, find, tool } from './helpers';
 
 /** Hebel verbinden, Fallen und Raumnotizen beim Bauen setzen, danach am Spieltisch umlegen */
 async function grid(page: Page, cols: number, rows: number) {
@@ -33,16 +33,15 @@ test('Hebel, Gittertor, Falle und Notiz im Editor; Spieler legt den Hebel um', a
   let g = await grid(page, 24, 17);
   await g.drag([2.5, 2.5], [8.5, 8.5]);
   await g.drag([9.5, 2.5], [15.5, 8.5]);
-  await page.getByRole('radio', { name: 'Mauer', exact: true }).first().click();
+  await tool(page, 'Mauer');
   await page.getByRole('radio', { name: 'Gittertor', exact: true }).click();
   await g.tap(9, 5.5);
 
   // Hebel und Fackel aufstellen, dann verbinden
-  await page.getByRole('radio', { name: 'Objekte' }).click();
+  await tool(page, 'Objekte');
   await page.getByRole('button', { name: 'Fackel', exact: true }).click();
   await g.tap(6.5, 2.5);
-  await page.getByLabel('Objekte suchen').fill('hebel');
-  await page.getByRole('group', { name: 'Objekte' }).getByRole('button', { name: 'Hebel', exact: true }).click();
+  await find(page, 'hebel', 'Hebel');
   await g.tap(4.5, 2.5);
   await g.tap(4.5, 2.5);
   const panel = page.getByTestId('lever-panel');
@@ -57,7 +56,7 @@ test('Hebel, Gittertor, Falle und Notiz im Editor; Spieler legt den Hebel um', a
   await expect(panel.getByRole('checkbox')).toBeChecked();
 
   // Falle und Raumnotiz
-  await page.getByRole('radio', { name: 'Fallen, Notizen, Briefe' }).click();
+  await tool(page, 'Falle');
   g = await grid(page, 24, 17);
   await g.tap(6.4, 6.4);
   await page.getByRole('dialog').getByLabel('Name').fill('Fallgrube');
@@ -110,7 +109,7 @@ test('Hebel, Gittertor, Falle und Notiz im Editor; Spieler legt den Hebel um', a
   // Weiterbauen: Falle und Notiz sind wieder da, der Radierer nimmt die Falle weg
   await page.getByRole('button', { name: 'Weiterbauen' }).click();
   g = await grid(page, 24, 17);
-  await page.getByRole('radio', { name: 'Radierer' }).click();
+  await page.getByRole('button', { name: 'Radierer' }).click();
   await g.tap(11.5, 6.5);
   await page.getByRole('button', { name: 'Fertig' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Speichern' }).click();

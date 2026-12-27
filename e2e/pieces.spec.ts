@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { MapPlan, StoryMapDto } from '@zauberbuch/shared';
-import { ADMIN, call, login, storyWithPlayer, unique } from './helpers';
+import { ADMIN, call, login, storyWithPlayer, unique, tool } from './helpers';
 
 /** Karten-Editor: Bereiche kopieren und verschieben, Raumvorlagen, Dungeon auswürfeln */
 const COLS = 24, ROWS = 17;
@@ -45,10 +45,10 @@ test('Bereich kopieren, drehen, verschieben, löschen und als Vorlage auf einer 
   const g = await grid(page);
   // Raum 4 × 3 mit Truhe
   await g.drag([1.5, 1.5], [4.5, 3.5]);
-  await page.getByRole('radio', { name: 'Objekte' }).click();
+  await tool(page, 'Objekte');
   await page.getByRole('button', { name: 'Truhe', exact: true }).click();
   await g.tap(1.5, 1.5);
-  await page.getByRole('radio', { name: 'Bereich' }).click();
+  await tool(page, 'Bereich');
   await g.drag([1.5, 1.5], [4.5, 3.5]);
 
   await page.getByRole('button', { name: 'Als Vorlage speichern' }).click();
@@ -76,7 +76,7 @@ test('Bereich kopieren, drehen, verschieben, löschen und als Vorlage auf einer 
   // weiterbauen: Kopie löschen, Rückgängig holt sie zurück
   await page.getByRole('button', { name: 'Weiterbauen' }).click();
   const h = await grid(page);
-  await page.getByRole('radio', { name: 'Bereich' }).click();
+  await tool(page, 'Bereich');
   await h.drag([12.5, 7.5], [20.5, 15.5]);
   await page.getByRole('button', { name: 'Löschen', exact: true }).click();
   await page.getByRole('button', { name: 'Rückgängig' }).click();
@@ -90,7 +90,7 @@ test('Bereich kopieren, drehen, verschieben, löschen und als Vorlage auf einer 
   await expect(page.getByRole('button', { name: 'Neue Karte' })).toBeVisible();
   await build(page, story.id, 'Zweite');
   const z = await grid(page);
-  await page.getByRole('radio', { name: 'Bereich' }).click();
+  await tool(page, 'Bereich');
   await page.getByRole('button', { name: label }).click();
   await z.tap(4.5, 4.5);
   await page.getByRole('button', { name: 'Einsetzen', exact: true }).click();
@@ -130,7 +130,7 @@ test('Festung und Gebirge: Vorlagen aus den Gruppen einsetzen, Höhen und Hebel 
   const { story } = await storyWithPlayer(page, unique('Burg'));
   await build(page, story.id, 'Burg');
   const g = await grid(page);
-  await page.getByRole('radio', { name: 'Bereich' }).click();
+  await tool(page, 'Bereich');
   for (const [group, name, x, y] of [['Festung', 'Torhaus', 6, 4], ['Gebirge', 'Hügel', 18, 12]] as const) {
     await page.getByRole('radio', { name: group, exact: true }).click();
     await page.getByRole('button', { name, exact: true }).click();

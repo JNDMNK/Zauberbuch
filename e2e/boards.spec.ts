@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { StoryMapDto } from '@zauberbuch/shared';
-import { ADMIN, call, loggedIn, login, storyWithPlayer, unique } from './helpers';
+import { ADMIN, call, loggedIn, login, storyWithPlayer, unique, find, tool } from './helpers';
 
 /** Schwarzes Brett im Editor verknüpfen, am Spieltisch auf dem TV zeigen und als Spieler aus der Nähe lesen */
 const COLS = 24, ROWS = 17;
@@ -30,9 +30,8 @@ test('Schwarzes Brett auf der Karte: Editor, Tisch-Anzeige mit Zurück, Spieler 
   await page.mouse.down();
   await page.mouse.move(...to, { steps: 6 });
   await page.mouse.up();
-  await page.getByRole('radio', { name: 'Objekte' }).click();
-  await page.getByLabel('Objekte suchen').fill('brett');
-  await page.getByRole('group', { name: 'Objekte' }).getByRole('button', { name: 'Schwarzes Brett', exact: true }).click();
+  await tool(page, 'Objekte');
+  await find(page, 'brett', 'Schwarzes Brett');
   await page.mouse.click(...(await at(8.5, 5.5)));
   const panel = page.getByTestId('board-panel');
   await panel.getByLabel('Verknüpftes Brett').selectOption({ label: 'Zum tänzelnden Pony' });
@@ -84,7 +83,7 @@ test('Schwarzes Brett auf der Karte: Editor, Tisch-Anzeige mit Zurück, Spieler 
 
   // Weiterbauen: die Verknüpfung ist noch da
   await page.getByRole('button', { name: 'Weiterbauen' }).click();
-  await page.getByRole('radio', { name: 'Objekte' }).click();
+  await tool(page, 'Objekte');
   await page.mouse.click(...(await at(8.5, 5.5)));
   await expect(panel.getByLabel('Verknüpftes Brett')).toHaveValue(board.id);
 });
