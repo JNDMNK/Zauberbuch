@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import { Coins as CoinsIcon, Hand, Lock, Package, PackageOpen, Trash2, Users } from 'lucide-react';
+import { Coins as CoinsIcon, Hand, KeyRound, Lock, Package, PackageOpen, Trash2, Users } from 'lucide-react';
 import { COIN_KEYS, MAX_CONTAINER_ITEMS, containerEmpty, gridOf, planContainers, snapToGrid, standsAt, type Coins, type ContainerTakeInput, type MapContainerDto, type StoryMapDto } from '@zauberbuch/shared';
 import { api, ApiError } from '../../lib/api';
 import { errorMessage } from '../../lib/errors';
@@ -139,9 +139,9 @@ function TakenList({ taken }: { taken: MapContainerDto['taken'] }) {
   );
 }
 
-export type ContainerDraft = { name: string; note: string; coins: Coins; items: { name: string; qty: number; magicItemId: string | null; catalogId: string | null }[] };
-const blank = { name: '', qty: 1, magicItemId: null, catalogId: null };
-const draftOf = (c: EditContainer): ContainerDraft => ({ name: c.name, note: c.note, coins: { ...c.coins }, items: c.items.map(({ name, qty, magicItemId, catalogId }) => ({ name, qty, magicItemId, catalogId })) });
+export type ContainerDraft = { name: string; note: string; coins: Coins; items: { name: string; qty: number; magicItemId: string | null; catalogId: string | null; keyId: string | null }[] };
+const blank = { name: '', qty: 1, magicItemId: null, catalogId: null, keyId: null };
+const draftOf = (c: EditContainer): ContainerDraft => ({ name: c.name, note: c.note, coins: { ...c.coins }, items: c.items.map(({ name, qty, magicItemId, catalogId, keyId }) => ({ name, qty, magicItemId, catalogId, keyId })) });
 /** leere Zeilen zählen nicht */
 export const filledItems = (items: ContainerDraft['items']) => items.filter((i) => i.name.trim()).map((i) => ({ ...i, name: i.name.trim() }));
 
@@ -407,6 +407,7 @@ function ContainerView({ c, onChange, onClose }: { c: MapContainerDto; onChange:
                     <span className="min-w-0 flex-1 break-words">
                       {i.qty > 1 && <span className="font-semibold">{i.qty}× </span>}
                       {i.name}
+                      {i.keyId && <KeyRound className="ml-1.5 inline h-4 w-4 text-amber-700 dark:text-amber-400" aria-label={t('locks.key')} />}
                       {i.magicItemId && <span className="ml-2 rounded bg-violet-100 px-1.5 text-[10px] font-semibold text-violet-900 dark:bg-violet-950 dark:text-violet-200">{t('loot.magic')}</span>}
                     </span>
                     {i.qty > 1 && <input type="number" className="input !w-20 !py-1 text-center" min={1} max={i.qty} value={n} onChange={(e) => setQty({ ...qty, [i.id]: Math.max(1, Math.min(i.qty, Math.floor(Number(e.target.value) || 1))) })} aria-label={t('maps.container.takeQty', { name: i.name })} />}

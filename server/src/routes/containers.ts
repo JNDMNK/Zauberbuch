@@ -59,9 +59,9 @@ async function toDto(c: Row, chars: Char[], userId: string, dm: boolean): Promis
     x: c.x,
     y: c.y,
     coins: Object.fromEntries(COIN_KEYS.map((k) => [k, c[k]])) as Coins,
-    items: c.items.map(({ id, name, qty, magicItemId, catalogId }) => {
+    items: c.items.map(({ id, name, qty, magicItemId, catalogId, keyId }) => {
       const hidden = magicItemId ? unknown?.get(magicItemId) : undefined;
-      return hidden ? { id, name: maskedName(hidden, name), qty, magicItemId: null, catalogId: null } : { id, name, qty, magicItemId, catalogId };
+      return hidden ? { id, name: maskedName(hidden, name), qty, magicItemId: null, catalogId: null, keyId: null } : { id, name, qty, magicItemId, catalogId, keyId: dm ? keyId : keyId && 'key' };
     }),
     taken: list(c.taken),
     open: all.length > 0,
@@ -189,7 +189,7 @@ containersRouter.post('/:id/take', async (req, res) => {
     const given = await distributeLoot(
       map.storyId,
       req.user!,
-      { coins, coinsTarget: input.coins === 'split' ? 'split' : input.target, splitAmong: input.coins === 'split' ? open.map((x) => x.id) : [], items: items.map(({ item, qty }) => ({ name: item.name, qty, target: input.target, magicItemId: item.magicItemId, catalogId: item.catalogId })) },
+      { coins, coinsTarget: input.coins === 'split' ? 'split' : input.target, splitAmong: input.coins === 'split' ? open.map((x) => x.id) : [], items: items.map(({ item, qty }) => ({ name: item.name, qty, target: input.target, magicItemId: item.magicItemId, catalogId: item.catalogId, keyId: item.keyId })) },
       c.name,
       [],
     );

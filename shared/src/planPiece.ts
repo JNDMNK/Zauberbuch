@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { skiesWithin } from './roofs';
 import { tidyRounds, withRounds } from './rounds';
-import { cliffAt, floorAt, keepSpans, leverTargets, openingAt, openingKeys, openings, withSpans, lineLength, mergeMarks, newThingId, parseEdge, planDoors, planPieceSchema, sameSeg, sizeOf, tidyPlan, type Floor, type MapPlan, type PlanLine } from './mapPlan';
+import { cliffAt, floorAt, keepSpans, leverTargets, openingAt, openingKeys, openings, withSpans, lineLength, mergeMarks, newThingId, parseEdge, planDoors, planPieceSchema, sameSeg, sizeOf, tidyPlan, type Floor, type MapPlan, type PlanLine, type PlanLock } from './mapPlan';
 
 /**
  * Stücke eines Bauplans: ausschneiden, drehen, einsetzen. Ein Stück ist selbst ein (kleiner) Bauplan und nimmt alles mit,
@@ -138,7 +138,11 @@ function frame(p: MapPlan, r: PlanRect, ground: Floor): MapPlan {
   }, moveSpans(p, to.edge))), moveRounds(p, (x, y) => (x >= r.i && y >= r.j && x <= r.i + r.w && y <= r.j + r.h ? [x - r.i, y - r.j] : null)));
 }
 /** Schlösser wandern mit ihren Türen */
-const relock = (p: MapPlan, to: Moves): Partial<MapPlan> => (p.locked ? { locked: p.locked.map((id) => moveTarget(id, to)).filter((x) => x !== null) } : {});
+const relock = (p: MapPlan, to: Moves): Partial<MapPlan> => ({
+  ...(p.locked && { locked: p.locked.map((id) => moveTarget(id, to)).filter((x) => x !== null) }),
+  ...(p.locks && { locks: moveKeys(p.locks, (id) => moveTarget(id, to)) }),
+});
+const moveKeys = <T>(r: Record<string, T> = {}, to: (id: string) => string | null): Record<string, T> => Object.fromEntries(Object.entries(r).flatMap(([id, v]) => { const n = to(id); return n === null ? [] : [[n, v]]; }));
 
 /**
  * Karte vergrößern oder zuschneiden: so viele Felder kommen an jeder Seite dazu (negativ = fallen weg). Alles behält seine
@@ -177,9 +181,16 @@ export function mergeLive(before: MapPlan, edited: MapPlan, live: MapPlan): MapP
     skies: merge(before.skies, edited.skies, live.skies),
     ways: merge(before.ways, edited.ways, live.ways),
     links: mergeMarks(before.links ?? [], edited.links ?? [], live.links ?? []),
+    ...((edited.locks || live.locks) && { locks: mergeLocks(moveKeys(before.locks, (id) => shiftPart(id, x, y)), edited.locks ?? {}, moveKeys(live.locks, (id) => shiftPart(id, x, y))) }),
     locked: mergeMarks(locks(before, x, y), locks(edited), locks(live, x, y)).map((l) => l.id),
   };
 }
+
+/** hier Geändertes gilt, sonst der Stand auf der Karte */
+const mergeLocks = (before: Record<string, PlanLock>, mine: Record<string, PlanLock>, live: Record<string, PlanLock>) => {
+  const same = (a?: PlanLock, b?: PlanLock) => a?.keyId === b?.keyId && a?.dc === b?.dc && a?.retry === b?.retry;
+  return Object.fromEntries([...new Set([...Object.keys(mine), ...Object.keys(live)])].flatMap((id) => { const v = same(mine[id], before[id]) ? live[id] : mine[id]; return v ? [[id, v]] : []; }));
+};
 
 /** Bereich leeren: Der Boden wird wie die Umgebung, Mauern zu Nachbarräumen bleiben stehen */
 export function clearPiece(p: MapPlan, r: PlanRect): MapPlan {
@@ -314,7 +325,7 @@ export function pastePiece(p: MapPlan, piece: MapPlan, i0: number, j0: number, k
   const buriedSkies = new Set(skiesWithin(p, { i: i0, j: j0, w: piece.cols, h: piece.rows }).filter((s) => solid(Math.floor(s.x) - i0, Math.floor(s.y) - j0)));
   // wie bei Treppen: verschoben behält ein Übergang sein Ziel, eine Kopie bekommt keinen
   const ways = keepIds ? placed(piece.ways) : [];
-  const doors = new Set(p.locked?.length ? planDoors(piece).map((d) => moveTarget(d.id, to)) : []);
+  const doors = new Set(p.locked?.length || p.locks ? planDoors(piece).map((d) => moveTarget(d.id, to)) : []);
   const joined = heights.join('');
   const next: MapPlan = {
     ...p,
@@ -335,6 +346,7 @@ export function pastePiece(p: MapPlan, piece: MapPlan, i0: number, j0: number, k
     ...(p.skies || skies.length ? { skies: [...(p.skies ?? []).filter((s) => !buriedSkies.has(s)), ...skies] } : {}),
     // für Türen des Stücks gilt sein Schloss
     ...(p.locked || piece.locked ? { locked: [...(p.locked ?? []).filter((id) => !doors.has(id)), ...(piece.locked ?? []).map((id) => moveTarget(id, to)!)] } : {}),
+    ...(p.locks || piece.locks ? { locks: { ...Object.fromEntries(Object.entries(p.locks ?? {}).filter(([id]) => !doors.has(id))), ...moveKeys(piece.locks, (id) => moveTarget(id, to)) } } : {}),
     // steht dasselbe eigene Objekt schon auf der Karte, gilt dessen Fassung
     own: { ...piece.own, ...p.own },
   };

@@ -8,7 +8,7 @@ import { useToast } from '../../context/ToastContext';
 import { Modal } from '../Modal';
 import { Spinner } from '../ui';
 
-type LootRow = { name: string; qty: number; target: string; magicItemId: string | null; catalogId: string | null };
+type LootRow = { name: string; qty: number; target: string; magicItemId: string | null; catalogId: string | null; keyId: string | null };
 /**
  * Beute verteilen: Münzen in die Gruppenkasse, aufgeteilt oder an einen Charakter; Gegenstände (mit Verweis auf
  * magische Gegenstände bzw. Wiki-Ausrüstung) in die Gruppenkasse oder direkt an Charaktere. Genutzt nach Kämpfen und
@@ -19,7 +19,7 @@ export function LootDialog({ storyId, title, chars, splitAmong = [], intro, allo
   const toast = useToast();
   const [coins, setCoins] = useState<Record<'pp' | 'gp' | 'ep' | 'sp' | 'cp', number>>({ pp: 0, gp: 0, ep: 0, sp: 0, cp: 0 });
   const [coinsTarget, setCoinsTarget] = useState('party');
-  const [items, setItems] = useState<LootRow[]>([{ name: '', qty: 1, target: 'party', magicItemId: null, catalogId: null }]);
+  const [items, setItems] = useState<LootRow[]>([{ name: '', qty: 1, target: 'party', magicItemId: null, catalogId: null, keyId: null }]);
   const suggest = useLootSuggestions(storyId);
   const [busy, setBusy] = useState(false);
   const filled = items.filter((i) => i.name.trim());
@@ -75,7 +75,7 @@ export function LootDialog({ storyId, title, chars, splitAmong = [], intro, allo
             </div>
           ))}
           {items.length < 30 && (
-            <button type="button" className="btn-ghost !px-2 text-sm" onClick={() => setItems([...items, { name: '', qty: 1, target: items[items.length - 1]?.target ?? 'party', magicItemId: null, catalogId: null }])}>
+            <button type="button" className="btn-ghost !px-2 text-sm" onClick={() => setItems([...items, { name: '', qty: 1, target: items[items.length - 1]?.target ?? 'party', magicItemId: null, catalogId: null, keyId: null }])}>
               + {t('loot.addItem')}
             </button>
           )}

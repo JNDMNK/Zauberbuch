@@ -95,6 +95,7 @@ const SPECS = {
     stays: "b",
     note: "s",
   },
+  keys: { id: "s", name: "s" },
   npcs: {
     id: "s",
     name: "s",
@@ -178,6 +179,7 @@ storyExportRouter.get("/stories/:storyId/export", async (req, res) => {
     events,
     handouts,
     letters,
+    keys,
     npcs,
     boards,
     quests,
@@ -195,6 +197,7 @@ storyExportRouter.get("/stories/:storyId/export", async (req, res) => {
     prisma.calendarEvent.findMany({ where }),
     prisma.handout.findMany({ where }),
     prisma.letter.findMany({ where }),
+    prisma.doorKey.findMany({ where }),
     // Notizen der Spieler zu NPCs und eigene NPCs der Spieler gehören nicht dazu
     prisma.storyNpc.findMany({ where: { ...where, ownerId: null } }),
     prisma.questBoard.findMany({ where }),
@@ -219,6 +222,9 @@ storyExportRouter.get("/stories/:storyId/export", async (req, res) => {
       return "[]";
     }
   };
+  // wer sich an einem Schloss versucht hat, ebenso
+  const cleanWalls = (json: string) =>
+    json.replace(/"tried":\[[^\]]*\]/g, '"tried":[]');
   const out = {
     format: EXPORT_FORMAT,
     version: 1,
@@ -236,7 +242,7 @@ storyExportRouter.get("/stories/:storyId/export", async (req, res) => {
     images: images.map((r) => pick(r, SPECS.images)),
     notes: notes.map((r) => pick(r, SPECS.notes)),
     maps: maps.map((r) => ({
-      ...pick({ ...r, tokens: cleanTokens(r.tokens) }, SPECS.maps),
+      ...pick({ ...r, tokens: cleanTokens(r.tokens), walls: cleanWalls(r.walls) }, SPECS.maps),
       // Behälter mit Inhalt; für wen sie offen sind und wer etwas nahm, gehört zur Runde
       containers: r.containers.map(
         ({ thingId, name, note, x, y, pp, gp, ep, sp, cp, items }) => ({
@@ -246,11 +252,12 @@ storyExportRouter.get("/stories/:storyId/export", async (req, res) => {
           x,
           y,
           coins: { pp, gp, ep, sp, cp },
-          items: items.map(({ name, qty, magicItemId, catalogId }) => ({
+          items: items.map(({ name, qty, magicItemId, catalogId, keyId }) => ({
             name,
             qty,
             magicItemId,
             catalogId,
+            keyId,
           })),
         }),
       ),
@@ -258,6 +265,7 @@ storyExportRouter.get("/stories/:storyId/export", async (req, res) => {
     events: events.map((r) => pick(r, SPECS.events)),
     handouts: handouts.map((r) => pick(r, SPECS.handouts)),
     letters: letters.map((r) => pick(r, SPECS.letters)),
+    keys: keys.map((r) => pick(r, SPECS.keys)),
     npcs: npcs.map((r) => pick(r, SPECS.npcs)),
     boards: boards.map((r) => pick(r, SPECS.boards)),
     // Angebote an einzelne Charaktere gelten nur in dieser Runde
@@ -290,6 +298,7 @@ const LIMITS: Record<Table, number> = {
   events: 5000,
   handouts: 2000,
   letters: 2000,
+  keys: 2000,
   npcs: 5000,
   boards: 200,
   quests: 5000,
@@ -423,6 +432,7 @@ async function importInto(storyId: string, body: unknown) {
       kind: r.kind === "note" ? "note" : "letter",
       imageUrl: imageOk(r.imageUrl) ? r.imageUrl : null,
     }));
+  clean.keys = clean.keys.filter((r) => has(r, "name"));
   clean.npcs = clean.npcs
     .filter((r) => has(r, "name"))
     .map((r) => ({
@@ -467,7 +477,11 @@ async function importInto(storyId: string, body: unknown) {
       const thingId =
         v.data.thingId && !seen.has(v.data.thingId) ? v.data.thingId : null;
       if (thingId) seen.add(thingId);
-      const create = items.map((i, position) => ({ ...i, position }));
+      const create = items.map((i, position) => ({
+        ...i,
+        keyId: (i.keyId && ids.get(i.keyId)) || null,
+        position,
+      }));
       return [
         { mapId, thingId, name, note, x, y, ...coins, items: { create } },
       ];
@@ -492,6 +506,7 @@ async function importInto(storyId: string, body: unknown) {
     events: "calendarEvent",
     handouts: "handout",
     letters: "letter",
+    keys: "doorKey",
     npcs: "storyNpc",
     boards: "questBoard",
     quests: "quest",

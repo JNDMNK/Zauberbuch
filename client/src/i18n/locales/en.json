@@ -573,7 +573,15 @@
     "map_plan_size": "The map has a different size by now. Reload the page, your draft is kept.",
     "too_many_clocks": "At most 30 clocks per story.",
     "foes_gone": "These monsters are already fighting.",
-    "foes_missing": "The stat blocks of these monsters no longer exist. Replace them in the map editor."
+    "foes_missing": "The stat blocks of these monsters no longer exist. Replace them in the map editor.",
+    "door_too_far": "Your token must stand right at the door.",
+    "door_no_key": "You do not have the matching key.",
+    "door_unlocked": "The door is no longer locked.",
+    "lock_unpickable": "This lock cannot be picked.",
+    "lock_no_tool": "You need thieves’ tools for that.",
+    "lock_tried": "You have already tried. Only the DM can allow another try.",
+    "key_not_found": "Key not found.",
+    "keys_full": "No more keys fit into one story."
   },
   "damageType": {
     "acid": "Acid",
@@ -4044,7 +4052,7 @@
       "openingWidth": "Width (squares)",
       "openingHint": "Choose the width, then tap a wall. Tapping an existing door or window changes its type and width; if both already match, it turns back into wall.",
       "lock": "Lock",
-      "lockHint": "Tap a door to lock or unlock it. Only you can open locked doors.",
+      "lockHint": "Tap a door to lock or unlock it. Set its key and difficulty by tapping the door with “Select”.",
       "noDoor": "There is no door here.",
       "loot": {
         "empty": "Still empty.",
@@ -4275,7 +4283,8 @@
       "used": "Has already fought and no longer waits on the map.",
       "again": "Put back",
       "search": "Search monsters"
-    }
+    },
+    "doorHintLocked": "Click shows the lock"
   },
   "recap": {
     "button": "Session recap",
@@ -5043,7 +5052,8 @@
       "plans": "Plans",
       "images": "Images",
       "letters": "Letters",
-      "clocks": "Clocks"
+      "clocks": "Clocks",
+      "keys": "Keys"
     }
   },
   "rolls": {
@@ -6116,5 +6126,53 @@
     "note": "Note, only for you",
     "notePlaceholder": "e.g. At 6 the portal opens.",
     "deleteConfirm": "Delete clock “{{name}}”?"
+  },
+  "locks": {
+    "key": "Key",
+    "keyName": "Name of the key",
+    "noKey": "No key",
+    "newKey": "New key …",
+    "namePlaceholder": "e.g. cellar key",
+    "create": "Create",
+    "pick": "Pick the lock",
+    "unpickable": "Not possible",
+    "dc": "DC {{dc}}",
+    "retry": "Allow another try right after a failure",
+    "manage": "Manage keys",
+    "title": "Keys",
+    "hint": "Give a key straight to a character or put it in a chest: the search finds it when you fill one.",
+    "fits": "Fits: {{list}}",
+    "fitsNone": "Fits no door yet",
+    "heldBy": "With: {{names}}",
+    "inChest": "In “{{name}}” ({{map}})",
+    "inStash": "In the party stash",
+    "nowhere": "Not handed out yet",
+    "give": "Give",
+    "giveNow": "Hand over",
+    "given": "Key handed over.",
+    "rename": "Rename",
+    "none": "No keys yet.",
+    "deleteTitle": "Delete key?",
+    "deleteText": "“{{name}}” will no longer fit any door. It stays in inventories and chests as an ordinary item.",
+    "doorTitle": "Locked",
+    "unlockOpen": "Unlock and open",
+    "unlockOnly": "Unlock only",
+    "reset_one": "Allow another try ({{count}} failure)",
+    "reset_other": "Allow new tries ({{count}} failures)",
+    "opened": "Unlocked, the door is open.",
+    "picked": "Done with {{total}}, the door is open.",
+    "missed": "{{total}} is not enough, the lock holds.",
+    "useKey": "Unlock with key",
+    "pickNow": "Pick the lock (d20 {{bonus}})",
+    "ownRoll": "Rolled yourself (result with bonus)",
+    "enter": "Enter",
+    "who": "Character",
+    "noToken": "You have no token on this map.",
+    "stuck": "None of your keys fit, and this lock cannot be picked.",
+    "noTool": "None of your keys fit. You need thieves’ tools to pick the lock.",
+    "toolOnly": "You need thieves’ tools to pick the lock.",
+    "byKey": "{{name}} unlocks a door.",
+    "byPick": "{{name}} picks a lock ({{total}}).",
+    "byMiss": "{{name}} fails to pick a lock ({{total}})."
   }
 }

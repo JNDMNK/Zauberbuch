@@ -36,6 +36,7 @@ import { diceRouter } from './routes/dice';
 import { pollsRouter } from './routes/polls';
 import { handoutsRouter } from './routes/handouts';
 import { lettersRouter } from './routes/letters';
+import { keysRouter } from './routes/keys';
 import { displayRouter } from './routes/display';
 import { storyToolsRouter } from './routes/storyTools';
 import { storyExportRouter } from './routes/storyExport';
@@ -160,6 +161,7 @@ export function createApp(options: { accessLog?: boolean } = {}) {
   api.use('/polls', pollsRouter);
   api.use('/handouts', handoutsRouter);
   api.use('/letters', lettersRouter);
+  api.use('/keys', keysRouter);
   api.use('/party', partyRouter);
   api.use('/calendar', calendarRouter);
   api.use('/maps', mapsRouter);

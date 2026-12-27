@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Gift, Plus, Trash2 } from 'lucide-react';
+import { Gift, KeyRound, Plus, Trash2 } from 'lucide-react';
 import { api } from '../../lib/api';
 import { errorMessage } from '../../lib/errors';
 import { useToast } from '../../context/ToastContext';
@@ -135,6 +135,7 @@ function ItemNameField({ listKey, index, item, listId, onOpen }: { listKey: 'inv
       ref: c.id,
       letterId: undefined,
       magicItemId: undefined,
+      keyId: undefined,
     });
 
   return (
@@ -151,12 +152,13 @@ function ItemNameField({ listKey, index, item, listId, onOpen }: { listKey: 'inv
           const value = e.target.value;
           // Exakter Treffer aus der Vorschlagsliste -> übernehmen
           const match = byName(value);
-          if (match && !item.letterId && value.length > item.name.length + 1) apply(match);
+          if (match && !item.letterId && !item.keyId && value.length > item.name.length + 1) apply(match);
           else update({ name: value, ref: value.trim() ? item.ref : null });
         }}
       />
       {item.letterId && <OpenLetterButton id={item.letterId} name={item.name} />}
-      {exact && !item.letterId && !readOnly && (
+      {item.keyId && <KeyRound className="h-4 w-4 shrink-0 text-amber-700 dark:text-amber-400" role="img" aria-label={t('locks.key')} />}
+      {exact && !item.letterId && !item.keyId && !readOnly && (
         <button type="button" className="btn-secondary shrink-0 !px-2 !py-0.5 text-xs print:hidden" onClick={() => apply(exact)} title={t('catalog.suggestions')}>
           {t('catalog.take')}
         </button>

@@ -79,7 +79,7 @@ export async function log(storyId: string, userId: string, action: PartyLogDto['
   publishToStory(storyId, { type: 'party', storyId });
 }
 
-const itemDto = (i: PartyItem, unknown: MagicItem | undefined): PartyItemDto => ({ id: i.id, name: i.name, qty: i.qty, weight: i.weight, note: i.note, ref: i.ref, letterId: i.letterId, unknown: unknown ? { itemId: unknown.id, name: unknown.name, nameEn: unknown.nameEn } : null, updatedAt: i.updatedAt.toISOString() });
+const itemDto = (i: PartyItem, unknown: MagicItem | undefined): PartyItemDto => ({ id: i.id, name: i.name, qty: i.qty, weight: i.weight, note: i.note, ref: i.ref, letterId: i.letterId, isKey: !!i.keyId, unknown: unknown ? { itemId: unknown.id, name: unknown.name, nameEn: unknown.nameEn } : null, updatedAt: i.updatedAt.toISOString() });
 const logDto = (l: PartyLog & { user: Pick<User, 'username'> | null }): PartyLogDto => {
   let data: PartyLogDto['data'] = {};
   try {
@@ -176,9 +176,9 @@ partyRouter.post('/stories/:storyId/items', async (req, res) => {
     else item.qty -= qty;
     await saveSheet(c, sheet);
     // gleicher Gegenstand schon im Lager → Anzahl erhöhen
-    const same = await prisma.partyItem.findFirst({ where: { storyId: story.id, name: item.name, ref: item.ref ?? null, letterId: item.letterId || null, magicItemId: item.magicItemId || null, note: '' } });
+    const same = await prisma.partyItem.findFirst({ where: { storyId: story.id, name: item.name, ref: item.ref ?? null, letterId: item.letterId || null, magicItemId: item.magicItemId || null, keyId: item.keyId || null, note: '' } });
     if (same) await prisma.partyItem.update({ where: { id: same.id }, data: { qty: Math.min(100000, same.qty + qty) } });
-    else await prisma.partyItem.create({ data: { storyId: story.id, name: item.name, qty, weight: item.weight, ref: item.ref, letterId: item.letterId || null, magicItemId: item.magicItemId || null } });
+    else await prisma.partyItem.create({ data: { storyId: story.id, name: item.name, qty, weight: item.weight, ref: item.ref, letterId: item.letterId || null, magicItemId: item.magicItemId || null, keyId: item.keyId || null } });
     await log(story.id, req.user!.id, 'item_deposit', { item: item.name, qty, character: sheet.identity.name || c.name });
   } else {
     await prisma.partyItem.create({ data: { storyId: story.id, name: input.name, qty: input.qty, weight: input.weight, note: input.note, ref: input.ref } });
@@ -221,9 +221,9 @@ partyRouter.post('/items/:id/take', async (req, res) => {
   // magischer Gegenstand: das erste Stück wird Besitz (Reiter „Magische Gegenstände“), weitere kommen ins Inventar
   const rest = qty - (item.magicItemId && (await giveMagicItem(item.magicItemId, c.id)) ? 1 : 0);
   const link = (await unknownItems(item.storyId, [item.magicItemId])).size ? item.magicItemId : null;
-  const same = sheet.inventory.find((i) => i.name === item.name && (i.ref ?? null) === (item.ref ?? null) && (i.letterId || null) === item.letterId && (i.magicItemId || null) === link);
+  const same = sheet.inventory.find((i) => i.name === item.name && (i.ref ?? null) === (item.ref ?? null) && (i.letterId || null) === item.letterId && (i.magicItemId || null) === link && (i.keyId || null) === item.keyId);
   if (rest > 0 && same) same.qty = Math.min(100000, same.qty + rest);
-  else if (rest > 0) sheet.inventory.push({ name: item.name.slice(0, 150), qty: rest, weight: item.weight, ref: item.ref, ...(item.letterId && { letterId: item.letterId }), ...(link && { magicItemId: link }) });
+  else if (rest > 0) sheet.inventory.push({ name: item.name.slice(0, 150), qty: rest, weight: item.weight, ref: item.ref, ...(item.letterId && { letterId: item.letterId }), ...(link && { magicItemId: link }), ...(item.keyId && { keyId: item.keyId }) });
   await saveSheet(c, sheet);
   if (qty >= item.qty) await prisma.partyItem.delete({ where: { id: item.id } });
   else await prisma.partyItem.update({ where: { id: item.id }, data: { qty: item.qty - qty } });
@@ -298,6 +298,8 @@ export async function distributeLoot(
   const catalog = catalogIds.length ? new Map((await effectiveCatalog(storyId)).map((c) => [c.id, c])) : new Map();
   const magicIds = loot.items.map((i) => i.magicItemId).filter((x): x is string => !!x);
   const magic = new Map((await prisma.magicItem.findMany({ where: { id: { in: magicIds } }, select: { id: true, name: true, weight: true } })).map((m) => [m.id, m]));
+  const keyIds = loot.items.flatMap((i) => (i.keyId ? [i.keyId] : []));
+  const keys = new Set(keyIds.length ? (await prisma.doorKey.findMany({ where: { id: { in: keyIds }, storyId }, select: { id: true } })).map((k) => k.id) : []);
   const summary: { name: string; qty: number; to: string }[] = [];
   const unknown = await unknownItems(storyId, magicIds);
   for (const entry of loot.items) {
@@ -305,14 +307,15 @@ export async function distributeLoot(
     const hidden = entry.magicItemId ? unknown.get(entry.magicItemId) : undefined;
     const item = hidden ? { ...entry, name: maskedName(hidden, entry.name) } : entry;
     const link = hidden?.id ?? null;
+    const keyId = item.keyId && keys.has(item.keyId) ? item.keyId : null;
     const cat = item.catalogId ? catalog.get(item.catalogId) : undefined;
     const mag = item.magicItemId ? magic.get(item.magicItemId) : undefined;
     if (item.target === 'party') {
       const ref = cat ? cat.id : null;
       const itemNote = mag && !hidden ? `${note} · magisch` : note;
-      const same = await prisma.partyItem.findFirst({ where: { storyId, name: item.name, ref, letterId: null, magicItemId: mag?.id ?? null, note: itemNote } });
+      const same = await prisma.partyItem.findFirst({ where: { storyId, name: item.name, ref, letterId: null, magicItemId: mag?.id ?? null, keyId, note: itemNote } });
       if (same) await prisma.partyItem.update({ where: { id: same.id }, data: { qty: Math.min(100000, same.qty + item.qty) } });
-      else await prisma.partyItem.create({ data: { storyId, name: item.name, qty: item.qty, weight: cat?.weight ?? mag?.weight ?? 0, ref, magicItemId: mag?.id ?? null, note: itemNote } });
+      else await prisma.partyItem.create({ data: { storyId, name: item.name, qty: item.qty, weight: cat?.weight ?? mag?.weight ?? 0, ref, magicItemId: mag?.id ?? null, keyId, note: itemNote } });
       await log(storyId, by.id, 'item_add', { item: item.name, qty: item.qty, note: itemNote });
       summary.push({ name: item.name, qty: item.qty, to: 'party' });
       continue;
@@ -326,9 +329,9 @@ export async function distributeLoot(
     }
     if (rest > 0) {
       const inv = e.sheet.inventory;
-      const same = inv.find((x) => x.name === item.name && !x.letterId && (x.magicItemId || null) === link && (x.ref ?? null) === (cat?.id ?? null));
+      const same = inv.find((x) => x.name === item.name && !x.letterId && (x.magicItemId || null) === link && (x.keyId || null) === keyId && (x.ref ?? null) === (cat?.id ?? null));
       if (same) same.qty = Math.min(100000, same.qty + rest);
-      else inv.push({ name: item.name, qty: rest, weight: cat?.weight ?? mag?.weight ?? 0, ref: cat?.id ?? null, ...(link && { magicItemId: link }) });
+      else inv.push({ name: item.name, qty: rest, weight: cat?.weight ?? mag?.weight ?? 0, ref: cat?.id ?? null, ...(link && { magicItemId: link }), ...(keyId && { keyId }) });
     }
     e.gained.push(`${item.qty > 1 ? `${item.qty}× ` : ''}${item.name}`);
     summary.push({ name: item.name, qty: item.qty, to: nameOf(item.target) });
@@ -343,4 +346,4 @@ export async function distributeLoot(
   return { coinsTo, items: summary };
 }
 
-type LootData = { coins: Coins; coinsTarget: string; splitAmong: string[]; items: { name: string; qty: number; target: string; magicItemId: string | null; catalogId: string | null }[] };
+type LootData = { coins: Coins; coinsTarget: string; splitAmong: string[]; items: { name: string; qty: number; target: string; magicItemId: string | null; catalogId: string | null; keyId?: string | null }[] };

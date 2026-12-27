@@ -69,6 +69,16 @@ export const mapTokenSchema = z.object({
 export type MapToken = z.output<typeof mapTokenSchema>;
 /** Mauer, Tür oder Fenster als Strecke (Anteile des Bildes); Türen öffnen/schließen, optional abgeschlossen */
 export const WALL_KINDS = ['wall', 'door', 'window'] as const;
+/** Schloss einer Tür: passender Schlüssel (DoorKey.id) und SG zum Knacken; beides leer = nur der DM öffnet */
+export const doorLockSchema = z.object({
+  keyId: z.string().min(1).max(64).nullable().default(null),
+  dc: z.number().int().min(1).max(40).nullable().default(null),
+  /** nach einem Fehlschlag darf derselbe Charakter gleich wieder würfeln */
+  retry: z.boolean().default(false),
+  /** Charaktere, deren Versuch misslungen ist */
+  tried: z.array(z.string().min(1).max(64)).max(200).default([]),
+});
+export type DoorLock = z.output<typeof doorLockSchema>;
 export const mapWallSchema = z.object({
   id: z.string().min(1).max(40),
   x1: z.number().min(0).max(1),
@@ -82,6 +92,8 @@ export const mapWallSchema = z.object({
   secret: z.boolean().default(false),
   /** Gittertor (kind = door): geschlossen versperrt es den Weg, aber nicht die Sicht */
   gate: z.boolean().default(false),
+  /** nur für den DM, Spieler erfahren davon nichts */
+  lock: doorLockSchema.optional(),
 });
 export type MapWall = z.output<typeof mapWallSchema>;
 type Barrier = Pick<MapWall, 'kind' | 'open' | 'gate'>;

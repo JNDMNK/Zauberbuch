@@ -1,5 +1,19 @@
 [
   {
+    "version": "2.19.0",
+    "date": "2026-12-27",
+    "de": [
+      "Spieler öffnen verschlossene Türen selbst: mit Schlüssel oder Wurf mit Diebeswerkzeug",
+      "Schlüssel anlegen, Türen zuordnen, an Charaktere geben oder in Truhen legen",
+      "Je Schloss einstellbar: Schwierigkeit und ob ein Fehlschlag wiederholt werden darf"
+    ],
+    "en": [
+      "Players open locked doors themselves: with a key or a roll with thieves’ tools",
+      "Create keys, assign them to doors, give them to characters or put them in chests",
+      "Set per lock: difficulty and whether a failed roll may be repeated"
+    ]
+  },
+  {
     "version": "2.18.0",
     "date": "2026-12-27",
     "de": [

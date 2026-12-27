@@ -109,6 +109,8 @@ export const itemSchema = z.object({
   letterId: z.string().max(64).catch('').optional(),
   /** Stück eines magischen Gegenstands, den die Spieler (noch) nicht kennen: beim Aufdecken wird der Name ersetzt */
   magicItemId: z.string().max(64).catch('').optional(),
+  /** Schlüssel des DMs (DoorKey.id), passt in die Schlösser, denen er zugeordnet ist */
+  keyId: z.string().max(64).catch('').optional(),
 });
 
 export const sheetSpellSchema = z.object({

@@ -24,7 +24,7 @@ export function PickFrame({ title, onClose, children }: { title: string; onClose
 const KINDS: OpeningKind[] = ['door', 'gate', 'secret', 'window'];
 const wide = 'btn-secondary min-h-11 w-full';
 
-export function OpeningPick({ opening, locked, onKind, onWidth, onLock, onClose }: { opening: PickedOpening; locked: boolean; onKind: (k: OpeningKind) => void; onWidth: (n: number) => void; onLock: () => void; /** wieder Mauer daraus machen */ onClose: () => void }) {
+export function OpeningPick({ opening, locked, lock, onKind, onWidth, onLock, onClose }: { opening: PickedOpening; locked: boolean; /** Schlüssel und SG, nur bei verschlossenen Türen */ lock?: ReactNode; onKind: (k: OpeningKind) => void; onWidth: (n: number) => void; onLock: () => void; /** wieder Mauer daraus machen */ onClose: () => void }) {
   const { t } = useTranslation();
   const p = (k: string, o?: Record<string, unknown>) => t(`maps.builder.pickPanel.${k}`, o);
   return (
@@ -45,6 +45,7 @@ export function OpeningPick({ opening, locked, onKind, onWidth, onLock, onClose 
           {locked ? p('locked') : t('maps.builder.lock')}
         </button>
       )}
+      {opening.kind !== 'window' && locked && lock}
       <button type="button" className={wide} onClick={onClose}>
         <BrickWall className="h-4 w-4" />
         {p('close')}
