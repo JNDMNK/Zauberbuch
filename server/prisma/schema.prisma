@@ -279,6 +279,7 @@ model Story {
   gameNights      GameNight[]
   activeEffects   ActiveEffect[]
   clocks          StoryClock[]
+  revealedItems MagicItemReveal[]
 }
 
 /**
@@ -619,8 +620,26 @@ model MagicItem {
   /// Englische Fassung (leer = deutsche wird angezeigt)
   nameEn        String            @default("")
   descriptionEn String            @default("")
+  /// Was Spieler sehen, bis der DM den Gegenstand in ihrer Geschichte aufdeckt (leer = von Anfang an bekannt)
+  unknownName          String     @default("")
+  unknownNameEn        String     @default("")
+  unknownDescription   String     @default("")
+  unknownDescriptionEn String     @default("")
+  reveals       MagicItemReveal[]
 
   @@index([name])
+}
+
+/// Der DM hat den Gegenstand für diese Geschichte aufgedeckt
+model MagicItemReveal {
+  itemId    String
+  storyId   String
+  createdAt DateTime  @default(now())
+  item      MagicItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  story     Story     @relation(fields: [storyId], references: [id], onDelete: Cascade)
+
+  @@id([itemId, storyId])
+  @@index([storyId])
 }
 
 /**
@@ -981,6 +1000,8 @@ model PartyItem {
   ref       String?
   /// Brief oder Zettel (Letter.id), bleibt in der Gruppenkasse lesbar
   letterId  String?
+  /// Magischer Gegenstand (MagicItem.id): beim Entnehmen wird der Charakter Besitzer
+  magicItemId String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 

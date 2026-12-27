@@ -479,6 +479,15 @@ anderen Zeilen gesperrt.
   den drei Auswahllisten „Eingestimmte magische Gegenstände“ des Charakters; Gegenstände ohne Haken bleiben nur im
   Reiter „Magische Gegenstände“. Eingestimmte Gegenstände sind auf ihrer Karte markiert. (Beim Update auf diese Version
   bekommen bereits vorhandene Gegenstände den Haken, damit bestehende Einstimmungen erhalten bleiben.)
+- **Unbekannte Gegenstände:** Mit dem Haken **„Für Spieler erst unbekannt“** legt der DM fest, was Spieler vorerst sehen,
+  z. B. „verzierter Ring“ und auf Wunsch eine Beschreibung. Name, Wirkung, Wert, Quelle und Einstimmung bleiben
+  verborgen, im Bogen, in Truhen, in der Gruppenkasse, in Beute-Nachrichten und im Kampf-Protokoll. Das Gewicht stimmt
+  immer. In Truhen steht auch nicht dabei, dass der Gegenstand magisch ist. **„Aufdecken“** (in der Detailansicht unter
+  Verwaltung → Magische Gegenstände oder im Bogen, dazu in der Gruppenkasse) zeigt ihn der **ganzen Gruppe**: Inventare und
+  Gruppenkasse bekommen den echten Namen, wer ihn hat, wird benachrichtigt. Ältere Einträge in Protokollen und
+  Nachrichten bleiben, wie sie waren. „Wieder verbergen“ macht es rückgängig. Das Wissen gilt **je Geschichte**; wird ein
+  Gegenstand erst nachträglich unbekannt, behalten andere Geschichten, die ihn schon haben, ihr Wissen. Wer die Datenbank
+  verwaltet (Admin, Moderatoren, DMs anderer Geschichten), sieht dort weiterhin alle Gegenstände vollständig.
 
 ### Einstellungen eines Bogens
 
@@ -585,7 +594,7 @@ im jeweiligen Formular:
 |---|---|
 | Wiki (Völker, Klassen, Talente, Hintergründe, Sprachen, Götter, Regeln) | Name, Kurzbeschreibung, Beschreibung |
 | Gegenstands-Datenbank (Standard und je Geschichte) | Name, Beschreibung |
-| Magische Gegenstände | Name, Beschreibung |
+| Magische Gegenstände | Name, Beschreibung, beides auch für „erst unbekannt“ |
 | Quellen | Name, Kürzel |
 | Lebensstile einer Geschichte | Name |
 
@@ -1743,7 +1752,7 @@ Mit **„Beute“** in der Kampfhilfe verteilt der DM Münzen und Gegenstände �
 - **Gegenstände:** in die Gruppenkasse oder direkt an einen Charakter. Beim Tippen schlägt die Suche **magische
   Gegenstände** und die **Wiki-Ausrüstung** der Geschichte vor. Magische Gegenstände erscheinen beim Charakter unter
   „Magische Gegenstände“, Ausrüstung landet mit Gewicht und Verknüpfung (Karte) im Inventar; gleiche Gegenstände
-  werden zusammengezählt.
+  werden zusammengezählt. Aus der Gruppenkasse entnommene magische Gegenstände landen ebenfalls dort.
 
 Empfänger bekommen eine Benachrichtigung („Du hast erhalten …“), offene Bögen aktualisieren sich sofort. Alles steht im
 Kampf-Protokoll (mit Ziel) und – soweit es in die Gruppenkasse ging – im Sitzungsbericht.

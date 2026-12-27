@@ -134,6 +134,7 @@ function ItemNameField({ listKey, index, item, listId, onOpen }: { listKey: 'inv
       weight: c.weight,
       ref: c.id,
       letterId: undefined,
+      magicItemId: undefined,
     });
 
   return (

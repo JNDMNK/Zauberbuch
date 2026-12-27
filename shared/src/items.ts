@@ -20,6 +20,11 @@ export const magicItemSchema = z.object({
   attunement: z.boolean().optional().default(false),
   /** Quelle (Buch) */
   sourceId: z.string().min(1).max(64).nullable().optional().default(null),
+  /** Was Spieler sehen, bis der DM den Gegenstand aufdeckt, z. B. „verzierter Ring“ (leer = von Anfang an bekannt) */
+  unknownName: z.string().trim().max(100).optional().default(''),
+  unknownNameEn: z.string().trim().max(100).optional().default(''),
+  unknownDescription: z.string().trim().max(MAX_ITEM_DESCRIPTION).optional().default(''),
+  unknownDescriptionEn: z.string().trim().max(MAX_ITEM_DESCRIPTION).optional().default(''),
   /** Beim Anlegen: Besitzer aus dieser Geschichte (optional) */
   storyId: z.string().min(1).max(64).nullable().optional().default(null),
   holderIds: z.array(z.string().min(1).max(64)).max(50).optional().default([]),
@@ -30,6 +35,8 @@ export const itemHoldersSchema = z.object({
   storyId: z.string().min(1).max(64),
   holderIds: z.array(z.string().min(1).max(64)).max(50),
 });
+/** Für die Spieler einer Geschichte aufdecken oder wieder verbergen */
+export const itemRevealSchema = z.object({ storyId: z.string().min(1).max(64), revealed: z.boolean() });
 export type MagicItemInput = z.input<typeof magicItemSchema>;
 
 /** Weitergeben: an einen anderen Charakterbogen der Geschichte oder (null) an den DM zurück */
@@ -61,6 +68,13 @@ export interface MagicItemDto {
   attunement: boolean;
   /** Quelle (Buch) */
   sourceId: string | null;
+  /** Den Spielern der betrachteten Geschichte noch unbekannt */
+  unknown: boolean;
+  /** Was Spieler bis zum Aufdecken sehen; nur für den DM, bei Spielern steht es schon in name und description */
+  unknownName: string;
+  unknownNameEn: string;
+  unknownDescription: string;
+  unknownDescriptionEn: string;
   /** Besitzer in den Geschichten, die der Betrachter sieht */
   holders: ItemCharacterRef[];
   /** Anzahl weiterer Besitzer in Geschichten, die der Betrachter nicht verwaltet */
@@ -74,6 +88,8 @@ export interface CharacterItemsDto {
   items: MagicItemDto[];
   /** Betrachter darf die Gegenstände dieses Bogens weitergeben (Besitzer oder Mitbearbeiter) */
   canTransfer: boolean;
+  /** Geschichte, in der der Betrachter unbekannte Gegenstände aufdecken darf (DM), sonst null */
+  revealStoryId: string | null;
   /** Andere Charakterbögen der Geschichte (für „Weitergeben“) */
   targets: ItemCharacterRef[];
 }

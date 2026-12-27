@@ -12,6 +12,7 @@ import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { Modal } from '../../components/Modal';
 import { Alert, PageSpinner, Spinner } from '../../components/ui';
 import { ItemCard } from '../../components/ItemCard';
+import { RevealItem } from '../../components/RevealItem';
 import { MarkdownEditor } from '../../components/MarkdownEditor';
 
 /**
@@ -70,7 +71,7 @@ export function ItemsAdminPage() {
       (items ?? []).filter(
         (i) =>
           (!onlyStory || !storyId || i.holders.some((h) => h.storyId === storyId)) &&
-          (!needle || `${i.name}\n${i.description}\n${i.nameEn}\n${i.descriptionEn}\n${i.value}\n${i.holders.map((h) => `${h.name} ${h.owner}`).join(' ')}`.toLocaleLowerCase('de').includes(needle)),
+          (!needle || `${i.name}\n${i.description}\n${i.nameEn}\n${i.descriptionEn}\n${i.unknownName}\n${i.unknownNameEn}\n${i.value}\n${i.holders.map((h) => `${h.name} ${h.owner}`).join(' ')}`.toLocaleLowerCase('de').includes(needle)),
       ),
     [items, needle, onlyStory, storyId],
   );
@@ -142,13 +143,16 @@ export function ItemsAdminPage() {
                 item={i}
                 footer={
                   storyId ? (
-                    <HolderAssign
-                      item={i}
-                      storyId={storyId}
-                      storyName={stories.find((s) => s.id === storyId)?.name ?? ''}
-                      characters={characters}
-                      onSaved={(item) => (setItems((l) => l?.map((x) => (x.id === item.id ? item : x)) ?? null), refreshCounts())}
-                    />
+                    <>
+                      {i.unknownName && <RevealItem item={i} storyId={storyId} onDone={load} />}
+                      <HolderAssign
+                        item={i}
+                        storyId={storyId}
+                        storyName={stories.find((s) => s.id === storyId)?.name ?? ''}
+                        characters={characters}
+                        onSaved={(item) => (setItems((l) => l?.map((x) => (x.id === item.id ? item : x)) ?? null), refreshCounts())}
+                      />
+                    </>
                   ) : (
                     <p className="text-sm italic text-parchment-700 dark:text-parchment-400">{t('items.chooseStoryForHolders')}</p>
                   )
@@ -277,7 +281,7 @@ function ItemDialog({
   storyId: string;
   storyName: string;
   onClose: () => void;
-  onSave: (input: { name: string; description: string; nameEn: string; descriptionEn: string; weight: number; value: string; attunement: boolean; sourceId: string | null; holderIds: string[] }) => Promise<void>;
+  onSave: (input: { name: string; description: string; nameEn: string; descriptionEn: string; weight: number; value: string; attunement: boolean; sourceId: string | null; unknownName: string; unknownNameEn: string; unknownDescription: string; unknownDescriptionEn: string; holderIds: string[] }) => Promise<void>;
 }) {
   const { t } = useTranslation();
   const toast = useToast();
@@ -289,6 +293,9 @@ function ItemDialog({
   const [value, setValue] = useState('');
   const [attunement, setAttunement] = useState(false);
   const [sourceId, setSourceId] = useState<string | null>(null);
+  // was Spieler bis zum Aufdecken sehen
+  const [hidden, setHidden] = useState(false);
+  const [seen, setSeen] = useState({ de: { name: '', description: '' }, en: { name: '', description: '' } });
   const [holders, setHolders] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
   useEffect(() => {
@@ -301,6 +308,8 @@ function ItemDialog({
     setValue(item?.value ?? '');
     setAttunement(item?.attunement ?? false);
     setSourceId(item?.sourceId ?? null);
+    setHidden(!!item?.unknownName);
+    setSeen({ de: { name: item?.unknownName ?? '', description: item?.unknownDescription ?? '' }, en: { name: item?.unknownNameEn ?? '', description: item?.unknownDescriptionEn ?? '' } });
     setHolders(new Set(item?.holders.filter((h) => h.storyId === storyId).map((h) => h.id) ?? []));
   }, [open, item, storyId]);
 
@@ -308,12 +317,14 @@ function ItemDialog({
   const parsedWeight = weight.trim() === '' ? 0 : Number(weight.trim().replace(',', '.'));
   const weightInvalid = !Number.isFinite(parsedWeight) || parsedWeight < 0 || parsedWeight > 9999;
 
+  const unseen = hidden && !seen.de.name.trim();
+
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || weightInvalid) return;
+    if (!name.trim() || weightInvalid || unseen) return;
     setBusy(true);
     try {
-      await onSave({ name: name.trim(), description: description.trim(), nameEn: en.name.trim(), descriptionEn: en.description.trim(), weight: parsedWeight ?? 0, value: value.trim(), attunement, sourceId, holderIds: [...holders] });
+      await onSave({ name: name.trim(), description: description.trim(), nameEn: en.name.trim(), descriptionEn: en.description.trim(), weight: parsedWeight ?? 0, value: value.trim(), attunement, sourceId, unknownName: hidden ? seen.de.name.trim() : '', unknownNameEn: hidden ? seen.en.name.trim() : '', unknownDescription: hidden ? seen.de.description.trim() : '', unknownDescriptionEn: hidden ? seen.en.description.trim() : '', holderIds: [...holders] });
     } catch (err) {
       toast.error(errorMessage(t, err));
     } finally {
@@ -382,6 +393,42 @@ function ItemDialog({
             <MarkdownEditor key="en" id="item-desc" value={en.description} onChange={(v) => setEn((x) => ({ ...x, description: v.slice(0, 5000) }))} rows={8} />
           )}
         </div>
+        <div className="space-y-3">
+          <div>
+            <label className="chip-check font-semibold">
+              <input id="item-hidden" type="checkbox" checked={hidden} onChange={(e) => setHidden(e.target.checked)} />
+              {t('items.startUnknown')}
+            </label>
+            <p className="mt-0.5 text-xs text-parchment-700 dark:text-parchment-400">{t('items.startUnknownHint')}</p>
+          </div>
+          {hidden && (
+            <div className="space-y-3 rounded-lg border border-dashed border-amber-600/60 p-3">
+              <div>
+                <label htmlFor="item-unknown-name" className="label">
+                  {t('items.unknownName')}
+                  {tab === 'en' && ' (EN)'}
+                </label>
+                <input
+                  id="item-unknown-name"
+                  className="input"
+                  value={seen[tab].name}
+                  maxLength={100}
+                  lang={tab}
+                  placeholder={tab === 'en' && seen.de.name ? seen.de.name : t('items.unknownNamePlaceholder')}
+                  onChange={(e) => setSeen((s) => ({ ...s, [tab]: { ...s[tab], name: e.target.value } }))}
+                />
+                {unseen && tab === 'en' && <p className="mt-1 text-xs text-red-700 dark:text-red-400">{t('items.unknownNameMissing')}</p>}
+              </div>
+              <div>
+                <label htmlFor="item-unknown-desc" className="label">
+                  {t('items.unknownDescription')}
+                  {tab === 'en' && ' (EN)'}
+                </label>
+                <textarea id="item-unknown-desc" className="input min-h-20" rows={3} value={seen[tab].description} maxLength={5000} lang={tab} placeholder={t('items.unknownDescriptionPlaceholder')} onChange={(e) => setSeen((s) => ({ ...s, [tab]: { ...s[tab], description: e.target.value } }))} />
+              </div>
+            </div>
+          )}
+        </div>
         {!storyId ? (
           <p className="text-sm italic text-parchment-700 dark:text-parchment-400">{t('items.chooseStoryForHolders')}</p>
         ) : (
@@ -419,7 +466,7 @@ function ItemDialog({
           <button type="button" className="btn-secondary" onClick={onClose}>
             {t('common.cancel')}
           </button>
-          <button type="submit" className="btn-primary" disabled={busy || !name.trim() || weightInvalid}>
+          <button type="submit" className="btn-primary" disabled={busy || !name.trim() || weightInvalid || unseen}>
             {busy ? <Spinner className="h-4 w-4" /> : <Save className="h-4 w-4" />}
             {t('common.save')}
           </button>

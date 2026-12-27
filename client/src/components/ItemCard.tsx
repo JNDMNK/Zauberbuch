@@ -2,7 +2,7 @@ import { useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { SourceBadge } from './sources/SourceFields';
-import { Coins, Gem, Sparkles, UserRound, Weight } from 'lucide-react';
+import { CircleHelp, Coins, Gem, Sparkles, UserRound, Weight } from 'lucide-react';
 import { localized, type MagicItemDto } from '@zauberbuch/shared';
 import { Modal } from './Modal';
 import { Markdown } from './Markdown';
@@ -18,6 +18,8 @@ export function ItemCard({ item: raw, actions, footer, attuned = false }: { item
   const { t, i18n } = useTranslation();
   // Name und Beschreibung in der gewählten Sprache
   const item = { ...raw, name: localized(raw.name, raw.nameEn, i18n.language), description: localized(raw.description, raw.descriptionEn, i18n.language) };
+  const none = t(item.unknown && !item.unknownName ? 'items.unknownNoDescription' : 'items.noDescription');
+  const seen = { name: localized(raw.unknownName, raw.unknownNameEn, i18n.language), description: localized(raw.unknownDescription, raw.unknownDescriptionEn, i18n.language) };
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -31,6 +33,7 @@ export function ItemCard({ item: raw, actions, footer, attuned = false }: { item
               </button>
             </h3>
             <ItemBadges item={item} attuned={attuned} className="mt-1" />
+            {item.unknown && seen.name && <p className="mt-1 break-words text-xs text-parchment-700 dark:text-parchment-400">{t('items.playersSee', { name: seen.name })}</p>}
           </div>
           {actions && <div className="relative z-10 -mr-1 -mt-1 flex shrink-0 gap-1">{actions}</div>}
         </div>
@@ -44,7 +47,7 @@ export function ItemCard({ item: raw, actions, footer, attuned = false }: { item
               <Markdown className="!text-sm [&_*]:!my-0 [&_*]:!text-sm">{item.description}</Markdown>
             </div>
           ) : (
-            <p className="text-sm italic text-parchment-700 dark:text-parchment-400">{t('items.noDescription')}</p>
+            <p className="text-sm italic text-parchment-700 dark:text-parchment-400">{none}</p>
           )}
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-parchment-300/70 px-4 py-3 text-sm dark:border-night-700">
@@ -83,7 +86,13 @@ export function ItemCard({ item: raw, actions, footer, attuned = false }: { item
               <div className="divider-ornament text-xs" aria-hidden>
                 ✦
               </div>
-              {item.description ? <Markdown links className="break-words">{item.description}</Markdown> : <p className="italic text-parchment-700 dark:text-parchment-400">{t('items.noDescription')}</p>}
+              {item.description ? <Markdown links className="break-words">{item.description}</Markdown> : <p className="italic text-parchment-700 dark:text-parchment-400">{none}</p>}
+              {seen.name && (
+                <div className="rounded-lg border border-dashed border-amber-600/60 p-3 text-sm">
+                  <p className="font-semibold">{t(item.unknown ? 'items.playersSee' : 'items.playersSaw', { name: seen.name })}</p>
+                  {seen.description && <Markdown className="mt-1 break-words !text-sm">{seen.description}</Markdown>}
+                </div>
+              )}
               <div className="flex flex-wrap items-center gap-1.5 border-t border-parchment-300/70 pt-3 text-sm dark:border-night-700">
                 <span className="sheet-label !inline">{t('items.holders')}:</span>
                 <Holders item={item} />
@@ -99,9 +108,15 @@ export function ItemCard({ item: raw, actions, footer, attuned = false }: { item
 
 function ItemBadges({ item, attuned, className = '' }: { item: MagicItemDto; attuned: boolean; className?: string }) {
   const { t } = useTranslation();
-  if (!attuned && !item.attunement) return null;
+  if (!attuned && !item.attunement && !item.unknown) return null;
   return (
     <div className={`flex flex-wrap gap-1 ${className}`}>
+      {item.unknown && (
+        <span className="badge bg-amber-200 text-amber-950 dark:bg-amber-900 dark:text-amber-100">
+          <CircleHelp className="mr-1 h-3 w-3" />
+          {t('items.unknown')}
+        </span>
+      )}
       {attuned && (
         <span className="badge bg-violet-600 text-white dark:bg-violet-500">
           <Sparkles className="mr-1 h-3 w-3" />
