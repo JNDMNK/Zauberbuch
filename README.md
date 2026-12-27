@@ -930,6 +930,10 @@ Werkzeugen wieder auf. Die Lupe öffnet die Suche, das „?“ die Erklärung zu
   den Rückweg wählen. Ein Tipp auf einen Übergang ändert ihn, Ziehen verschiebt ihn, und Wege, die dort ankommen, ziehen beim
   Speichern mit. Ein Tipp auf eine Treppe legt deren Ziel fest. In der Kartenansicht gesetzte Übergänge erscheinen hier
   ebenfalls. **Startplätze** legen fest, wo ein [Kampf](#karte-im-kampf) die Gruppe und die Gegner aufstellt.
+- **Spielleitung – Monster:** Ein Monster aus der Monster-Datenbank wählen und auf die Felder tippen, auf denen es warten soll. Noch ein Tipp
+  entfernt es, Ziehen verschiebt es, große Monster belegen gleich mehrere Felder. **„Verborgen“** lässt es im Kampf verborgen starten.
+  Der Kampf startet später [mit einem Klick auf den Raum](#kampf-aus-dem-raum-starten). Kopien, Raumvorlagen und duplizierte Karten
+  nehmen die Monster mit. Ein Tipp mit „Auswählen“ auf ein graues Monster, das schon gekämpft hat, stellt es **wieder auf**.
 - **Bereich, Vorlagen** (bei „Auswählen“): Rahmen um ein Stück Karte ziehen, dann **verschieben** (einfach ziehen), **kopieren, drehen, löschen** oder
   **als Vorlage speichern**. Mit kommt alles, was ganz im Rahmen liegt: Böden, Höhen, Mauern samt Rand, Türen, Objekte,
   Fallen und Notizen. Hebel bleiben mit allem verbunden, was mitkommt. Eine Kopie schwebt, bis „Einsetzen“ sie festmacht (Pfeiltasten schieben sie feldweise, R dreht, Esc bricht ab).
@@ -1693,11 +1697,21 @@ Zustand wird je Browser gemerkt, ebenso bei der Schwierigkeit).
   Spieler (ohne verdeckte Werte, ohne Verwaltung). Gibt er diese Rolle auf, erhalten die Dungeon Master der
   Geschichte eine Benachrichtigung (Glocke oben rechts).
 
+### Kampf aus dem Raum starten
+
+Hat der DM beim Bauen [Monster in die Räume gestellt](#karten-mit-nebel-des-krieges), sieht er sie auf der Karte als rote Scheiben. **Spieler sehen
+davon nichts**, bis der Kampf beginnt. Ein Klick in den Raum (oder auf ein Monster) zeigt, wer dort wartet. **„Kampf starten“** legt
+einen Kampf mit dem Namen der Karte an, würfelt die Initiative der Monster, stellt sie an ihren Platz, holt die Gruppe dazu (am
+Spielabend die Anwesenden), gibt die Karte frei und fordert die Spieler zur Initiative auf. Einzelne Monsterarten lassen sich abwählen.
+Läuft auf der Karte schon ein Kampf, holt **„Dazuholen“** die Monster dort hinein, auch direkt aus der Kampfhilfe. Türen trennen Räume, auch
+offene; im Freien gehören Monster zusammen, die höchstens sechs Felder auseinander stehen. „Rückgängig“ oder das Löschen eines
+laufenden Kampfs stellt die Monster zurück in ihren Raum. Ist ein Monster aus der Datenbank gelöscht, meldet das die App.
+
 ### Karte im Kampf
 
 In der Kampfhilfe wählt der DM unter **„Karte“** eine Karte der Geschichte. Für alle Teilnehmer werden automatisch
 **Figuren** aufgestellt (Spieler blau, Verbündete grün, Monster rot; Größe aus der Monster-Datenbank, z. B. riesig =
-3 × 3), neue Teilnehmer kommen dazu, entfernte verschwinden. Hat die Karte **Startplätze**, steht dort je eine Figur ihrer
+3 × 3), neue Teilnehmer kommen dazu, entfernte verschwinden. Steht ein Charakter schon auf der Karte, kämpft er von dort aus weiter. Hat die Karte **Startplätze**, steht dort je eine Figur ihrer
 Seite; weitere rücken im selben Raum daneben. Ohne Startplätze stehen alle nahe der Kartenmitte, auf selbst gebauten Karten
 nie in Fels, Wasser, Lava oder Säure. **„Auf Startplätze stellen“** holt später alle dorthin zurück. Die Karte erscheint **neben den Kampfkarten**
 (umschaltbar: nebeneinander, nur Karte, nur Kampfkarten). Auf den Figuren sieht man, **wer am Zug ist** (roter Ring),
@@ -2465,6 +2479,7 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `GET`/`POST /api/map-rooms?storyId=` · `PUT`/`DELETE /api/map-rooms/:id?storyId=` | DM der angegebenen Geschichte | Raumvorlagen für den Karten-Editor, gemeinsam für alle DMs (`{ name, plan }`, plan = Bauplan des Ausschnitts; `PUT` ändert nur den Namen) |
 | `GET`/`POST /api/npcs/stories/:storyId` · `PUT`/`DELETE /api/npcs/:id` · `PUT /api/npcs/:id/note` | Mitglied | NPC-Verzeichnis: `{ name, role?, location?, attitude?, description?, imageUrl?, revealed? }`. DM: Einträge für alle (sichtbar wenn `revealed`); Spieler: private eigene Einträge (ohne Bild/Freigabe). Notiz `{ body }` privat je Mitglied. DM-Notizen: `POST /api/dm-notes/:id/share` mit `{ to: "npc" }`; `GET /api/npcs/:id/mentions` listet Beiträge/DM-Notizen mit `@[Name]` |
 | `PATCH /api/combat/encounters/:id` `{ mapId }` | DM | Karte verknüpfen (`null` = lösen); Figuren der Teilnehmer werden auf der Karte aufgestellt bzw. abgeglichen |
+| `GET /api/combat/maps/:mapId/running` · `POST /api/combat/maps/:mapId/foes` `{ foeIds, encounterId? }` | DM | laufende Kämpfe auf einer Karte · Kampf mit beim Bauen aufgestellten Monstern starten oder sie zu einem laufenden dazuholen (`foes_gone`, wenn sie schon kämpfen; `foes_missing`, wenn es ihre Werteblöcke nicht mehr gibt) |
 | `POST /api/combat/encounters/:id/place` · `POST /api/combat/encounters/:id/reveal` | DM | alle Figuren auf die Startplätze der Karte stellen (`no_starts`, wenn sie keine hat) · alle verborgenen Teilnehmer aufdecken (einzeln: `PATCH /api/combat/combatants/:id` `{ hidden }`) |
 | `POST /api/combat/encounters/:id/loot` | DM | Beute verteilen `{ coins: { pp, gp, ep, sp, cp }, coinsTarget: party\|split\|<Charakter-ID>, splitAmong?, items: [{ name, qty, target, magicItemId?, catalogId? }] }` |
 | `POST /api/combat/combatants/:id/death-save` | Besitzer/DM | Todesrettungswurf `{ action: "roll" }` (bei 0 TP; Besitzer oder DM) bzw. Stand setzen `{ action: "set", successes, failures }` (DM) |
@@ -2622,7 +2637,7 @@ Browsern durch: Kampf (Schaden, Zugwechsel mit Ansage beim Spieler), Karte mit N
 nach dem Aufdecken an), Charakterbogen (automatisch speichern, nach Neuladen erhalten), Einladung per E-Mail (der
 Testserver schreibt Mails mit `SMTP_HOST=json` und `MAIL_OUTBOX_DIR` als `mails.jsonl`, der Test öffnet den Link und
 setzt das Passwort) sowie Laden und Reise. `e2e/gamenight.spec.ts` spielt einen ganzen Spielabend vom Start bis
-zum Sitzungsbericht. `e2e/sight.spec.ts` prüft die geraden Sichtkanten durch ein Fenster, `e2e/daylight.spec.ts` das Tageslicht in Räumen, `e2e/map-mood.spec.ts` Licht, Dächer, gleitende Figuren und Wetter nur draußen, `e2e/editor-simple.spec.ts` Antippen, Suche, Favoriten und Handy-Bedienung im Karten-Editor und das kurze Menü selbst gebauter Karten, `e2e/roofs.spec.ts` das Dach einzelner Gebäude im Editor, `e2e/clocks.spec.ts` Fortschrittsuhren bei DM, Spieler und auf der Tisch-Anzeige, `e2e/letters.spec.ts` Briefe vom Editor bis ins Inventar, `e2e/openings.spec.ts` breite Türen, Tore und Fenster, `e2e/starts-hidden.spec.ts` Startplätze, verborgene Gegner und Aufladung, `e2e/tools.spec.ts` Sichtlinie, Rückgängig, Meilensteine, Monster-Baukasten,
+zum Sitzungsbericht. `e2e/sight.spec.ts` prüft die geraden Sichtkanten durch ein Fenster, `e2e/daylight.spec.ts` das Tageslicht in Räumen, `e2e/map-mood.spec.ts` Licht, Dächer, gleitende Figuren und Wetter nur draußen, `e2e/editor-simple.spec.ts` Antippen, Suche, Favoriten und Handy-Bedienung im Karten-Editor und das kurze Menü selbst gebauter Karten, `e2e/roofs.spec.ts` das Dach einzelner Gebäude im Editor, `e2e/clocks.spec.ts` Fortschrittsuhren bei DM, Spieler und auf der Tisch-Anzeige, `e2e/letters.spec.ts` Briefe vom Editor bis ins Inventar, `e2e/openings.spec.ts` breite Türen, Tore und Fenster, `e2e/starts-hidden.spec.ts` Startplätze, verborgene Gegner und Aufladung, `e2e/foes.spec.ts` Monster im Editor und den Kampfstart aus dem Raum, `e2e/tools.spec.ts` Sichtlinie, Rückgängig, Meilensteine, Monster-Baukasten,
 Vorbereitungs-Check und Papierkorb. `e2e/mobile.spec.ts` prüft auf Handybreite, dass nichts seitlich übersteht,
 kein Titel neben Knöpfe gequetscht wird und Aufklappmenüs im Bild bleiben. Außerdem
 müssen Leiste, Kopfzeile, Fenster und Chat die sicheren Ränder des iPhones einhalten. In GitHub Actions läuft der Job „Browser-Tests“ für jeden neuen Stand einmal; das Image

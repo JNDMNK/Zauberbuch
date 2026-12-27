@@ -17,7 +17,7 @@ export const PIECE_MAX_LINES = 300;
 export const PIECE_MAX_TRAPS = 100;
 export const PIECE_MAX_NOTES = 200;
 /** Vorlagen teilen sich alle Dungeon Master, schwarze Bretter und Briefe gehören dagegen zu einer Geschichte */
-const withoutStory = ({ letters: _l, links: _k, ways: _w, loot: _i, shift: _s, ...p }: MapPlan): MapPlan => ({ ...p, things: p.things.map(({ board: _b, ...t }) => t) });
+const withoutStory = ({ letters: _l, links: _k, ways: _w, loot: _i, shift: _s, foes, ...p }: MapPlan): MapPlan => ({ ...p, things: p.things.map(({ board: _b, ...t }) => t), ...(foes && { foes: foes.map((f) => ({ ...f, combatantId: null })) }) });
 export const roomTemplateSchema = z.object({ name: z.string().trim().min(1).max(60), plan: planPieceSchema.transform(withoutStory) });
 export const roomRenameSchema = roomTemplateSchema.pick({ name: true });
 export type RoomTemplate = z.output<typeof roomTemplateSchema>;
@@ -45,7 +45,7 @@ const pick = <V>(o: Record<string, V>, f: (k: string, v: V) => boolean) => Objec
 type Mark = { x: number; y: number };
 const markIn = (m: Mark, r: PlanRect) => m.x >= r.i && m.y >= r.j && m.x < r.i + r.w && m.y < r.j + r.h;
 /** Fallen und Notizen gemeinsam ändern; ein fehlendes Feld bleibt weg (die Karte behält dann ihre) */
-const marks = (p: MapPlan, f: <T extends Mark>(l: T[]) => T[]): Partial<MapPlan> => ({ ...(p.traps && { traps: f(p.traps) }), ...(p.notes && { notes: f(p.notes) }), ...(p.letters && { letters: f(p.letters) }), ...(p.starts && { starts: f(p.starts) }), ...(p.skies && { skies: f(p.skies) }), ...(p.ways && { ways: f(p.ways) }) });
+const marks = (p: MapPlan, f: <T extends Mark>(l: T[]) => T[]): Partial<MapPlan> => ({ ...(p.traps && { traps: f(p.traps) }), ...(p.notes && { notes: f(p.notes) }), ...(p.letters && { letters: f(p.letters) }), ...(p.starts && { starts: f(p.starts) }), ...(p.foes && { foes: f(p.foes) }), ...(p.skies && { skies: f(p.skies) }), ...(p.ways && { ways: f(p.ways) }) });
 
 /** Was ein Hebel schaltet, steht als Kennung darin. Wohin eine Kante, eine schräge Mauer oder ein Licht umzieht; null = gehört nicht dazu */
 type Moves = { edge: (k: string) => string | null; seg: (l: Seg) => (Seg & { swap: boolean }) | null; light: (id: string) => string | null };
@@ -173,6 +173,7 @@ export function mergeLive(before: MapPlan, edited: MapPlan, live: MapPlan): MapP
     notes: merge(before.notes, edited.notes, live.notes),
     letters: merge(before.letters, edited.letters, live.letters),
     starts: merge(before.starts, edited.starts, live.starts),
+    foes: merge(before.foes, edited.foes, live.foes),
     skies: merge(before.skies, edited.skies, live.skies),
     ways: merge(before.ways, edited.ways, live.ways),
     links: mergeMarks(before.links ?? [], edited.links ?? [], live.links ?? []),
@@ -308,7 +309,7 @@ export function pastePiece(p: MapPlan, piece: MapPlan, i0: number, j0: number, k
   const ids = new Map(piece.things.map((t) => [t.id, keepIds ? t.id : newThingId()]));
   const to: Moves = { edge: (k) => shiftEdge(k, i0, j0), seg: (l) => ({ ...shiftSeg(l, i0, j0), swap: false }), light: (id) => ids.get(id) ?? null };
   const placed = <T extends Mark & { id: string }>(l: T[] = []) => l.map((m) => ({ ...m, id: keepIds ? m.id : `m${newThingId()}`, x: m.x + i0, y: m.y + j0 }));
-  const traps = placed(piece.traps).map((m) => (keepIds ? m : { ...m, armed: true })), notes = placed(piece.notes), letters = placed(piece.letters), starts = placed(piece.starts), skies = placed(piece.skies);
+  const traps = placed(piece.traps).map((m) => (keepIds ? m : { ...m, armed: true })), notes = placed(piece.notes), letters = placed(piece.letters), starts = placed(piece.starts), foes = placed(piece.foes).map((m) => (keepIds ? m : { ...m, combatantId: null })), skies = placed(piece.skies);
   // ganz überbaute Räume ohne Dach gibt es nicht mehr
   const buriedSkies = new Set(skiesWithin(p, { i: i0, j: j0, w: piece.cols, h: piece.rows }).filter((s) => solid(Math.floor(s.x) - i0, Math.floor(s.y) - j0)));
   // wie bei Treppen: verschoben behält ein Übergang sein Ziel, eine Kopie bekommt keinen
@@ -330,6 +331,7 @@ export function pastePiece(p: MapPlan, piece: MapPlan, i0: number, j0: number, k
     ...(letters.length ? { letters: [...(p.letters ?? []), ...letters] } : {}),
     ...(ways.length ? { ways: [...(p.ways ?? []), ...ways] } : {}),
     ...(starts.length ? { starts: [...(p.starts ?? []), ...starts] } : {}),
+    ...(foes.length ? { foes: [...(p.foes ?? []), ...foes] } : {}),
     ...(p.skies || skies.length ? { skies: [...(p.skies ?? []).filter((s) => !buriedSkies.has(s)), ...skies] } : {}),
     // für Türen des Stücks gilt sein Schloss
     ...(p.locked || piece.locked ? { locked: [...(p.locked ?? []).filter((id) => !doors.has(id)), ...(piece.locked ?? []).map((id) => moveTarget(id, to)!)] } : {}),

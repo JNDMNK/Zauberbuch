@@ -5,6 +5,7 @@ import type { MapPlan } from './mapPlan';
 import type { Relief } from './relief';
 import type { MapGlow, MapNature } from './mood';
 import type { LetterKind } from './letters';
+import type { MapFoe } from './foes';
 
 /**
  * Karten je Geschichte: Bild (aus den DM-Notizen hochgeladen), Markierungen und Nebel des Krieges als Raster
@@ -355,6 +356,8 @@ export interface StoryMapDto {
   notes: MapNote[];
   /** Startplätze für den Kampf – nur für den DM */
   starts: MapStart[];
+  /** beim Bauen aufgestellte Monster – nur für den DM */
+  foes: MapFoe[];
   /** Briefe und Zettel (Spieler: nur im aufgedeckten Bereich, ohne Überschrift) */
   letters: MapLetterDto[];
   /** verbundene Hebel (Spieler: nur solche, die sie umlegen dürfen, im aufgedeckten Bereich) */

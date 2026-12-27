@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as
 import { useTranslation } from 'react-i18next';
 import { Bomb, Flag, VenetianMask, Mail, Package, StickyNote, Sun, BrickWall, Brush, CircleUser, DoorClosed, DoorOpen, Eraser, Fence, Grid3x3, Lock, Ruler, Eye, EyeOff, Hand, Hammer, MapPin, Minus, ScanEye, Plus, Presentation, Pencil, Radio, Signpost, Mountain, Flame, Pin, Users, Scan, Settings2, Shapes, Trash2, X } from 'lucide-react';
 import { useLiveEvent, useLiveEventRaw } from '../../hooks/useLiveEvents';
-import { derivePlan, isPlanPart, MAX_MAP_LETTERS, MAX_STARTS, START_SIDES, type StartSide, type MapLetter, MAP_COLORS, METERS_PER_CELL, gridDistance, cellAt, cellIndexAt, findRooms, toCell, decodeFog, encodeFog, gridOf, snapToGrid, reachableCells, reliefOf, templateCells, templateOrigin, templatePath, tokenCells, tokenDistanceM, TEMPLATE_SHAPES, TEMPLATE_DEFAULT_SIZE, spellArea, spellRangeMeters, type TemplateShape, type MapGrid, type MapMarker, type MapToken, type MapWall, type MapBoardDto, type MapLeverDto, type MapLink, type MapTrap, type MapNote, type DisplaySettingsDto, type DisplayState, type Condition, type StoryMapDto } from '@zauberbuch/shared';
+import { foeGroups, derivePlan, isPlanPart, MAX_MAP_LETTERS, MAX_STARTS, START_SIDES, type StartSide, type MapLetter, MAP_COLORS, METERS_PER_CELL, gridDistance, cellAt, cellRect, cellIndexAt, findRooms, toCell, decodeFog, encodeFog, gridOf, snapToGrid, reachableCells, reliefOf, templateCells, templateOrigin, templatePath, tokenCells, tokenDistanceM, TEMPLATE_SHAPES, TEMPLATE_DEFAULT_SIZE, spellArea, spellRangeMeters, type TemplateShape, type MapGrid, type MapMarker, type MapToken, type MapWall, type MapBoardDto, type MapLeverDto, type MapLink, type MapTrap, type MapNote, type DisplaySettingsDto, type DisplayState, type Condition, type StoryMapDto } from '@zauberbuch/shared';
 import { api } from '../../lib/api';
 import { errorMessage } from '../../lib/errors';
 import { useToast } from '../../context/ToastContext';
@@ -12,6 +12,8 @@ import { DropdownMenu as MapMenu, MENU_ITEM } from '../DropdownMenu';
 import { screenWidth, withWidth } from '../../lib/imageSize';
 import { gridBoxStyle } from './gridStyle';
 import { DmFog } from './SightFog';
+import { useNavigate } from 'react-router-dom';
+import { FoeStart } from './FoeStart';
 import { HazardBox } from './HazardBox';
 import { MapPopover } from './MapPopover';
 import { LiquidLayer } from './LiquidLayer';
@@ -19,7 +21,7 @@ import { MoodLayer } from './MoodLayer';
 import { useStoredFlag } from '../../hooks/useStoredFlag';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { CONDITION_ICONS } from './conditionIcons';
-import { LeversLayer, LightsLayer, LinkDialog, LinksLayer, NoteDialog, NotesLayer, PinDialog, PinsLayer, type PinDraft, SharedTemplates, StartsLayer, TemplateShapes, TerrainOverlay, TrapDialog, TrapsLayer } from './MapLayers';
+import { LeversLayer, LightsLayer, LinkDialog, LinksLayer, NoteDialog, NotesLayer, PinDialog, PinsLayer, type PinDraft, SharedTemplates, FoesLayer, StartsLayer, TemplateShapes, TerrainOverlay, TrapDialog, TrapsLayer } from './MapLayers';
 import { ContainerDialog, ContainersLayer, newContainer, showContainer, useContainers, type EditContainer } from './Containers';
 import { LettersLayer } from '../letters/LettersLayer';
 import { PlaceLetterDialog } from '../letters/LetterForms';
@@ -666,6 +668,28 @@ export function MapViewer({
     e.currentTarget.setPointerCapture(e.pointerId);
     setDrag({ id: tk.id, x: tk.x, y: tk.y, moved: false });
   };
+  // ---- beim Bauen aufgestellte Monster: Tipp auf den Raum öffnet das Fenster zum Starten
+  const navigate = useNavigate();
+  const foes = useMemo(() => (manage && !display ? foeGroups({ ...g, walls: map.walls, foes: map.foes, notes: map.notes }) : null), [manage, display, g, map.walls, map.foes, map.notes]);
+  const [foeOpen, setFoeOpen] = useState<string | null>(null);
+  const foeGroup = foeOpen ? foes?.groups.find((x) => x.foes.some((f) => f.id === foeOpen)) : undefined;
+  const foeBox = useMemo(() => {
+    if (!foeGroup || !foes?.rooms) return null;
+    const cells: { i: number; j: number }[] = [];
+    if (foeGroup.room !== null) foes.rooms.cells.forEach((r, n) => r === foeGroup.room && cells.push({ i: n % map.cols, j: Math.floor(n / map.cols) }));
+    // im Freien: um die Figuren, große ganz
+    else for (const f of foeGroup.foes) for (const s of [-1, 1]) cells.push(cellAt(g, f.x + (s * (f.size - 1) * g.cell) / 2, f.y + (s * (f.size - 1) * g.cell) / g.aspect / 2) ?? cellAt(g, f.x, f.y) ?? { i: 0, j: 0 });
+    const is = cells.map((c) => c.i), js = cells.map((c) => c.j);
+    const a = cellRect(g, Math.min(...is), Math.min(...js)), b = cellRect(g, Math.max(...is), Math.max(...js));
+    return { x: a.x0, y: a.y0, w: b.x1 - a.x0, h: b.y1 - a.y0 };
+  }, [foeGroup, foes, g, map.cols]);
+  const roomTap = (e: { target: EventTarget; clientX: number; clientY: number }) => {
+    if (tool !== 'view' || !foes?.rooms || (e.target as HTMLElement).closest('button,a,input,[role=dialog]')) return;
+    const p = relPos(e.clientX, e.clientY), c = cellAt(g, p.x, p.y);
+    const room = c && foes.rooms.cells[c.j * map.cols + c.i];
+    const hit = foes.groups.find((x) => x.room !== null && x.room === room);
+    if (hit) setFoeOpen(hit.foes[0].id);
+  };
   /** Handy: Namen der Figuren nur beim Antippen (sonst überlappen die Schilder auf kleinen Karten) */
   const [peek, setPeek] = useState<string | null>(null);
   const peekTimer = useRef<number | undefined>(undefined);
@@ -1172,6 +1196,7 @@ export function MapViewer({
       <div ref={scroller} data-map-scroll="" className={display ? '' : `overflow-auto rounded-lg border border-parchment-400/60 bg-black/5 dark:border-night-700 ${tall ? 'sm:pt-14' : ''}`} style={display ? undefined : { maxHeight: maxH }}>
         <div
           ref={stage}
+          onClick={roomTap}
           className={`relative select-none ${display || fit || zoom < 1 ? 'mx-auto' : ''}`}
           style={{ width: display ? `min(100%, calc(${fitHeight} / ${imgAspect || 0.66}))` : fit ? `min(100%, calc((${maxH} - ${tall ? TALL_PAD : '0px'} - 2px) / ${imgAspect || 0.66}))` : `${zoom * 100}%` }}
         >
@@ -1316,6 +1341,23 @@ export function MapViewer({
           {!display && <ContainersLayer map={map} list={chests.list} manage={manage} active={tool === 'view' || tool === 'container'} editing={manage && tool === 'container'} onOpen={(c) => (manage ? setChestEdit(c) : showContainer(c.id))} onMoved={chests.reload} />}
           {/* im Kampf stehen dort schon die Figuren */}
           {manage && !display && !battle && <StartsLayer map={map} className={tool === 'start' ? '' : 'opacity-50'} />}
+          {foes && map.foes.length > 0 && <FoesLayer map={map} picked={foeGroup && new Set(foeGroup.foes.map((f) => f.id))} onOpen={tool === 'view' ? setFoeOpen : undefined} />}
+          {foeGroup && foeBox && (
+            <div className="pointer-events-none absolute z-[3] rounded border-2 border-dashed border-amber-300 bg-amber-300/15" style={{ left: `${foeBox.x * 100}%`, top: `${foeBox.y * 100}%`, width: `${foeBox.w * 100}%`, height: `${foeBox.h * 100}%` }}>
+              <MapPopover beside label={foeGroup.title || t(foeGroup.room === null ? 'maps.foe.here' : 'maps.foe.inRoom')} gap={8} className="w-72" onClose={() => setFoeOpen(null)}>
+                <FoeStart
+                  key={foeOpen}
+                  mapId={map.id}
+                  group={foeGroup}
+                  encounterId={encounterId}
+                  onStarted={(r) => {
+                    setFoeOpen(null);
+                    if (r.encounterId !== encounterId) navigate(storyId ? `/dm/${storyId}/combat/${r.encounterId}` : `/combat/${r.encounterId}`);
+                  }}
+                />
+              </MapPopover>
+            </div>
+          )}
           {manage && !display && <TrapsLayer map={map} editing={tool === 'trap'} onEdit={setTrapEdit} />}
           {manage && !display && <NotesLayer map={map} editing={tool === 'note'} onEdit={setNoteEdit} />}
           {manage && !display && <LightsLayer map={map} editing={tool === 'light'} onToggle={(l) => void save({ lights: map.lights.map((x) => (x.id === l.id ? { ...x, on: !x.on } : x)) })} onRemove={(l) => void save({ lights: map.lights.filter((x) => x.id !== l.id) })} />}

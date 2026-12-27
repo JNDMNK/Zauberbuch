@@ -30,6 +30,7 @@ import type {
   DmNoteShareInput,
   DmNoteVersionDto,
   AddMonsterInput,
+  StartFoesResult,
   CatalogItemDto,
   CatalogItemInput,
   CharacterItemsDto,
@@ -387,6 +388,8 @@ export const api = {
   importBoard: (file: unknown) => request<BoardImportResult>('POST', '/api/board/import', file),
 
   // Kampfhilfe
+  runningEncounters: (mapId: string) => request<{ encounters: { id: string; name: string }[] }>('GET', `/api/combat/maps/${mapId}/running`),
+  startFoes: (mapId: string, input: { foeIds: string[]; encounterId: string | null }) => request<StartFoesResult>('POST', `/api/combat/maps/${mapId}/foes`, input),
   encounters: () => request<{ encounters: EncounterSummaryDto[] }>('GET', '/api/combat/encounters'),
   combatActive: () => request<{ count: number }>('GET', '/api/combat/active'),
   encounter: (id: string, signal?: AbortSignal) => request<{ encounter: EncounterDto }>('GET', `/api/combat/encounters/${id}`, undefined, signal),

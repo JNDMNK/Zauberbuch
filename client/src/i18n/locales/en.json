@@ -571,7 +571,9 @@
     "letter_have": "This character already has the letter.",
     "letter_empty": "Write some text or choose an image.",
     "map_plan_size": "The map has a different size by now. Reload the page, your draft is kept.",
-    "too_many_clocks": "At most 30 clocks per story."
+    "too_many_clocks": "At most 30 clocks per story.",
+    "foes_gone": "These monsters are already fighting.",
+    "foes_missing": "The stat blocks of these monsters no longer exist. Replace them in the map editor."
   },
   "damageType": {
     "acid": "Acid",
@@ -3333,7 +3335,8 @@
         "letter": "Tap a table, a notice board or any other spot to place a letter or note there. Tap it to edit, drag to move it. Players can read it from close by.",
         "party": "Tap squares where the party and its allies start. Tap again to remove a place, drag to move it. A fight on this map puts its tokens here; only you see the places.",
         "foe": "Tap squares where the enemies start. Tap again to remove a place, drag to move it. A fight on this map puts its tokens here; only you see the places.",
-        "way": "Tap a spot that leads to another map, such as the end of a road or a town gate. Tap a transition or stairs to set the target, drag a transition to move it."
+        "way": "Tap a spot that leads to another map, such as the end of a road or a town gate. Tap a transition or stairs to set the target, drag a transition to move it.",
+        "monster": "Tap squares to place the chosen monster there. Tap again to remove it, drag to move it. Later you start the fight on the map with one click on the room. Players see nothing before that."
       },
       "marksFull": "A map cannot hold any more.",
       "heightMode": "Height or way up",
@@ -3412,7 +3415,9 @@
         "loot_one": "{{count}} filled container",
         "loot_other": "{{count}} filled containers",
         "starts_one": "{{count}} start place",
-        "starts_other": "{{count}} start places"
+        "starts_other": "{{count}} start places",
+        "foes_one": "{{count}} monster",
+        "foes_other": "{{count}} monsters"
       },
       "leaveTitle": "Save changes?",
       "leaveText": "The map has changes that are not saved yet.",
@@ -4071,7 +4076,9 @@
           "starts_one": "{{count}} start place",
           "starts_other": "{{count}} start places",
           "ways_one": "{{count}} transition",
-          "ways_other": "{{count}} transitions"
+          "ways_other": "{{count}} transitions",
+          "foes_one": "{{count}} monster",
+          "foes_other": "{{count}} monsters"
         }
       },
       "draft": {
@@ -4172,7 +4179,8 @@
           "letter": "note mail",
           "way": "exit target map travel",
           "party": "players heroes start",
-          "foe": "monster start"
+          "foe": "monster start",
+          "monster": "enemy fight encounter bestiary"
         }
       },
       "quick": {
@@ -4243,7 +4251,31 @@
       "full": "No more start places fit on one map."
     },
     "editInBuilder": "Rebuild in the map editor",
-    "editInBuilderHint": "Walls, doors, roof, terrain, transitions, start places"
+    "editInBuilderHint": "Walls, doors, roof, terrain, transitions, start places, monsters",
+    "foe": {
+      "monster": "Monster",
+      "waiting": "Waiting monster",
+      "hidden": "hidden",
+      "hide": "Hidden",
+      "hiddenHint": "Starts hidden: players only see it in the fight once you reveal it.",
+      "cr": "CR",
+      "inRoom": "Enemies in this room",
+      "here": "Enemies here",
+      "start": "Start fight",
+      "startNew": "Start a new fight",
+      "join": "Add to: {{name}}",
+      "startHint": "The party joins, the map becomes visible to players, and they roll initiative.",
+      "joinHint": "“Add to” brings the monsters into the fight already running on this map.",
+      "started_one": "Fight started, {{count}} monster is in place.",
+      "started_other": "Fight started, {{count}} monsters are in place.",
+      "joined_one": "{{count}} monster joins the fight.",
+      "joined_other": "{{count}} monsters join the fight.",
+      "missing": "Not found in the monster database: {{names}}. Replace them in the map editor.",
+      "occupied": "There is already a monster here.",
+      "used": "Has already fought and no longer waits on the map.",
+      "again": "Put back",
+      "search": "Search monsters"
+    }
   },
   "recap": {
     "button": "Session recap",
