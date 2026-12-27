@@ -3324,7 +3324,8 @@
         "place": "Übergänge, Startplätze",
         "erase": "Radierer",
         "select": "Bereich",
-        "roof": "Dach"
+        "roof": "Dach",
+        "scatter": "Bäume und Felsen verstreuen"
       },
       "hints": {
         "room": "Ziehe ein Rechteck auf: Boden und Mauern entstehen zusammen.",
@@ -3335,7 +3336,9 @@
         "erase": "Entfernt, was du zuerst triffst: Falle, Notiz, Brief, Startplatz, Übergang, Objekt, Mauer, Aufgang oder Boden samt Höhe.",
         "select": "Ziehe einen Rahmen um ein Stück der Karte oder setze eine Vorlage ein.",
         "roof": "Tippe in ein Gebäude, um sein Dach auszuschalten: Dann fallen Tageslicht, Regen und Schnee hinein. Noch ein Tipp setzt das Dach wieder drauf. Rot = mit Dach, Sonne = ohne.",
-        "pick": "Tippe eine Tür, eine Mauer, einen Raum oder ein Objekt an, um es zu ändern. Noch ein Tipp wählt, was darunter liegt. Ausgewähltes lässt sich ziehen, sonst verschiebt Ziehen die Karte."
+        "pick": "Tippe eine Tür, eine Mauer, einen Raum oder ein Objekt an, um es zu ändern. Noch ein Tipp wählt, was darunter liegt. Ausgewähltes lässt sich ziehen, sonst verschiebt Ziehen die Karte.",
+        "scatter": "Male über die Karte: Bäume, Büsche und Felsen verteilen sich zufällig. Mauern, Türen, Aufgänge und vorhandene Objekte bleiben frei. Noch einmal darüber macht es dichter.",
+        "unscatter": "Male über die Karte: Bäume, Büsche, Felsen und Blumen verschwinden, alles andere bleibt stehen."
       },
       "markHints": {
         "trap": "Tippe auf ein Feld, um dort eine Falle zu legen. Ein Tipp auf eine Falle bearbeitet sie, Ziehen verschiebt sie. Nur du siehst sie.",
@@ -4025,21 +4028,6 @@
           "mountain": "Gebirge"
         }
       },
-      "dungeon": {
-        "title": "Dungeon auswürfeln",
-        "hint": "Räume, Gänge und Türen entstehen von selbst",
-        "style": "Stil",
-        "styles": {
-          "dungeon": "Verlies",
-          "crypt": "Gruft",
-          "sewer": "Kanalisation",
-          "cave": "Höhle"
-        },
-        "useRooms": "Raumvorlagen einbauen",
-        "preview": "Vorschau des Dungeons",
-        "again": "Neu würfeln",
-        "take": "Im Editor öffnen"
-      },
       "hazardFloor": "Wer hier hineingerät oder seinen Zug beginnt, löst bei dir einen Schadensvorschlag aus. Bewegung kostet doppelt.",
       "hazardDamage": {
         "lava": "Schaden durch Lava",
@@ -4118,7 +4106,9 @@
         "room": "Raum bauen",
         "roof": "Dach",
         "floor": "Boden",
-        "height": "Höhe"
+        "height": "Höhe",
+        "thing": "Aufstellen",
+        "scatter": "Verstreuen"
       },
       "modeKind": "Was tun",
       "help": "Hilfe",
@@ -4188,13 +4178,78 @@
           "way": "ausgang ziel karte reise",
           "party": "spieler helden start",
           "foe": "monster start",
-          "monster": "gegner kampf begegnung bestiarium"
+          "monster": "gegner kampf begegnung bestiarium",
+          "scatter": "pinsel wald bäume büsche felsen wiese natur streuen"
         }
       },
       "quick": {
         "label": "Favoriten und zuletzt benutzt",
         "add": "Zu den Favoriten: {{name}}",
         "remove": "Aus den Favoriten: {{name}}"
+      },
+      "roll": {
+        "title": "Karte auswürfeln",
+        "hint": "Dungeon, Wildnis oder Dorf entsteht von selbst",
+        "kind": "Was entstehen soll",
+        "kinds": {
+          "dungeon": "Dungeon",
+          "wild": "Wildnis",
+          "village": "Dorf"
+        },
+        "style": "Stil",
+        "styles": {
+          "dungeon": {
+            "dungeon": "Verlies",
+            "crypt": "Gruft",
+            "sewer": "Kanalisation",
+            "cave": "Höhle"
+          },
+          "wild": {
+            "forest": "Wald",
+            "autumn": "Herbstwald",
+            "mountain": "Gebirge",
+            "swamp": "Sumpf",
+            "snow": "Schneeland",
+            "desert": "Wüste"
+          },
+          "village": {
+            "farm": "Bauerndorf",
+            "fishing": "Fischerdorf",
+            "snow": "Schneedorf",
+            "desert": "Wüstendorf"
+          }
+        },
+        "trail": "Weg",
+        "river": "Fluss",
+        "palisade": "Palisade mit Toren",
+        "useRooms": "Raumvorlagen einbauen",
+        "preview": "Vorschau der Karte",
+        "again": "Neu würfeln",
+        "take": "Im Editor öffnen"
+      },
+      "scatter": {
+        "what": "Was gestreut wird",
+        "kinds": {
+          "leafy": "Laubbäume",
+          "autumn": "Herbstbäume",
+          "pines": "Nadelbäume",
+          "dead": "Kahle Bäume",
+          "warm": "Palmen & Kakteen",
+          "bushes": "Büsche & Farne",
+          "rocks": "Felsen",
+          "flowers": "Blumen & Pilze"
+        },
+        "density": "Bewuchs",
+        "densities": {
+          "loose": "Locker",
+          "normal": "Mittel",
+          "dense": "Dicht"
+        },
+        "action": "Streuen oder entfernen",
+        "add": "Streuen",
+        "remove": "Entfernen",
+        "nothing": "Hier wächst nichts. Der Pinsel streut nur auf freie Naturböden wie Gras, Erde, Sand, Schnee oder Fels, Blumen auch auf flaches Wasser.",
+        "pick": "Wähle zuerst, was gestreut werden soll."
       }
     },
     "container": {

@@ -1,5 +1,17 @@
 [
   {
+    "version": "2.20.0",
+    "date": "2026-12-27",
+    "de": [
+      "Neue Karte: auch Wildnis und Dörfer mit eingerichteten Häusern auswürfeln",
+      "Karten-Editor: Pinsel „Verstreuen“ verteilt Bäume, Büsche und Felsen"
+    ],
+    "en": [
+      "New map: also roll wilderness and villages with furnished houses",
+      "Map editor: the “Scatter” brush spreads trees, bushes and rocks"
+    ]
+  },
+  {
     "version": "2.19.0",
     "date": "2026-12-27",
     "de": [

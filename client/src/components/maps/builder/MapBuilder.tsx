@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, BrickWall, Check, ChevronDown, ChevronUp, CircleHelp, SquareRoundCorner, Crown, DoorClosed, DoorOpen, Eraser, Fence, Joystick, Lightbulb, Lock, Maximize, Minus, Moon, MousePointer2, Paintbrush, Pencil, Play, Plus, Redo2, RotateCw, Save, Scaling, Search, Sofa, SquareDashed, Sun, Trash2, Undo2, X } from 'lucide-react';
-import { MAX_FOES, foeSpot, sizeToCells, type MapFoe, type MonsterTemplateDto, closeOpening, openingNear, paintRoom, restyleRoom, restyleWall, roomNear, wallNear, MAX_SKIES, keepSkies, planRooms, roofTarget, roomArea, toggleRoof, containerEmpty, planContainers, planDoors, setLoot, tidyLocks, setLock, toggleLock, MAX_MAP_LETTERS, MAX_STARTS, type StartSide, dragThing, type MapLetter, planBoards, setBoard, type QuestBoardDto, MAX_LINKS, arrivesAt, planPassages, setLink, wayPassage, type PlanWay, type StoryMapDto, PIECE_MAX_LINES, PIECE_MAX_NOTES, PIECE_MAX_THINGS, PIECE_MAX_TRAPS, clampPiece, clearPiece, cutPiece, movePiece, pastePiece, pieceFits, rotatePiece, type PlanRect, type RoomTemplateDto, FLOORS, MAX_HEIGHT, RAMP_KINDS, cliffNear, heightAt, levelOf, leverTargets, planLevers, planRelief, pullLever, setLever, toggleTarget, type MapNote, type MapTrap, setHeight, setRamp, type RampKind, WALL_STYLE_KEYS, seeThrough, addThing, addWall, addRoom, changeThing, addExplored, computeDaylight, roomShade, computeSightArea, computeVisibility, derivePlan, edgeNear, floorAt, lineLength, lineNear, onLine, ownIdOf, ownType, paintAt, paintFloor, parseEdge, planGrid, removeLine, removeThing, setEdges, setOwn, sizeOf, splitMarks, swapOwn, thingAt, thingInfo, tidyPlan, OPENING_WIDTHS, MAX_ROUND, arcEdges, arcNear, arcPoints, cornerNear, setRound, tidyRounds, eraseEdge, holeWidth, openingAt, openingKeys, openingPreview, openings, placeOpening, targetDistance, type WallSpot, type EdgeKind, type Floor, type MapPlan, type MapWall, type WallStyle, type OwnThing, type OwnThingDto, type FogDetail, hazardDice, hazardOfFloor, setHazardDice } from '@zauberbuch/shared';
+import { SCATTER, SCATTER_DENSITY, SCATTER_KINDS, growsOn, scatter, unscatter, type ScatterDensity, type ScatterKind, MAX_FOES, foeSpot, sizeToCells, type MapFoe, type MonsterTemplateDto, closeOpening, openingNear, paintRoom, restyleRoom, restyleWall, roomNear, wallNear, MAX_SKIES, keepSkies, planRooms, roofTarget, roomArea, toggleRoof, containerEmpty, planContainers, planDoors, setLoot, tidyLocks, setLock, toggleLock, MAX_MAP_LETTERS, MAX_STARTS, type StartSide, dragThing, type MapLetter, planBoards, setBoard, type QuestBoardDto, MAX_LINKS, arrivesAt, planPassages, setLink, wayPassage, type PlanWay, type StoryMapDto, PIECE_MAX_LINES, PIECE_MAX_NOTES, PIECE_MAX_THINGS, PIECE_MAX_TRAPS, clampPiece, clearPiece, cutPiece, movePiece, pastePiece, pieceFits, rotatePiece, type PlanRect, type RoomTemplateDto, FLOORS, MAX_HEIGHT, RAMP_KINDS, cliffNear, heightAt, levelOf, leverTargets, planLevers, planRelief, pullLever, setLever, toggleTarget, type MapNote, type MapTrap, setHeight, setRamp, type RampKind, WALL_STYLE_KEYS, seeThrough, addThing, addWall, addRoom, changeThing, addExplored, computeDaylight, roomShade, computeSightArea, computeVisibility, derivePlan, edgeNear, floorAt, lineLength, lineNear, onLine, ownIdOf, ownType, paintAt, paintFloor, parseEdge, planGrid, removeLine, removeThing, setEdges, setOwn, sizeOf, splitMarks, swapOwn, thingAt, thingInfo, tidyPlan, OPENING_WIDTHS, MAX_ROUND, arcEdges, arcNear, arcPoints, cornerNear, setRound, tidyRounds, eraseEdge, holeWidth, openingAt, openingKeys, openingPreview, openings, placeOpening, targetDistance, type WallSpot, type EdgeKind, type Floor, type MapPlan, type MapWall, type WallStyle, type OwnThing, type OwnThingDto, type FogDetail, hazardDice, hazardOfFloor, setHazardDice } from '@zauberbuch/shared';
 import { PlaceLetterDialog, useLetters } from '../../letters/LetterForms';
 import { PlanLetters } from '../../letters/LettersLayer';
 import { LinkDialog, LinksLayer, NoteDialog, NotesLayer, FoesLayer, StartsLayer, TrapDialog, TrapsLayer } from '../MapLayers';
@@ -14,7 +14,7 @@ import { Spinner } from '../../ui';
 import { HazardDamage } from './HazardDamage';
 import { floorSwatch, planImage, renderPlan, wallSwatch } from './paint';
 import { S } from './sketch';
-import { Chips, PickTiles, SearchBox, StarButton, Swatch, ThingPalette, useThingName } from './controls';
+import { Chips, PickTiles, SearchBox, StarButton, Swatch, ThingPalette, ThingSwatch, useThingName } from './controls';
 import { FindResults, type Found } from './FindResults';
 import { MarkPick, OpeningPick, PickFrame, RoomPick, WallPick } from './PickPanel';
 import { FoePalette, FoePick } from './FoePanel';
@@ -34,14 +34,14 @@ import { useLeaveGuard } from '../../../hooks/useLeaveGuard';
 import { dropDraft, storeDraft } from '../../../lib/mapDrafts';
 import { api } from '../../../lib/api';
 
-type Tool = 'pick' | 'select' | 'room' | 'roof' | 'edge' | 'floor' | 'height' | 'thing' | 'mark' | 'place' | 'erase';
+type Tool = 'pick' | 'select' | 'room' | 'roof' | 'edge' | 'floor' | 'height' | 'thing' | 'scatter' | 'mark' | 'place' | 'erase';
 /** Leiste: sechs Gruppen (Tasten 1 bis 6), der erste Eintrag gilt beim Antippen; der Radierer steht neben „Rückgängig“ */
 const GROUPS = [
   ['pick', MousePointer2, ['pick', 'select']],
   ['room', SquareDashed, ['room', 'roof']],
   ['edge', BrickWall, ['edge']],
   ['ground', Paintbrush, ['floor', 'height']],
-  ['thing', Sofa, ['thing']],
+  ['thing', Sofa, ['thing', 'scatter']],
   ['dm', Crown, ['mark', 'place']],
 ] as const satisfies readonly (readonly [string, typeof Crown, readonly Tool[]])[];
 const groupOf = (tool: Tool) => GROUPS.find(([, , l]) => (l as readonly Tool[]).includes(tool));
@@ -62,6 +62,7 @@ type Erased = 'mark' | 'thing' | 'edge' | 'ramp' | 'floor' | null;
 type Gesture =
   | { kind: 'room'; a: Pt; b: Pt }
   | { kind: 'floor' | 'height'; base: MapPlan; last: Pt }
+  | { kind: 'scatter'; base: MapPlan; last: Pt; /** schon bestreute Felder dieses Strichs */ done: Set<number> }
   | { kind: 'ramp'; base: MapPlan; set: RampKind | null }
   | { kind: 'round'; base: MapPlan; set: number | null }
   | { kind: 'wall'; a: Pt; b: Pt; from: Pt }
@@ -119,6 +120,11 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, map
   const [style, setStyle] = useState<WallStyle>('stone');
   const [roomPart, setRoomPart] = useState<'floor' | 'wall'>('floor');
   const [thing, setThing] = useState<string>('table');
+  /** Streupinsel: was er streut, wie dicht und wie breit; clean = nimmt Verstreutes weg */
+  const [kinds, setKinds] = useState<ScatterKind[]>(['leafy', 'bushes', 'rocks']);
+  const [density, setDensity] = useState<ScatterDensity>('normal');
+  const [spread, setSpread] = useState(5);
+  const [clean, setClean] = useState(false);
   const [rot, setRot] = useState(0);
   const [sel, setSel] = useState<string | null>(null);
   /** Hebel, dessen Ziele gerade gewählt werden */
@@ -741,6 +747,9 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, map
           } else if (tool === 'floor' || tool === 'height') {
             const o = Math.floor((brush - 1) / 2);
             frame(Math.floor(hover.x) - o, Math.floor(hover.y) - o, brush, brush);
+          } else if (tool === 'scatter') {
+            const o = (spread - 1) / 2;
+            frame(Math.floor(hover.x) - o, Math.floor(hover.y) - o, spread, spread);
           } else if (tool === 'edge' && edge !== 'wall') {
             const w = edge === 'lock' ? null : wallSpot(plan, hover), door = edge === 'lock' ? doorNear(plan, hover, view.k) : null;
             if (door) (c.strokeStyle = hot, c.lineWidth = 3 * px, c.beginPath(), c.arc(door.x, door.y, Math.max(0.4, 14 * px), 0, 7), c.stroke());
@@ -811,7 +820,7 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, map
       }
     });
     return () => cancelAnimationFrame(id);
-  }, [houses, target, whole, plan, made, view, size, gesture, hover, tool, brush, rise, edge, width, radius, thing, own, rot, sel, lever, targets, wiring, play, visible, seen, hero, walls, area, float, i18n.language]);
+  }, [houses, target, whole, plan, made, view, size, gesture, hover, tool, brush, spread, rise, edge, width, radius, thing, own, rot, sel, lever, targets, wiring, play, visible, seen, hero, walls, area, float, i18n.language]);
 
   // ---- Zeiger
   /** Ecke unter dem Zeiger runden (set = Radius) oder wieder eckig machen (null) */
@@ -835,6 +844,17 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, map
   };
   /** aufgestelltes Monster unter dem Zeiger, wartende vor denen, die schon im Kampf waren */
   const foeAt = (base: MapPlan, p: Pt) => [...(base.foes ?? [])].reverse().sort((a, b) => Number(!!a.combatantId) - Number(!!b.combatantId)).find((m) => Math.max(Math.abs(m.x - p.x), Math.abs(m.y - p.y)) <= m.size / 2);
+  /** Streupinsel: Jedes Feld würfelt je Strich nur einmal, sonst wüchse der Wald beim langsamen Malen zu */
+  const strew = (base: MapPlan, p: Pt, done: Set<number>) => {
+    const o = (spread - 1) / 2, cells: number[] = [];
+    for (let j = Math.max(0, Math.floor(p.y) - o); j <= Math.min(plan.rows - 1, Math.floor(p.y) + o); j++)
+      for (let i = Math.max(0, Math.floor(p.x) - o); i <= Math.min(plan.cols - 1, Math.floor(p.x) + o); i++) {
+        const n = j * plan.cols + i;
+        if (!done.has(n)) (done.add(n), cells.push(n));
+      }
+    if (!cells.length) return base;
+    return clean ? unscatter(base, cells) : scatter(base, cells, kinds, { density: SCATTER_DENSITY[density], r: Math.random });
+  };
   const startAt = (base: MapPlan, p: Pt) => base.starts?.find((m) => Math.floor(m.x) === Math.floor(p.x) && Math.floor(m.y) === Math.floor(p.y));
   /** Falle, Notiz oder Brief unter dem Zeiger, die oberste zuerst */
   const markAt = (base: MapPlan, p: Pt, max = Math.max(0.45, 16 / view!.k)) => [...(base.traps ?? []), ...(base.notes ?? []), ...(base.letters ?? [])].reverse().find((m) => Math.hypot(m.x - p.x, m.y - p.y) <= max);
@@ -908,7 +928,12 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, map
     } else if (tool === 'roof') roofAt(p, whole);
     else if (tool === 'room') setGesture({ kind: 'room', a: clampCell(p), b: clampCell(p) });
     else if (tool === 'floor') (setGesture({ kind: 'floor', base, last: p }), setLive(dab(base, p, 'floor')));
-    else if (tool === 'height' && rise === 'paint') (setGesture({ kind: 'height', base, last: p }), setLive(dab(base, p, 'height')));
+    else if (tool === 'scatter') {
+      if (!clean && !kinds.length) return void toast.error(t('maps.builder.scatter.pick'));
+      const done = new Set<number>();
+      setLive(strew(base, p, done));
+      setGesture({ kind: 'scatter', base, last: p, done });
+    } else if (tool === 'height' && rise === 'paint') (setGesture({ kind: 'height', base, last: p }), setLive(dab(base, p, 'height')));
     else if (tool === 'height') {
       // derselbe Aufgang noch einmal entfernt ihn, Ziehen setzt mehrere nebeneinander
       const k = cliffNear(base, p.x, p.y);
@@ -1027,6 +1052,12 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, map
       for (let k = 1; k <= n; k++) q = dab(q, { x: gesture.last.x + ((p.x - gesture.last.x) * k) / n, y: gesture.last.y + ((p.y - gesture.last.y) * k) / n }, gesture.kind);
       setLive(q);
       setGesture({ ...gesture, last: p });
+    } else if (gesture.kind === 'scatter') {
+      let q = live ?? gesture.base;
+      const n = Math.ceil(Math.hypot(p.x - gesture.last.x, p.y - gesture.last.y)) || 1;
+      for (let k = 1; k <= n; k++) q = strew(q, { x: gesture.last.x + ((p.x - gesture.last.x) * k) / n, y: gesture.last.y + ((p.y - gesture.last.y) * k) / n }, gesture.done);
+      if (q !== live) setLive(q);
+      setGesture({ ...gesture, last: p });
     } else if (gesture.kind === 'erase') {
       const [n, what] = eraseAt(live ?? gesture.base, p, gesture.what);
       if (n !== live) setLive(n);
@@ -1070,6 +1101,11 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, map
       quick.used('wall', style);
       // nur getippt: die Mauer an dieser Stelle bekommt die gewählte Art
       commit(gesture.a.x === b.x && gesture.a.y === b.y ? restyleAt(hist.now, gesture.from, style) : addWall(hist.now, gesture.a, b, style));
+    } else if (gesture.kind === 'scatter') {
+      const next = live ?? gesture.base;
+      commit(next);
+      if (!clean && next.things.length >= PIECE_MAX_THINGS) toast.error(t('maps.builder.marksFull'));
+      else if (!clean && ![...gesture.done].some((n) => growsOn(next, n, kinds))) toast.show(t('maps.builder.scatter.nothing'));
     } else if (live) {
       if (gesture.kind === 'floor') quick.used('floor', floor);
       commit(live);
@@ -1129,7 +1165,7 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, map
   // Besonderheit der gewählten Boden- oder Mauerart steht anstelle der Bedienhilfe, das spart am Handy Platz
   const onFloor = tool === 'floor' || (tool === 'room' && roomPart === 'floor');
   const onWall = (tool === 'edge' && edge === 'wall') || (tool === 'room' && roomPart === 'wall');
-  const hint = rounding ? `roundHints.${rounding}` : onFloor && hazardOfFloor(floor) ? 'hazardFloor' : onFloor && 'hard' in FLOORS[floor] ? 'hardFloor' : onWall && seeThrough(style) ? 'seeThrough' : tool === 'height' && rise !== 'paint' ? `rampHints.${rise}` : tool === 'mark' ? `markHints.${mark}` : tool === 'place' ? `markHints.${spot}` : tool === 'edge' && edge === 'lock' ? 'lockHint' : tool === 'edge' && edge !== 'wall' ? 'openingHint' : tool === 'roof' && !indoor ? 'roofOff' : tool === 'select' && (float || area) ? `area.${float ? 'floatHint' : 'areaHint'}` : `hints.${tool}`;
+  const hint = rounding ? `roundHints.${rounding}` : onFloor && hazardOfFloor(floor) ? 'hazardFloor' : onFloor && 'hard' in FLOORS[floor] ? 'hardFloor' : onWall && seeThrough(style) ? 'seeThrough' : tool === 'height' && rise !== 'paint' ? `rampHints.${rise}` : tool === 'mark' ? `markHints.${mark}` : tool === 'place' ? `markHints.${spot}` : tool === 'edge' && edge === 'lock' ? 'lockHint' : tool === 'edge' && edge !== 'wall' ? 'openingHint' : tool === 'scatter' && clean ? 'hints.unscatter' : tool === 'roof' && !indoor ? 'roofOff' : tool === 'select' && (float || area) ? `area.${float ? 'floatHint' : 'areaHint'}` : `hints.${tool}`;
   const hazard = onFloor ? hazardOfFloor(floor) : null;
   const hazardRow = hazard && <HazardDamage key={`${hazard}:${hazardDice(hist.now, hazard)}`} kind={hazard} value={hazardDice(hist.now, hazard)} onSet={(d) => commit(setHazardDice(hist.now, hazard, d))} />;
   const radiusRow = <Chips row label={t('maps.builder.radius')} icon={<span className="flex shrink-0 items-center gap-1 text-sm font-semibold"><SquareRoundCorner className="h-4 w-4" />{t('maps.builder.radius')}</span>} items={RADII} value={radius} onPick={setRadius} />;
@@ -1234,6 +1270,22 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, map
       </>
     ) : tool === 'place' && spot === 'monster' ? (
       <FoePalette list={monsters} value={monster} hidden={ambush} onPick={(m) => setMonster(m.id)} onHidden={setAmbush} />
+    ) : tool === 'scatter' ? (
+      <>
+        <Chips label={t('maps.builder.scatter.action')} items={[[false, t('maps.builder.scatter.add')], [true, t('maps.builder.scatter.remove')]]} value={clean} onPick={setClean} />
+        {!clean && (
+          <div role="group" aria-label={t('maps.builder.scatter.what')} className="grid shrink-0 grid-cols-2 gap-1.5 pb-1 sm:grid-cols-4 lg:grid-cols-2">
+            {SCATTER_KINDS.map((k) => (
+              <button key={k} type="button" aria-pressed={kinds.includes(k)} onClick={() => setKinds((l) => (l.includes(k) ? l.filter((x) => x !== k) : [...l, k]))} className={`flex min-h-11 items-center gap-2 rounded-lg p-1 text-left text-sm font-semibold leading-tight ${kinds.includes(k) ? 'bg-parchment-800 text-parchment-50 dark:bg-parchment-300 dark:text-ink' : 'bg-parchment-200/70 hover:bg-parchment-200 dark:bg-night-800 dark:hover:bg-night-700'}`}>
+                <span className="shrink-0 overflow-hidden rounded"><ThingSwatch own={own} type={SCATTER[k][0][0]} /></span>
+                {t(`maps.builder.scatter.kinds.${k}`)}
+              </button>
+            ))}
+          </div>
+        )}
+        <Chips label={t('maps.brush')} items={[1, 3, 5, 9].map((n) => [n, `${n} × ${n}`] as const)} value={spread} onPick={setSpread} />
+        {!clean && <Chips label={t('maps.builder.scatter.density')} icon={<span className="shrink-0 text-sm font-semibold">{t('maps.builder.scatter.density')}</span>} items={(['loose', 'normal', 'dense'] as const).map((k) => [k, t(`maps.builder.scatter.densities.${k}`)] as const)} value={density} onPick={setDensity} />}
+      </>
     ) : tool === 'roof' ? (
       <Chips label={t('maps.builder.roofScope')} items={[[true, t('maps.builder.wholeBuilding')], [false, t('maps.builder.oneRoom')]]} value={whole} onPick={setWhole} />
     ) : tool === 'select' ? (
@@ -1263,6 +1315,7 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, map
     : tool === 'height' ? (rise === 'paint' ? `${t('maps.builder.level')} ${level}` : t(`maps.builder.rises.${rise}`))
     : tool === 'edge' ? (edge === 'wall' ? `${edgeName(edge)} · ${styleName(style)}` : edge === 'round' ? `${edgeName(edge)} · ${radius}` : edge === 'lock' ? edgeName(edge) : `${edgeName(edge)} · ${t('maps.builder.pickPanel.width', { count: width })}`)
     : tool === 'thing' ? thingName(thing)
+    : tool === 'scatter' ? `${t(`maps.builder.scatter.${clean ? 'remove' : 'add'}`)} · ${spread} × ${spread}`
     : tool === 'mark' ? t(mark === 'trap' ? 'maps.trap.trap' : mark === 'note' ? 'maps.mapNote.note' : 'letters.letterOrNote')
     : tool === 'place' ? spot === 'monster' ? `${t('maps.foe.monster')}${monster ? ` · ${monsters?.find((x) => x.id === monster)?.name ?? ''}` : ''}` : t(spot === 'way' ? 'maps.link.link' : `maps.start.${spot}`)
     : tool === 'roof' ? `${t('maps.builder.tools.roof')} · ${t(whole ? 'maps.builder.wholeBuilding' : 'maps.builder.oneRoom')}`

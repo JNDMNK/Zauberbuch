@@ -3324,7 +3324,8 @@
         "place": "Transitions, start places",
         "erase": "Eraser",
         "select": "Area",
-        "roof": "Roof"
+        "roof": "Roof",
+        "scatter": "Scatter trees and rocks"
       },
       "hints": {
         "room": "Drag a rectangle: floor and walls appear together.",
@@ -3335,7 +3336,9 @@
         "erase": "Removes whatever you hit first: trap, note, letter, start place, transition, object, wall, way up, or floor with its height.",
         "select": "Drag a frame around part of the map, or place a template.",
         "roof": "Tap a building to switch its roof off: daylight, rain and snow then come in. Tap again to put the roof back. Red = roofed, sun = open.",
-        "pick": "Tap a door, a wall, a room or an object to change it. Tap again to pick what lies beneath. You can drag what is selected; otherwise dragging moves the map."
+        "pick": "Tap a door, a wall, a room or an object to change it. Tap again to pick what lies beneath. You can drag what is selected; otherwise dragging moves the map.",
+        "scatter": "Paint over the map: trees, bushes and rocks spread at random. Walls, doors, ramps and existing objects stay clear. Paint again to make it denser.",
+        "unscatter": "Paint over the map: trees, bushes, rocks and flowers disappear, everything else stays."
       },
       "markHints": {
         "trap": "Tap a square to set a trap there. Tap a trap to edit it, drag to move it. Only you can see it.",
@@ -4025,21 +4028,6 @@
           "mountain": "Mountains"
         }
       },
-      "dungeon": {
-        "title": "Roll a dungeon",
-        "hint": "Rooms, corridors and doors appear by themselves",
-        "style": "Style",
-        "styles": {
-          "dungeon": "Dungeon",
-          "crypt": "Crypt",
-          "sewer": "Sewer",
-          "cave": "Cave"
-        },
-        "useRooms": "Include room templates",
-        "preview": "Dungeon preview",
-        "again": "Roll again",
-        "take": "Open in editor"
-      },
       "hazardFloor": "Anyone who enters or starts their turn here triggers a damage suggestion for you. Movement costs double.",
       "hazardDamage": {
         "lava": "Lava damage",
@@ -4118,7 +4106,9 @@
         "room": "Build room",
         "roof": "Roof",
         "floor": "Floor",
-        "height": "Height"
+        "height": "Height",
+        "thing": "Place",
+        "scatter": "Scatter"
       },
       "modeKind": "What to do",
       "help": "Help",
@@ -4188,13 +4178,78 @@
           "way": "exit target map travel",
           "party": "players heroes start",
           "foe": "monster start",
-          "monster": "enemy fight encounter bestiary"
+          "monster": "enemy fight encounter bestiary",
+          "scatter": "brush forest trees bushes rocks meadow nature"
         }
       },
       "quick": {
         "label": "Favorites and recently used",
         "add": "Add to favorites: {{name}}",
         "remove": "Remove from favorites: {{name}}"
+      },
+      "roll": {
+        "title": "Roll a map",
+        "hint": "A dungeon, wilderness or village appears by itself",
+        "kind": "What to create",
+        "kinds": {
+          "dungeon": "Dungeon",
+          "wild": "Wilderness",
+          "village": "Village"
+        },
+        "style": "Style",
+        "styles": {
+          "dungeon": {
+            "dungeon": "Dungeon",
+            "crypt": "Crypt",
+            "sewer": "Sewer",
+            "cave": "Cave"
+          },
+          "wild": {
+            "forest": "Forest",
+            "autumn": "Autumn forest",
+            "mountain": "Mountains",
+            "swamp": "Swamp",
+            "snow": "Snowfields",
+            "desert": "Desert"
+          },
+          "village": {
+            "farm": "Farming village",
+            "fishing": "Fishing village",
+            "snow": "Snow village",
+            "desert": "Desert village"
+          }
+        },
+        "trail": "Path",
+        "river": "River",
+        "palisade": "Palisade with gates",
+        "useRooms": "Include room templates",
+        "preview": "Map preview",
+        "again": "Roll again",
+        "take": "Open in editor"
+      },
+      "scatter": {
+        "what": "What to scatter",
+        "kinds": {
+          "leafy": "Leafy trees",
+          "autumn": "Autumn trees",
+          "pines": "Pines",
+          "dead": "Bare trees",
+          "warm": "Palms & cacti",
+          "bushes": "Bushes & ferns",
+          "rocks": "Rocks",
+          "flowers": "Flowers & mushrooms"
+        },
+        "density": "Growth",
+        "densities": {
+          "loose": "Sparse",
+          "normal": "Medium",
+          "dense": "Dense"
+        },
+        "action": "Scatter or remove",
+        "add": "Scatter",
+        "remove": "Remove",
+        "nothing": "Nothing grows here. The brush only scatters on free natural ground such as grass, earth, sand, snow or rock, and flowers on shallow water too.",
+        "pick": "First choose what to scatter."
       }
     },
     "container": {
