@@ -102,3 +102,13 @@ export async function find(page: Page, q: string, name: string) {
   await page.getByLabel('Werkzeug, Boden, Objekt suchen').fill(q);
   await page.getByRole('group', { name: 'Treffer' }).getByRole('button', { name, exact: true }).first().click();
 }
+
+/** DM-Kampfansicht: schmale Zeile eines Teilnehmers aufklappen, falls sie noch zu ist */
+export async function openRow(page: Page, name: string) {
+  const card = page.getByRole('article', { name, exact: true });
+  await expect(card).toBeVisible();
+  const closed = card.locator('button[title="Karte aufklappen"]');
+  if (await closed.count()) await closed.click();
+  await expect(closed).toHaveCount(0);
+  return card;
+}

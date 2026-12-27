@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { StoryMapDto } from '@zauberbuch/shared';
-import { ADMIN, call, loggedIn, login, storyWithPlayer, unique, tool } from './helpers';
+import { ADMIN, call, loggedIn, login, openRow, storyWithPlayer, unique, tool } from './helpers';
 
 /** Startplätze im Editor, verborgene Gegner und Aufladung im Kampf */
 const shot = (page: Page, name: string) => (process.env.SHOTS ? page.screenshot({ path: `${process.env.SHOTS}/${name}.png` }) : undefined);
@@ -65,13 +65,14 @@ test('Gruft: Startplätze ändern, Kampf stellt auf, Hinterhalt aufdecken, Feuer
   await page.getByText('Verborgen starten').click();
   await shot(page, 'dialog');
   await page.getByRole('dialog').getByRole('button', { name: 'Hinzufügen', exact: true }).click();
+  for (const n of ['Ghul 1', 'Ghul 2']) await openRow(page, n);
   await expect(page.getByTestId('reveal')).toHaveCount(2);
 
   await p.goto(`/combat/${encounter.id}`);
   await expect(p.getByRole('article', { name: 'Junger Drache' })).toBeVisible();
   await expect(p.getByText('Ghul')).toHaveCount(0);
 
-  const dragon = page.getByRole('article', { name: 'Junger Drache' });
+  const dragon = await openRow(page, 'Junger Drache');
   await dragon.getByRole('button', { name: 'Feueratem: 1 von 1 übrig' }).click();
   await expect(dragon.getByRole('button', { name: 'Feueratem: 0 von 1 übrig' })).toBeVisible();
   await shot(page, 'kampf');
@@ -93,12 +94,6 @@ test('Gruft: Startplätze ändern, Kampf stellt auf, Hinterhalt aufdecken, Feuer
     await shot(page, 'verborgen');
   }
 
-  // im laufenden Kampf sind alle anderen schmale Zeilen: aufklappen, dann aufdecken
-  for (const n of [1, 2]) {
-    const row = page.getByTestId('combat-rows').getByRole('article', { name: `Ghul ${n}` }).locator('button[aria-expanded=false]').first();
-    if ((await row.count()) && !(await page.getByRole('article', { name: `Ghul ${n}` }).getByTestId('reveal').count())) await row.click();
-  }
-  await expect(page.getByTestId('reveal')).toHaveCount(2);
   await page.getByTestId('reveal').first().click();
   await expect(page.getByTestId('reveal')).toHaveCount(1);
   await expect(p.getByRole('article', { name: /Ghul/ })).toHaveCount(1);

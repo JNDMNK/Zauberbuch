@@ -189,9 +189,9 @@ export function EncounterPage() {
 
   /** laufender Kampf aus Sicht des DM: wer am Zug ist steht oben, alle anderen als schmale Zeilen */
   const running = enc?.canManage && !enc.ended ? (enc.combatants.find((c) => c.id === enc.turnCombatantId) ?? null) : null;
-  /** alle außer dem am Zug: ab dem Nächsten in der Reihenfolge (oder alphabetisch), besiegte Monster zuletzt */
+  /** Zeilen des DM: alle außer dem am Zug, ab dem Nächsten in der Reihenfolge (oder alphabetisch), besiegte Monster zuletzt */
   const others = useMemo(() => {
-    if (!running) return [];
+    if (!running) return sorted;
     const at = sorted.indexOf(running);
     const list = sort === 'alpha' ? sorted.filter((c) => c !== running) : [...sorted.slice(at + 1), ...sorted.slice(0, at)];
     const defeated = (c: CombatantDto) => c.kind !== 'character' && c.status === 'down';
@@ -428,6 +428,7 @@ export function EncounterPage() {
     }
   };
 
+  const rowsTitle = t(!running ? 'combat.row.all' : sort === 'alpha' ? 'combat.row.others' : 'combat.row.next');
   const fullCard = (c: CombatantDto, onCollapse?: () => void) => (
     <CombatantCard
       key={c.id}
@@ -874,17 +875,20 @@ export function EncounterPage() {
       )}
       {linkedMap && mapState === 'ok' && view === 'map' ? null : sorted.length === 0 ? (
         <p className="parchment p-8 text-center text-parchment-700 dark:text-parchment-400">{manage ? t('combat.emptyEditor') : t('combat.emptyUser')}</p>
-      ) : running ? (
-        <div className={`grid min-w-0 grid-cols-[minmax(0,1fr)] items-start gap-4 pt-2 ${linkedMap && mapState === 'ok' && view === 'split' ? '' : 'lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]'}`}>
-          <div ref={activeBox} className="min-w-0 scroll-mt-[calc(8rem+var(--sat))]" data-testid="active-combatant">
-            {fullCard(running)}
-          </div>
+      ) : manage ? (
+        <div className={`grid min-w-0 grid-cols-[minmax(0,1fr)] items-start gap-4 pt-2 ${!running || (linkedMap && mapState === 'ok' && view === 'split') ? '' : 'lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]'}`}>
+          {running && (
+            <div ref={activeBox} className="min-w-0 scroll-mt-[calc(8rem+var(--sat))]" data-testid="active-combatant">
+              {fullCard(running)}
+            </div>
+          )}
           {others.length > 0 && (
-            <section className="min-w-0 space-y-1.5" aria-label={t(sort === 'alpha' ? 'combat.row.others' : 'combat.row.next')}>
-              <h2 className="sheet-label">{t(sort === 'alpha' ? 'combat.row.others' : 'combat.row.next')}</h2>
-              <ol className="space-y-1.5" data-testid="combat-rows">
+            <section className="min-w-0 space-y-1.5" aria-label={rowsTitle}>
+              <h2 className={running ? 'sheet-label' : 'sr-only'}>{rowsTitle}</h2>
+              {/* vor dem Start und nach dem Ende ohne Karte zweispaltig */}
+              <ol className={running || (linkedMap && mapState === 'ok' && view === 'split') ? 'space-y-1.5' : 'grid grid-cols-[minmax(0,1fr)] items-start gap-1.5 lg:grid-cols-2 lg:gap-x-4'} data-testid="combat-rows">
                 {others.map((c) => (
-                  <li key={c.id}>{openRows.has(c.id) ? fullCard(c, () => toggleRow(c.id, false)) : <CombatRow c={c} targeted={c.id === targetId} onOpen={() => toggleRow(c.id, true)} />}</li>
+                  <li key={c.id}>{openRows.has(c.id) ? fullCard(c, () => toggleRow(c.id, false)) : <CombatRow c={c} targeted={c.id === targetId} onOpen={() => toggleRow(c.id, true)} onInitiative={!enc.ended && (!running || c.initiative === null) ? (initiative) => void act(() => api.updateCombatant(c.id, { initiative })) : undefined} />}</li>
                 ))}
               </ol>
             </section>
