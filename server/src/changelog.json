@@ -1,5 +1,19 @@
 [
   {
+    "version": "2.15.0",
+    "date": "2026-12-27",
+    "de": [
+      "Magische Gegenstände können erst unbekannt sein: Spieler sehen nur „verzierter Ring“",
+      "Der DM deckt sie für die ganze Gruppe auf, im Bogen, in Gruppenkasse oder Verwaltung",
+      "Magisches aus der Gruppenkasse landet im Bogen unter „Magische Gegenstände“"
+    ],
+    "en": [
+      "Magic items can start out unidentified: players only see e.g. “ornate ring”",
+      "The DM reveals them for the whole group on the sheet, in the party stash or admin area",
+      "Magic items taken from the party stash now go to “Magic items” on the sheet"
+    ]
+  },
+  {
     "version": "2.14.0",
     "date": "2026-12-27",
     "de": [

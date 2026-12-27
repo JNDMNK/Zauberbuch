@@ -150,14 +150,27 @@ export function CharacterSheetPage() {
     return () => window.removeEventListener('online', on);
   }, [syncNow]);
 
+  // Magische Gegenstände des Bogens (Reiter und Einstimmung)
+  const [itemData, setItemData] = useState<CharacterItemsDto | null>(null);
+  const reloadItems = useCallback(() => {
+    if (!id) return;
+    api
+      .characterItems(id)
+      .then(setItemData)
+      .catch(() => setItemData((d) => d ?? { items: [], canTransfer: false, revealStoryId: null, targets: [] }));
+  }, [id]);
+  useEffect(reloadItems, [reloadItems]);
+
   // Andere haben den Bogen geändert (Mitbearbeiter, DM im Kampf, Gruppenkasse …) oder die Verbindung war weg
   useLiveEventRaw((e) => {
-    if (e.type === 'resync') return refresh();
+    if (e.type === 'resync') return (reloadItems(), refresh());
     if ((e.type !== 'character' && e.type !== 'level_up') || e.characterId !== id) return;
     // Stufe vom DM: der Aufstieg öffnet sich direkt
     if (e.type === 'level_up') setSearchParams((p) => (p.set('levelup', '1'), p), { replace: true });
     // eigenes Speichern: dieser Stand ist schon bekannt
     else if (e.updatedAt && baseAt.current && e.updatedAt <= baseAt.current) return;
+    // Beute, Weitergabe oder vom DM aufgedeckt
+    else if (!e.updatedAt) reloadItems();
     refresh();
   });
 
@@ -255,16 +268,6 @@ export function CharacterSheetPage() {
   const languages = character?.languages;
   const tools = character?.tools;
   const gods = character?.gods;
-  // Magische Gegenstände des Bogens (Reiter und Einstimmung)
-  const [itemData, setItemData] = useState<CharacterItemsDto | null>(null);
-  const reloadItems = useCallback(() => {
-    if (!id) return;
-    api
-      .characterItems(id)
-      .then(setItemData)
-      .catch(() => setItemData({ items: [], canTransfer: false, targets: [] }));
-  }, [id]);
-  useEffect(reloadItems, [reloadItems]);
   const items = useMemo(() => ({ data: itemData, reload: reloadItems }), [itemData, reloadItems]);
 
   // Gegenstands-Datenbank der Geschichte (bzw. Standard) für das Inventar
@@ -458,9 +461,10 @@ export function CharacterSheetPage() {
 
         {/* Reiterleiste liegt außerhalb, damit sie auch im Nur-Lesen-Modus bedienbar bleibt */}
         {/* Beim Drucken werden alle Seiten des Bogens ausgegeben, jede auf einer neuen Seite */}
-        <fieldset disabled={!canEdit} className="min-w-0 space-y-4">
+        {/* Magische Gegenstände bleiben auch nur lesend anklickbar: Karte ansehen, als DM aufdecken */}
+        <div className="min-w-0 space-y-4">
           {TABS.map((k, i) => (
-            <div key={k} className={`${tab === k ? '' : 'hidden print:block'} ${i > 0 ? 'print-page' : ''} space-y-4`}>
+            <fieldset key={k} disabled={!canEdit && k !== 'items'} className={`min-w-0 ${tab === k ? '' : 'hidden print:block'} ${i > 0 ? 'print-page' : ''} space-y-4`}>
               {k === 'main' && <MainTab />}
               {k === 'features' && <FeaturesTab />}
               {k === 'background' && (
@@ -474,9 +478,9 @@ export function CharacterSheetPage() {
               {k === 'spells' && <SpellsTab />}
               {k === 'items' && <ItemsTab characterId={character.id} />}
               {k === 'companions' && <CompanionsTab />}
-            </div>
+            </fieldset>
           ))}
-        </fieldset>
+        </div>
         {/* Persönliche Notizen außerhalb des Bogens (eigene Rechte, nicht gedruckt) */}
         {tab === 'notes' && (
           <div className="print:hidden">

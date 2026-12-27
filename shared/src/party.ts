@@ -58,6 +58,8 @@ export interface PartyItemDto {
   ref: string | null;
   /** Brief oder Zettel, den alle Mitglieder lesen können */
   letterId: string | null;
+  /** nur für den DM: was der unbekannte magische Gegenstand wirklich ist */
+  unknown: { itemId: string; name: string; nameEn: string } | null;
   updatedAt: string;
 }
 

@@ -26,7 +26,7 @@ export function useLootSuggestions(storyId: string): LootLibrary {
       if (m.status === 'rejected' && c.status === 'rejected') return setSuggest('error');
       setSuggest(
         [
-          ...(m.status === 'fulfilled' ? m.value.items.map((x) => entry('magic', x, t('loot.magic'))) : []),
+          ...(m.status === 'fulfilled' ? m.value.items.map((x) => entry('magic', x, t(x.unknown ? 'loot.magicUnknown' : 'loot.magic'))) : []),
           ...(c.status === 'fulfilled' ? c.value.items.map((x) => entry('catalog', x, t(`catalog.categories.${x.category}`))) : []),
         ].sort((a, b) => a.name.localeCompare(b.name, i18n.language)),
       );

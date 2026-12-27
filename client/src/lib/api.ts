@@ -460,6 +460,7 @@ export const api = {
   items: (storyId: string | null) => request<{ items: MagicItemDto[]; characters: ItemCharacterRef[] }>('GET', `/api/items${storyId ? `?storyId=${encodeURIComponent(storyId)}` : ''}`),
   createItem: (input: MagicItemInput) => request<{ item: MagicItemDto }>('POST', '/api/items', input),
   setItemHolders: (id: string, storyId: string, holderIds: string[]) => request<{ item: MagicItemDto }>('PUT', `/api/items/${id}/holders`, { storyId, holderIds }),
+  revealItem: (id: string, storyId: string, revealed: boolean) => request<{ item: MagicItemDto }>('PUT', `/api/items/${id}/reveal`, { storyId, revealed }),
   updateItem: (id: string, input: MagicItemInput) => request<{ item: MagicItemDto }>('PUT', `/api/items/${id}`, input),
   sourceList: () => request<{ sources: SourceDto[] }>('GET', '/api/sources'),
   createSource: (input: SourceInput) => request<{ source: SourceDto }>('POST', '/api/sources', input),

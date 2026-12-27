@@ -7,6 +7,7 @@ import { errorMessage } from '../../lib/errors';
 import { useToast } from '../../context/ToastContext';
 import { ConfirmDialog } from '../ConfirmDialog';
 import { ItemCard } from '../ItemCard';
+import { RevealItem } from '../RevealItem';
 import { PageSpinner } from '../ui';
 import { useSheet } from './SheetContext';
 
@@ -26,7 +27,12 @@ export function ItemsTab({ characterId }: { characterId: string }) {
         <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3 3xl:grid-cols-4 4xl:grid-cols-5">
           {items.data.items.map((i) => (
             <li key={i.id}>
-              <ItemCard item={i} attuned={attuned.has(i.name.toLocaleLowerCase('de'))} footer={items.data!.canTransfer ? <TransferControls item={i} characterId={characterId} /> : undefined} />
+              <ItemCard item={i} attuned={attuned.has(i.name.toLocaleLowerCase('de'))} footer={
+                  <>
+                    {i.unknownName && items.data!.revealStoryId && <RevealItem item={i} storyId={items.data!.revealStoryId} onDone={items.reload} />}
+                    {items.data!.canTransfer && <TransferControls item={i} characterId={characterId} />}
+                  </>
+                } />
             </li>
           ))}
         </ul>
