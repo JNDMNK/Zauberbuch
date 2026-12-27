@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Bomb, Flag, VenetianMask, Mail, Package, StickyNote, Sun, BrickWall, Brush, CircleUser, DoorClosed, DoorOpen, Eraser, Fence, Grid3x3, Lock, Ruler, Eye, EyeOff, Hand, MapPin, Minus, ScanEye, Plus, Presentation, Pencil, Radio, Signpost, Mountain, Flame, Pin, Users, Scan, Settings2, Shapes, Trash2, X } from 'lucide-react';
+import { Bomb, Flag, VenetianMask, Mail, Package, StickyNote, Sun, BrickWall, Brush, CircleUser, DoorClosed, DoorOpen, Eraser, Fence, Grid3x3, Lock, Ruler, Eye, EyeOff, Hand, Hammer, MapPin, Minus, ScanEye, Plus, Presentation, Pencil, Radio, Signpost, Mountain, Flame, Pin, Users, Scan, Settings2, Shapes, Trash2, X } from 'lucide-react';
 import { useLiveEvent, useLiveEventRaw } from '../../hooks/useLiveEvents';
-import { MAX_MAP_LETTERS, MAX_STARTS, START_SIDES, type StartSide, type MapLetter, MAP_COLORS, METERS_PER_CELL, gridDistance, cellAt, cellIndexAt, findRooms, toCell, decodeFog, encodeFog, gridOf, snapToGrid, reachableCells, reliefOf, templateCells, templateOrigin, templatePath, tokenCells, tokenDistanceM, TEMPLATE_SHAPES, TEMPLATE_DEFAULT_SIZE, spellArea, spellRangeMeters, type TemplateShape, type MapGrid, type MapMarker, type MapToken, type MapWall, type MapBoardDto, type MapLeverDto, type MapLink, type MapTrap, type MapNote, type DisplaySettingsDto, type DisplayState, type Condition, type StoryMapDto } from '@zauberbuch/shared';
+import { derivePlan, isPlanPart, MAX_MAP_LETTERS, MAX_STARTS, START_SIDES, type StartSide, type MapLetter, MAP_COLORS, METERS_PER_CELL, gridDistance, cellAt, cellIndexAt, findRooms, toCell, decodeFog, encodeFog, gridOf, snapToGrid, reachableCells, reliefOf, templateCells, templateOrigin, templatePath, tokenCells, tokenDistanceM, TEMPLATE_SHAPES, TEMPLATE_DEFAULT_SIZE, spellArea, spellRangeMeters, type TemplateShape, type MapGrid, type MapMarker, type MapToken, type MapWall, type MapBoardDto, type MapLeverDto, type MapLink, type MapTrap, type MapNote, type DisplaySettingsDto, type DisplayState, type Condition, type StoryMapDto } from '@zauberbuch/shared';
 import { api } from '../../lib/api';
 import { errorMessage } from '../../lib/errors';
 import { useToast } from '../../context/ToastContext';
@@ -66,6 +66,7 @@ type Ping = { id: string; x: number; y: number; by: string };
  */
 export function MapViewer({
   map,
+  onBuild,
   manage,
   onChange,
   characters = [],
@@ -112,6 +113,8 @@ export function MapViewer({
   onTraveled?: (m: StoryMapDto) => void;
   /** verknüpfter Kampf (Übergang: Kampf zieht mit) */
   encounterId?: string;
+  /** selbst gebaute Karte im Karten-Editor öffnen */
+  onBuild?: () => void;
 }) {
   const { t, i18n } = useTranslation();
   const toast = useToast();
@@ -719,7 +722,7 @@ export function MapViewer({
     ['pin', Pin, t('maps.tools.pin'), 'J'],
   ];
   const battle = !!combat;
-  const moreTools: ToolDef[] = !manage
+  const dmTools: ToolDef[] = !manage
     ? []
     : [
         ['reveal', Brush, t('maps.tools.reveal'), 'A'],
@@ -742,6 +745,14 @@ export function MapViewer({
               ...(map.plan ? [] : [['grid', Grid3x3, t('maps.tools.grid'), 'R'] as const]),
             ] as ToolDef[])),
       ];
+  // Selbst gebaute Karten: Bauen geht nur im Karten-Editor. Was früher von Hand dazukam, kennt er nicht, dafür bleibt das Werkzeug hier.
+  const byHand = useMemo(() => {
+    if (!map.plan || !manage) return null;
+    const made = decodeFog(derivePlan(map.plan).terrain, count), now = decodeFog(map.terrain, count);
+    return { walls: map.walls.some((w) => !isPlanPart(w)), terrain: now.some((v, n) => v !== made[n]) };
+  }, [map.plan, map.walls, map.terrain, manage, count]);
+  const inBuilder = (k: Tool) => !!byHand && (k === 'link' || k === 'start' || (k === 'walls' && !byHand.walls) || (k === 'terrain' && !byHand.terrain));
+  const moreTools = dmTools.filter(([k]) => !inBuilder(k));
   const toolDisabled = (k: Tool) => !fogOn && (k === 'reveal' || k === 'hide');
   // Werkzeug-Tastenkürzel (nicht in Eingabefeldern, nicht mit Strg/⌘/Alt; K und Z gehören der Kampfhilfe)
   const toolKeys = useRef<ToolDef[]>([]);
@@ -790,15 +801,26 @@ export function MapViewer({
           labelClass={narrow && !activeMore ? 'sr-only' : 'hidden sm:inline'}
           buttonClass={`rounded-r-full border-l border-parchment-500/60 ${narrow ? 'px-2 py-0.5 text-xs' : 'px-2.5 py-1'} dark:border-night-700 ${activeMore ? 'bg-parchment-800 text-parchment-50 dark:bg-parchment-300 dark:text-ink' : 'hover:bg-parchment-200 dark:hover:bg-night-700'}`}
         >
-          {(close) =>
-            moreTools.map(([k, Icon, label, key]) => (
+          {(close) => (
+            <>
+            {moreTools.map(([k, Icon, label, key]) => (
               <button key={k} type="button" role="menuitemradio" aria-checked={tool === k} disabled={toolDisabled(k)} onClick={() => (setTool(k), close())} className={`${MENU_ITEM} ${tool === k ? 'font-semibold' : ''}`}>
                 <Icon className="h-4 w-4" />
                 <span className="flex-1">{label}</span>
                 <kbd className="rounded border border-parchment-400/70 px-1 text-[10px] text-parchment-700 dark:border-night-700 dark:text-parchment-400">{key}</kbd>
               </button>
-            ))
-          }
+            ))}
+            {map.plan && !battle && onBuild && (
+              <button type="button" role="menuitem" onClick={() => (close(), onBuild())} className={`${MENU_ITEM} mt-1 w-full border-t border-parchment-400/60 pt-2 dark:border-night-700`}>
+                <Hammer className="h-4 w-4 shrink-0" />
+                <span className="flex-1 text-left">
+                  {t('maps.editInBuilder')}
+                  <span className="block text-xs text-parchment-700 dark:text-parchment-400">{t('maps.editInBuilderHint')}</span>
+                </span>
+              </button>
+            )}
+            </>
+          )}
         </MapMenu>
       )}
     </div>

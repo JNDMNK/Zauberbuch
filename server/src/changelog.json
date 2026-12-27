@@ -1,5 +1,21 @@
 [
   {
+    "version": "2.14.0",
+    "date": "2026-12-27",
+    "de": [
+      "Karten-Editor einfacher: Tür, Mauer, Raum oder Objekt antippen und direkt dort ändern",
+      "Sechs Werkzeuge statt elf, eine Suche für alles, zuletzt Benutztes und Favoriten vorn",
+      "Am Handy klappen die Einstellungen beim Zeichnen weg",
+      "Selbst gebaute Karten: kürzeres Menü „Bearbeiten“, Umbau nur noch im Editor"
+    ],
+    "en": [
+      "Simpler map editor: tap a door, wall, room or object and change it right there",
+      "Six tools instead of eleven, one search for everything, recent items and favourites first",
+      "On phones the settings fold away while drawing",
+      "Built maps: shorter “Edit” menu, rebuilding now happens in the editor"
+    ]
+  },
+  {
     "version": "2.13.0",
     "date": "2026-12-27",
     "de": [

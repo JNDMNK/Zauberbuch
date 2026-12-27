@@ -118,6 +118,12 @@ export function MapsPanel({ storyId, readOnly }: { storyId: string; readOnly: bo
     const plan = old ? { ...d.plan, skies: old.map((s) => ({ ...s, x: s.x + x, y: s.y + y })).filter((s) => s.x >= 0 && s.y >= 0 && s.x <= d.plan.cols && s.y <= d.plan.rows) } : d.plan;
     setBuilder({ id: lost ? null : d.mapId, key: d.key, name: d.name, base: lost ? null : d.base && old ? { ...d.base, skies: old } : d.base, plan, indoor: d.indoor });
   };
+  /** weiterbauen; liegt noch ein Entwurf da, erst fragen */
+  const rebuild = (m: StoryMapDto) => {
+    const d = drafts.find((x) => x.mapId === m.id);
+    if (d) setOffer(d);
+    else void startBuild(m);
+  };
   const forget = (d: MapDraft) => (dropDraft(d.key), setDrafts((l) => l.filter((x) => x.key !== d.key)));
   /** Karte, die der Editor zuletzt gespeichert hat */
   const built = useRef<string | null>(null);
@@ -167,7 +173,7 @@ export function MapsPanel({ storyId, readOnly }: { storyId: string; readOnly: bo
   if (builder)
     return (
       <Suspense fallback={<PageSpinner />}>
-        <MapBuilder storyId={storyId} initial={builder.plan} base={builder.base} draftKey={builder.key} name={builder.name} indoor={builder.indoor} mapId={builder.id} maps={maps} onClose={closeBuilder} onSave={saveBuilt} />
+        <MapBuilder userId={user!.id} storyId={storyId} initial={builder.plan} base={builder.base} draftKey={builder.key} name={builder.name} indoor={builder.indoor} mapId={builder.id} maps={maps} onClose={closeBuilder} onSave={saveBuilt} />
       </Suspense>
     );
   const open = maps.find((m) => m.id === openId);
@@ -225,11 +231,7 @@ export function MapsPanel({ storyId, readOnly }: { storyId: string; readOnly: bo
             </button>
           )}
           {manage && open.plan && (
-            <button type="button" className="btn-ghost !px-2 text-sm" onClick={() => {
-              const d = drafts.find((x) => x.mapId === open.id);
-              if (d) setOffer(d);
-              else void startBuild(open);
-            }}>
+            <button type="button" className="btn-ghost !px-2 text-sm" onClick={() => rebuild(open)}>
               <Hammer className="h-4 w-4" />
               {t('maps.builder.edit')}
             </button>
@@ -276,7 +278,7 @@ export function MapsPanel({ storyId, readOnly }: { storyId: string; readOnly: bo
             </div>
           </Modal>
         )}
-        <MapViewer key={open.id} map={open} manage={manage} onChange={replace} characters={characters} storyId={storyId} maps={maps} onOpenMap={(id) => setOpenId(id)} onTraveled={(m) => (replace(m), setOpenId(m.id), load())} />
+        <MapViewer key={open.id} map={open} onBuild={() => rebuild(open)} manage={manage} onChange={replace} characters={characters} storyId={storyId} maps={maps} onOpenMap={(id) => setOpenId(id)} onTraveled={(m) => (replace(m), setOpenId(m.id), load())} />
       </div>
     );
   return (

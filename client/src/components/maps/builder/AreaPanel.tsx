@@ -87,7 +87,8 @@ export function AreaPanel({ size, onResize, mode, rooms, current, onCopy, onRota
         </div>
       )}
       {mode !== 'area' && (
-        <>
+        // am Handy läge die Liste sonst über dem Stück, das gerade seinen Platz sucht
+        <div className={`flex-col gap-2 ${mode === 'float' ? 'hidden lg:flex' : 'flex'}`}>
           <p className="shrink-0 text-sm font-semibold">{a('rooms')}</p>
           <Chips row label={a('rooms')} items={GROUPS.map((g) => [g, a(`groups.${g}`)] as const)} value={group} onPick={setGroup} />
           <Tiles label={a('rooms')}>
@@ -103,7 +104,7 @@ export function AreaPanel({ size, onResize, mode, rooms, current, onCopy, onRota
               </Tile>
             ))}
           </Tiles>
-        </>
+        </div>
       )}
       {naming && (
         <Modal open title={a(naming.room ? 'rename' : 'saveRoom')} onClose={() => !busy && setNaming(null)} size="max-w-md">

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { StoryMapDto } from '@zauberbuch/shared';
-import { ADMIN, call, loggedIn, login, storyWithPlayer, unique } from './helpers';
+import { ADMIN, call, loggedIn, login, storyWithPlayer, unique, tool } from './helpers';
 
 /** Startplätze im Editor, verborgene Gegner und Aufladung im Kampf */
 const shot = (page: Page, name: string) => (process.env.SHOTS ? page.screenshot({ path: `${process.env.SHOTS}/${name}.png` }) : undefined);
@@ -20,7 +20,7 @@ test('Gruft: Startplätze ändern, Kampf stellt auf, Hinterhalt aufdecken, Feuer
   await expect(stage).toBeVisible();
   await page.waitForTimeout(300);
   await expect(page.getByTestId('start-foe')).toHaveCount(6);
-  await page.getByRole('radio', { name: 'Übergänge, Startplätze' }).click();
+  await tool(page, 'Übergang');
   await page.getByRole('radio', { name: 'Startplatz Gegner' }).click();
   const b = (await stage.boundingBox())!;
   const k = Math.min((b.width - 24) / 24, (b.height - 24) / 17);
@@ -46,19 +46,7 @@ test('Gruft: Startplätze ändern, Kampf stellt auf, Hinterhalt aufdecken, Feuer
   const map = await mapOf();
   expect(map.starts.filter((s) => s.side === 'foe').map((s) => `${Math.floor(s.x * 24)},${Math.floor(s.y * 17)}`)).toContain('15,7');
   await shot(page, 'karte');
-  // auf der fertigen Karte; das Tastenkürzel wirkt erst, wenn sie fertig aufgebaut ist
-  await expect(async () => {
-    await page.keyboard.press('y');
-    await expect(page.getByText('Tippe auf ein Feld, um dort einen Startplatz zu setzen')).toBeVisible({ timeout: 1000 });
-  }).toPass({ timeout: 10_000 });
-  await page.getByRole('radio', { name: 'Gegner' }).click();
-  const last = page.getByTestId('start-foe').first();
-  // erst mit geladenem Bild steht die Größe der Karte fest
-  await expect.poll(() => page.getByRole('img', { name: 'Gruft', exact: true }).evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true);
-  const lb = (await last.boundingBox())!;
-  await page.mouse.click(lb.x + lb.width / 2, lb.y + lb.height / 2);
-  await expect(page.getByTestId('start-foe')).toHaveCount(5);
-  await page.mouse.click(lb.x + lb.width / 2, lb.y + lb.height / 2);
+  // auf der fertigen Karte sind sie zu sehen, geändert wird im Editor
   await expect(page.getByTestId('start-foe')).toHaveCount(6);
 
   // Kampf: offenes Skelett, zwei verborgene Ghule, Drache mit Feueratem

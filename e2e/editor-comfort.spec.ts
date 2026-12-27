@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addRoom, addThing, emptyPlan, setEdges, type MapPlan, type StoryMapDto } from '@zauberbuch/shared';
-import { ADMIN, call, login, mapImage, storyWithPlayer, unique } from './helpers';
+import { ADMIN, call, login, mapImage, storyWithPlayer, unique, tool } from './helpers';
 
 /** Karten-Editor: nichts verlieren, Größe ändern, Truhen und Schlösser beim Bauen, Kopie, offene Karte merken */
 const stage = (page: Page) => page.getByTestId('builder-stage');
@@ -23,6 +23,13 @@ async function setup(page: Page, name: string) {
   return { story, map, maps, boxes };
 }
 const build = (page: Page) => page.getByRole('button', { name: 'Weiterbauen' }).click();
+/** eine Fackel aufstellen: die kleinste Änderung am Plan */
+async function torch(page: Page, cols: number, rows: number, x: number, y: number) {
+  const tap = await grid(page, cols, rows);
+  await tool(page, 'Objekte');
+  await page.getByRole('group', { name: 'Objekte' }).getByRole('button', { name: 'Fackel' }).click();
+  await tap(x, y);
+}
 const editor = (page: Page) => page.getByTestId('map-builder');
 
 test('Zurück fragt nach, der Entwurf übersteht das Neuladen, Speichern lässt den Editor offen', async ({ page }) => {
@@ -40,10 +47,7 @@ test('Zurück fragt nach, der Entwurf übersteht das Neuladen, Speichern lässt 
   await expect(page.getByRole('heading', { name: 'Schenke' })).toBeVisible();
 
   await build(page);
-  const tap = await grid(page, 16, 12);
-  await page.getByRole('radio', { name: 'Objekte' }).click();
-  await page.getByRole('button', { name: 'Fackel' }).click();
-  await tap(8.5, 6.5);
+  await torch(page, 16, 12, 8.5, 6.5);
   await page.goBack();
   const ask = page.getByRole('dialog', { name: 'Änderungen speichern?' });
   await expect(ask).toBeVisible();
@@ -67,7 +71,7 @@ test('Zurück fragt nach, der Entwurf übersteht das Neuladen, Speichern lässt 
 
   // verworfen heißt: beim nächsten Öffnen kommt keine Frage mehr
   await build(page);
-  await (await grid(page, 16, 12))(13.5, 9.5);
+  await torch(page, 16, 12, 13.5, 9.5);
   await expect(save).toBeEnabled();
   await page.goBack();
   await ask.getByRole('button', { name: 'Verwerfen' }).click();
@@ -84,7 +88,7 @@ test('neue Karte: Entwurf steht in der Liste, zweimal speichern legt nur eine Ka
   await page.getByRole('button', { name: /Selbst bauen/ }).click();
   await page.getByLabel('Name', { exact: true }).fill('Keller');
   await page.getByRole('button', { name: 'Leere Karte bauen' }).click();
-  await (await grid(page, 24, 17))(5.5, 5.5);
+  await torch(page, 24, 17, 5.5, 5.5);
   await page.waitForTimeout(800);
   page.once('dialog', (d) => void d.accept());
   await page.reload();
@@ -92,7 +96,7 @@ test('neue Karte: Entwurf steht in der Liste, zweimal speichern legt nur eine Ka
   await stage(page).waitFor();
   await page.keyboard.press('Control+s');
   await expect(page.getByText('Karte gespeichert.')).toBeVisible();
-  await (await grid(page, 24, 17))(9.5, 5.5);
+  await torch(page, 24, 17, 9.5, 5.5);
   await page.getByRole('button', { name: 'Fertig' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Speichern' }).click();
   await expect(editor(page)).toHaveCount(0);
@@ -108,10 +112,10 @@ test('Truhe füllen, Tür abschließen, Karte vergrößern und Kopie anlegen', a
   await page.goto(`/dm/${story.id}/maps?map=${map.id}`);
   await build(page);
   const tap = await grid(page, 16, 12);
-  await page.getByRole('radio', { name: 'Mauer', exact: true }).first().click();
+  await tool(page, 'Mauer');
   await page.getByRole('radio', { name: 'Abschließen' }).click();
   await tap(5.5, 2.1);
-  await page.getByRole('radio', { name: 'Objekte' }).click();
+  await tool(page, 'Objekte');
   await tap(4.5, 4.5);
   await page.getByTestId('loot-panel').getByRole('button', { name: 'Befüllen' }).click();
   const loot = page.getByTestId('loot-dialog');
@@ -158,7 +162,7 @@ test('Inhalt, der sich am Spieltisch geändert hat, wird nicht überschrieben', 
   await page.goto(`/dm/${story.id}/maps?map=${map.id}`);
   await build(page);
   const tap = await grid(page, 16, 12);
-  await page.getByRole('radio', { name: 'Objekte' }).click();
+  await tool(page, 'Objekte');
   await tap(4.5, 4.5);
   await page.getByTestId('loot-panel').getByRole('button', { name: 'Inhalt ändern' }).click();
   await page.getByTestId('loot-dialog').getByRole('spinbutton', { name: 'Gold' }).fill('99');

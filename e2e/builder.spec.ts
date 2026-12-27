@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { StoryMapDto } from '@zauberbuch/shared';
-import { ADMIN, call, login, storyWithPlayer, unique } from './helpers';
+import { ADMIN, call, login, storyWithPlayer, unique, tool } from './helpers';
 
 /** Karten-Editor: selbst bauen, speichern, weiterbauen; Hochladen bleibt daneben bestehen */
 const stage = (page: Page) => page.getByTestId('builder-stage');
@@ -33,11 +33,11 @@ test('Karte selbst bauen: Raum, schräge Mauer mit Tür, speichern und weiterbau
   await page.getByRole('button', { name: 'Leere Karte bauen' }).click();
   const g = await grid(page, 24, 17);
   await g.drag([2.5, 2.5], [9.5, 9.5]);
-  await page.getByRole('radio', { name: 'Mauer', exact: true }).first().click();
+  await tool(page, 'Mauer');
   await g.drag([2, 7], [7, 2]);
   await page.getByRole('radio', { name: 'Tür', exact: true }).click();
   await g.tap(4.5, 4.5);
-  await page.getByRole('radio', { name: 'Objekte' }).click();
+  await tool(page, 'Objekte');
   await page.getByRole('button', { name: 'Fackel' }).click();
   await g.tap(8.5, 8.5);
   await page.getByRole('button', { name: 'Fertig' }).click();
@@ -54,6 +54,7 @@ test('Karte selbst bauen: Raum, schräge Mauer mit Tür, speichern und weiterbau
   // weiterbauen: zweiter Raum kommt dazu, ohne Speichern fragt der Editor nach
   await page.getByRole('button', { name: 'Weiterbauen' }).click();
   const h = await grid(page, 24, 17);
+  await tool(page, 'Raum');
   await h.drag([12.5, 2.5], [15.5, 5.5]);
   await page.getByRole('button', { name: 'Editor schließen' }).click();
   await expect(page.getByText('Änderungen speichern?')).toBeVisible();
@@ -78,7 +79,7 @@ test('Mauerart und Boden wählen, vorhandene Mauer per Tipp ändern', async ({ p
   await page.getByRole('button', { name: 'Ziegel', exact: true }).click();
   const g = await grid(page, 24, 17);
   await g.drag([2.5, 2.5], [5.5, 5.5]);
-  await page.getByRole('radio', { name: 'Mauer', exact: true }).first().click();
+  await tool(page, 'Mauer');
   await page.getByRole('button', { name: 'Gitter', exact: true }).click();
   await expect(page.getByText('Man sieht hindurch')).toBeVisible();
   const h = await grid(page, 24, 17);
@@ -116,15 +117,16 @@ test('Objekte: suchen, im Baukasten selbst bauen, aufstellen und ändern', async
   await page.getByLabel('Name', { exact: true }).fill('Lager');
   await page.getByRole('button', { name: 'Leere Karte bauen' }).click();
   const g = await grid(page, 24, 17);
-  await page.getByRole('radio', { name: 'Objekte' }).click();
+  await tool(page, 'Objekte');
   // Suche findet auch verwandte Wörter
   const palette = page.getByRole('group', { name: 'Objekte' });
-  await page.getByLabel('Objekte suchen').fill('schatz');
-  await expect(palette.getByRole('button', { name: 'Goldhaufen' })).toBeVisible();
-  await expect(palette.getByRole('button', { name: 'Stuhl' })).toHaveCount(0);
-  await palette.getByRole('button', { name: 'Goldhaufen' }).click();
+  const search = page.getByLabel('Werkzeug, Boden, Objekt suchen'), hits = page.getByRole('group', { name: 'Treffer' });
+  await search.fill('schatz');
+  await expect(hits.getByRole('button', { name: 'Goldhaufen' })).toBeVisible();
+  await expect(hits.getByRole('button', { name: 'Stuhl' })).toHaveCount(0);
+  await hits.getByRole('button', { name: 'Goldhaufen' }).click();
+  await expect(search).toHaveValue('');
   await g.tap(2.5, 2.5);
-  await page.getByLabel('Objekte suchen').fill('');
 
   // neues Objekt aus Form und fertigem Teil
   await palette.getByRole('button', { name: 'Neu bauen' }).click();
@@ -172,7 +174,7 @@ test('Höhen: Berg malen, Treppe und Kletterstelle setzen, speichern', async ({ 
   await page.getByLabel('Name', { exact: true }).fill('Bergpass');
   await page.getByRole('radio', { name: 'Gras', exact: true }).click();
   await page.getByRole('button', { name: 'Leere Karte bauen' }).click();
-  await page.getByRole('radio', { name: 'Höhe', exact: true }).click();
+  await tool(page, 'Höhe');
   await page.getByRole('radio', { name: '5 × 5' }).click();
   const g = await grid(page, 24, 17);
   await g.drag([4.5, 4.5], [10.5, 4.5]);

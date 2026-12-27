@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { StoryMapDto } from '@zauberbuch/shared';
-import { ADMIN, call, login, storyWithPlayer, unique } from './helpers';
+import { ADMIN, call, login, storyWithPlayer, unique, find, tool } from './helpers';
 
 /** Treppen und Leitern im Editor gleich mit einer anderen Karte verbinden, danach im Kampf hinübergehen */
 const COLS = 24, ROWS = 17;
@@ -18,9 +18,8 @@ async function tap(page: Page, x: number, y: number) {
   await page.mouse.click(b.x + (b.width - COLS * k) / 2 + x * k, b.y + (b.height - ROWS * k) / 2 + y * k);
 }
 async function put(page: Page, search: string, name: string, x: number, y: number) {
-  await page.getByRole('radio', { name: 'Objekte' }).click();
-  await page.getByLabel('Objekte suchen').fill(search);
-  await page.getByRole('group', { name: 'Objekte' }).getByRole('button', { name, exact: true }).click();
+  await tool(page, 'Objekte');
+  await find(page, search, name);
   await tap(page, x, y);
 }
 async function save(page: Page) {
@@ -79,7 +78,7 @@ test('Treppe im Editor verlinken, Rückweg an der Leiter, mit dem Kampf hinüber
   // im Keller weiterbauen: die Leiter kennt ihren Weg schon
   await page.goto(`/dm/${story.id}/maps?map=${cellar.id}`);
   await page.getByRole('button', { name: 'Weiterbauen' }).click();
-  await page.getByRole('radio', { name: 'Objekte' }).click();
+  await tool(page, 'Objekte');
   await tap(page, 18.5, 10.5);
   await expect(panel).toContainText('Führt zu „Schenke“.');
   await panel.getByRole('button', { name: 'Ziel ändern' }).click();
@@ -105,7 +104,7 @@ test('Übergang auf freier Strecke und Startplätze im Editor festlegen', async 
   await page.getByRole('button', { name: 'Alle Karten' }).click();
   await expect(page.getByRole('button', { name: 'Neue Karte' })).toBeVisible();
   await build(page, story.id, 'Landstraße');
-  await page.getByRole('radio', { name: 'Übergänge, Startplätze' }).click();
+  await tool(page, 'Übergang');
   await tap(page, 22.3, 8.6);
   const dialog = page.getByRole('dialog'), signs = page.getByTestId('builder-links');
   await expect(dialog).toContainText('Übergang anlegen');
@@ -135,11 +134,11 @@ test('Übergang auf freier Strecke und Startplätze im Editor festlegen', async 
   await tap(page, 6.5, 2.5);
   await dialog.getByRole('button', { name: 'Speichern' }).click();
   await expect(signs.locator('[aria-label], button')).toHaveCount(2);
-  await page.keyboard.press('8');
+  await page.keyboard.press('e');
   await tap(page, 6.5, 2.5);
   await expect(signs.locator('[aria-label], button')).toHaveCount(1);
-  await page.keyboard.press('0');
-  await expect(page.getByRole('radio', { name: 'Bereich' })).toBeChecked();
+  await page.keyboard.press('1');
+  await expect(page.getByRole('radio', { name: 'Antippen' })).toBeChecked();
   await page.getByRole('button', { name: 'Fertig' }).click();
   await expect(dialog).toContainText('1 Übergang');
   await expect(dialog).toContainText('2 Startplätze');

@@ -19,7 +19,7 @@ export function LeverPanel({ plan, lever, wiring, onWire, onPlayers }: { plan: M
         <Link2 className="h-4 w-4" />
         {t(wiring ? 'maps.lever.wireDone' : 'maps.lever.wire')}
       </button>
-      {lever.lever && (
+      {lever.lever && !wiring && (
         <label className="flex min-h-11 items-start gap-2.5 py-1">
           <input type="checkbox" className="mt-1 h-4 w-4 shrink-0" checked={lever.lever.players} onChange={(e) => onPlayers(e.target.checked)} />
           <span>

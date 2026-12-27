@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addRoom, emptyPlan, openings, setEdges, type MapPlan, type StoryMapDto } from '@zauberbuch/shared';
-import { ADMIN, call, login, mapImage, storyWithPlayer, unique } from './helpers';
+import { ADMIN, call, login, mapImage, storyWithPlayer, unique, tool } from './helpers';
 
 /** breite Türen, Tore und Fenster im Karten-Editor setzen, ändern und am Spieltisch öffnen */
 async function grid(page: Page, cols: number, rows: number) {
@@ -23,7 +23,7 @@ test('Breite Öffnungen setzen, zusammenfassen, speichern und als Ganzes öffnen
   await page.goto(`/dm/${story.id}/maps?map=${map.id}`);
   await page.getByRole('button', { name: 'Weiterbauen' }).click();
   const g = await grid(page, 24, 17);
-  await page.getByRole('radio', { name: 'Mauer', exact: true }).first().click();
+  await tool(page, 'Mauer');
   const width = (n: number) => page.getByRole('radiogroup', { name: 'Breite (Felder)' }).getByRole('radio', { name: String(n), exact: true }).click();
   const kind = (name: string) => page.getByRole('radio', { name, exact: true }).last().click();
   await expect(page.getByRole('radiogroup', { name: 'Breite (Felder)' })).toHaveCount(0);
