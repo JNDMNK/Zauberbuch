@@ -12,7 +12,8 @@ export interface MapDraft {
   mapId: string | null;
   name: string;
   indoor: boolean;
-  skies: MapSky[];
+  /** nur in Entwürfen von früher; jetzt stehen die Räume ohne Dach im Bauplan */
+  skies?: MapSky[];
   /** gespeicherter Stand, auf dem der Entwurf beruht (null = noch keiner) */
   base: MapPlan | null;
   plan: MapPlan;

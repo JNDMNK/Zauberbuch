@@ -3291,7 +3291,8 @@
         "place": "Übergänge, Startplätze",
         "erase": "Radierer",
         "pan": "Bewegen",
-        "select": "Bereich"
+        "select": "Bereich",
+        "roof": "Dach"
       },
       "hints": {
         "room": "Ziehe ein Rechteck auf: Boden und Mauern entstehen zusammen.",
@@ -3301,7 +3302,8 @@
         "thing": "Tippe auf ein freies Feld zum Aufstellen. Ein Tipp auf ein Objekt wählt es aus, Ziehen verschiebt es.",
         "erase": "Entfernt, was du zuerst triffst: Falle, Notiz, Brief, Startplatz, Übergang, Objekt, Mauer, Aufgang oder Boden samt Höhe.",
         "pan": "Verschiebe die Karte. Zwei Finger verschieben und zoomen immer.",
-        "select": "Ziehe einen Rahmen um ein Stück der Karte oder setze eine Vorlage ein."
+        "select": "Ziehe einen Rahmen um ein Stück der Karte oder setze eine Vorlage ein.",
+        "roof": "Tippe in ein Gebäude, um sein Dach auszuschalten: Dann fallen Tageslicht, Regen und Schnee hinein. Noch ein Tipp setzt das Dach wieder drauf. Rot = mit Dach, Sonne = ohne."
       },
       "markHints": {
         "trap": "Tippe auf ein Feld, um dort eine Falle zu legen. Ein Tipp auf eine Falle bearbeitet sie, Ziehen verschiebt sie. Nur du siehst sie.",
@@ -4061,7 +4063,12 @@
         "resume": "Entwurf weiterbauen",
         "drop": "Entwurf verwerfen",
         "full": "Der Speicher dieses Geräts ist voll. Speichere die Karte zwischendurch selbst."
-      }
+      },
+      "noRoof": "Hier ist kein Gebäude. Ein Dach gibt es nur, wo Mauern, Türen und Fenster einen Raum rundum umschließen.",
+      "roofOff": "Auf dieser Karte hat kein Raum ein Dach. Schalte in den Karten-Einstellungen „Räume sind überdacht“ ein, dann gilt, was du hier festlegst.",
+      "roofScope": "Dach ändern für",
+      "wholeBuilding": "Ganzes Gebäude",
+      "oneRoom": "Nur diesen Raum"
     },
     "container": {
       "container": "Behälter",

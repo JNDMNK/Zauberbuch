@@ -6,6 +6,7 @@ import { ADMIN, call, login, mapImage, storyWithPlayer, unique } from './helpers
 const stage = (page: Page) => page.getByTestId('builder-stage');
 async function grid(page: Page, cols: number, rows: number) {
   await expect(stage(page)).toBeVisible();
+  await expect(stage(page)).toHaveAttribute('data-ready', '1');
   await page.waitForTimeout(300);
   const b = (await stage(page).boundingBox())!;
   const k = Math.min((b.width - 24) / cols, (b.height - 24) / rows);

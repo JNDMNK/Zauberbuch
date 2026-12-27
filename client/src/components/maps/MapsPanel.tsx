@@ -55,7 +55,7 @@ export function MapsPanel({ storyId, readOnly }: { storyId: string; readOnly: bo
   const [floorEdit, setFloorEdit] = useState<StoryMapDto | null>(null);
   const [creating, setCreating] = useState(false);
   /** offener Editor: neue Karte (id null) oder der Bauplan einer vorhandenen */
-  const [builder, setBuilder] = useState<{ id: string | null; /** Platz des Entwurfs */ key: string; name: string; /** gespeicherter Stand */ base: MapPlan | null; plan: MapPlan; indoor: boolean; skies: StoryMapDto['skies'] } | null>(null);
+  const [builder, setBuilder] = useState<{ id: string | null; /** Platz des Entwurfs */ key: string; name: string; /** gespeicherter Stand */ base: MapPlan | null; plan: MapPlan; indoor: boolean } | null>(null);
   const [copying, setCopying] = useState<StoryMapDto | null>(null);
   /** nicht gespeicherte Stände aus dem Editor auf diesem Gerät */
   const [drafts, setDrafts] = useState<MapDraft[]>(() => (user ? draftsOf(user.id, storyId) : []));
@@ -101,18 +101,22 @@ export function MapsPanel({ storyId, readOnly }: { storyId: string; readOnly: bo
     try {
       const { containers } = await api.mapContainers(m.id);
       const plan = { ...withMarks(m.plan!, m), loot: lootOf(containers) };
-      setBuilder({ id: m.id, key: draftKey(user!.id, storyId, m.id), name: m.name, base: plan, plan, indoor: m.indoor, skies: m.skies });
+      setBuilder({ id: m.id, key: draftKey(user!.id, storyId, m.id), name: m.name, base: plan, plan, indoor: m.indoor });
     } catch (err) {
       toast.error(errorMessage(t, err));
     }
   };
-  const build = (name: string, plan: MapPlan, base: MapPlan | null) => (setCreating(false), setBuilder({ id: null, key: draftKey(user!.id, storyId, null), name, base, plan, indoor: true, skies: [] }));
+  const build = (name: string, plan: MapPlan, base: MapPlan | null) => (setCreating(false), setBuilder({ id: null, key: draftKey(user!.id, storyId, null), name, base, plan, indoor: true }));
   const resume = (d: MapDraft) => {
     const m = maps?.find((x) => x.id === d.mapId);
     setOffer(null);
     // gelöscht oder inzwischen anders groß: der Entwurf wird eine eigene Karte
     const lost = !!d.mapId && draftState(d, m) === 'lost';
-    setBuilder({ id: lost ? null : d.mapId, key: d.key, name: d.name, base: lost ? null : d.base, plan: d.plan, indoor: d.indoor, skies: d.skies });
+    // Entwurf von früher: Räume ohne Dach lagen noch neben dem Bauplan, in Anteilen der gespeicherten Karte
+    const from = d.base ?? d.plan, old = d.skies && !d.plan.skies ? withMarks(from, { traps: [], notes: [], skies: d.skies }).skies! : null;
+    const x = (d.plan.shift?.x ?? 0) - (from.shift?.x ?? 0), y = (d.plan.shift?.y ?? 0) - (from.shift?.y ?? 0);
+    const plan = old ? { ...d.plan, skies: old.map((s) => ({ ...s, x: s.x + x, y: s.y + y })).filter((s) => s.x >= 0 && s.y >= 0 && s.x <= d.plan.cols && s.y <= d.plan.rows) } : d.plan;
+    setBuilder({ id: lost ? null : d.mapId, key: d.key, name: d.name, base: lost ? null : d.base && old ? { ...d.base, skies: old } : d.base, plan, indoor: d.indoor });
   };
   const forget = (d: MapDraft) => (dropDraft(d.key), setDrafts((l) => l.filter((x) => x.key !== d.key)));
   /** Karte, die der Editor zuletzt gespeichert hat */
@@ -135,7 +139,7 @@ export function MapsPanel({ storyId, readOnly }: { storyId: string; readOnly: bo
     // die Live-Aktualisierung kann die neue Karte schon geholt haben
     setMaps((l) => (l?.some((m) => m.id === map.id) ? l.map((m) => (m.id === map.id ? map : m)) : [...(l ?? []), map]));
     // gleich merken: scheitert danach etwas, darf das nächste Speichern keine zweite Karte anlegen
-    setBuilder((b) => b && { ...b, id: map.id, skies: map.skies });
+    setBuilder((b) => b && { ...b, id: map.id });
     built.current = map.id;
 
     // Inhalt der Behälter; was am Spieltisch inzwischen herausgenommen wurde, wird nicht überschrieben
@@ -163,7 +167,7 @@ export function MapsPanel({ storyId, readOnly }: { storyId: string; readOnly: bo
   if (builder)
     return (
       <Suspense fallback={<PageSpinner />}>
-        <MapBuilder storyId={storyId} initial={builder.plan} base={builder.base} draftKey={builder.key} name={builder.name} indoor={builder.indoor} skies={builder.skies} mapId={builder.id} maps={maps} onClose={closeBuilder} onSave={saveBuilt} />
+        <MapBuilder storyId={storyId} initial={builder.plan} base={builder.base} draftKey={builder.key} name={builder.name} indoor={builder.indoor} mapId={builder.id} maps={maps} onClose={closeBuilder} onSave={saveBuilt} />
       </Suspense>
     );
   const open = maps.find((m) => m.id === openId);

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { skiesWithin } from './roofs';
 import { tidyRounds, withRounds } from './rounds';
 import { cliffAt, floorAt, keepSpans, leverTargets, openingAt, openingKeys, openings, withSpans, lineLength, mergeMarks, newThingId, parseEdge, planDoors, planPieceSchema, sameSeg, sizeOf, tidyPlan, type Floor, type MapPlan, type PlanLine } from './mapPlan';
 
@@ -44,7 +45,7 @@ const pick = <V>(o: Record<string, V>, f: (k: string, v: V) => boolean) => Objec
 type Mark = { x: number; y: number };
 const markIn = (m: Mark, r: PlanRect) => m.x >= r.i && m.y >= r.j && m.x < r.i + r.w && m.y < r.j + r.h;
 /** Fallen und Notizen gemeinsam ändern; ein fehlendes Feld bleibt weg (die Karte behält dann ihre) */
-const marks = (p: MapPlan, f: <T extends Mark>(l: T[]) => T[]): Partial<MapPlan> => ({ ...(p.traps && { traps: f(p.traps) }), ...(p.notes && { notes: f(p.notes) }), ...(p.letters && { letters: f(p.letters) }), ...(p.starts && { starts: f(p.starts) }), ...(p.ways && { ways: f(p.ways) }) });
+const marks = (p: MapPlan, f: <T extends Mark>(l: T[]) => T[]): Partial<MapPlan> => ({ ...(p.traps && { traps: f(p.traps) }), ...(p.notes && { notes: f(p.notes) }), ...(p.letters && { letters: f(p.letters) }), ...(p.starts && { starts: f(p.starts) }), ...(p.skies && { skies: f(p.skies) }), ...(p.ways && { ways: f(p.ways) }) });
 
 /** Was ein Hebel schaltet, steht als Kennung darin. Wohin eine Kante, eine schräge Mauer oder ein Licht umzieht; null = gehört nicht dazu */
 type Moves = { edge: (k: string) => string | null; seg: (l: Seg) => (Seg & { swap: boolean }) | null; light: (id: string) => string | null };
@@ -98,7 +99,7 @@ const moveRounds = (p: MapPlan, f: (x: number, y: number) => [number, number] | 
   Object.fromEntries(Object.entries(p.rounds ?? {}).flatMap(([k, r]) => { const at = f(...cellOf(k)); return at ? [[at.join(','), r]] : []; }));
 
 /** Bereich als eigenes Stück, samt den Mauern an seinem Rand */
-export const cutPiece = (p: MapPlan, r: PlanRect): MapPlan => frame(p, r, '.');
+export const cutPiece = (p: MapPlan, r: PlanRect): MapPlan => frame(p.skies ? { ...p, skies: skiesWithin(p, r) } : p, r, '.');
 
 /** Ausschnitt des Plans; r darf über den Rand hinausragen, dort liegt dann ground */
 function frame(p: MapPlan, r: PlanRect, ground: Floor): MapPlan {
@@ -172,6 +173,7 @@ export function mergeLive(before: MapPlan, edited: MapPlan, live: MapPlan): MapP
     notes: merge(before.notes, edited.notes, live.notes),
     letters: merge(before.letters, edited.letters, live.letters),
     starts: merge(before.starts, edited.starts, live.starts),
+    skies: merge(before.skies, edited.skies, live.skies),
     ways: merge(before.ways, edited.ways, live.ways),
     links: mergeMarks(before.links ?? [], edited.links ?? [], live.links ?? []),
     locked: mergeMarks(locks(before, x, y), locks(edited), locks(live, x, y)).map((l) => l.id),
@@ -198,7 +200,7 @@ export function clearPiece(p: MapPlan, r: PlanRect): MapPlan {
     const outside = [a, b].find(([i, j]) => !cellIn(`${i},${j}`, r));
     return !outside || floorAt(p, outside[0], outside[1]) === '.' || floorAt(p, outside[0], outside[1]) === ground;
   };
-  const gone = new Set(thingsIn(p, r).map((t) => t.id));
+  const gone = new Set(thingsIn(p, r).map((t) => t.id)), lost = new Set(skiesWithin(p, r));
   const heights = p.heights ? fill(p.heights, most(p.heights, '0')) : '';
   const next: MapPlan = {
     ...p,
@@ -210,6 +212,7 @@ export function clearPiece(p: MapPlan, r: PlanRect): MapPlan {
     cuts: Object.fromEntries(Object.entries(p.cuts).filter(([k, c]) => !(cellIn(k, r) && segIn(c, r))).map(([k, c]) => [k, cellIn(k, r) ? { ...c, b: ground } : c])),
     things: p.things.filter((t) => !gone.has(t.id)),
     ...marks(p, (l) => l.filter((m) => !markIn(m, r))),
+    ...(p.skies && { skies: p.skies.filter((s) => !lost.has(s)) }),
   };
   return tidyRounds(keepSpans(p, { ...next, ramps: pick(p.ramps, (k) => !!cliffAt(next, k)) }));
 }
@@ -305,7 +308,9 @@ export function pastePiece(p: MapPlan, piece: MapPlan, i0: number, j0: number, k
   const ids = new Map(piece.things.map((t) => [t.id, keepIds ? t.id : newThingId()]));
   const to: Moves = { edge: (k) => shiftEdge(k, i0, j0), seg: (l) => ({ ...shiftSeg(l, i0, j0), swap: false }), light: (id) => ids.get(id) ?? null };
   const placed = <T extends Mark & { id: string }>(l: T[] = []) => l.map((m) => ({ ...m, id: keepIds ? m.id : `m${newThingId()}`, x: m.x + i0, y: m.y + j0 }));
-  const traps = placed(piece.traps).map((m) => (keepIds ? m : { ...m, armed: true })), notes = placed(piece.notes), letters = placed(piece.letters), starts = placed(piece.starts);
+  const traps = placed(piece.traps).map((m) => (keepIds ? m : { ...m, armed: true })), notes = placed(piece.notes), letters = placed(piece.letters), starts = placed(piece.starts), skies = placed(piece.skies);
+  // ganz überbaute Räume ohne Dach gibt es nicht mehr
+  const buriedSkies = new Set(skiesWithin(p, { i: i0, j: j0, w: piece.cols, h: piece.rows }).filter((s) => solid(Math.floor(s.x) - i0, Math.floor(s.y) - j0)));
   // wie bei Treppen: verschoben behält ein Übergang sein Ziel, eine Kopie bekommt keinen
   const ways = keepIds ? placed(piece.ways) : [];
   const doors = new Set(p.locked?.length ? planDoors(piece).map((d) => moveTarget(d.id, to)) : []);
@@ -325,6 +330,7 @@ export function pastePiece(p: MapPlan, piece: MapPlan, i0: number, j0: number, k
     ...(letters.length ? { letters: [...(p.letters ?? []), ...letters] } : {}),
     ...(ways.length ? { ways: [...(p.ways ?? []), ...ways] } : {}),
     ...(starts.length ? { starts: [...(p.starts ?? []), ...starts] } : {}),
+    ...(p.skies || skies.length ? { skies: [...(p.skies ?? []).filter((s) => !buriedSkies.has(s)), ...skies] } : {}),
     // für Türen des Stücks gilt sein Schloss
     ...(p.locked || piece.locked ? { locked: [...(p.locked ?? []).filter((id) => !doors.has(id)), ...(piece.locked ?? []).map((id) => moveTarget(id, to)!)] } : {}),
     // steht dasselbe eigene Objekt schon auf der Karte, gilt dessen Fassung

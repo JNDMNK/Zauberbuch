@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, Bomb, BrickWall, Check, SquareRoundCorner, Copy, DoorClosed, DoorOpen, Eraser, Fence, Hand, Joystick, Lightbulb, Lock, Maximize, Minus, Moon, Mountain, Paintbrush, Pencil, Play, Plus, Redo2, RotateCw, Save, Scaling, Signpost, Sofa, SquareDashed, Sun, Trash2, Undo2 } from 'lucide-react';
-import { containerEmpty, planContainers, planDoors, reframe, setLoot, tidyLocks, toggleLock, MAX_MAP_LETTERS, MAX_STARTS, type StartSide, dragThing, type MapLetter, planBoards, setBoard, type QuestBoardDto, MAX_LINKS, arrivesAt, planPassages, setLink, wayPassage, type PlanWay, type StoryMapDto, PIECE_MAX_LINES, PIECE_MAX_NOTES, PIECE_MAX_THINGS, PIECE_MAX_TRAPS, clampPiece, clearPiece, cutPiece, movePiece, pastePiece, pieceFits, rotatePiece, type PlanRect, type RoomTemplateDto, FLOORS, MAX_HEIGHT, RAMP_KINDS, cliffNear, heightAt, levelOf, leverTargets, planLevers, planRelief, pullLever, setLever, toggleTarget, type MapNote, type MapTrap, setHeight, setRamp, type RampKind, WALL_STYLE_KEYS, seeThrough, addThing, addWall, addRoom, changeThing, addExplored, computeDaylight, roomShade, computeSightArea, computeVisibility, derivePlan, edgeNear, floorAt, lineLength, lineNear, onLine, ownIdOf, ownType, paintAt, paintFloor, parseEdge, planGrid, removeLine, removeThing, setEdges, setOwn, sizeOf, splitMarks, swapOwn, thingAt, thingInfo, tidyPlan, OPENING_WIDTHS, MAX_ROUND, arcEdges, arcNear, arcPoints, cornerNear, setRound, tidyRounds, eraseEdge, holeWidth, openingAt, openingKeys, openingPreview, openings, placeOpening, targetDistance, type WallSpot, type EdgeKind, type Floor, type MapPlan, type MapSky, type MapWall, type WallStyle, type OwnThing, type OwnThingDto, type FogDetail, hazardDice, hazardOfFloor, setHazardDice } from '@zauberbuch/shared';
+import { ArrowLeft, Bomb, BrickWall, Check, SquareRoundCorner, Copy, DoorClosed, DoorOpen, Eraser, Fence, Hand, House, Joystick, Lightbulb, Lock, Maximize, Minus, Moon, Mountain, Paintbrush, Pencil, Play, Plus, Redo2, RotateCw, Save, Scaling, Signpost, Sofa, SquareDashed, Sun, Trash2, Undo2 } from 'lucide-react';
+import { MAX_SKIES, keepSkies, planRooms, roofTarget, roomArea, toggleRoof, containerEmpty, planContainers, planDoors, setLoot, tidyLocks, toggleLock, MAX_MAP_LETTERS, MAX_STARTS, type StartSide, dragThing, type MapLetter, planBoards, setBoard, type QuestBoardDto, MAX_LINKS, arrivesAt, planPassages, setLink, wayPassage, type PlanWay, type StoryMapDto, PIECE_MAX_LINES, PIECE_MAX_NOTES, PIECE_MAX_THINGS, PIECE_MAX_TRAPS, clampPiece, clearPiece, cutPiece, movePiece, pastePiece, pieceFits, rotatePiece, type PlanRect, type RoomTemplateDto, FLOORS, MAX_HEIGHT, RAMP_KINDS, cliffNear, heightAt, levelOf, leverTargets, planLevers, planRelief, pullLever, setLever, toggleTarget, type MapNote, type MapTrap, setHeight, setRamp, type RampKind, WALL_STYLE_KEYS, seeThrough, addThing, addWall, addRoom, changeThing, addExplored, computeDaylight, roomShade, computeSightArea, computeVisibility, derivePlan, edgeNear, floorAt, lineLength, lineNear, onLine, ownIdOf, ownType, paintAt, paintFloor, parseEdge, planGrid, removeLine, removeThing, setEdges, setOwn, sizeOf, splitMarks, swapOwn, thingAt, thingInfo, tidyPlan, OPENING_WIDTHS, MAX_ROUND, arcEdges, arcNear, arcPoints, cornerNear, setRound, tidyRounds, eraseEdge, holeWidth, openingAt, openingKeys, openingPreview, openings, placeOpening, targetDistance, type WallSpot, type EdgeKind, type Floor, type MapPlan, type MapWall, type WallStyle, type OwnThing, type OwnThingDto, type FogDetail, hazardDice, hazardOfFloor, setHazardDice } from '@zauberbuch/shared';
 import { PlaceLetterDialog, useLetters } from '../../letters/LetterForms';
 import { PlanLetters } from '../../letters/LettersLayer';
 import { LinkDialog, LinksLayer, NoteDialog, NotesLayer, StartsLayer, TrapDialog, TrapsLayer } from '../MapLayers';
@@ -27,8 +27,8 @@ import { useLeaveGuard } from '../../../hooks/useLeaveGuard';
 import { dropDraft, storeDraft } from '../../../lib/mapDrafts';
 import { api } from '../../../lib/api';
 
-type Tool = 'room' | 'floor' | 'height' | 'edge' | 'thing' | 'mark' | 'place' | 'erase' | 'pan' | 'select';
-const TOOLS: [Tool, typeof Hand][] = [['room', SquareDashed], ['floor', Paintbrush], ['height', Mountain], ['edge', BrickWall], ['thing', Sofa], ['mark', Bomb], ['place', Signpost], ['erase', Eraser], ['pan', Hand], ['select', Copy]];
+type Tool = 'room' | 'floor' | 'height' | 'edge' | 'thing' | 'mark' | 'place' | 'erase' | 'pan' | 'select' | 'roof';
+const TOOLS: [Tool, typeof Hand][] = [['room', SquareDashed], ['floor', Paintbrush], ['height', Mountain], ['edge', BrickWall], ['thing', Sofa], ['mark', Bomb], ['place', Signpost], ['erase', Eraser], ['pan', Hand], ['select', Copy], ['roof', House]];
 /** lock = Türen abschließen und wieder aufschließen */
 type EdgeTool = EdgeKind | 'round' | 'lock';
 const EDGES: EdgeTool[] = ['wall', 'round', 'door', 'gate', 'secret', 'window', 'lock'];
@@ -60,7 +60,7 @@ const straighten = (a: Pt, b: Pt): Pt => {
 };
 
 /** Karten-Editor (nur DM), bildschirmfüllend. onSave bekommt den gespeicherten Stand, den Bauplan und das daraus gezeichnete Bild und liefert den neuen Stand; now weicht davon ab, wenn etwas nicht gespeichert werden konnte. */
-export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, skies, mapId, maps, onClose, onSave }: { storyId: string; initial: MapPlan; /** gespeicherter Stand; null = noch nichts davon gespeichert */ base: MapPlan | null; /** Platz des Entwurfs auf dem Gerät */ draftKey: string; name: string; /** Räume sind überdacht, Innenhöfe ausgenommen (gilt fürs Probespiel) */ indoor: boolean; skies: MapSky[]; /** null = neue Karte */ mapId: string | null; /** Karten der Geschichte, mögliche Ziele für Treppen */ maps: StoryMapDto[]; onClose: () => void; onSave: (saved: MapPlan | null, plan: MapPlan, image: string) => Promise<{ saved: MapPlan; now: MapPlan }> }) {
+export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, mapId, maps, onClose, onSave }: { storyId: string; initial: MapPlan; /** gespeicherter Stand; null = noch nichts davon gespeichert */ base: MapPlan | null; /** Platz des Entwurfs auf dem Gerät */ draftKey: string; name: string; /** Räume sind überdacht (Karten-Einstellung) */ indoor: boolean; /** null = neue Karte */ mapId: string | null; /** Karten der Geschichte, mögliche Ziele für Treppen */ maps: StoryMapDto[]; onClose: () => void; onSave: (saved: MapPlan | null, plan: MapPlan, image: string) => Promise<{ saved: MapPlan; now: MapPlan }> }) {
   const { t, i18n } = useTranslation();
   const toast = useToast();
   const [hist, setHist] = useState<{ past: MapPlan[]; now: MapPlan; next: MapPlan[] }>({ past: [], now: initial, next: [] });
@@ -89,6 +89,8 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, ski
   /** Hebel, dessen Ziele gerade gewählt werden */
   const [wire, setWire] = useState<string | null>(null);
   const [mark, setMark] = useState<'trap' | 'note' | 'letter'>('trap');
+  /** Dach: Tipp gilt dem ganzen Gebäude oder nur dem Raum */
+  const [whole, setWhole] = useState(true);
   const [spot, setSpot] = useState<'way' | StartSide>('way');
   /** offener Dialog einer (neuen) Falle, Notiz oder eines Briefs */
   const [trapEdit, setTrapEdit] = useState<MapTrap | null>(null);
@@ -142,7 +144,7 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, ski
   const [hover, setHover] = useState<Pt | null>(null);
 
   const commit = useCallback((next: MapPlan) => setHist((h) => {
-    const p = tidyRounds(tidyLocks(next));
+    const p = keepSkies(h.now, tidyRounds(tidyLocks(next)));
     return p === h.now ? h : { past: [...h.past.slice(-79), h.now], now: p, next: [] };
   }), []);
   // ein schwebendes Stück ist noch kein Schritt, Rückgängig nimmt es einfach weg
@@ -162,7 +164,7 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, ski
   keep.current = () => {
     if (over.current) return;
     if (!dirty) return dropDraft(draftKey);
-    if (storeDraft({ key: draftKey, at: Date.now(), mapId, name, indoor, skies, base: saved, plan: floated ?? hist.now })) return;
+    if (storeDraft({ key: draftKey, at: Date.now(), mapId, name, indoor, base: saved, plan: floated ?? hist.now })) return;
     if (!full.current) toast.error(t('maps.builder.draft.full'));
     full.current = true;
   };
@@ -367,10 +369,10 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, ski
   const visible = useMemo(() => {
     if (!play) return null;
     const relief = planRelief(plan);
-    const day = indoor && !dark ? computeDaylight(planGrid(plan), walls, 'bright', saved ? reframe({ x: (plan.shift?.x ?? 0) - (saved.shift?.x ?? 0), y: (plan.shift?.y ?? 0) - (saved.shift?.y ?? 0), cols: saved.cols, rows: saved.rows }, plan).drop(skies) : skies) : null;
+    const day = indoor && !dark ? computeDaylight(planGrid(plan), walls, 'bright', splitMarks(plan).skies ?? []) : null;
     const args: Parameters<typeof computeVisibility> = [planGrid(plan), walls, dark ? 'dark' : 'bright', [{ x: hero.x / plan.cols, y: hero.y / plan.rows, darkvision: 0 }], lamps, day, relief];
     return { shade: day ? roomShade(planGrid(plan), walls, day, lamps, relief) : [], cells: computeVisibility(...args), area: computeSightArea(...args) };
-  }, [play, plan, walls, dark, hero, lamps, indoor, skies]);
+  }, [play, plan, walls, dark, hero, lamps, indoor]);
   useEffect(() => {
     if (visible)
       setSeen((s) => {
@@ -421,6 +423,8 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, ski
   const notice = tool === 'thing' && picked && thingInfo(plan, picked.type).board ? picked : undefined;
   const wiring = !!lever && wire === lever.id;
   const targets = useMemo(() => (lever ? leverTargets(plan) : []), [plan, lever]);
+
+  const houses = useMemo(() => (tool === 'roof' && !play ? planRooms(plan, made.walls) : null), [tool, play, plan, made]);
 
   // ---- Zeichnen
   const rounding = tool === 'edge' && edge === 'round' ? ('wall' as const) : tool === 'height' && rise === 'round' ? ('cliff' as const) : null;
@@ -484,6 +488,46 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, ski
           c.textAlign = 'left';
         }
         const hot = '#ffd65a';
+        if (houses) {
+          // mit Dach: Ziegelrot mit Reihen, ohne: heller Himmel mit Sonne
+          const { rooms, open } = houses, g = planGrid(plan);
+          const target = hover ? roofTarget(plan, houses, hover, whole) : new Set<number>();
+          const area = (want: (n: number) => boolean) => {
+            const d = new Path2D();
+            for (const [[x0, y0], , [x1, y1]] of roomArea(g, rooms, want, 0)) d.rect(x0, y0, x1 - x0, y1 - y0);
+            return d;
+          };
+          const roofed = area((n) => n > 0 && !open.has(n));
+          c.fillStyle = 'rgba(150,62,38,.62)';
+          c.fill(roofed);
+          c.save();
+          c.clip(roofed);
+          c.strokeStyle = 'rgba(40,14,8,.55)';
+          c.lineWidth = Math.max(0.05, px);
+          c.beginPath();
+          for (let y = 0.25; y < plan.rows; y += 0.5) (c.moveTo(0, y), c.lineTo(plan.cols, y));
+          c.stroke();
+          c.restore();
+          c.fillStyle = 'rgba(150,215,255,.3)';
+          c.fill(area((n) => open.has(n)));
+          if (target.size) (c.fillStyle = 'rgba(255,214,90,.38)', c.fill(area((n) => target.has(n))));
+          for (const s of plan.skies ?? []) {
+            if (!open.has(rooms.at(s))) continue;
+            const r = Math.max(0.2, 7 * px);
+            c.fillStyle = hot;
+            c.strokeStyle = '#1b130b';
+            c.lineWidth = r * 0.9;
+            const rays = () => { for (let k = 0; k < 8; k++) { const a = (k * Math.PI) / 4; c.beginPath(), c.moveTo(s.x + Math.cos(a) * r * 1.4, s.y + Math.sin(a) * r * 1.4), c.lineTo(s.x + Math.cos(a) * r * 1.95, s.y + Math.sin(a) * r * 1.95), c.stroke(); } };
+            c.lineCap = 'round';
+            rays();
+            c.beginPath(), c.arc(s.x, s.y, r * 1.2, 0, 7), c.stroke();
+            c.strokeStyle = hot;
+            c.lineWidth = r * 0.4;
+            rays();
+            c.beginPath(), c.arc(s.x, s.y, r, 0, 7), c.fill();
+            c.lineCap = 'butt';
+          }
+        }
         const badge = (x: number, y: number, r: number, col: string) => {
           c.fillStyle = col;
           c.strokeStyle = '#fff';
@@ -618,7 +662,7 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, ski
       }
     });
     return () => cancelAnimationFrame(id);
-  }, [plan, made, view, size, gesture, hover, tool, brush, rise, edge, width, radius, thing, own, rot, sel, lever, targets, wiring, play, visible, seen, hero, walls, area, float, i18n.language]);
+  }, [houses, whole, plan, made, view, size, gesture, hover, tool, brush, rise, edge, width, radius, thing, own, rot, sel, lever, targets, wiring, play, visible, seen, hero, walls, area, float, i18n.language]);
 
   // ---- Zeiger
   /** Ecke unter dem Zeiger runden (set = Radius) oder wieder eckig machen (null) */
@@ -701,6 +745,11 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, ski
       const set = base.rounds?.[c.key] === radius ? null : radius;
       setLive(setRound(base, c.key, set));
       setGesture({ kind: 'round', base, set });
+    } else if (tool === 'roof') {
+      const next = houses && toggleRoof(base, houses, p, whole);
+      if (!next) toast.error(t('maps.builder.noRoof'));
+      else if (next.skies!.length > MAX_SKIES) toast.error(t('maps.builder.marksFull'));
+      else commit(next);
     } else if (tool === 'room') setGesture({ kind: 'room', a: clampCell(p), b: clampCell(p) });
     else if (tool === 'floor') (setGesture({ kind: 'floor', base, last: p }), setLive(dab(base, p, 'floor')));
     else if (tool === 'height' && rise === 'paint') (setGesture({ kind: 'height', base, last: p }), setLive(dab(base, p, 'height')));
@@ -897,7 +946,7 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, ski
   // Besonderheit der gewählten Boden- oder Mauerart steht anstelle der Bedienhilfe, das spart am Handy Platz
   const onFloor = tool === 'floor' || (tool === 'room' && roomPart === 'floor');
   const onWall = (tool === 'edge' && edge === 'wall') || (tool === 'room' && roomPart === 'wall');
-  const hint = rounding ? `roundHints.${rounding}` : onFloor && hazardOfFloor(floor) ? 'hazardFloor' : onFloor && 'hard' in FLOORS[floor] ? 'hardFloor' : onWall && seeThrough(style) ? 'seeThrough' : tool === 'height' && rise !== 'paint' ? `rampHints.${rise}` : tool === 'mark' ? `markHints.${mark}` : tool === 'place' ? `markHints.${spot}` : tool === 'edge' && edge === 'lock' ? 'lockHint' : tool === 'edge' && edge !== 'wall' ? 'openingHint' : tool === 'select' && (float || area) ? `area.${float ? 'floatHint' : 'areaHint'}` : `hints.${tool}`;
+  const hint = rounding ? `roundHints.${rounding}` : onFloor && hazardOfFloor(floor) ? 'hazardFloor' : onFloor && 'hard' in FLOORS[floor] ? 'hardFloor' : onWall && seeThrough(style) ? 'seeThrough' : tool === 'height' && rise !== 'paint' ? `rampHints.${rise}` : tool === 'mark' ? `markHints.${mark}` : tool === 'place' ? `markHints.${spot}` : tool === 'edge' && edge === 'lock' ? 'lockHint' : tool === 'edge' && edge !== 'wall' ? 'openingHint' : tool === 'roof' && !indoor ? 'roofOff' : tool === 'select' && (float || area) ? `area.${float ? 'floatHint' : 'areaHint'}` : `hints.${tool}`;
   const hazard = onFloor ? hazardOfFloor(floor) : null;
   const hazardRow = hazard && <HazardDamage key={`${hazard}:${hazardDice(hist.now, hazard)}`} kind={hazard} value={hazardDice(hist.now, hazard)} onSet={(d) => commit(setHazardDice(hist.now, hazard, d))} />;
   const radiusRow = <Chips row label={t('maps.builder.radius')} icon={<span className="flex shrink-0 items-center gap-1 text-sm font-semibold"><SquareRoundCorner className="h-4 w-4" />{t('maps.builder.radius')}</span>} items={RADII} value={radius} onPick={setRadius} />;
@@ -978,6 +1027,8 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, ski
           }
         />}
       </>
+    ) : tool === 'roof' ? (
+      <Chips label={t('maps.builder.roofScope')} items={[[true, t('maps.builder.wholeBuilding')], [false, t('maps.builder.oneRoom')]]} value={whole} onPick={setWhole} />
     ) : tool === 'select' ? (
       <AreaPanel
         size={`${plan.cols} × ${plan.rows}`}
@@ -1071,6 +1122,7 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, ski
             onPointerLeave={() => setHover(null)}
             onContextMenu={(e) => e.preventDefault()}
             data-testid="builder-stage"
+            data-ready={view ? '1' : undefined}
           >
             <canvas ref={screen} className="block h-full w-full" role="img" aria-label={`${name}, ${plan.cols} × ${plan.rows}`} />
             {view && !play && signs.length > 0 && (

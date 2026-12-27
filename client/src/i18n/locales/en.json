@@ -3291,7 +3291,8 @@
         "place": "Transitions, start places",
         "erase": "Eraser",
         "pan": "Move",
-        "select": "Area"
+        "select": "Area",
+        "roof": "Roof"
       },
       "hints": {
         "room": "Drag a rectangle: floor and walls appear together.",
@@ -3301,7 +3302,8 @@
         "thing": "Tap a free square to place an object. Tap an object to select it, drag to move it.",
         "erase": "Removes whatever you hit first: trap, note, letter, start place, transition, object, wall, way up, or floor with its height.",
         "pan": "Move the map. Two fingers always move and zoom.",
-        "select": "Drag a frame around part of the map, or place a template."
+        "select": "Drag a frame around part of the map, or place a template.",
+        "roof": "Tap a building to switch its roof off: daylight, rain and snow then come in. Tap again to put the roof back. Red = roofed, sun = open."
       },
       "markHints": {
         "trap": "Tap a square to set a trap there. Tap a trap to edit it, drag to move it. Only you can see it.",
@@ -4061,7 +4063,12 @@
         "resume": "Continue with draft",
         "drop": "Discard draft",
         "full": "This device is out of storage. Save the map yourself from time to time."
-      }
+      },
+      "noRoof": "There is no building here. Only a room fully enclosed by walls, doors and windows has a roof.",
+      "roofOff": "No room on this map has a roof. Switch on “Rooms have a roof” in the map settings, then what you set here applies.",
+      "roofScope": "Change roof for",
+      "wholeBuilding": "Whole building",
+      "oneRoom": "This room only"
     },
     "container": {
       "container": "Container",
