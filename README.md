@@ -1925,6 +1925,23 @@ Der bisherige Angriff mit Schaden bleibt als „Kurzangriff für den Kampf“ er
   „10-15“, wenn die Gruppe nur schätzen kann); angezeigt wird, wer einen
   Eintrag angelegt und zuletzt geändert hat. Die Dungeon Master der Geschichte können sie **nur lesen**.
 
+### Werteblock einfügen
+
+Beim Anlegen oder Bearbeiten eines Eintrags der DM-Monster-Datenbank steht ganz oben **„Werteblock einfügen“**: den Text
+eines Monsters aus Buch, PDF, Webseite oder Markdown-Notiz hineinkopieren, **„Formular ausfüllen“** überträgt ihn in die
+Felder. Gespeichert wird erst mit „Speichern“.
+
+- Liest **Deutsch und Englisch** in der Schreibweise der Regeln von **2014** („Rüstungsklasse 15 (Lederrüstung)“) und
+  **2024** („RK 15 Initiative +2 (12)“). Zeilenumbrüche mitten im Satz und Text ganz ohne Umbrüche sind erlaubt. Der Text
+  wird nicht übersetzt.
+- Vor dem Übernehmen zeigt die App, was sie **erkannt** hat, welche üblichen Angaben **fehlen** und welche Zeilen sie
+  **nicht zuordnen** konnte.
+- Ausrüstung, Hortaktionen, mythische Aktionen und eine Initiative, die vom GES-Modifikator abweicht, haben kein eigenes
+  Feld und kommen in die **Beschreibung**.
+- Bei einem vorhandenen Eintrag wird nur ersetzt, was im Text steht; die Beschreibung wird ergänzt.
+- Es ist eine reine Mustererkennung auf dem eigenen Server, der Text geht an keinen fremden Dienst. Ungewöhnlich
+  formatierte Blöcke deshalb kurz prüfen.
+
 ### Monster-Baukasten
 
 Beim Anlegen oder Bearbeiten eines Eintrags der DM-Monster-Datenbank hilft oben im Formular der **Baukasten**:
@@ -2663,7 +2680,7 @@ Browsern durch: Kampf (Schaden, Zugwechsel mit Ansage beim Spieler), Karte mit N
 nach dem Aufdecken an), Charakterbogen (automatisch speichern, nach Neuladen erhalten), Einladung per E-Mail (der
 Testserver schreibt Mails mit `SMTP_HOST=json` und `MAIL_OUTBOX_DIR` als `mails.jsonl`, der Test öffnet den Link und
 setzt das Passwort) sowie Laden und Reise. `e2e/gamenight.spec.ts` spielt einen ganzen Spielabend vom Start bis
-zum Sitzungsbericht. `e2e/sight.spec.ts` prüft die geraden Sichtkanten durch ein Fenster, `e2e/daylight.spec.ts` das Tageslicht in Räumen, `e2e/map-mood.spec.ts` Licht, Dächer, gleitende Figuren und Wetter nur draußen, `e2e/editor-simple.spec.ts` Antippen, Suche, Favoriten und Handy-Bedienung im Karten-Editor und das kurze Menü selbst gebauter Karten, `e2e/roofs.spec.ts` das Dach einzelner Gebäude im Editor, `e2e/clocks.spec.ts` Fortschrittsuhren bei DM, Spieler und auf der Tisch-Anzeige, `e2e/letters.spec.ts` Briefe vom Editor bis ins Inventar, `e2e/openings.spec.ts` breite Türen, Tore und Fenster, `e2e/starts-hidden.spec.ts` Startplätze, verborgene Gegner und Aufladung, `e2e/foes.spec.ts` Monster im Editor und den Kampfstart aus dem Raum, `e2e/tools.spec.ts` Sichtlinie, Rückgängig, Meilensteine, Monster-Baukasten,
+zum Sitzungsbericht. `e2e/sight.spec.ts` prüft die geraden Sichtkanten durch ein Fenster, `e2e/daylight.spec.ts` das Tageslicht in Räumen, `e2e/map-mood.spec.ts` Licht, Dächer, gleitende Figuren und Wetter nur draußen, `e2e/editor-simple.spec.ts` Antippen, Suche, Favoriten und Handy-Bedienung im Karten-Editor und das kurze Menü selbst gebauter Karten, `e2e/roofs.spec.ts` das Dach einzelner Gebäude im Editor, `e2e/clocks.spec.ts` Fortschrittsuhren bei DM, Spieler und auf der Tisch-Anzeige, `e2e/letters.spec.ts` Briefe vom Editor bis ins Inventar, `e2e/openings.spec.ts` breite Türen, Tore und Fenster, `e2e/starts-hidden.spec.ts` Startplätze, verborgene Gegner und Aufladung, `e2e/foes.spec.ts` Monster im Editor und den Kampfstart aus dem Raum, `e2e/tools.spec.ts` Sichtlinie, Rückgängig, Meilensteine, Monster-Baukasten, Werteblock einfügen,
 Vorbereitungs-Check und Papierkorb. `e2e/mobile.spec.ts` prüft auf Handybreite, dass nichts seitlich übersteht,
 kein Titel neben Knöpfe gequetscht wird und Aufklappmenüs im Bild bleiben. Außerdem
 müssen Leiste, Kopfzeile, Fenster und Chat die sicheren Ränder des iPhones einhalten. In GitHub Actions läuft der Job „Browser-Tests“ für jeden neuen Stand einmal; das Image

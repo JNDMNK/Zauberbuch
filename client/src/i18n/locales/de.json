@@ -1290,6 +1290,18 @@
       "huge": "Riesig",
       "gargantuan": "Gigantisch"
     },
+    "paste": {
+      "title": "Werteblock einfügen",
+      "hint": "Kopiere den ganzen Werteblock aus einem Buch, PDF oder einer Webseite hier hinein, auf Deutsch oder Englisch. Der Text wird nicht übersetzt.",
+      "placeholder": "Goblin\nKleiner Humanoide (Goblinoide), neutral böse\nRüstungsklasse 15 (Lederrüstung, Schild)\nTrefferpunkte 7 (2W6)\n…",
+      "nothing": "Darin ist kein Werteblock zu erkennen. Rüstungsklasse, Trefferpunkte oder die Attribute sollten dabei sein.",
+      "found": "Erkannt: {{list}}",
+      "missing": "Nicht gefunden, bitte selbst eintragen: {{list}}",
+      "unread_one": "{{count}} Zeile konnte nicht zugeordnet werden",
+      "unread_other": "{{count}} Zeilen konnten nicht zugeordnet werden",
+      "apply": "Formular ausfüllen",
+      "applied": "Das Formular ist ausgefüllt. Bitte kurz prüfen und dann speichern."
+    },
     "combatAttack": "Kurzangriff für den Kampf",
     "combatAttackHint": "Erscheint im Kampf-Reiter beim Monster (nur für den DM) – z. B. der wichtigste Angriff mit Schaden.",
     "stats": {

@@ -1290,6 +1290,18 @@
       "huge": "Huge",
       "gargantuan": "Gargantuan"
     },
+    "paste": {
+      "title": "Paste a stat block",
+      "hint": "Copy the whole stat block from a book, PDF or website into this box, in English or German. The text is not translated.",
+      "placeholder": "Goblin\nSmall humanoid (goblinoid), neutral evil\nArmor Class 15 (leather armor, shield)\nHit Points 7 (2d6)\n…",
+      "nothing": "This does not look like a stat block. It should include the armor class, hit points or ability scores.",
+      "found": "Recognized: {{list}}",
+      "missing": "Not found, please enter yourself: {{list}}",
+      "unread_one": "{{count}} line could not be assigned",
+      "unread_other": "{{count}} lines could not be assigned",
+      "apply": "Fill in the form",
+      "applied": "The form is filled in. Please check it briefly, then save."
+    },
     "combatAttack": "Quick attack for combat",
     "combatAttackHint": "Shown on the monster in the combat tab (DM only) – e.g. its main attack with damage.",
     "stats": {
