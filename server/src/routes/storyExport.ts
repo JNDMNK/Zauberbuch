@@ -1,6 +1,6 @@
 import express, { Router } from "express";
 import { randomBytes } from "node:crypto";
-import { MAX_CONTAINERS, containerSaveSchema } from "@zauberbuch/shared";
+import { CLOCK_MAX, CLOCK_MIN, CLOCK_TONES, MAX_CONTAINERS, containerSaveSchema } from "@zauberbuch/shared";
 import { prisma } from "../lib/prisma";
 import { badRequest, conflict, forbidden, notFound } from "../lib/errors";
 import { requireAuth } from "../middleware/auth";
@@ -9,7 +9,7 @@ import { publishToStory } from "../lib/events";
 
 /**
  * Geschichte exportieren/importieren: Die vorbereiteten Inhalte des DMs (Kampagnenbuch mit Bildern, Karten, Kalender,
- * Handouts, Briefe, NPCs, Quests mit Brettern, Fraktionen, Sitzungspläne) als JSON-Datei – zum Sichern, Umziehen oder um ein
+ * Handouts, Briefe, NPCs, Quests mit Brettern, Fraktionen, Sitzungspläne, Fortschrittsuhren) als JSON-Datei – zum Sichern, Umziehen oder um ein
  * Abenteuer in einer anderen Runde wiederzuverwenden. Spielerbezogenes (Charaktere, Chat, Würfe, Kämpfe, Gruppenkasse,
  * Mitglieder) bleibt draußen. Beim Import bekommen alle Einträge neue Kennungen; Verweise untereinander (auch in Texten,
  * Bildadressen und JSON-Feldern) werden umgeschrieben.
@@ -58,6 +58,7 @@ const SPECS = {
     lighting: "s",
     indoor: "b",
     roofs: "b",
+    tvView: "s",
     skies: "s",
     walls: "s",
     links: "s",
@@ -95,6 +96,7 @@ const SPECS = {
     stays: "b",
     note: "s",
   },
+  keys: { id: "s", name: "s" },
   npcs: {
     id: "s",
     name: "s",
@@ -136,6 +138,8 @@ const SPECS = {
     public: "b",
   },
   plans: { id: "s", title: "s", steps: "s", current: "n" },
+  // Stand und Sichtbarkeit gehören zur Runde: importierte Uhren sind leer und verborgen
+  clocks: { id: "s", name: "s", segments: "n", tone: "s", note: "s", createdAt: "d" },
 } satisfies Record<string, Spec>;
 type Table = keyof typeof SPECS;
 const TABLES = Object.keys(SPECS) as Table[];
@@ -176,11 +180,13 @@ storyExportRouter.get("/stories/:storyId/export", async (req, res) => {
     events,
     handouts,
     letters,
+    keys,
     npcs,
     boards,
     quests,
     factions,
     plans,
+    clocks,
   ] = await Promise.all([
     prisma.dmNoteImage.findMany({ where }),
     prisma.dmNote.findMany({ where, orderBy: { position: "asc" } }),
@@ -192,12 +198,14 @@ storyExportRouter.get("/stories/:storyId/export", async (req, res) => {
     prisma.calendarEvent.findMany({ where }),
     prisma.handout.findMany({ where }),
     prisma.letter.findMany({ where }),
+    prisma.doorKey.findMany({ where }),
     // Notizen der Spieler zu NPCs und eigene NPCs der Spieler gehören nicht dazu
     prisma.storyNpc.findMany({ where: { ...where, ownerId: null } }),
     prisma.questBoard.findMany({ where }),
     prisma.quest.findMany({ where }),
     prisma.faction.findMany({ where }),
     prisma.sessionPlan.findMany({ where }),
+    prisma.storyClock.findMany({ where }),
   ]);
   // Figuren von Charakteren und Kampfteilnehmern gehören zur Runde, nicht zum Abenteuer
   const cleanTokens = (json: string) => {
@@ -215,6 +223,9 @@ storyExportRouter.get("/stories/:storyId/export", async (req, res) => {
       return "[]";
     }
   };
+  // wer sich an einem Schloss versucht hat, ebenso
+  const cleanWalls = (json: string) =>
+    json.replace(/"tried":\[[^\]]*\]/g, '"tried":[]');
   const out = {
     format: EXPORT_FORMAT,
     version: 1,
@@ -232,7 +243,7 @@ storyExportRouter.get("/stories/:storyId/export", async (req, res) => {
     images: images.map((r) => pick(r, SPECS.images)),
     notes: notes.map((r) => pick(r, SPECS.notes)),
     maps: maps.map((r) => ({
-      ...pick({ ...r, tokens: cleanTokens(r.tokens) }, SPECS.maps),
+      ...pick({ ...r, tokens: cleanTokens(r.tokens), walls: cleanWalls(r.walls) }, SPECS.maps),
       // Behälter mit Inhalt; für wen sie offen sind und wer etwas nahm, gehört zur Runde
       containers: r.containers.map(
         ({ thingId, name, note, x, y, pp, gp, ep, sp, cp, items }) => ({
@@ -242,11 +253,12 @@ storyExportRouter.get("/stories/:storyId/export", async (req, res) => {
           x,
           y,
           coins: { pp, gp, ep, sp, cp },
-          items: items.map(({ name, qty, magicItemId, catalogId }) => ({
+          items: items.map(({ name, qty, magicItemId, catalogId, keyId }) => ({
             name,
             qty,
             magicItemId,
             catalogId,
+            keyId,
           })),
         }),
       ),
@@ -254,12 +266,14 @@ storyExportRouter.get("/stories/:storyId/export", async (req, res) => {
     events: events.map((r) => pick(r, SPECS.events)),
     handouts: handouts.map((r) => pick(r, SPECS.handouts)),
     letters: letters.map((r) => pick(r, SPECS.letters)),
+    keys: keys.map((r) => pick(r, SPECS.keys)),
     npcs: npcs.map((r) => pick(r, SPECS.npcs)),
     boards: boards.map((r) => pick(r, SPECS.boards)),
     // Angebote an einzelne Charaktere gelten nur in dieser Runde
     quests: quests.map((r) => pick(r, SPECS.quests)),
     factions: factions.map((r) => pick(r, SPECS.factions)),
     plans: plans.map((r) => pick(r, SPECS.plans)),
+    clocks: clocks.map((r) => pick(r, SPECS.clocks)),
   };
   const file = `${
     story.name
@@ -285,11 +299,13 @@ const LIMITS: Record<Table, number> = {
   events: 5000,
   handouts: 2000,
   letters: 2000,
+  keys: 2000,
   npcs: 5000,
   boards: 200,
   quests: 5000,
   factions: 500,
   plans: 500,
+  clocks: 500,
 };
 const largeJson = express.json({ limit: "300mb" });
 
@@ -417,6 +433,7 @@ async function importInto(storyId: string, body: unknown) {
       kind: r.kind === "note" ? "note" : "letter",
       imageUrl: imageOk(r.imageUrl) ? r.imageUrl : null,
     }));
+  clean.keys = clean.keys.filter((r) => has(r, "name"));
   clean.npcs = clean.npcs
     .filter((r) => has(r, "name"))
     .map((r) => ({
@@ -440,6 +457,13 @@ async function importInto(storyId: string, body: unknown) {
       reputation: Math.max(-3, Math.min(3, Number(r.reputation ?? 0))),
     }));
   clean.plans = clean.plans.filter((r) => has(r, "title"));
+  clean.clocks = clean.clocks
+    .filter((r) => has(r, "name"))
+    .map((r) => ({
+      ...r,
+      segments: Math.max(CLOCK_MIN, Math.min(CLOCK_MAX, Number(r.segments ?? 6))),
+      tone: CLOCK_TONES.find((t) => t === r.tone) ?? "danger",
+    }));
   // Behälter der Karten (ältere Dateien haben keine)
   const kept = new Set(clean.maps.map((r) => r.id));
   const containers = rows.maps.flatMap((r) => {
@@ -454,7 +478,11 @@ async function importInto(storyId: string, body: unknown) {
       const thingId =
         v.data.thingId && !seen.has(v.data.thingId) ? v.data.thingId : null;
       if (thingId) seen.add(thingId);
-      const create = items.map((i, position) => ({ ...i, position }));
+      const create = items.map((i, position) => ({
+        ...i,
+        keyId: (i.keyId && ids.get(i.keyId)) || null,
+        position,
+      }));
       return [
         { mapId, thingId, name, note, x, y, ...coins, items: { create } },
       ];
@@ -479,11 +507,13 @@ async function importInto(storyId: string, body: unknown) {
     events: "calendarEvent",
     handouts: "handout",
     letters: "letter",
+    keys: "doorKey",
     npcs: "storyNpc",
     boards: "questBoard",
     quests: "quest",
     factions: "faction",
     plans: "sessionPlan",
+    clocks: "storyClock",
   };
   await prisma.$transaction(
     async (tx) => {
@@ -520,6 +550,7 @@ async function importInto(storyId: string, body: unknown) {
     publishToStory(storyId, { type, storyId });
   publishToStory(storyId, { type: "plans", storyId }, "dm");
   publishToStory(storyId, { type: "letters", storyId }, "dm");
+  publishToStory(storyId, { type: "clocks", storyId }, "dm");
   return {
     ...Object.fromEntries(TABLES.map((t) => [t, clean[t].length])),
     calendar: !!calendar,

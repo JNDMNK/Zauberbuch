@@ -354,7 +354,7 @@ charactersRouter.post('/:id/give', async (req, res) => {
   if ((item.qty || 1) - n <= 0) from.inventory.splice(index, 1);
   else from.inventory[index] = { ...item, qty: item.qty - n };
   // annehmen: gleichen Gegenstand (Name + Verweis) zusammenführen
-  const same = to.inventory.find((x) => x.name.trim().toLowerCase() === item.name.trim().toLowerCase() && x.ref === item.ref && (x.letterId || '') === (item.letterId || ''));
+  const same = to.inventory.find((x) => x.name.trim().toLowerCase() === item.name.trim().toLowerCase() && x.ref === item.ref && (x.letterId || '') === (item.letterId || '') && (x.magicItemId || '') === (item.magicItemId || '') && (x.keyId || '') === (item.keyId || ''));
   if (same) same.qty += n;
   else to.inventory.push({ ...item, qty: n });
   await autoVersion(c.id, c.data, req.user!.username);

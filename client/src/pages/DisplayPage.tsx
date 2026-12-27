@@ -11,6 +11,7 @@ import { CorkBoard, QuestNote, noteTilt } from '../components/quests/QuestBits';
 import { LetterIcon } from '../components/letters/LetterView';
 import { AmbiencePlayer, WeatherLayer } from '../components/display/Ambience';
 import { Markdown } from '../components/Markdown';
+import { DisplayClocks } from '../components/clocks/DisplayClocks';
 import { DiceTumble } from '../components/display/DiceTumble';
 import { DiceStatsTable, LuckCards } from '../components/DiceStats';
 
@@ -230,6 +231,7 @@ export function DisplayPage() {
         </>
       )}
       {data && <WeatherLayer kind={data.ambience.weather} map={data.map} />}
+      {data && <DisplayClocks clocks={data.clocks} />}
       {data?.ambience.timer && <TimerOverlay label={data.ambience.timer.label} endsAt={data.ambience.timer.endsAt} />}
       {enc && data && data.ambience.turnSeconds > 0 && !enc.ended && enc.turnCombatantId && <TurnClock key={enc.turnCombatantId + ':' + enc.round} seconds={data.ambience.turnSeconds} name={enc.combatants.find((c) => c.id === enc.turnCombatantId)?.name ?? ''} />}
       {data && <AmbiencePlayer url={data.ambience.soundUrl} playing={data.ambience.playing} loop={data.ambience.loop} volume={data.ambience.volume} effects={effects} />}

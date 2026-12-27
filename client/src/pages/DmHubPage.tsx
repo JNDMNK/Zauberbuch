@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate, NavLink, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeftRight, BookMarked, CalendarDays, Coins, Contact, Flag, Hourglass, LayoutDashboard, ListChecks, ListOrdered, Mail, Map as MapIcon, MoreHorizontal, NotebookPen, PanelLeftClose, PanelLeftOpen, Presentation, Route, Settings2, Store, Swords, Trash2, Tv } from 'lucide-react';
+import { ArrowLeftRight, BookMarked, CalendarDays, Coins, Contact, PieChart, Flag, Hourglass, LayoutDashboard, ListChecks, ListOrdered, Mail, Map as MapIcon, MoreHorizontal, NotebookPen, PanelLeftClose, PanelLeftOpen, Presentation, Route, Settings2, Store, Swords, Trash2, Tv } from 'lucide-react';
 import { useFollowStory } from '../hooks/useFollowStory';
 import { reloadMyStories, useActiveStory } from '../hooks/useActiveStory';
 import { useCombatActive } from '../hooks/useCombatActive';
@@ -27,6 +27,8 @@ import { TravelPanel } from '../components/travel/TravelPanel';
 import { PartyPanel } from '../components/party/PartyPanel';
 import { ShopsPanel } from '../components/party/ShopsPanel';
 import { SeriesPanel } from '../components/board/SeriesPanel';
+import { ClocksPanel } from '../components/clocks/ClocksPanel';
+import { ClockStrip } from '../components/clocks/ClockStrip';
 import { PollsPanel } from '../components/board/PollsPanel';
 import { CalendarPanel } from '../components/calendar/CalendarPanel';
 import { PartyLevelUpButton } from '../components/sheet/PartyLevelUp';
@@ -37,7 +39,7 @@ import { BestiaryPage } from './BestiaryPage';
 
 type Icon = typeof Swords;
 const GROUPS = [
-  { key: 'evening', items: [['overview', LayoutDashboard], ['plan', ListOrdered], ['combat', Swords]] },
+  { key: 'evening', items: [['overview', LayoutDashboard], ['plan', ListOrdered], ['combat', Swords], ['clocks', PieChart]] },
   { key: 'world', items: [['maps', MapIcon], ['npcs', Contact], ['quests', ListChecks], ['handouts', Presentation], ['letters', Mail], ['travel', Route]] },
   { key: 'party', items: [['party', Coins], ['shops', Store]] },
   { key: 'prep', items: [['notes', NotebookPen], ['monsters', BookMarked], ['dates', CalendarDays]] },
@@ -175,9 +177,11 @@ export function DmHubPage() {
           </button>
         </aside>
         <div className="min-w-0 flex-1" key={`${sid}:${section}`}>
+          {(section === 'overview' || section === 'plan' || section === 'combat' || section === 'maps') && <ClockStrip storyId={sid} className="mb-4" />}
           {section === 'overview' && <DmScreenPage />}
           {section === 'plan' && <SessionPlanPanel storyId={sid} planId={params.get('plan')} />}
           {section === 'combat' && (encounterId ? <EncounterPage /> : <CombatPage embeddedStoryId={sid} />)}
+          {section === 'clocks' && <ClocksPanel storyId={sid} />}
           {section === 'monsters' && <BestiaryPage embeddedStoryId={sid} />}
           {section === 'maps' && <MapsPanel storyId={sid} readOnly={false} />}
           {section === 'npcs' && (

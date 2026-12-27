@@ -506,6 +506,7 @@
     "party_character_forbidden": "That's not your character.",
     "party_nothing_to_split": "Not enough coins to split.",
     "party_item_invalid": "Item not found.",
+    "item_not_unknown": "This item has no name for players to see before it is revealed.",
     "party_inventory_full": "The character's inventory is full.",
     "chat_reply_invalid": "You can’t reply to this message here.",
     "reset_invalid": "This link is invalid or has expired. Please request a new one.",
@@ -569,7 +570,18 @@
     "letter_too_far": "Your token must be at most 2 cells away from the letter.",
     "letter_have": "This character already has the letter.",
     "letter_empty": "Write some text or choose an image.",
-    "map_plan_size": "The map has a different size by now. Reload the page, your draft is kept."
+    "map_plan_size": "The map has a different size by now. Reload the page, your draft is kept.",
+    "too_many_clocks": "At most 30 clocks per story.",
+    "foes_gone": "These monsters are already fighting.",
+    "foes_missing": "The stat blocks of these monsters no longer exist. Replace them in the map editor.",
+    "door_too_far": "Your token must stand right at the door.",
+    "door_no_key": "You do not have the matching key.",
+    "door_unlocked": "The door is no longer locked.",
+    "lock_unpickable": "This lock cannot be picked.",
+    "lock_no_tool": "You need thieves’ tools for that.",
+    "lock_tried": "You have already tried. Only the DM can allow another try.",
+    "key_not_found": "Key not found.",
+    "keys_full": "No more keys fit into one story."
   },
   "damageType": {
     "acid": "Acid",
@@ -1198,6 +1210,7 @@
       "admin_story_role_changed": "Admin “{{admin}}” is no longer a player in “{{story}}” and can see all values there again (including hidden monsters).",
       "item_received": "{{from}} gave you the magic item “{{item}}” ({{character}}, {{story}}).",
       "item_returned": "{{from}} returned “{{item}}” to the DM ({{character}}, {{story}}).",
+      "item_revealed": "“{{unknown}}” turns out to be: {{item}} ({{story}}).",
       "milestone_granted": "{{dm}} granted “{{character}}” a milestone level up to level {{level}}.",
       "session_poll": "{{author}} proposes dates (“{{story}}”): {{title}} – please vote",
       "session_scheduled": "Session scheduled (“{{story}}”): {{title}} on {{when}}",
@@ -1276,6 +1289,18 @@
       "large": "Large",
       "huge": "Huge",
       "gargantuan": "Gargantuan"
+    },
+    "paste": {
+      "title": "Paste a stat block",
+      "hint": "Copy the whole stat block from a book, PDF or website into this box, in English or German. The text is not translated.",
+      "placeholder": "Goblin\nSmall humanoid (goblinoid), neutral evil\nArmor Class 15 (leather armor, shield)\nHit Points 7 (2d6)\n…",
+      "nothing": "This does not look like a stat block. It should include the armor class, hit points or ability scores.",
+      "found": "Recognized: {{list}}",
+      "missing": "Not found, please enter yourself: {{list}}",
+      "unread_one": "{{count}} line could not be assigned",
+      "unread_other": "{{count}} lines could not be assigned",
+      "apply": "Fill in the form",
+      "applied": "The form is filled in. Please check it briefly, then save."
     },
     "combatAttack": "Quick attack for combat",
     "combatAttackHint": "Shown on the monster in the combat tab (DM only) – e.g. its main attack with damage.",
@@ -1451,7 +1476,27 @@
     "noHolderStory": "– no story –",
     "onlyThisStory": "Only items held in this story",
     "holdersIn": "Holders in “{{name}}”",
-    "chooseStoryForHolders": "Choose a story above to assign holders."
+    "chooseStoryForHolders": "Choose a story above to assign holders.",
+    "unknown": "unidentified",
+    "unknownNoDescription": "What it does is still unknown.",
+    "playersSee": "Players see: “{{name}}”",
+    "playersSaw": "Before it was revealed: “{{name}}”",
+    "inTruth": "actually: {{name}}",
+    "startUnknown": "Unidentified for players at first",
+    "startUnknownHint": "Players only see the name below until you reveal the item for their story. This also applies in chests and the party stash.",
+    "unknownName": "Name shown to players",
+    "unknownNamePlaceholder": "e.g. ornate ring",
+    "unknownNameMissing": "Please enter the German name as well.",
+    "unknownDescription": "Description shown to players (optional)",
+    "unknownDescriptionPlaceholder": "e.g. Silver, with fine runes inside. It feels warm.",
+    "reveal": "Reveal",
+    "revealTitle": "Reveal this item?",
+    "revealText": "All players of the story will see the name “{{name}}” and the description instead of “{{unknown}}”. Whoever has the item is notified.",
+    "revealDone": "“{{name}}” is revealed",
+    "hide": "Hide again",
+    "hideTitle": "Hide again?",
+    "hideText": "The players of the story will only see “{{unknown}}” instead of “{{name}}” again.",
+    "hideDone": "Players only see “{{unknown}}” again"
   },
   "catalog": {
     "title": "Items",
@@ -2900,6 +2945,17 @@
     "revealAll": "Reveal all",
     "hideAll": "Cover all",
     "fog": "Fog of war",
+    "tv": {
+      "title": "What the TV shows",
+      "all": "Whole map",
+      "auto": "Follow automatically",
+      "autoHint": "in combat every visible figure, otherwise the party",
+      "frame": "Set it yourself",
+      "frameLabel": "Shown on the TV",
+      "moveHint": "Drag to move the section, or use the arrow keys",
+      "resize": "Drag to make the section larger or smaller",
+      "backToAll": "Show the whole map again"
+    },
     "present": "Show to players",
     "presented": "The map opens for everyone.",
     "zoomIn": "Zoom in",
@@ -3291,7 +3347,8 @@
         "place": "Transitions, start places",
         "erase": "Eraser",
         "select": "Area",
-        "roof": "Roof"
+        "roof": "Roof",
+        "scatter": "Scatter trees and rocks"
       },
       "hints": {
         "room": "Drag a rectangle: floor and walls appear together.",
@@ -3302,7 +3359,9 @@
         "erase": "Removes whatever you hit first: trap, note, letter, start place, transition, object, wall, way up, or floor with its height.",
         "select": "Drag a frame around part of the map, or place a template.",
         "roof": "Tap a building to switch its roof off: daylight, rain and snow then come in. Tap again to put the roof back. Red = roofed, sun = open.",
-        "pick": "Tap a door, a wall, a room or an object to change it. Tap again to pick what lies beneath. You can drag what is selected; otherwise dragging moves the map."
+        "pick": "Tap a door, a wall, a room or an object to change it. Tap again to pick what lies beneath. You can drag what is selected; otherwise dragging moves the map.",
+        "scatter": "Paint over the map: trees, bushes and rocks spread at random. Walls, doors, ramps and existing objects stay clear. Paint again to make it denser.",
+        "unscatter": "Paint over the map: trees, bushes, rocks and flowers disappear, everything else stays."
       },
       "markHints": {
         "trap": "Tap a square to set a trap there. Tap a trap to edit it, drag to move it. Only you can see it.",
@@ -3310,7 +3369,8 @@
         "letter": "Tap a table, a notice board or any other spot to place a letter or note there. Tap it to edit, drag to move it. Players can read it from close by.",
         "party": "Tap squares where the party and its allies start. Tap again to remove a place, drag to move it. A fight on this map puts its tokens here; only you see the places.",
         "foe": "Tap squares where the enemies start. Tap again to remove a place, drag to move it. A fight on this map puts its tokens here; only you see the places.",
-        "way": "Tap a spot that leads to another map, such as the end of a road or a town gate. Tap a transition or stairs to set the target, drag a transition to move it."
+        "way": "Tap a spot that leads to another map, such as the end of a road or a town gate. Tap a transition or stairs to set the target, drag a transition to move it.",
+        "monster": "Tap squares to place the chosen monster there. Tap again to remove it, drag to move it. Later you start the fight on the map with one click on the room. Players see nothing before that."
       },
       "marksFull": "A map cannot hold any more.",
       "heightMode": "Height or way up",
@@ -3389,7 +3449,9 @@
         "loot_one": "{{count}} filled container",
         "loot_other": "{{count}} filled containers",
         "starts_one": "{{count}} start place",
-        "starts_other": "{{count}} start places"
+        "starts_other": "{{count}} start places",
+        "foes_one": "{{count}} monster",
+        "foes_other": "{{count}} monsters"
       },
       "leaveTitle": "Save changes?",
       "leaveText": "The map has changes that are not saved yet.",
@@ -3989,21 +4051,6 @@
           "mountain": "Mountains"
         }
       },
-      "dungeon": {
-        "title": "Roll a dungeon",
-        "hint": "Rooms, corridors and doors appear by themselves",
-        "style": "Style",
-        "styles": {
-          "dungeon": "Dungeon",
-          "crypt": "Crypt",
-          "sewer": "Sewer",
-          "cave": "Cave"
-        },
-        "useRooms": "Include room templates",
-        "preview": "Dungeon preview",
-        "again": "Roll again",
-        "take": "Open in editor"
-      },
       "hazardFloor": "Anyone who enters or starts their turn here triggers a damage suggestion for you. Movement costs double.",
       "hazardDamage": {
         "lava": "Lava damage",
@@ -4016,7 +4063,7 @@
       "openingWidth": "Width (squares)",
       "openingHint": "Choose the width, then tap a wall. Tapping an existing door or window changes its type and width; if both already match, it turns back into wall.",
       "lock": "Lock",
-      "lockHint": "Tap a door to lock or unlock it. Only you can open locked doors.",
+      "lockHint": "Tap a door to lock or unlock it. Set its key and difficulty by tapping the door with “Select”.",
       "noDoor": "There is no door here.",
       "loot": {
         "empty": "Still empty.",
@@ -4048,7 +4095,9 @@
           "starts_one": "{{count}} start place",
           "starts_other": "{{count}} start places",
           "ways_one": "{{count}} transition",
-          "ways_other": "{{count}} transitions"
+          "ways_other": "{{count}} transitions",
+          "foes_one": "{{count}} monster",
+          "foes_other": "{{count}} monsters"
         }
       },
       "draft": {
@@ -4080,7 +4129,9 @@
         "room": "Build room",
         "roof": "Roof",
         "floor": "Floor",
-        "height": "Height"
+        "height": "Height",
+        "thing": "Place",
+        "scatter": "Scatter"
       },
       "modeKind": "What to do",
       "help": "Help",
@@ -4149,13 +4200,79 @@
           "letter": "note mail",
           "way": "exit target map travel",
           "party": "players heroes start",
-          "foe": "monster start"
+          "foe": "monster start",
+          "monster": "enemy fight encounter bestiary",
+          "scatter": "brush forest trees bushes rocks meadow nature"
         }
       },
       "quick": {
         "label": "Favorites and recently used",
         "add": "Add to favorites: {{name}}",
         "remove": "Remove from favorites: {{name}}"
+      },
+      "roll": {
+        "title": "Roll a map",
+        "hint": "A dungeon, wilderness or village appears by itself",
+        "kind": "What to create",
+        "kinds": {
+          "dungeon": "Dungeon",
+          "wild": "Wilderness",
+          "village": "Village"
+        },
+        "style": "Style",
+        "styles": {
+          "dungeon": {
+            "dungeon": "Dungeon",
+            "crypt": "Crypt",
+            "sewer": "Sewer",
+            "cave": "Cave"
+          },
+          "wild": {
+            "forest": "Forest",
+            "autumn": "Autumn forest",
+            "mountain": "Mountains",
+            "swamp": "Swamp",
+            "snow": "Snowfields",
+            "desert": "Desert"
+          },
+          "village": {
+            "farm": "Farming village",
+            "fishing": "Fishing village",
+            "snow": "Snow village",
+            "desert": "Desert village"
+          }
+        },
+        "trail": "Path",
+        "river": "River",
+        "palisade": "Palisade with gates",
+        "useRooms": "Include room templates",
+        "preview": "Map preview",
+        "again": "Roll again",
+        "take": "Open in editor"
+      },
+      "scatter": {
+        "what": "What to scatter",
+        "kinds": {
+          "leafy": "Leafy trees",
+          "autumn": "Autumn trees",
+          "pines": "Pines",
+          "dead": "Bare trees",
+          "warm": "Palms & cacti",
+          "bushes": "Bushes & ferns",
+          "rocks": "Rocks",
+          "flowers": "Flowers & mushrooms"
+        },
+        "density": "Growth",
+        "densities": {
+          "loose": "Sparse",
+          "normal": "Medium",
+          "dense": "Dense"
+        },
+        "action": "Scatter or remove",
+        "add": "Scatter",
+        "remove": "Remove",
+        "nothing": "Nothing grows here. The brush only scatters on free natural ground such as grass, earth, sand, snow or rock, and flowers on shallow water too.",
+        "pick": "First choose what to scatter."
       }
     },
     "container": {
@@ -4220,7 +4337,32 @@
       "full": "No more start places fit on one map."
     },
     "editInBuilder": "Rebuild in the map editor",
-    "editInBuilderHint": "Walls, doors, roof, terrain, transitions, start places"
+    "editInBuilderHint": "Walls, doors, roof, terrain, transitions, start places, monsters",
+    "foe": {
+      "monster": "Monster",
+      "waiting": "Waiting monster",
+      "hidden": "hidden",
+      "hide": "Hidden",
+      "hiddenHint": "Starts hidden: players only see it in the fight once you reveal it.",
+      "cr": "CR",
+      "inRoom": "Enemies in this room",
+      "here": "Enemies here",
+      "start": "Start fight",
+      "startNew": "Start a new fight",
+      "join": "Add to: {{name}}",
+      "startHint": "The party joins, the map becomes visible to players, and they roll initiative.",
+      "joinHint": "“Add to” brings the monsters into the fight already running on this map.",
+      "started_one": "Fight started, {{count}} monster is in place.",
+      "started_other": "Fight started, {{count}} monsters are in place.",
+      "joined_one": "{{count}} monster joins the fight.",
+      "joined_other": "{{count}} monsters join the fight.",
+      "missing": "Not found in the monster database: {{names}}. Replace them in the map editor.",
+      "occupied": "There is already a monster here.",
+      "used": "Has already fought and no longer waits on the map.",
+      "again": "Put back",
+      "search": "Search monsters"
+    },
+    "doorHintLocked": "Click shows the lock"
   },
   "recap": {
     "button": "Session recap",
@@ -4585,6 +4727,7 @@
     "split_one": "split evenly ({{count}} character)",
     "split_other": "split evenly ({{count}} characters)",
     "magic": "magic",
+    "magicUnknown": "magic, unidentified",
     "linked": "linked",
     "toPartyShort": "party fund",
     "splitShort": "split ({{names}})",
@@ -4964,7 +5107,7 @@
     "button": "Export/Import",
     "hint": "Back up the story content or take it over from a file",
     "title": "Export/import story",
-    "intro": "Exports the prepared content: campaign book with images, maps, calendar, handouts, letters, NPCs, quests with notice boards, factions and session plans. Characters, chat, rolls, fights, party stash and members are left out.",
+    "intro": "Exports the prepared content: campaign book with images, maps, calendar, handouts, letters, NPCs, quests with notice boards, factions, session plans and progress clocks. Characters, chat, rolls, fights, party stash and members are left out.",
     "exportTitle": "Export",
     "export": "Download as file",
     "importTitle": "Import",
@@ -4986,7 +5129,9 @@
       "events": "Events",
       "plans": "Plans",
       "images": "Images",
-      "letters": "Letters"
+      "letters": "Letters",
+      "clocks": "Clocks",
+      "keys": "Keys"
     }
   },
   "rolls": {
@@ -5955,7 +6100,8 @@
       "notes": "Campaign book",
       "monsters": "Monsters",
       "dates": "Dates & calendar",
-      "letters": "Letters & notes"
+      "letters": "Letters & notes",
+      "clocks": "Clocks"
     }
   },
   "letters": {
@@ -6017,5 +6163,94 @@
       "letter": "{{name}} hands you a letter.",
       "note": "{{name}} slips you a note."
     }
+  },
+  "clocks": {
+    "title": "Progress clocks",
+    "hint": "A clock fills up segment by segment, for example until a ritual is complete. For a chase, two of them race each other. Only you see new clocks. You can also advance clocks above maps, combat, the run sheet and the overview.",
+    "add": "Add clock",
+    "edit": "Edit “{{name}}”",
+    "empty": "No clocks yet.",
+    "presets": {
+      "ritual": "Ritual",
+      "chase": "Chase",
+      "chaseHint": "Adds two clocks: escape and pursuers",
+      "escape": "Escape",
+      "pursuers": "Pursuers"
+    },
+    "count": "{{filled}} of {{segments}}",
+    "full": "Full!",
+    "fullToast": "“{{name}}” is full!",
+    "forward": "{{name}}: one forward",
+    "back": "{{name}}: one back",
+    "visible": "Players see it",
+    "hidden": "Only for you",
+    "onTv": "On the table display",
+    "tv": {
+      "label": "On the table display",
+      "off": "Off",
+      "edge": "At the edge",
+      "large": "Large",
+      "hint": "Players also see in the app whatever is on the table display. When you send something new to the display, large clocks move to the edge."
+    },
+    "name": "Name",
+    "namePlaceholder": "e.g. The cultists’ ritual",
+    "segments": "Segments: {{n}}",
+    "tone": "Meaning",
+    "tones": {
+      "danger": "Danger (red)",
+      "progress": "Progress (green)",
+      "neutral": "Neutral (yellow)"
+    },
+    "note": "Note, only for you",
+    "notePlaceholder": "e.g. At 6 the portal opens.",
+    "deleteConfirm": "Delete clock “{{name}}”?"
+  },
+  "locks": {
+    "key": "Key",
+    "keyName": "Name of the key",
+    "noKey": "No key",
+    "newKey": "New key …",
+    "namePlaceholder": "e.g. cellar key",
+    "create": "Create",
+    "pick": "Pick the lock",
+    "unpickable": "Not possible",
+    "dc": "DC {{dc}}",
+    "retry": "Allow another try right after a failure",
+    "manage": "Manage keys",
+    "title": "Keys",
+    "hint": "Give a key straight to a character or put it in a chest: the search finds it when you fill one.",
+    "fits": "Fits: {{list}}",
+    "fitsNone": "Fits no door yet",
+    "heldBy": "With: {{names}}",
+    "inChest": "In “{{name}}” ({{map}})",
+    "inStash": "In the party stash",
+    "nowhere": "Not handed out yet",
+    "give": "Give",
+    "giveNow": "Hand over",
+    "given": "Key handed over.",
+    "rename": "Rename",
+    "none": "No keys yet.",
+    "deleteTitle": "Delete key?",
+    "deleteText": "“{{name}}” will no longer fit any door. It stays in inventories and chests as an ordinary item.",
+    "doorTitle": "Locked",
+    "unlockOpen": "Unlock and open",
+    "unlockOnly": "Unlock only",
+    "reset_one": "Allow another try ({{count}} failure)",
+    "reset_other": "Allow new tries ({{count}} failures)",
+    "opened": "Unlocked, the door is open.",
+    "picked": "Done with {{total}}, the door is open.",
+    "missed": "{{total}} is not enough, the lock holds.",
+    "useKey": "Unlock with key",
+    "pickNow": "Pick the lock (d20 {{bonus}})",
+    "ownRoll": "Rolled yourself (result with bonus)",
+    "enter": "Enter",
+    "who": "Character",
+    "noToken": "You have no token on this map.",
+    "stuck": "None of your keys fit, and this lock cannot be picked.",
+    "noTool": "None of your keys fit. You need thieves’ tools to pick the lock.",
+    "toolOnly": "You need thieves’ tools to pick the lock.",
+    "byKey": "{{name}} unlocks a door.",
+    "byPick": "{{name}} picks a lock ({{total}}).",
+    "byMiss": "{{name}} fails to pick a lock ({{total}})."
   }
 }

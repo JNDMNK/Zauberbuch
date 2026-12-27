@@ -1,5 +1,99 @@
 [
   {
+    "version": "2.22.0",
+    "date": "2026-12-27",
+    "de": [
+      "Karte auf dem Fernseher folgt im Kampf allen sichtbaren Figuren, sonst der Gruppe",
+      "Menü „Zeigen“: ganze Karte, automatisch folgen (Voreinstellung) oder selbst festlegen",
+      "Namen und Symbole an den Figuren wachsen auf dem Fernseher mit"
+    ],
+    "en": [
+      "The map on the TV follows every visible figure in combat, otherwise the party",
+      "“Show” menu: whole map, follow automatically (default) or set it yourself",
+      "Names and icons on the figures grow along on the TV"
+    ]
+  },
+  {
+    "version": "2.21.0",
+    "date": "2026-12-27",
+    "de": [
+      "Monster-Datenbank: kopierten Werteblock einfügen, die App füllt das Formular aus",
+      "Liest Deutsch und Englisch, Regeln von 2014 und 2024, und zeigt, was fehlt",
+      "Angriffe mit „+4 auf Treffer“ und „Angriffswurf: +4“ sind jetzt anklickbar"
+    ],
+    "en": [
+      "Monster database: paste a copied stat block and the app fills in the form",
+      "Reads German and English, 2014 and 2024 rules, and shows what is missing",
+      "Attacks written as “Attack Roll: +4” can now be clicked to roll"
+    ]
+  },
+  {
+    "version": "2.20.0",
+    "date": "2026-12-27",
+    "de": [
+      "Neue Karte: auch Wildnis und Dörfer mit eingerichteten Häusern auswürfeln",
+      "Karten-Editor: Pinsel „Verstreuen“ verteilt Bäume, Büsche und Felsen"
+    ],
+    "en": [
+      "New map: also roll wilderness and villages with furnished houses",
+      "Map editor: the “Scatter” brush spreads trees, bushes and rocks"
+    ]
+  },
+  {
+    "version": "2.19.0",
+    "date": "2026-12-27",
+    "de": [
+      "Spieler öffnen verschlossene Türen selbst: mit Schlüssel oder Wurf mit Diebeswerkzeug",
+      "Schlüssel anlegen, Türen zuordnen, an Charaktere geben oder in Truhen legen",
+      "Je Schloss einstellbar: Schwierigkeit und ob ein Fehlschlag wiederholt werden darf"
+    ],
+    "en": [
+      "Players open locked doors themselves: with a key or a roll with thieves’ tools",
+      "Create keys, assign them to doors, give them to characters or put them in chests",
+      "Set per lock: difficulty and whether a failed roll may be repeated"
+    ]
+  },
+  {
+    "version": "2.18.0",
+    "date": "2026-12-27",
+    "de": [
+      "Karten-Editor: Monster aus der Datenbank gleich in die Räume stellen, auf Wunsch verborgen",
+      "Klick auf den Raum startet ihren Kampf oder holt sie in den laufenden",
+      "Figuren der Gruppe kämpfen von ihrem Platz aus und stehen nicht mehr doppelt da"
+    ],
+    "en": [
+      "Map editor: place monsters from the database right in their rooms, hidden if you like",
+      "A click on the room starts their fight or adds them to the one already running",
+      "Party tokens fight from where they stand and no longer appear twice"
+    ]
+  },
+  {
+    "version": "2.17.0",
+    "date": "2026-12-27",
+    "de": [
+      "Magische Gegenstände können erst unbekannt sein: Spieler sehen nur „verzierter Ring“",
+      "Der DM deckt sie für die ganze Gruppe auf, im Bogen, in Gruppenkasse oder Verwaltung",
+      "Magisches aus der Gruppenkasse landet im Bogen unter „Magische Gegenstände“"
+    ],
+    "en": [
+      "Magic items can start out unidentified: players only see e.g. “ornate ring”",
+      "The DM reveals them for the whole group on the sheet, in the party stash or admin area",
+      "Magic items taken from the party stash now go to “Magic items” on the sheet"
+    ]
+  },
+  {
+    "version": "2.16.0",
+    "date": "2026-12-27",
+    "de": [
+      "Neu im DM-Bereich: Fortschrittsuhren, z. B. für Rituale oder Verfolgungsjagden",
+      "Uhren erscheinen auf Wunsch bei Spielern und auf der Tisch-Anzeige, klein oder groß"
+    ],
+    "en": [
+      "New in the DM area: progress clocks, e.g. for rituals or chases",
+      "If you like, clocks appear for players and on the table display, small or large"
+    ]
+  },
+  {
     "version": "2.15.0",
     "date": "2026-12-27",
     "de": [

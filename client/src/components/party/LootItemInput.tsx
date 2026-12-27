@@ -3,8 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { Search } from 'lucide-react';
 import { api } from '../../lib/api';
 
-export type LootSuggestion = { kind: 'magic' | 'catalog'; id: string; name: string; hint: string; search: string };
-type Named = { name: string; magicItemId: string | null; catalogId: string | null };
+export type LootSuggestion = { kind: 'magic' | 'catalog' | 'key'; id: string; name: string; hint: string; search: string };
+type Named = { name: string; magicItemId: string | null; catalogId: string | null; /** Schlüssel für Türen auf Karten */ keyId: string | null };
 /** Bibliothek: null = lädt noch, 'error' = nicht erreichbar (dann bleibt nur die freie Eingabe) */
 export type LootLibrary = LootSuggestion[] | null | 'error';
 
@@ -21,12 +21,13 @@ export function useLootSuggestions(storyId: string): LootLibrary {
     let live = true;
     const en = i18n.language === 'en';
     const entry = (kind: LootSuggestion['kind'], x: { id: string; name: string; nameEn: string }, hint: string): LootSuggestion => ({ kind, id: x.id, name: (en && x.nameEn) || x.name, hint, search: fold(`${x.name} ${x.nameEn} ${hint}`) });
-    void Promise.allSettled([api.items(storyId), api.catalog(storyId)]).then(([m, c]) => {
+    void Promise.allSettled([api.items(storyId), api.catalog(storyId), api.keys(storyId)]).then(([m, c, k]) => {
       if (!live) return;
       if (m.status === 'rejected' && c.status === 'rejected') return setSuggest('error');
       setSuggest(
         [
-          ...(m.status === 'fulfilled' ? m.value.items.map((x) => entry('magic', x, t('loot.magic'))) : []),
+          ...(k.status === 'fulfilled' ? k.value.keys.map((x) => entry('key', { ...x, nameEn: '' }, t('locks.key'))) : []),
+          ...(m.status === 'fulfilled' ? m.value.items.map((x) => entry('magic', x, t(x.unknown ? 'loot.magicUnknown' : 'loot.magic'))) : []),
           ...(c.status === 'fulfilled' ? c.value.items.map((x) => entry('catalog', x, t(`catalog.categories.${x.category}`))) : []),
         ].sort((a, b) => a.name.localeCompare(b.name, i18n.language)),
       );
@@ -60,7 +61,7 @@ export function LootItemInput({ value, suggest, onChange }: { value: Named; sugg
   const [open, setOpen] = useState(false);
   const [at, setAt] = useState(-1);
   const listRef = useRef<HTMLUListElement>(null);
-  const linked = !!(value.magicItemId || value.catalogId);
+  const linked = !!(value.magicItemId || value.catalogId || value.keyId);
   const library = Array.isArray(suggest) ? suggest : null;
   const matches = useMemo(() => (open && library && !linked ? searchLibrary(library, value.name) : []), [open, library, linked, value.name]);
   const shown = matches.slice(0, MAX_SHOWN);
@@ -68,7 +69,7 @@ export function LootItemInput({ value, suggest, onChange }: { value: Named; sugg
   useEffect(() => {
     listRef.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' });
   }, [at]);
-  const pick = (m: LootSuggestion) => (onChange({ name: m.name, magicItemId: m.kind === 'magic' ? m.id : null, catalogId: m.kind === 'catalog' ? m.id : null }), setOpen(false), setAt(-1));
+  const pick = (m: LootSuggestion) => (onChange({ name: m.name, magicItemId: m.kind === 'magic' ? m.id : null, catalogId: m.kind === 'catalog' ? m.id : null, keyId: m.kind === 'key' ? m.id : null }), setOpen(false), setAt(-1));
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
@@ -106,10 +107,10 @@ export function LootItemInput({ value, suggest, onChange }: { value: Named; sugg
         onClick={() => setOpen(true)}
         onBlur={() => (setOpen(false), setAt(-1))}
         onKeyDown={onKeyDown}
-        onChange={(e) => (setOpen(true), setAt(-1), onChange({ name: e.target.value, magicItemId: null, catalogId: null }))}
+        onChange={(e) => (setOpen(true), setAt(-1), onChange({ name: e.target.value, magicItemId: null, catalogId: null, keyId: null }))}
         aria-label={t('loot.itemName')}
       />
-      {linked && <span className="absolute right-2 top-5 -translate-y-1/2 rounded bg-violet-100 px-1.5 text-[10px] font-semibold text-violet-900 dark:bg-violet-950 dark:text-violet-200">{value.magicItemId ? t('loot.magic') : t('loot.linked')}</span>}
+      {linked && <span className="absolute right-2 top-5 -translate-y-1/2 rounded bg-violet-100 px-1.5 text-[10px] font-semibold text-violet-900 dark:bg-violet-950 dark:text-violet-200">{value.keyId ? t('locks.key') : value.magicItemId ? t('loot.magic') : t('loot.linked')}</span>}
       {suggest === 'error' && <p className="mt-1 text-xs text-red-700 dark:text-red-400">{t('loot.libraryError')}</p>}
       {library && !linked && !show && value.name.trim() !== '' && !searchLibrary(library, value.name).length && <p className="mt-1 text-xs text-parchment-700 dark:text-parchment-400">{t('loot.notInLibrary')}</p>}
       {show && (

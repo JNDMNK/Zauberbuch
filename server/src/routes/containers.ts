@@ -10,6 +10,7 @@ import { publishToStory, publishToUsers } from '../lib/events';
 import { notifyUsers } from '../lib/notifications';
 import { inTurn } from '../lib/inTurn';
 import { distributeLoot } from './party';
+import { maskedName, unknownItems } from '../lib/unknownItems';
 
 /**
  * Behälter auf Karten: Der DM befüllt sie und öffnet sie für einzelne Charaktere. Wer keinen dieser Charaktere spielt,
@@ -44,7 +45,9 @@ const plays = (c: Char, userId: string) => c.userId === userId || c.editors.some
 const charsOf = (storyId: string): Promise<Char[]> => prisma.character.findMany({ where: { storyId }, select: { id: true, name: true, userId: true, editors: { select: { userId: true } } }, orderBy: { name: 'asc' } });
 const usersOf = (chars: Char[]) => [...new Set(chars.flatMap((c) => [c.userId, ...c.editors.map((e) => e.userId)]))];
 
-function toDto(c: Row, chars: Char[], userId: string, dm: boolean): MapContainerDto {
+async function toDto(c: Row, chars: Char[], userId: string, dm: boolean): Promise<MapContainerDto> {
+  // Spieler sehen bei unbekannten magischen Gegenständen nur, wonach sie aussehen (auch nicht, dass sie magisch sind)
+  const unknown = dm ? null : await unknownItems(c.map.storyId, c.items.map((i) => i.magicItemId));
   const ids = new Set(openIds(c));
   const all = chars.filter((x) => ids.has(x.id));
   return {
@@ -56,7 +59,10 @@ function toDto(c: Row, chars: Char[], userId: string, dm: boolean): MapContainer
     x: c.x,
     y: c.y,
     coins: Object.fromEntries(COIN_KEYS.map((k) => [k, c[k]])) as Coins,
-    items: c.items.map(({ id, name, qty, magicItemId, catalogId }) => ({ id, name, qty, magicItemId, catalogId })),
+    items: c.items.map(({ id, name, qty, magicItemId, catalogId, keyId }) => {
+      const hidden = magicItemId ? unknown?.get(magicItemId) : undefined;
+      return hidden ? { id, name: maskedName(hidden, name), qty, magicItemId: null, catalogId: null, keyId: null } : { id, name, qty, magicItemId, catalogId, keyId: dm ? keyId : keyId && 'key' };
+    }),
     taken: list(c.taken),
     open: all.length > 0,
     openFor: all.filter((x) => dm || plays(x, userId)).map((x) => ({ id: x.id, name: x.name || '—' })),
@@ -86,7 +92,7 @@ containersRouter.get('/maps/:mapId', async (req, res) => {
   const dm = await access(req, m.storyId);
   if (!dm && !m.shown) throw notFound();
   const [rows, chars] = await Promise.all([prisma.mapContainer.findMany({ where: { mapId: String(req.params.mapId) }, include, orderBy: { createdAt: 'asc' } }), charsOf(m.storyId)]);
-  const containers = rows.map((c) => toDto(c, chars, req.user!.id, dm)).filter((c) => dm || c.openFor.length > 0);
+  const containers = (await Promise.all(rows.map((c) => toDto(c, chars, req.user!.id, dm)))).filter((c) => dm || c.openFor.length > 0);
   res.json({ storyId: m.storyId, containers, characters: dm ? chars.map((c) => ({ id: c.id, name: c.name || '—' })) : [] });
 });
 
@@ -118,13 +124,13 @@ containersRouter.put('/maps/:mapId', async (req, res) => {
   });
   const chars = await charsOf(m.storyId);
   changed(c, chars, openIds(c));
-  res.json({ container: toDto(c, chars, req.user!.id, true) });
+  res.json({ container: await toDto(c, chars, req.user!.id, true) });
 });
 
 containersRouter.get('/:id', async (req, res) => {
   const c = await load(String(req.params.id));
   const dm = await access(req, c.map.storyId);
-  const dto = toDto(c, await charsOf(c.map.storyId), req.user!.id, dm);
+  const dto = await toDto(c, await charsOf(c.map.storyId), req.user!.id, dm);
   if (!dm && !dto.openFor.length) throw notFound();
   res.json({ container: dto });
 });
@@ -138,7 +144,7 @@ containersRouter.put('/:id/position', async (req, res) => {
   const row = await prisma.mapContainer.update({ where: { id: c.id }, data, include });
   const chars = await charsOf(c.map.storyId);
   changed(row, chars, openIds(row));
-  res.json({ container: toDto(row, chars, req.user!.id, true) });
+  res.json({ container: await toDto(row, chars, req.user!.id, true) });
 });
 
 /** DM: für diese Charaktere öffnen (leer = schließen); bei neu Dazugekommenen geht der Behälter auf */
@@ -157,7 +163,7 @@ containersRouter.post('/:id/open', async (req, res) => {
   const users = usersOf(chars.filter((x) => ids.includes(x.id) && !before.includes(x.id))).filter((u) => u !== req.user!.id);
   publishToUsers(users, { type: 'containers', storyId: map.storyId, mapId: row.mapId, containerId: row.id, open: true });
   if (users.length) await notifyUsers(users, 'container_opened', { dm: req.user!.username, name: row.name, link: `/board/${map.storyId}?tab=maps&container=${row.id}` });
-  res.json({ container: toDto(row, chars, req.user!.id, true) });
+  res.json({ container: await toDto(row, chars, req.user!.id, true) });
 });
 
 /** Spieler: Gegenstände und Münzen in den eigenen Bogen oder in die Gruppenkasse nehmen */
@@ -183,7 +189,7 @@ containersRouter.post('/:id/take', async (req, res) => {
     const given = await distributeLoot(
       map.storyId,
       req.user!,
-      { coins, coinsTarget: input.coins === 'split' ? 'split' : input.target, splitAmong: input.coins === 'split' ? open.map((x) => x.id) : [], items: items.map(({ item, qty }) => ({ name: item.name, qty, target: input.target, magicItemId: item.magicItemId, catalogId: item.catalogId })) },
+      { coins, coinsTarget: input.coins === 'split' ? 'split' : input.target, splitAmong: input.coins === 'split' ? open.map((x) => x.id) : [], items: items.map(({ item, qty }) => ({ name: item.name, qty, target: input.target, magicItemId: item.magicItemId, catalogId: item.catalogId, keyId: item.keyId })) },
       c.name,
       [],
     );
@@ -207,7 +213,7 @@ containersRouter.post('/:id/take', async (req, res) => {
     return next;
   });
   changed(row, chars, openIds(row));
-  res.json({ container: toDto(row, chars, req.user!.id, dm) });
+  res.json({ container: await toDto(row, chars, req.user!.id, dm) });
 });
 
 containersRouter.delete('/:id', async (req, res) => {

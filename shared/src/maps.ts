@@ -1,3 +1,4 @@
+import { tvViewSchema, type TvView } from './tvView';
 import { z } from 'zod';
 import type { MapHazard } from './hazards';
 import type { SightArea } from './sightArea';
@@ -5,6 +6,7 @@ import type { MapPlan } from './mapPlan';
 import type { Relief } from './relief';
 import type { MapGlow, MapNature } from './mood';
 import type { LetterKind } from './letters';
+import type { MapFoe } from './foes';
 
 /**
  * Karten je Geschichte: Bild (aus den DM-Notizen hochgeladen), Markierungen und Nebel des Krieges als Raster
@@ -68,6 +70,16 @@ export const mapTokenSchema = z.object({
 export type MapToken = z.output<typeof mapTokenSchema>;
 /** Mauer, Tür oder Fenster als Strecke (Anteile des Bildes); Türen öffnen/schließen, optional abgeschlossen */
 export const WALL_KINDS = ['wall', 'door', 'window'] as const;
+/** Schloss einer Tür: passender Schlüssel (DoorKey.id) und SG zum Knacken; beides leer = nur der DM öffnet */
+export const doorLockSchema = z.object({
+  keyId: z.string().min(1).max(64).nullable().default(null),
+  dc: z.number().int().min(1).max(40).nullable().default(null),
+  /** nach einem Fehlschlag darf derselbe Charakter gleich wieder würfeln */
+  retry: z.boolean().default(false),
+  /** Charaktere, deren Versuch misslungen ist */
+  tried: z.array(z.string().min(1).max(64)).max(200).default([]),
+});
+export type DoorLock = z.output<typeof doorLockSchema>;
 export const mapWallSchema = z.object({
   id: z.string().min(1).max(40),
   x1: z.number().min(0).max(1),
@@ -81,6 +93,8 @@ export const mapWallSchema = z.object({
   secret: z.boolean().default(false),
   /** Gittertor (kind = door): geschlossen versperrt es den Weg, aber nicht die Sicht */
   gate: z.boolean().default(false),
+  /** nur für den DM, Spieler erfahren davon nichts */
+  lock: doorLockSchema.optional(),
 });
 export type MapWall = z.output<typeof mapWallSchema>;
 type Barrier = Pick<MapWall, 'kind' | 'open' | 'gate'>;
@@ -262,6 +276,8 @@ export const mapUpdateSchema = z
     /** geschlossene Räume haben ein Dach: Tageslicht nur durch Fenster und offene Türen (daylight.ts) */
     indoor: z.boolean().optional(),
     roofs: z.boolean().optional(),
+    /** Ausschnitt auf der Tisch-Anzeige */
+    tvView: tvViewSchema.optional(),
     /** Innenhöfe: je ein Punkt in einem geschlossenen Bereich ohne Dach */
     skies: z.array(mapSkySchema).max(100).optional(),
     /** Nebel: aufgedeckte Zellen als Base64-Bitfolge */
@@ -318,6 +334,8 @@ export interface StoryMapDto {
   skies: MapSky[];
   /** Dächer über Gebäuden, solange die Gruppe draußen ist – nur für den DM (Spielern stecken sie im Bild) */
   roofs: boolean;
+  /** Ausschnitt auf der Tisch-Anzeige – nur für den DM und die Anzeige selbst */
+  tvView: TvView;
   /** Bild mit Lichtstimmung zum Multiplizieren über das Raster, leer = überall gleich hell */
   lightUrl: string;
   /** Leuchtendes für Flammen und Flackern (Spieler: nur, was gerade zu sehen ist) */
@@ -355,6 +373,8 @@ export interface StoryMapDto {
   notes: MapNote[];
   /** Startplätze für den Kampf – nur für den DM */
   starts: MapStart[];
+  /** beim Bauen aufgestellte Monster – nur für den DM */
+  foes: MapFoe[];
   /** Briefe und Zettel (Spieler: nur im aufgedeckten Bereich, ohne Überschrift) */
   letters: MapLetterDto[];
   /** verbundene Hebel (Spieler: nur solche, die sie umlegen dürfen, im aufgedeckten Bereich) */

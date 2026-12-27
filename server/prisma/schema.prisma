@@ -265,6 +265,7 @@ model Story {
   chatGroups      ChatGroup[]
   handouts        Handout[]
   letters         Letter[]
+  doorKeys        DoorKey[]
   partyStash      PartyStash?
   partyItems      PartyItem[]
   partyLogs       PartyLog[]
@@ -278,6 +279,8 @@ model Story {
   gameSeries      GameSeries[]
   gameNights      GameNight[]
   activeEffects   ActiveEffect[]
+  clocks          StoryClock[]
+  revealedItems MagicItemReveal[]
 }
 
 /**
@@ -618,8 +621,26 @@ model MagicItem {
   /// Englische Fassung (leer = deutsche wird angezeigt)
   nameEn        String            @default("")
   descriptionEn String            @default("")
+  /// Was Spieler sehen, bis der DM den Gegenstand in ihrer Geschichte aufdeckt (leer = von Anfang an bekannt)
+  unknownName          String     @default("")
+  unknownNameEn        String     @default("")
+  unknownDescription   String     @default("")
+  unknownDescriptionEn String     @default("")
+  reveals       MagicItemReveal[]
 
   @@index([name])
+}
+
+/// Der DM hat den Gegenstand für diese Geschichte aufgedeckt
+model MagicItemReveal {
+  itemId    String
+  storyId   String
+  createdAt DateTime  @default(now())
+  item      MagicItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  story     Story     @relation(fields: [storyId], references: [id], onDelete: Cascade)
+
+  @@id([itemId, storyId])
+  @@index([storyId])
 }
 
 /**
@@ -805,6 +826,8 @@ model StoryMap {
   indoor     Boolean     @default(false)
   /// Dächer über Gebäuden, solange keine Spielerfigur darin ist (shared/mood.ts); neue selbst gebaute Karten: an
   roofs      Boolean     @default(false)
+  /// Ausschnitt auf der Tisch-Anzeige: JSON { mode: all | auto | frame, frame } (shared/tvView.ts); leer = automatisch folgen
+  tvView     String      @default("")
   /// Innenhöfe ohne Dach: JSON [{ x, y }]
   skies      String      @default("[]")
   /// Mauern, Türen, Fenster (JSON-Liste)
@@ -823,6 +846,8 @@ model StoryMap {
   letters    String      @default("[]")
   /// Startplätze für den Kampf: JSON [{ id, x, y, side: party | foe }]
   starts     String      @default("[]")
+  /// beim Bauen aufgestellte Monster: JSON [{ id, x, y, templateId, name, size, hidden, combatantId }] (shared/foes.ts)
+  foes       String      @default("[]")
   /// offene Schadensvorschläge durch Lava und Säure (JSON-Liste, shared/hazards.ts)
   hazards    String      @default("[]")
   /// Notiz-Nadeln der Spieler: JSON [{ id, x, y, label, color, shared, userId, username }]
@@ -886,6 +911,8 @@ model MapContainerItem {
   qty         Int          @default(1)
   magicItemId String?
   catalogId   String?
+  /// Schlüssel (DoorKey.id)
+  keyId       String?
 
   @@index([containerId])
 }
@@ -980,6 +1007,10 @@ model PartyItem {
   ref       String?
   /// Brief oder Zettel (Letter.id), bleibt in der Gruppenkasse lesbar
   letterId  String?
+  /// Magischer Gegenstand (MagicItem.id): beim Entnehmen wird der Charakter Besitzer
+  magicItemId String?
+  /// Schlüssel (DoorKey.id)
+  keyId     String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -1041,6 +1072,17 @@ model Letter {
   note      String   @default("")
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([storyId])
+}
+
+/// Schlüssel, den der DM für Türen auf Karten anlegt (StoryMap.walls[].lock.keyId); als Gegenstand trägt er keyId
+model DoorKey {
+  id        String   @id @default(cuid())
+  storyId   String
+  story     Story    @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  name      String
+  createdAt DateTime @default(now())
 
   @@index([storyId])
 }
@@ -1468,6 +1510,27 @@ model Faction {
   /// für Spieler sichtbar
   public      Boolean  @default(true)
   createdAt   DateTime @default(now())
+
+  @@index([storyId])
+}
+
+/// Fortschrittsuhr, z. B. „Ritual: 3 von 6“
+model StoryClock {
+  id        String   @id @default(cuid())
+  storyId   String
+  story     Story    @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  name      String
+  segments  Int      @default(6)
+  filled    Int      @default(0)
+  /// danger | progress | neutral
+  tone      String   @default("danger")
+  /// nur für den DM
+  note      String   @default("")
+  /// für Spieler sichtbar
+  visible   Boolean  @default(false)
+  /// Tisch-Anzeige: off | edge | large
+  tv        String   @default("off")
+  createdAt DateTime @default(now())
 
   @@index([storyId])
 }

@@ -19,6 +19,8 @@ export const containerItemInputSchema = z.object({
   /** Verknüpfung: magischer Gegenstand bzw. Eintrag der Wiki-Ausrüstung */
   magicItemId: id.nullable().default(null),
   catalogId: id.nullable().default(null),
+  /** Schlüssel des DMs */
+  keyId: id.nullable().default(null),
 });
 
 export const containerSaveSchema = z.object({
@@ -66,7 +68,7 @@ export interface MapContainerDto {
   x: number;
   y: number;
   coins: Coins;
-  items: { id: string; name: string; qty: number; magicItemId: string | null; catalogId: string | null }[];
+  items: { id: string; name: string; qty: number; magicItemId: string | null; catalogId: string | null; /** Schlüssel (Spieler: nur, dass es einer ist) */ keyId: string | null }[];
   /** was schon herausgenommen wurde */
   taken: ContainerTaken[];
   open: boolean;

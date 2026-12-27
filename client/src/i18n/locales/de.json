@@ -506,6 +506,7 @@
     "party_character_forbidden": "Das ist nicht dein Charakter.",
     "party_nothing_to_split": "Zu wenig Münzen zum Aufteilen.",
     "party_item_invalid": "Gegenstand nicht gefunden.",
+    "item_not_unknown": "Für diesen Gegenstand ist nicht hinterlegt, was Spieler vorher sehen.",
     "party_inventory_full": "Das Inventar des Charakters ist voll.",
     "chat_reply_invalid": "Auf diese Nachricht kann hier nicht geantwortet werden.",
     "reset_invalid": "Dieser Link ist ungültig oder abgelaufen. Bitte fordere einen neuen an.",
@@ -569,7 +570,18 @@
     "letter_too_far": "Deine Figur darf höchstens 2 Felder von dem Brief entfernt stehen.",
     "letter_have": "Dieser Charakter hat den Brief schon.",
     "letter_empty": "Schreibe einen Text oder wähle ein Bild.",
-    "map_plan_size": "Die Karte hat inzwischen eine andere Größe. Lade die Seite neu, dein Entwurf bleibt erhalten."
+    "map_plan_size": "Die Karte hat inzwischen eine andere Größe. Lade die Seite neu, dein Entwurf bleibt erhalten.",
+    "too_many_clocks": "Höchstens 30 Uhren je Geschichte sind möglich.",
+    "foes_gone": "Diese Monster sind schon im Kampf.",
+    "foes_missing": "Die Werteblöcke dieser Monster gibt es nicht mehr. Ersetze sie im Karten-Editor.",
+    "door_too_far": "Deine Figur muss direkt an der Tür stehen.",
+    "door_no_key": "Der passende Schlüssel fehlt.",
+    "door_unlocked": "Die Tür ist nicht mehr abgeschlossen.",
+    "lock_unpickable": "Dieses Schloss lässt sich nicht knacken.",
+    "lock_no_tool": "Dafür brauchst du Diebeswerkzeug.",
+    "lock_tried": "Du hast es schon versucht. Erst der DM kann einen neuen Versuch erlauben.",
+    "key_not_found": "Schlüssel nicht gefunden.",
+    "keys_full": "Mehr Schlüssel passen nicht in eine Geschichte."
   },
   "damageType": {
     "acid": "Säure",
@@ -1198,6 +1210,7 @@
       "admin_story_role_changed": "Admin „{{admin}}“ ist in „{{story}}“ nicht mehr als Spieler eingetragen und sieht dort wieder alle Werte (auch verdeckte Monster).",
       "item_received": "{{from}} hat dir den magischen Gegenstand „{{item}}“ gegeben ({{character}}, {{story}}).",
       "item_returned": "{{from}} hat „{{item}}“ an den DM zurückgegeben ({{character}}, {{story}}).",
+      "item_revealed": "„{{unknown}}“ ist in Wahrheit: {{item}} ({{story}}).",
       "milestone_granted": "{{dm}} hat für „{{character}}“ den Meilenstein-Aufstieg auf Stufe {{level}} freigegeben.",
       "session_poll": "{{author}} schlägt Termine vor („{{story}}“): {{title}} – bitte abstimmen",
       "session_scheduled": "Termin festgelegt („{{story}}“): {{title}} am {{when}}",
@@ -1276,6 +1289,18 @@
       "large": "Groß",
       "huge": "Riesig",
       "gargantuan": "Gigantisch"
+    },
+    "paste": {
+      "title": "Werteblock einfügen",
+      "hint": "Kopiere den ganzen Werteblock aus einem Buch, PDF oder einer Webseite hier hinein, auf Deutsch oder Englisch. Der Text wird nicht übersetzt.",
+      "placeholder": "Goblin\nKleiner Humanoide (Goblinoide), neutral böse\nRüstungsklasse 15 (Lederrüstung, Schild)\nTrefferpunkte 7 (2W6)\n…",
+      "nothing": "Darin ist kein Werteblock zu erkennen. Rüstungsklasse, Trefferpunkte oder die Attribute sollten dabei sein.",
+      "found": "Erkannt: {{list}}",
+      "missing": "Nicht gefunden, bitte selbst eintragen: {{list}}",
+      "unread_one": "{{count}} Zeile konnte nicht zugeordnet werden",
+      "unread_other": "{{count}} Zeilen konnten nicht zugeordnet werden",
+      "apply": "Formular ausfüllen",
+      "applied": "Das Formular ist ausgefüllt. Bitte kurz prüfen und dann speichern."
     },
     "combatAttack": "Kurzangriff für den Kampf",
     "combatAttackHint": "Erscheint im Kampf-Reiter beim Monster (nur für den DM) – z. B. der wichtigste Angriff mit Schaden.",
@@ -1451,7 +1476,27 @@
     "noHolderStory": "– keine Geschichte –",
     "onlyThisStory": "Nur in dieser Geschichte vergebene",
     "holdersIn": "Besitzer in „{{name}}“",
-    "chooseStoryForHolders": "Wähle oben eine Geschichte, um Besitzer zu vergeben."
+    "chooseStoryForHolders": "Wähle oben eine Geschichte, um Besitzer zu vergeben.",
+    "unknown": "unbekannt",
+    "unknownNoDescription": "Was es damit auf sich hat, ist noch unbekannt.",
+    "playersSee": "Spieler sehen: „{{name}}“",
+    "playersSaw": "Vor dem Aufdecken: „{{name}}“",
+    "inTruth": "in Wahrheit: {{name}}",
+    "startUnknown": "Für Spieler erst unbekannt",
+    "startUnknownHint": "Spieler sehen nur den Namen unten, bis du den Gegenstand für ihre Geschichte aufdeckst. Das gilt auch in Truhen und der Gruppenkasse.",
+    "unknownName": "Spieler sehen als Name",
+    "unknownNamePlaceholder": "z. B. verzierter Ring",
+    "unknownNameMissing": "Bitte auch den deutschen Namen angeben.",
+    "unknownDescription": "Spieler sehen als Beschreibung (optional)",
+    "unknownDescriptionPlaceholder": "z. B. Silber, innen feine Runen. Er fühlt sich warm an.",
+    "reveal": "Aufdecken",
+    "revealTitle": "Gegenstand aufdecken?",
+    "revealText": "Alle Spieler der Geschichte sehen dann statt „{{unknown}}“ den Namen „{{name}}“ und die Beschreibung. Wer den Gegenstand hat, wird benachrichtigt.",
+    "revealDone": "„{{name}}“ ist aufgedeckt",
+    "hide": "Wieder verbergen",
+    "hideTitle": "Wieder verbergen?",
+    "hideText": "Die Spieler der Geschichte sehen dann statt „{{name}}“ wieder nur „{{unknown}}“.",
+    "hideDone": "Spieler sehen wieder nur „{{unknown}}“"
   },
   "catalog": {
     "title": "Gegenstände",
@@ -2900,6 +2945,17 @@
     "revealAll": "Alles aufdecken",
     "hideAll": "Alles verdecken",
     "fog": "Nebel des Krieges",
+    "tv": {
+      "title": "Ausschnitt auf dem Fernseher",
+      "all": "Ganze Karte",
+      "auto": "Automatisch folgen",
+      "autoHint": "im Kampf alle sichtbaren Figuren, sonst die Gruppe",
+      "frame": "Selbst festlegen",
+      "frameLabel": "Das zeigt der Fernseher",
+      "moveHint": "Ziehen verschiebt den Ausschnitt, auch mit den Pfeiltasten",
+      "resize": "Ausschnitt größer oder kleiner ziehen",
+      "backToAll": "Wieder die ganze Karte zeigen"
+    },
     "present": "Den Spielern zeigen",
     "presented": "Karte wird bei allen geöffnet.",
     "zoomIn": "Vergrößern",
@@ -3291,7 +3347,8 @@
         "place": "Übergänge, Startplätze",
         "erase": "Radierer",
         "select": "Bereich",
-        "roof": "Dach"
+        "roof": "Dach",
+        "scatter": "Bäume und Felsen verstreuen"
       },
       "hints": {
         "room": "Ziehe ein Rechteck auf: Boden und Mauern entstehen zusammen.",
@@ -3302,7 +3359,9 @@
         "erase": "Entfernt, was du zuerst triffst: Falle, Notiz, Brief, Startplatz, Übergang, Objekt, Mauer, Aufgang oder Boden samt Höhe.",
         "select": "Ziehe einen Rahmen um ein Stück der Karte oder setze eine Vorlage ein.",
         "roof": "Tippe in ein Gebäude, um sein Dach auszuschalten: Dann fallen Tageslicht, Regen und Schnee hinein. Noch ein Tipp setzt das Dach wieder drauf. Rot = mit Dach, Sonne = ohne.",
-        "pick": "Tippe eine Tür, eine Mauer, einen Raum oder ein Objekt an, um es zu ändern. Noch ein Tipp wählt, was darunter liegt. Ausgewähltes lässt sich ziehen, sonst verschiebt Ziehen die Karte."
+        "pick": "Tippe eine Tür, eine Mauer, einen Raum oder ein Objekt an, um es zu ändern. Noch ein Tipp wählt, was darunter liegt. Ausgewähltes lässt sich ziehen, sonst verschiebt Ziehen die Karte.",
+        "scatter": "Male über die Karte: Bäume, Büsche und Felsen verteilen sich zufällig. Mauern, Türen, Aufgänge und vorhandene Objekte bleiben frei. Noch einmal darüber macht es dichter.",
+        "unscatter": "Male über die Karte: Bäume, Büsche, Felsen und Blumen verschwinden, alles andere bleibt stehen."
       },
       "markHints": {
         "trap": "Tippe auf ein Feld, um dort eine Falle zu legen. Ein Tipp auf eine Falle bearbeitet sie, Ziehen verschiebt sie. Nur du siehst sie.",
@@ -3310,7 +3369,8 @@
         "letter": "Tippe auf einen Tisch, ein schwarzes Brett oder eine andere Stelle, um dort einen Brief oder Zettel hinzulegen. Ein Tipp darauf bearbeitet ihn, Ziehen verschiebt ihn. Spieler lesen ihn aus der Nähe.",
         "party": "Tippe auf Felder, um dort die Gruppe und ihre Verbündeten starten zu lassen. Noch ein Tipp entfernt den Platz, Ziehen verschiebt ihn. Ein Kampf auf dieser Karte stellt seine Figuren hier auf, nur du siehst die Plätze.",
         "foe": "Tippe auf Felder, um dort die Gegner starten zu lassen. Noch ein Tipp entfernt den Platz, Ziehen verschiebt ihn. Ein Kampf auf dieser Karte stellt seine Figuren hier auf, nur du siehst die Plätze.",
-        "way": "Tippe auf eine Stelle, an der es auf eine andere Karte geht, etwa ans Ende eines Weges oder an ein Stadttor. Ein Tipp auf einen Übergang oder eine Treppe legt das Ziel fest, Ziehen verschiebt ihn."
+        "way": "Tippe auf eine Stelle, an der es auf eine andere Karte geht, etwa ans Ende eines Weges oder an ein Stadttor. Ein Tipp auf einen Übergang oder eine Treppe legt das Ziel fest, Ziehen verschiebt ihn.",
+        "monster": "Tippe auf Felder, um das gewählte Monster dort aufzustellen. Noch ein Tipp entfernt es, Ziehen verschiebt es. Den Kampf startest du später auf der Karte mit einem Klick auf den Raum. Spieler sehen vorher nichts."
       },
       "marksFull": "Mehr passen nicht auf eine Karte.",
       "heightMode": "Höhe oder Aufgang",
@@ -3389,7 +3449,9 @@
         "loot_one": "{{count}} befüllter Behälter",
         "loot_other": "{{count}} befüllte Behälter",
         "starts_one": "{{count}} Startplatz",
-        "starts_other": "{{count}} Startplätze"
+        "starts_other": "{{count}} Startplätze",
+        "foes_one": "{{count}} Monster",
+        "foes_other": "{{count}} Monster"
       },
       "leaveTitle": "Änderungen speichern?",
       "leaveText": "Die Karte hat Änderungen, die noch nicht gespeichert sind.",
@@ -3989,21 +4051,6 @@
           "mountain": "Gebirge"
         }
       },
-      "dungeon": {
-        "title": "Dungeon auswürfeln",
-        "hint": "Räume, Gänge und Türen entstehen von selbst",
-        "style": "Stil",
-        "styles": {
-          "dungeon": "Verlies",
-          "crypt": "Gruft",
-          "sewer": "Kanalisation",
-          "cave": "Höhle"
-        },
-        "useRooms": "Raumvorlagen einbauen",
-        "preview": "Vorschau des Dungeons",
-        "again": "Neu würfeln",
-        "take": "Im Editor öffnen"
-      },
       "hazardFloor": "Wer hier hineingerät oder seinen Zug beginnt, löst bei dir einen Schadensvorschlag aus. Bewegung kostet doppelt.",
       "hazardDamage": {
         "lava": "Schaden durch Lava",
@@ -4016,7 +4063,7 @@
       "openingWidth": "Breite (Felder)",
       "openingHint": "Wähle die Breite und tippe auf eine Mauer. Ein Tipp auf eine vorhandene Tür oder ein Fenster ändert Art und Breite, ist beides gleich, wird wieder Mauer daraus.",
       "lock": "Abschließen",
-      "lockHint": "Tippe auf eine Tür, um sie abzuschließen oder wieder aufzuschließen. Abgeschlossene Türen öffnest nur du.",
+      "lockHint": "Tippe auf eine Tür, um sie abzuschließen oder wieder aufzuschließen. Schlüssel und Schwierigkeit stellst du ein, wenn du die Tür mit „Auswählen“ antippst.",
       "noDoor": "Hier ist keine Tür.",
       "loot": {
         "empty": "Noch leer.",
@@ -4048,7 +4095,9 @@
           "starts_one": "{{count}} Startplatz",
           "starts_other": "{{count}} Startplätze",
           "ways_one": "{{count}} Übergang",
-          "ways_other": "{{count}} Übergänge"
+          "ways_other": "{{count}} Übergänge",
+          "foes_one": "{{count}} Monster",
+          "foes_other": "{{count}} Monster"
         }
       },
       "draft": {
@@ -4080,7 +4129,9 @@
         "room": "Raum bauen",
         "roof": "Dach",
         "floor": "Boden",
-        "height": "Höhe"
+        "height": "Höhe",
+        "thing": "Aufstellen",
+        "scatter": "Verstreuen"
       },
       "modeKind": "Was tun",
       "help": "Hilfe",
@@ -4149,13 +4200,79 @@
           "letter": "zettel post",
           "way": "ausgang ziel karte reise",
           "party": "spieler helden start",
-          "foe": "monster start"
+          "foe": "monster start",
+          "monster": "gegner kampf begegnung bestiarium",
+          "scatter": "pinsel wald bäume büsche felsen wiese natur streuen"
         }
       },
       "quick": {
         "label": "Favoriten und zuletzt benutzt",
         "add": "Zu den Favoriten: {{name}}",
         "remove": "Aus den Favoriten: {{name}}"
+      },
+      "roll": {
+        "title": "Karte auswürfeln",
+        "hint": "Dungeon, Wildnis oder Dorf entsteht von selbst",
+        "kind": "Was entstehen soll",
+        "kinds": {
+          "dungeon": "Dungeon",
+          "wild": "Wildnis",
+          "village": "Dorf"
+        },
+        "style": "Stil",
+        "styles": {
+          "dungeon": {
+            "dungeon": "Verlies",
+            "crypt": "Gruft",
+            "sewer": "Kanalisation",
+            "cave": "Höhle"
+          },
+          "wild": {
+            "forest": "Wald",
+            "autumn": "Herbstwald",
+            "mountain": "Gebirge",
+            "swamp": "Sumpf",
+            "snow": "Schneeland",
+            "desert": "Wüste"
+          },
+          "village": {
+            "farm": "Bauerndorf",
+            "fishing": "Fischerdorf",
+            "snow": "Schneedorf",
+            "desert": "Wüstendorf"
+          }
+        },
+        "trail": "Weg",
+        "river": "Fluss",
+        "palisade": "Palisade mit Toren",
+        "useRooms": "Raumvorlagen einbauen",
+        "preview": "Vorschau der Karte",
+        "again": "Neu würfeln",
+        "take": "Im Editor öffnen"
+      },
+      "scatter": {
+        "what": "Was gestreut wird",
+        "kinds": {
+          "leafy": "Laubbäume",
+          "autumn": "Herbstbäume",
+          "pines": "Nadelbäume",
+          "dead": "Kahle Bäume",
+          "warm": "Palmen & Kakteen",
+          "bushes": "Büsche & Farne",
+          "rocks": "Felsen",
+          "flowers": "Blumen & Pilze"
+        },
+        "density": "Bewuchs",
+        "densities": {
+          "loose": "Locker",
+          "normal": "Mittel",
+          "dense": "Dicht"
+        },
+        "action": "Streuen oder entfernen",
+        "add": "Streuen",
+        "remove": "Entfernen",
+        "nothing": "Hier wächst nichts. Der Pinsel streut nur auf freie Naturböden wie Gras, Erde, Sand, Schnee oder Fels, Blumen auch auf flaches Wasser.",
+        "pick": "Wähle zuerst, was gestreut werden soll."
       }
     },
     "container": {
@@ -4220,7 +4337,32 @@
       "full": "Mehr Startplätze passen nicht auf eine Karte."
     },
     "editInBuilder": "Umbauen im Karten-Editor",
-    "editInBuilderHint": "Mauern, Türen, Dach, Gelände, Übergänge, Startplätze"
+    "editInBuilderHint": "Mauern, Türen, Dach, Gelände, Übergänge, Startplätze, Monster",
+    "foe": {
+      "monster": "Monster",
+      "waiting": "Wartendes Monster",
+      "hidden": "verborgen",
+      "hide": "Verborgen",
+      "hiddenHint": "Startet verborgen: Spieler sehen es im Kampf erst, wenn du es aufdeckst.",
+      "cr": "HG",
+      "inRoom": "Gegner in diesem Raum",
+      "here": "Gegner hier",
+      "start": "Kampf starten",
+      "startNew": "Neuen Kampf starten",
+      "join": "Dazuholen: {{name}}",
+      "startHint": "Die Gruppe kommt dazu, die Karte wird für Spieler sichtbar, und sie würfeln Initiative.",
+      "joinHint": "„Dazuholen“ bringt die Monster in den laufenden Kampf auf dieser Karte.",
+      "started_one": "Kampf gestartet, {{count}} Monster steht bereit.",
+      "started_other": "Kampf gestartet, {{count}} Monster stehen bereit.",
+      "joined_one": "{{count}} Monster kämpft jetzt mit.",
+      "joined_other": "{{count}} Monster kämpfen jetzt mit.",
+      "missing": "Nicht in der Monster-Datenbank gefunden: {{names}}. Ersetze sie im Karten-Editor.",
+      "occupied": "Hier steht schon ein Monster.",
+      "used": "War schon im Kampf und wartet nicht mehr auf der Karte.",
+      "again": "Wieder aufstellen",
+      "search": "Monster suchen"
+    },
+    "doorHintLocked": "Klick zeigt das Schloss"
   },
   "recap": {
     "button": "Sitzungsbericht",
@@ -4585,6 +4727,7 @@
     "split_one": "gleichmäßig aufteilen ({{count}} Charakter)",
     "split_other": "gleichmäßig aufteilen ({{count}} Charaktere)",
     "magic": "magisch",
+    "magicUnknown": "magisch, noch unbekannt",
     "linked": "verknüpft",
     "toPartyShort": "Gruppenkasse",
     "splitShort": "aufgeteilt ({{names}})",
@@ -4964,7 +5107,7 @@
     "button": "Export/Import",
     "hint": "Inhalte der Geschichte sichern oder aus einer Datei übernehmen",
     "title": "Geschichte exportieren/importieren",
-    "intro": "Gesichert werden die vorbereiteten Inhalte: Kampagnenbuch mit Bildern, Karten, Kalender, Handouts, Briefe, NPCs, Quests mit schwarzen Brettern, Fraktionen und Sitzungspläne. Charaktere, Chat, Würfe, Kämpfe, Gruppenkasse und Mitglieder bleiben draußen.",
+    "intro": "Gesichert werden die vorbereiteten Inhalte: Kampagnenbuch mit Bildern, Karten, Kalender, Handouts, Briefe, NPCs, Quests mit schwarzen Brettern, Fraktionen, Sitzungspläne und Fortschrittsuhren. Charaktere, Chat, Würfe, Kämpfe, Gruppenkasse und Mitglieder bleiben draußen.",
     "exportTitle": "Exportieren",
     "export": "Als Datei herunterladen",
     "importTitle": "Importieren",
@@ -4986,7 +5129,9 @@
       "events": "Ereignisse",
       "plans": "Pläne",
       "images": "Bilder",
-      "letters": "Briefe"
+      "letters": "Briefe",
+      "clocks": "Uhren",
+      "keys": "Schlüssel"
     }
   },
   "rolls": {
@@ -5955,7 +6100,8 @@
       "notes": "Kampagnenbuch",
       "monsters": "Monster",
       "dates": "Termine & Kalender",
-      "letters": "Briefe & Zettel"
+      "letters": "Briefe & Zettel",
+      "clocks": "Uhren"
     }
   },
   "letters": {
@@ -6017,5 +6163,94 @@
       "letter": "{{name}} übergibt dir einen Brief.",
       "note": "{{name}} steckt dir einen Zettel zu."
     }
+  },
+  "clocks": {
+    "title": "Fortschrittsuhren",
+    "hint": "Eine Uhr füllt sich Abschnitt für Abschnitt, zum Beispiel bis ein Ritual vollendet ist. Für eine Verfolgungsjagd laufen zwei gegeneinander. Neue Uhren siehst nur du. Uhren lassen sich auch über Karte, Kampf, Ablauf und Überblick weiterstellen.",
+    "add": "Uhr anlegen",
+    "edit": "„{{name}}“ bearbeiten",
+    "empty": "Noch keine Uhren.",
+    "presets": {
+      "ritual": "Ritual",
+      "chase": "Verfolgungsjagd",
+      "chaseHint": "Legt zwei Uhren an: Flucht und Verfolger",
+      "escape": "Flucht",
+      "pursuers": "Verfolger"
+    },
+    "count": "{{filled}} von {{segments}}",
+    "full": "Voll!",
+    "fullToast": "„{{name}}“ ist voll!",
+    "forward": "{{name}}: eins weiter",
+    "back": "{{name}}: eins zurück",
+    "visible": "Spieler sehen sie",
+    "hidden": "Nur für dich",
+    "onTv": "Auf der Tisch-Anzeige",
+    "tv": {
+      "label": "Auf der Tisch-Anzeige",
+      "off": "Aus",
+      "edge": "Am Rand",
+      "large": "Groß",
+      "hint": "Was auf der Tisch-Anzeige steht, sehen auch die Spieler in der App. Schickst du etwas Neues auf die Anzeige, rücken große Uhren an den Rand."
+    },
+    "name": "Name",
+    "namePlaceholder": "z. B. Ritual der Kultisten",
+    "segments": "Abschnitte: {{n}}",
+    "tone": "Bedeutung",
+    "tones": {
+      "danger": "Gefahr (rot)",
+      "progress": "Fortschritt (grün)",
+      "neutral": "Neutral (gelb)"
+    },
+    "note": "Notiz, nur für dich",
+    "notePlaceholder": "z. B. Bei 6 öffnet sich das Portal.",
+    "deleteConfirm": "Uhr „{{name}}“ löschen?"
+  },
+  "locks": {
+    "key": "Schlüssel",
+    "keyName": "Name des Schlüssels",
+    "noKey": "Kein Schlüssel",
+    "newKey": "Neuer Schlüssel …",
+    "namePlaceholder": "z. B. Kellerschlüssel",
+    "create": "Anlegen",
+    "pick": "Schloss knacken",
+    "unpickable": "Nicht möglich",
+    "dc": "SG {{dc}}",
+    "retry": "Nach Fehlschlag gleich wieder versuchen",
+    "manage": "Schlüssel verwalten",
+    "title": "Schlüssel",
+    "hint": "Gib einen Schlüssel direkt einem Charakter oder lege ihn in eine Truhe: Beim Befüllen findest du ihn in der Suche.",
+    "fits": "Passt in: {{list}}",
+    "fitsNone": "Passt noch in keine Tür",
+    "heldBy": "Bei: {{names}}",
+    "inChest": "In „{{name}}“ ({{map}})",
+    "inStash": "In der Gruppenkasse",
+    "nowhere": "Noch nicht verteilt",
+    "give": "Geben",
+    "giveNow": "Übergeben",
+    "given": "Schlüssel übergeben.",
+    "rename": "Umbenennen",
+    "none": "Noch keine Schlüssel.",
+    "deleteTitle": "Schlüssel löschen?",
+    "deleteText": "„{{name}}“ passt danach in keine Tür mehr. In Inventaren und Truhen bleibt er als gewöhnlicher Gegenstand liegen.",
+    "doorTitle": "Abgeschlossen",
+    "unlockOpen": "Aufschließen und öffnen",
+    "unlockOnly": "Nur aufschließen",
+    "reset_one": "Neuen Versuch erlauben ({{count}} Fehlschlag)",
+    "reset_other": "Neue Versuche erlauben ({{count}} Fehlschläge)",
+    "opened": "Aufgeschlossen, die Tür ist offen.",
+    "picked": "Geschafft mit {{total}}, die Tür ist offen.",
+    "missed": "{{total}} reicht nicht, das Schloss hält.",
+    "useKey": "Mit Schlüssel aufschließen",
+    "pickNow": "Schloss knacken (W20 {{bonus}})",
+    "ownRoll": "Selbst gewürfelt (Ergebnis mit Bonus)",
+    "enter": "Eintragen",
+    "who": "Charakter",
+    "noToken": "Du hast keine Figur auf dieser Karte.",
+    "stuck": "Keiner deiner Schlüssel passt, und das Schloss lässt sich nicht knacken.",
+    "noTool": "Keiner deiner Schlüssel passt. Zum Knacken brauchst du Diebeswerkzeug.",
+    "toolOnly": "Zum Knacken brauchst du Diebeswerkzeug.",
+    "byKey": "{{name}} schließt eine Tür auf.",
+    "byPick": "{{name}} knackt ein Schloss ({{total}}).",
+    "byMiss": "{{name}} scheitert an einem Schloss ({{total}})."
   }
 }

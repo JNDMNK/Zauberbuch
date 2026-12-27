@@ -479,6 +479,15 @@ anderen Zeilen gesperrt.
   den drei Auswahllisten „Eingestimmte magische Gegenstände“ des Charakters; Gegenstände ohne Haken bleiben nur im
   Reiter „Magische Gegenstände“. Eingestimmte Gegenstände sind auf ihrer Karte markiert. (Beim Update auf diese Version
   bekommen bereits vorhandene Gegenstände den Haken, damit bestehende Einstimmungen erhalten bleiben.)
+- **Unbekannte Gegenstände:** Mit dem Haken **„Für Spieler erst unbekannt“** legt der DM fest, was Spieler vorerst sehen,
+  z. B. „verzierter Ring“ und auf Wunsch eine Beschreibung. Name, Wirkung, Wert, Quelle und Einstimmung bleiben
+  verborgen, im Bogen, in Truhen, in der Gruppenkasse, in Beute-Nachrichten und im Kampf-Protokoll. Das Gewicht stimmt
+  immer. In Truhen steht auch nicht dabei, dass der Gegenstand magisch ist. **„Aufdecken“** (in der Detailansicht unter
+  Verwaltung → Magische Gegenstände oder im Bogen, dazu in der Gruppenkasse) zeigt ihn der **ganzen Gruppe**: Inventare und
+  Gruppenkasse bekommen den echten Namen, wer ihn hat, wird benachrichtigt. Ältere Einträge in Protokollen und
+  Nachrichten bleiben, wie sie waren. „Wieder verbergen“ macht es rückgängig. Das Wissen gilt **je Geschichte**; wird ein
+  Gegenstand erst nachträglich unbekannt, behalten andere Geschichten, die ihn schon haben, ihr Wissen. Wer die Datenbank
+  verwaltet (Admin, Moderatoren, DMs anderer Geschichten), sieht dort weiterhin alle Gegenstände vollständig.
 
 ### Einstellungen eines Bogens
 
@@ -585,7 +594,7 @@ im jeweiligen Formular:
 |---|---|
 | Wiki (Völker, Klassen, Talente, Hintergründe, Sprachen, Götter, Regeln) | Name, Kurzbeschreibung, Beschreibung |
 | Gegenstands-Datenbank (Standard und je Geschichte) | Name, Beschreibung |
-| Magische Gegenstände | Name, Beschreibung |
+| Magische Gegenstände | Name, Beschreibung, beides auch für „erst unbekannt“ |
 | Quellen | Name, Kürzel |
 | Lebensstile einer Geschichte | Name |
 
@@ -845,8 +854,8 @@ DM: A Aufdecken · H Verdecken · N Markierung, in der Vorbereitung zusätzlich 
 Die offene Karte steht in der Adresse: Nach dem Neuladen und nach einem Wechsel in einen anderen Bereich ist sie wieder da.
 
 **Neue Karte:** Im **DM-Bereich → Karten** legt **„Neue Karte“** fest, woher die Karte kommt: **„Karte hochladen“** nimmt
-ein fertiges Bild (Dungeon-, Stadt- oder Weltkarte), **„Selbst bauen“** öffnet den Karten-Editor, **„Dungeon auswürfeln“**
-erzeugt eine fertige Karte zum Weiterbauen.
+ein fertiges Bild (Dungeon-, Stadt- oder Weltkarte), **„Selbst bauen“** öffnet den Karten-Editor, **„Karte auswürfeln“**
+erzeugt einen Dungeon, eine Wildnis oder ein Dorf zum Weiterbauen.
 
 **Karten-Editor:** Start mit leerer Karte (16 × 12 bis 50 × 36 Felder, Untergrund wählbar) oder einem Beispiel
 (Taverne, Gruft, Felsenpass). Es gibt sechs Werkzeuge (Tasten 1 bis 6): **Auswählen, Raum, Mauern & Türen, Boden &
@@ -877,7 +886,8 @@ Werkzeugen wieder auf. Die Lupe öffnet die Suche, das „?“ die Erklärung zu
   als Ganzes auf und zu, hat ein Schloss und lässt sich als Ganzes mit einem Hebel verbinden. Ist die Mauer bis zur nächsten Ecke oder
   Abzweigung kürzer, wird die Öffnung schmaler. Ein Tipp auf eine vorhandene Öffnung gibt ihr die gewählte Art und Breite; zwei Türen
   nebeneinander werden so zu einer. Stimmt beides schon, macht der Tipp wieder Mauer daraus. **„Abschließen“** und ein Tipp auf eine
-  Tür schließt sie ab oder wieder auf; im Spiel öffnet sie dann nur der DM.
+  Tür schließt sie ab oder wieder auf. Tippst du die Tür mit „Auswählen“ an, legst du Schlüssel und Schwierigkeit fest (siehe
+  „Schlüssel und Schlösser“); ohne beides öffnet sie nur der DM.
   **17 Mauerarten:** Stein, dunkler Stein, Sandstein, Ziegel, Marmor, Holz, Fachwerk, Palisade, Fels, Hecke, Eis und Knochen
   versperren Weg und Sicht; über **niedrige Mauer, Ruine, Zaun, Gitter und Energiewand** kann man hinwegsehen, aber nicht
   hindurchgehen. Ein **Gittertor** ist eine Tür, durch die man auch geschlossen hindurchsieht. Ein Tipp mit dem Mauer-Werkzeug (oder darüberziehen) ändert die Art einer vorhandenen Mauer.
@@ -892,6 +902,11 @@ Werkzeugen wieder auf. Die Lupe öffnet die Suche, das „?“ die Erklärung zu
   „Räume sind überdacht“ in den Karten-Einstellungen.
 - **Objekte:** 192 Möbel, Behälter, Lichter, Verlies-, Handwerks-, Natur- und Außenobjekte aufstellen, drehen (R),
   verschieben, löschen (Entf). Gruppen grenzen die Auswahl ein.
+- **Verstreuen** (bei „Objekte“): Der Pinsel (1 × 1 bis 9 × 9 Felder) verteilt beim Malen zufällig, was du ankreuzt: Laub-, Herbst-, Nadel- und
+  kahle Bäume, Palmen und Kakteen, Büsche und Farne, Felsen, Blumen und Pilze, locker, mittel oder dicht. Nichts landet auf
+  Dielen oder Pflaster, in Mauern, vor Türen, an Aufgängen oder auf anderen Objekten; Felsen lassen ringsum einen Weg frei.
+  Auf flachem Wasser wachsen mit „Blumen & Pilze“ Schilf und Seerosen. **„Entfernen“** nimmt mit demselben Pinsel alle Pflanzen
+  und Felsen dieser Sorten weg, auch einzeln aufgestellte. Ein Strich ist ein Schritt für „Rückgängig“.
 - **Truhen füllen:** eine Truhe (Fass, Schrank …) antippen, **„Befüllen“** wählen und Münzen, Gegenstände und Notiz
   eintragen. Ein goldener Punkt zeigt befüllte Behälter. Es ist derselbe Inhalt wie in der Kartenansicht; nimmt dort
   jemand etwas heraus, während der Editor offen ist, bleibt der Stand vom Spieltisch.
@@ -921,6 +936,10 @@ Werkzeugen wieder auf. Die Lupe öffnet die Suche, das „?“ die Erklärung zu
   den Rückweg wählen. Ein Tipp auf einen Übergang ändert ihn, Ziehen verschiebt ihn, und Wege, die dort ankommen, ziehen beim
   Speichern mit. Ein Tipp auf eine Treppe legt deren Ziel fest. In der Kartenansicht gesetzte Übergänge erscheinen hier
   ebenfalls. **Startplätze** legen fest, wo ein [Kampf](#karte-im-kampf) die Gruppe und die Gegner aufstellt.
+- **Spielleitung – Monster:** Ein Monster aus der Monster-Datenbank wählen und auf die Felder tippen, auf denen es warten soll. Noch ein Tipp
+  entfernt es, Ziehen verschiebt es, große Monster belegen gleich mehrere Felder. **„Verborgen“** lässt es im Kampf verborgen starten.
+  Der Kampf startet später [mit einem Klick auf den Raum](#kampf-aus-dem-raum-starten). Kopien, Raumvorlagen und duplizierte Karten
+  nehmen die Monster mit. Ein Tipp mit „Auswählen“ auf ein graues Monster, das schon gekämpft hat, stellt es **wieder auf**.
 - **Bereich, Vorlagen** (bei „Auswählen“): Rahmen um ein Stück Karte ziehen, dann **verschieben** (einfach ziehen), **kopieren, drehen, löschen** oder
   **als Vorlage speichern**. Mit kommt alles, was ganz im Rahmen liegt: Böden, Höhen, Mauern samt Rand, Türen, Objekte,
   Fallen und Notizen. Hebel bleiben mit allem verbunden, was mitkommt. Eine Kopie schwebt, bis „Einsetzen“ sie festmacht (Pfeiltasten schieben sie feldweise, R dreht, Esc bricht ab).
@@ -943,11 +962,18 @@ Werkzeugen wieder auf. Die Lupe öffnet die Suche, das „?“ die Erklärung zu
   Ergänztes und Wege von anderen Karten mit; Figuren und Nadeln außerhalb landen am Rand.
 - Zwei Finger oder das Mausrad zoomen immer, zwei Finger verschieben die Karte bei jedem Werkzeug. **Strg/⌘ + Z** macht rückgängig.
 
-**Dungeon auswürfeln:** Name, Größe und Stil wählen (**Verlies, Gruft, Kanalisation, Höhle**), „Neu würfeln“, bis die
-Vorschau gefällt, dann „Im Editor öffnen“. Räume, Gänge, Türen, Licht und Einrichtung sind gesetzt, dazu ein Eingang und
-möglichst weit davon eine Schatzkammer, manchmal hinter einer Geheimtür. Jeder Raum ist erreichbar. Mit **„Raumvorlagen
-einbauen“** kommen eigene Vorlagen dazu (flache, zusammenhängende Räume bis zur halben Kartengröße, höchstens 14 × 14).
-Gespeichert wird erst mit „Speichern“ oder „Fertig“.
+**Karte auswürfeln:** Dungeon, Wildnis oder Dorf, dazu Name, Größe und Stil wählen, „Neu würfeln“, bis die Vorschau gefällt,
+dann „Im Editor öffnen“. Alles ist zu Fuß erreichbar. Gespeichert wird erst mit „Speichern“ oder „Fertig“.
+
+- **Dungeon** (**Verlies, Gruft, Kanalisation, Höhle**): Räume, Gänge, Türen, Licht und Einrichtung sind gesetzt, dazu ein
+  Eingang und möglichst weit davon eine Schatzkammer, manchmal hinter einer Geheimtür. Mit **„Raumvorlagen einbauen“** kommen
+  eigene Vorlagen dazu (flache, zusammenhängende Räume bis zur halben Kartengröße, höchstens 14 × 14).
+- **Wildnis** (**Wald, Herbstwald, Gebirge, Sumpf, Schneeland, Wüste**): Bewuchs locker, mittel oder dicht, auf Wunsch mit **Weg**
+  und **Fluss** (wo sie sich kreuzen, liegt eine Brücke). Dazu kommen Fundorte wie Lager, Ruine, Steinkreis, Teich, Gräber
+  oder eine Hütte. Das Gebirge hat Höhenstufen mit Rampen, Treppen und Kletterstellen.
+- **Dorf** (**Bauerndorf, Fischerdorf, Schneedorf, Wüstendorf**): Häuser mit Türen, Fenstern, Dach und Einrichtung an Straßen und einem
+  Platz mit Brunnen (Feuer, Springbrunnen) und schwarzem Brett. Auf Karten ab 24 × 17 stehen je nach Platz auch Taverne, Schmiede, Laden
+  und Kapelle, dazu Scheunen, Felder und Weiden; am Fischerdorf liegen Steg und Boote. **„Palisade mit Toren“** umzäunt es.
 
 **Speichern und Entwürfe:** **„Speichern“** (Strg/⌘ + S) sichert die Karte und lässt den Editor offen, **„Fertig“** zeigt
 die Übersicht und schließt ihn. Wer mit ungespeicherten Änderungen geht, auch über „Zurück“ im Browser, wird gefragt.
@@ -971,6 +997,17 @@ Offenes schließt, Geschlossenes öffnet, Lichter gehen aus oder an. Der DM legt
 aufgedeckten Bereich, wenn ihre Figur direkt daneben steht (nicht durch eine Mauer); der DM bekommt dann eine Meldung.
 Türen an einem Hebel können Spieler nicht von Hand bewegen. Wohin ein Hebel führt, sehen sie nicht. Nicht verbundene
 Hebel, auch die auf früher gebauten Karten, bleiben Dekoration. Das Beispiel „Gruft“ enthält einen.
+
+**Schlüssel und Schlösser:** Eine abgeschlossene Tür bekommt im Karten-Editor (Tür antippen) oder auf der Karte (Klick auf das
+Schloss) einen **Schlüssel** und eine **Schwierigkeit zum Knacken**. Schlüssel legst du dort an, einer kann in mehrere Türen
+passen. „Schlüssel verwalten“ zeigt, wo jeder passt und wer ihn hat, und gibt ihn direkt einem Charakter. Beim Befüllen von
+Truhen und beim Verteilen von Beute findet ihn die Suche. Es zählt nur der angelegte Schlüssel, ein gleichnamiger Gegenstand
+passt nicht; Umbenennen im Bogen, Weitergeben und die Gruppenkasse schaden ihm nicht. **Spieler** klicken auf das Schloss, wenn
+ihre Figur direkt davor oder schräg daneben steht: Mit dem Schlüssel im Inventar geht die Tür auf, sonst würfeln sie
+W20 + Geschicklichkeit, mit Übung im Diebeswerkzeug plus Übungsbonus („Expertise“ dahinter verdoppelt ihn), oder tragen ihren eigenen Wurf ein. Dafür
+brauchen sie Diebeswerkzeug im Inventar oder die Übung darin. Nach einem Fehlschlag ist für diesen Charakter Schluss, bis der DM
+neue Versuche erlaubt; je Schloss lässt sich einstellen, dass gleich wieder gewürfelt werden darf. Den SG und den gesuchten
+Schlüssel erfahren Spieler nicht, der DM bekommt bei jedem Versuch eine Meldung. Türen an einem Hebel lassen sich so nicht öffnen.
 
 **Schwarzes Brett im Spiel:** Jedes verknüpfte Brett trägt auf der Karte einen Knopf. Klickt der **DM** darauf, zeigt die
 Tisch-Anzeige das Brett mit seinen Zetteln. Über der Karte steht dann **„Zurück zur Karte“**, damit zeigt die Anzeige wieder
@@ -1212,6 +1249,19 @@ Initiative), ohne Karte ist es ein Knopf oben; im Dialog geht es zurück zum
 **Wartebild** (Name der Geschichte). Der TV wechselt sofort (Live-Verbindung, verbindet sich nach WLAN-Aussetzern
 selbst neu und fragt zusätzlich jede Minute nach) und hält den Bildschirm wach, wo der Browser das kann.
 
+**Ausschnitt auf dem Fernseher:** Im Menü **„Zeigen“** über der Karte (auch im Kampf) wählt der DM, wie viel von ihr zu
+sehen ist. Das gilt je Karte und bleibt gespeichert.
+
+- **Automatisch folgen** (Voreinstellung, auch für vorhandene Karten): im Kampf alle Figuren, die die Spieler sehen
+  können, sonst die Gruppe. Kleine Schritte lassen das Bild stehen, bei größeren gleitet es mit, und stehen alle weit
+  auseinander, zoomt es heraus. Besiegte Gegner zählen nicht mehr. Verborgene Gegner beeinflussen den Ausschnitt nie.
+- **Selbst festlegen:** Auf der Karte des DMs liegt ein blauer Rahmen „Das zeigt der Fernseher“, am Rand oder am Schild zu
+  verschieben und an den Ecken größer oder kleiner zu ziehen. Er hat das Format 16:9; ist daneben noch Platz (z. B. im Kampf neben der
+  Zugliste), zeigt der Fernseher etwas mehr, nie weniger.
+- **Ganze Karte:** wie früher. Vom Rahmen führt auch der Knopf am Schild dorthin zurück.
+
+Namen, Lebensbalken und Zustände an den Figuren wachsen mit.
+
 **Bleibt die Karte schwarz?** Neue Karten beginnen mit eingeschaltetem **automatischen Nebel**; „Für Spieler freigegeben“
 deckt noch nichts auf. Solange nichts aufgedeckt ist, steht auf dem TV „Noch liegt alles im Nebel …“, und der DM sieht
 über der freigegebenen Karte einen Hinweis mit „Alles aufdecken“ und „Nebel ausschalten“. Figuren decken ihre
@@ -1245,6 +1295,7 @@ braucht der automatische Nebel die Figur mindestens eines Spielercharakters auf 
   **Initiative-Reihenfolge** mit Runde, Teilnehmer am Zug, Zustandsbalken und Zuständen – Monsterwerte bleiben
   verborgen wie für Spieler. Ohne Karte nur die Initiative, groß.
 - **Handout:** Bild und Text groß.
+- **Fortschrittsuhren:** klein am Rand oder groß über dem ganzen Bild (siehe [Fortschrittsuhren](#fortschrittsuhren)).
 - **Rückblick:** der letzte Sitzungsbericht als „Was bisher geschah“ (siehe [Spielabend starten](#spielabend-starten)).
 
 Der Link zeigt nur den gerade geschickten Inhalt (andere Karten oder Handouts sind darüber nicht abrufbar). Mit
@@ -1344,7 +1395,7 @@ Gesamtzählung läuft weiter, auch wenn der Verlauf gekürzt wird. Der DM kann d
 Wer die gewählte Geschichte leitet, hat im Hauptmenü **„DM“** (`/dm`) statt „Kampf“. Dort liegt alles für den Dungeon
 Master an einem Ort, links in einer festen Leiste (einklappbar; am Handy über den Knopf „Alle Bereiche“):
 
-- **Spielabend:** Überblick ([DM-Bildschirm](#dm-bildschirm)), Ablauf, Kampf
+- **Spielabend:** Überblick ([DM-Bildschirm](#dm-bildschirm)), Ablauf, Kampf, [Uhren](#fortschrittsuhren)
 - **Welt:** Karten, NPCs & Fraktionen, Quests, Handouts, Briefe & Zettel, Reisen
 - **Gruppe:** Kasse & Beute, Läden
 - **Vorbereitung:** Kampagnenbuch, Monster, Termine & Kalender
@@ -1354,6 +1405,20 @@ Geschichten verwalten und Papierkorb stecken unter **„Mehr“**. Die Infotafel
 **Termine**; wo diese Anleitung „Infotafel → Karten“, „→ Quests“ usw. nennt, findet der DM den Bereich hier. Alte Adressen
 (`/dm-screen/…`, `/board/…?tab=maps`, `/combat/…`) führen automatisch hierher. Wer in der Ansicht „Allgemein“ sowohl
 leitet als auch mitspielt, sieht „DM“ und „Kampf“. Archivierte Geschichten bleiben vollständig auf der Infotafel.
+
+### Fortschrittsuhren
+
+**DM-Bereich → Uhren:** Eine Uhr ist ein Kreis mit 2 bis 12 Abschnitten, der sich nach und nach füllt, z. B. „Ritual: 3 von 6“.
+**„Ritual“** legt eine fertige Uhr an, **„Verfolgungsjagd“** zwei, die gegeneinander laufen (Flucht und Verfolger), **„Uhr
+anlegen“** eine eigene mit Name, Abschnitten, Bedeutung (Gefahr rot, Fortschritt grün, neutral gelb) und einer Notiz, die nur
+der DM sieht („Bei 6 öffnet sich das Portal“).
+
+- **Stellen:** mit − und + oder durch Antippen eines Abschnitts. Dieselben Knöpfe stehen als schmale Leiste über Überblick,
+  Ablauf, Kampf und Karten, sobald es Uhren gibt. Ist eine Uhr voll, meldet die App das dem DM mit seiner Notiz.
+- **Spieler:** Neue Uhren sieht nur der DM. Freigegebene erscheinen bei den Spielern auf der Infotafel und im Kampf.
+- **Tisch-Anzeige:** je Uhr **„Am Rand“** (klein unten links, erscheint bei jeder Änderung kurz groß) oder **„Groß“** (über dem
+  ganzen Bild, mehrere nebeneinander). Was dort steht, sehen auch die Spieler in der App. Schickt der DM etwas Neues auf die
+  Anzeige, rücken große Uhren an den Rand.
 
 ### DM-Bildschirm
 
@@ -1492,8 +1557,8 @@ Nur der DM sieht den Check. Rot heißt, der Schritt lässt sich so nicht starten
 ### Geschichte exportieren/importieren
 
 DM-Bereich → **Mehr → „Export/Import“**: Die vorbereiteten Inhalte – Kampagnenbuch mit
-Bildern, Karten (ohne Figuren der Runde), Kalender, Handouts, Briefe und Zettel, NPCs, Quests mit schwarzen Brettern, Fraktionen und
-Sitzungspläne – als `.zauberbuch.json` herunterladen. Beim **Import** werden die Inhalte einer solchen Datei zu der
+Bildern, Karten (ohne Figuren der Runde), Kalender, Handouts, Briefe und Zettel, NPCs, Quests mit schwarzen Brettern, Fraktionen,
+Sitzungspläne und Fortschrittsuhren (beim Import leer und verborgen) – als `.zauberbuch.json` herunterladen. Beim **Import** werden die Inhalte einer solchen Datei zu der
 gewählten Geschichte hinzugefügt; alle Einträge bekommen neue Kennungen, Verweise untereinander (Bildadressen in
 Texten, Folge-Quests, Bretter, Ruf, Kartenübergänge, Schritte im Ablauf) werden umgeschrieben. So lässt sich ein
 vorbereitetes Abenteuer mit einer neuen Gruppe spielen. Charaktere, Chat, Würfe, Kämpfe, Gruppenkasse und
@@ -1669,11 +1734,21 @@ Zustand wird je Browser gemerkt, ebenso bei der Schwierigkeit).
   Spieler (ohne verdeckte Werte, ohne Verwaltung). Gibt er diese Rolle auf, erhalten die Dungeon Master der
   Geschichte eine Benachrichtigung (Glocke oben rechts).
 
+### Kampf aus dem Raum starten
+
+Hat der DM beim Bauen [Monster in die Räume gestellt](#karten-mit-nebel-des-krieges), sieht er sie auf der Karte als rote Scheiben. **Spieler sehen
+davon nichts**, bis der Kampf beginnt. Ein Klick in den Raum (oder auf ein Monster) zeigt, wer dort wartet. **„Kampf starten“** legt
+einen Kampf mit dem Namen der Karte an, würfelt die Initiative der Monster, stellt sie an ihren Platz, holt die Gruppe dazu (am
+Spielabend die Anwesenden), gibt die Karte frei und fordert die Spieler zur Initiative auf. Einzelne Monsterarten lassen sich abwählen.
+Läuft auf der Karte schon ein Kampf, holt **„Dazuholen“** die Monster dort hinein, auch direkt aus der Kampfhilfe. Türen trennen Räume, auch
+offene; im Freien gehören Monster zusammen, die höchstens sechs Felder auseinander stehen. „Rückgängig“ oder das Löschen eines
+laufenden Kampfs stellt die Monster zurück in ihren Raum. Ist ein Monster aus der Datenbank gelöscht, meldet das die App.
+
 ### Karte im Kampf
 
 In der Kampfhilfe wählt der DM unter **„Karte“** eine Karte der Geschichte. Für alle Teilnehmer werden automatisch
 **Figuren** aufgestellt (Spieler blau, Verbündete grün, Monster rot; Größe aus der Monster-Datenbank, z. B. riesig =
-3 × 3), neue Teilnehmer kommen dazu, entfernte verschwinden. Hat die Karte **Startplätze**, steht dort je eine Figur ihrer
+3 × 3), neue Teilnehmer kommen dazu, entfernte verschwinden. Steht ein Charakter schon auf der Karte, kämpft er von dort aus weiter. Hat die Karte **Startplätze**, steht dort je eine Figur ihrer
 Seite; weitere rücken im selben Raum daneben. Ohne Startplätze stehen alle nahe der Kartenmitte, auf selbst gebauten Karten
 nie in Fels, Wasser, Lava oder Säure. **„Auf Startplätze stellen“** holt später alle dorthin zurück. Die Karte erscheint **neben den Kampfkarten**
 (umschaltbar: nebeneinander, nur Karte, nur Kampfkarten). Auf den Figuren sieht man, **wer am Zug ist** (roter Ring),
@@ -1728,7 +1803,7 @@ Mit **„Beute“** in der Kampfhilfe verteilt der DM Münzen und Gegenstände �
 - **Gegenstände:** in die Gruppenkasse oder direkt an einen Charakter. Beim Tippen schlägt die Suche **magische
   Gegenstände** und die **Wiki-Ausrüstung** der Geschichte vor. Magische Gegenstände erscheinen beim Charakter unter
   „Magische Gegenstände“, Ausrüstung landet mit Gewicht und Verknüpfung (Karte) im Inventar; gleiche Gegenstände
-  werden zusammengezählt.
+  werden zusammengezählt. Aus der Gruppenkasse entnommene magische Gegenstände landen ebenfalls dort.
 
 Empfänger bekommen eine Benachrichtigung („Du hast erhalten …“), offene Bögen aktualisieren sich sofort. Alles steht im
 Kampf-Protokoll (mit Ziel) und – soweit es in die Gruppenkasse ging – im Sitzungsbericht.
@@ -1862,6 +1937,23 @@ Der bisherige Angriff mit Schaden bleibt als „Kurzangriff für den Kampf“ er
   Mitspieler dürfen Einträge anlegen, ergänzen und löschen (RK/LP dürfen leer bleiben, LP auch als Bereich wie
   „10-15“, wenn die Gruppe nur schätzen kann); angezeigt wird, wer einen
   Eintrag angelegt und zuletzt geändert hat. Die Dungeon Master der Geschichte können sie **nur lesen**.
+
+### Werteblock einfügen
+
+Beim Anlegen oder Bearbeiten eines Eintrags der DM-Monster-Datenbank steht ganz oben **„Werteblock einfügen“**: den Text
+eines Monsters aus Buch, PDF, Webseite oder Markdown-Notiz hineinkopieren, **„Formular ausfüllen“** überträgt ihn in die
+Felder. Gespeichert wird erst mit „Speichern“.
+
+- Liest **Deutsch und Englisch** in der Schreibweise der Regeln von **2014** („Rüstungsklasse 15 (Lederrüstung)“) und
+  **2024** („RK 15 Initiative +2 (12)“). Zeilenumbrüche mitten im Satz und Text ganz ohne Umbrüche sind erlaubt. Der Text
+  wird nicht übersetzt.
+- Vor dem Übernehmen zeigt die App, was sie **erkannt** hat, welche üblichen Angaben **fehlen** und welche Zeilen sie
+  **nicht zuordnen** konnte.
+- Ausrüstung, Hortaktionen, mythische Aktionen und eine Initiative, die vom GES-Modifikator abweicht, haben kein eigenes
+  Feld und kommen in die **Beschreibung**.
+- Bei einem vorhandenen Eintrag wird nur ersetzt, was im Text steht; die Beschreibung wird ergänzt.
+- Es ist eine reine Mustererkennung auf dem eigenen Server, der Text geht an keinen fremden Dienst. Ungewöhnlich
+  formatierte Blöcke deshalb kurz prüfen.
 
 ### Monster-Baukasten
 
@@ -2441,6 +2533,7 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `GET`/`POST /api/map-rooms?storyId=` · `PUT`/`DELETE /api/map-rooms/:id?storyId=` | DM der angegebenen Geschichte | Raumvorlagen für den Karten-Editor, gemeinsam für alle DMs (`{ name, plan }`, plan = Bauplan des Ausschnitts; `PUT` ändert nur den Namen) |
 | `GET`/`POST /api/npcs/stories/:storyId` · `PUT`/`DELETE /api/npcs/:id` · `PUT /api/npcs/:id/note` | Mitglied | NPC-Verzeichnis: `{ name, role?, location?, attitude?, description?, imageUrl?, revealed? }`. DM: Einträge für alle (sichtbar wenn `revealed`); Spieler: private eigene Einträge (ohne Bild/Freigabe). Notiz `{ body }` privat je Mitglied. DM-Notizen: `POST /api/dm-notes/:id/share` mit `{ to: "npc" }`; `GET /api/npcs/:id/mentions` listet Beiträge/DM-Notizen mit `@[Name]` |
 | `PATCH /api/combat/encounters/:id` `{ mapId }` | DM | Karte verknüpfen (`null` = lösen); Figuren der Teilnehmer werden auf der Karte aufgestellt bzw. abgeglichen |
+| `GET /api/combat/maps/:mapId/running` · `POST /api/combat/maps/:mapId/foes` `{ foeIds, encounterId? }` | DM | laufende Kämpfe auf einer Karte · Kampf mit beim Bauen aufgestellten Monstern starten oder sie zu einem laufenden dazuholen (`foes_gone`, wenn sie schon kämpfen; `foes_missing`, wenn es ihre Werteblöcke nicht mehr gibt) |
 | `POST /api/combat/encounters/:id/place` · `POST /api/combat/encounters/:id/reveal` | DM | alle Figuren auf die Startplätze der Karte stellen (`no_starts`, wenn sie keine hat) · alle verborgenen Teilnehmer aufdecken (einzeln: `PATCH /api/combat/combatants/:id` `{ hidden }`) |
 | `POST /api/combat/encounters/:id/loot` | DM | Beute verteilen `{ coins: { pp, gp, ep, sp, cp }, coinsTarget: party\|split\|<Charakter-ID>, splitAmong?, items: [{ name, qty, target, magicItemId?, catalogId? }] }` |
 | `POST /api/combat/combatants/:id/death-save` | Besitzer/DM | Todesrettungswurf `{ action: "roll" }` (bei 0 TP; Besitzer oder DM) bzw. Stand setzen `{ action: "set", successes, failures }` (DM) |
@@ -2455,6 +2548,7 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `GET /api/search?q=…&locale=de\|en` | angemeldet | Schnellsuche (ab 2 Zeichen): `{ hits: [{ kind: spell\|character\|story\|npc\|map\|quest\|wiki, id, title, subtitle, link }] }`, je Bereich bis zu 6 Treffer, nur Sichtbares |
 | `GET /api/setup` · `PUT /api/setup` | Admin | Status des Einrichtungs-Assistenten (`done`, `initialPassword`, `users`, `stories`, `mail`, `autoBackup`, `remoteBackup`) bzw. `{ done }` setzen |
 | `GET`/`POST /api/relations/stories/:storyId` · `PUT`/`DELETE /api/relations/:id` | Mitglied (ändern: DM) | Beziehungsnetz: `{ nodes, relations, canManage }`; Verbindung `{ fromKind, fromId, toKind, toId (npc\|faction\|pc), label, tone, public }` |
+| `GET`/`POST /api/clocks/stories/:storyId` · `PATCH`/`DELETE /api/clocks/:id` · `POST /api/clocks/:id/tick` | Mitglied (ändern: DM) | Fortschrittsuhren: `{ clocks, canManage }`, Spieler nur sichtbare und ohne `note`; Uhr `{ name, segments (2…12), filled, tone: danger\|progress\|neutral, note, visible, tv: off\|edge\|large }`; `tick` stellt um `{ delta }` weiter oder zurück. Live-Ereignis `clocks` |
 | `GET /api/game-nights/stories/:storyId` · `GET …/prepare` · `POST …/start` · `PUT /api/game-nights/:id` · `POST /api/game-nights/:id/end` | Mitglied (alles außer dem ersten: DM) | Spielabend: laufender Abend; Vorschlag für den Start; Start `{ title?, present: [userId], showRecap?, planId? }`; Anwesenheit `{ present }`; Ende |
 | `GET`/`POST /api/story-tools/stories/:storyId/factions` · `PUT`/`DELETE /api/story-tools/factions/:id` · `GET`/`POST /api/story-tools/stories/:storyId/plans` · `PUT`/`DELETE /api/story-tools/plans/:id` · `POST /api/story-tools/plans/:id/steps/:stepId/start` · `GET /api/story-tools/stories/:storyId/chronicle` | Mitglied (Fraktionen ändern, Pläne: DM) | Fraktionen `{ name, description, reputation (−3…3), public }`; Sitzungspläne `{ title, steps: [{ id, kind, refId, text, done, scene?, combat?: { templateId, mapId, initiative } }], current }`; `start` legt den Kampf eines Kampf-Schritts an bzw. öffnet ihn; Chronik aus Sitzungsberichten, erfüllten Quests, beendeten Kämpfen und vergangenen Ereignissen. Quests haben zusätzlich `objectives`, `nextQuestId` und `reputation: [{ factionId, delta }]` |
 | `GET`/`POST /api/roll-requests/stories/:storyId` · `POST /api/roll-requests/:id/roll` · `DELETE /api/roll-requests/:id` | Mitglied (Anfordern/Abschließen: DM; Würfeln: eigene Charaktere oder DM) | Gruppenwurf `{ kind: check\|save, skill?, ability?, dc?, label, hidden, characterIds }`; Wurf `{ characterId, total? }` – ohne `total` würfelt der Server, mit `total` gilt der eingetragene Wert (gilt ebenso für `…/save-request/roll`). Live-Ereignis `roll_request` |
@@ -2475,6 +2569,8 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `GET /api/quests/maps/:mapId/boards/:thingId` | DM; Spieler, wenn freigegeben und die eigene Figur höchstens 2 Felder entfernt steht | Verknüpftes schwarzes Brett einer selbst gebauten Karte mit seinen Zetteln lesen |
 | `POST /api/maps/:id/duplicate` | DM | Karte kopieren `{ name, loot }` (`loot` = Inhalt der Behälter mitnehmen, Standard ja), liefert die Kopie |
 | `POST /api/maps/:id/levers/:leverId/pull` | DM; Spieler, wenn freigegeben und die eigene Figur daneben steht | Hebel einer selbst gebauten Karte umlegen, liefert die Karte |
+| `GET /api/maps/:id/doors/:wallId/lock` · `POST …/unlock` · `PUT …/lock` | Spieler mit Figur auf der Karte (Einstellen: DM) | Verschlossene Tür: was die eigenen Charaktere tun können; öffnen `{ characterId, how: key\|pick, total? }` → `{ map, result }`; Schloss einstellen `{ keyId?, dc?, retry?, reset? }` |
+| `GET`/`POST /api/keys/stories/:storyId` · `PUT`/`DELETE /api/keys/:id` · `POST /api/keys/:id/give` | DM | Schlüssel `{ name }` mit Türen, Besitzern und Truhen; übergeben `{ characterIds }` |
 | `GET`/`POST /api/effects/characters/:id` · `POST /api/effects/characters/:id/rest` · `PUT`/`DELETE /api/effects/:id` | Besitzer, Mitbearbeiter, DM der Geschichte | Laufende Effekte `{ name, note?, hours?, rest?: none\|short\|long, hidden? }` (verdeckt: nur DM); Rast `{ kind: short\|long }`; aufdecken `{ hidden }` (DM); beenden |
 | `PUT /api/combat/combatants/:id/plan` | Besitzer des Charakters | Zug vorplanen: `{ plan: { kind, name?, targets?, bonus?, note? } \| null }`; `plan` im Kampf sehen nur Besitzer und DM |
 | `GET /api/calendar/stories/:storyId` · `PUT …/config` · `PUT …/date` · `GET …/rest` · `POST …/advance` · `POST …/events` · `PUT`/`DELETE /api/calendar/events/:id` | Mitglied (ändern: DM) | Kampagnenkalender: Monate/Wochentage `{ months: [{ name, days }], weekdays, yearSuffix }`, Datum `{ year, month, day, hour }`, Zeit vergehen `{ hours, rest?, characterIds? }` (mit `characterIds` füllt die lange Rast diese Bögen auf, Vorschau über `…/rest`), Ereignis `{ title, description?, year, month, day, yearly?, public?, kind? }` |
@@ -2597,7 +2693,7 @@ Browsern durch: Kampf (Schaden, Zugwechsel mit Ansage beim Spieler), Karte mit N
 nach dem Aufdecken an), Charakterbogen (automatisch speichern, nach Neuladen erhalten), Einladung per E-Mail (der
 Testserver schreibt Mails mit `SMTP_HOST=json` und `MAIL_OUTBOX_DIR` als `mails.jsonl`, der Test öffnet den Link und
 setzt das Passwort) sowie Laden und Reise. `e2e/gamenight.spec.ts` spielt einen ganzen Spielabend vom Start bis
-zum Sitzungsbericht. `e2e/sight.spec.ts` prüft die geraden Sichtkanten durch ein Fenster, `e2e/daylight.spec.ts` das Tageslicht in Räumen, `e2e/map-mood.spec.ts` Licht, Dächer, gleitende Figuren und Wetter nur draußen, `e2e/editor-simple.spec.ts` Antippen, Suche, Favoriten und Handy-Bedienung im Karten-Editor und das kurze Menü selbst gebauter Karten, `e2e/roofs.spec.ts` das Dach einzelner Gebäude im Editor, `e2e/letters.spec.ts` Briefe vom Editor bis ins Inventar, `e2e/openings.spec.ts` breite Türen, Tore und Fenster, `e2e/starts-hidden.spec.ts` Startplätze, verborgene Gegner und Aufladung, `e2e/tools.spec.ts` Sichtlinie, Rückgängig, Meilensteine, Monster-Baukasten,
+zum Sitzungsbericht. `e2e/sight.spec.ts` prüft die geraden Sichtkanten durch ein Fenster, `e2e/daylight.spec.ts` das Tageslicht in Räumen, `e2e/map-mood.spec.ts` Licht, Dächer, gleitende Figuren und Wetter nur draußen, `e2e/editor-simple.spec.ts` Antippen, Suche, Favoriten und Handy-Bedienung im Karten-Editor und das kurze Menü selbst gebauter Karten, `e2e/roofs.spec.ts` das Dach einzelner Gebäude im Editor, `e2e/clocks.spec.ts` Fortschrittsuhren bei DM, Spieler und auf der Tisch-Anzeige, `e2e/letters.spec.ts` Briefe vom Editor bis ins Inventar, `e2e/openings.spec.ts` breite Türen, Tore und Fenster, `e2e/starts-hidden.spec.ts` Startplätze, verborgene Gegner und Aufladung, `e2e/foes.spec.ts` Monster im Editor und den Kampfstart aus dem Raum, `e2e/tools.spec.ts` Sichtlinie, Rückgängig, Meilensteine, Monster-Baukasten, Werteblock einfügen,
 Vorbereitungs-Check und Papierkorb. `e2e/mobile.spec.ts` prüft auf Handybreite, dass nichts seitlich übersteht,
 kein Titel neben Knöpfe gequetscht wird und Aufklappmenüs im Bild bleiben. Außerdem
 müssen Leiste, Kopfzeile, Fenster und Chat die sicheren Ränder des iPhones einhalten. In GitHub Actions läuft der Job „Browser-Tests“ für jeden neuen Stand einmal; das Image

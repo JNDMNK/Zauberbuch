@@ -27,7 +27,9 @@ mapRoomsRouter.get('/', async (_req, res) => {
 mapRoomsRouter.post('/', async (req, res) => {
   const { name, plan } = validate(roomTemplateSchema, req.body);
   if ((await prisma.mapRoom.count()) >= ROOM_MAX_COUNT) throw conflict('map_rooms_full', 'Too many room templates');
-  const r = await prisma.mapRoom.create({ data: { name, data: JSON.stringify(plan) } });
+  // Schlüssel gehören zu einer Geschichte, Vorlagen allen: das Schloss kommt mit, sein Schlüssel nicht
+  const locks = plan.locks && Object.fromEntries(Object.entries(plan.locks).map(([id, l]) => [id, { ...l, keyId: null }]));
+  const r = await prisma.mapRoom.create({ data: { name, data: JSON.stringify({ ...plan, ...(locks && { locks }) }) } });
   res.status(201).json({ room: toDto(r) });
 });
 

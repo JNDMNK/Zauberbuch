@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowDownToLine, ArrowUpFromLine, Coins as CoinsIcon, Divide, History, Package, PackagePlus, Pencil, Trash2 } from 'lucide-react';
-import { COIN_KEYS, coinsInGold, splitCoins, type CoinKey, type Coins, type PartyItemDto, type PartyLogDto, type PartyStateDto } from '@zauberbuch/shared';
+import { ArrowDownToLine, ArrowUpFromLine, Coins as CoinsIcon, Divide, History, KeyRound, Package, PackagePlus, Pencil, Trash2 } from 'lucide-react';
+import { COIN_KEYS, coinsInGold, localized, splitCoins, type CoinKey, type Coins, type PartyItemDto, type PartyLogDto, type PartyStateDto } from '@zauberbuch/shared';
 import { api } from '../../lib/api';
 import { errorMessage } from '../../lib/errors';
 import { useToast } from '../../context/ToastContext';
 import { useLiveEvent } from '../../hooks/useLiveEvents';
 import { Modal } from '../Modal';
+import { RevealItem } from '../RevealItem';
 import { OpenLetterButton } from '../letters/LetterView';
 import { ConfirmDialog } from '../ConfirmDialog';
 import { Alert, PageSpinner, Spinner } from '../ui';
@@ -54,7 +55,7 @@ export function PartyPanel({ storyId, readOnly }: { storyId: string; readOnly: b
         <CoinsCard st={st} storyId={storyId} editable={editable} busy={busy} run={run} num={num} />
         <LogCard log={st.log} />
       </div>
-      <ItemsCard st={st} storyId={storyId} editable={editable} busy={busy} run={run} num={num} />
+      <ItemsCard st={st} storyId={storyId} editable={editable} busy={busy} run={run} num={num} reload={load} />
     </div>
   );
 }
@@ -177,8 +178,8 @@ function SplitDialog({ st, busy, onClose, onSplit }: { st: PartyStateDto; busy: 
   );
 }
 
-function ItemsCard({ st, storyId, editable, busy, run, num }: { st: PartyStateDto; storyId: string; editable: boolean; busy: boolean; run: Run; num: (n: number) => string }) {
-  const { t } = useTranslation();
+function ItemsCard({ st, storyId, editable, busy, run, num, reload }: { st: PartyStateDto; storyId: string; editable: boolean; busy: boolean; run: Run; num: (n: number) => string; reload: () => void }) {
+  const { t, i18n } = useTranslation();
   const [adding, setAdding] = useState<'loot' | 'deposit' | null>(null);
   const [taking, setTaking] = useState<PartyItemDto | null>(null);
   const [editing, setEditing] = useState<PartyItemDto | null>(null);
@@ -226,7 +227,14 @@ function ItemsCard({ st, storyId, editable, busy, run, num }: { st: PartyStateDt
                     <span className="inline-flex items-center gap-1 font-semibold">
                       {i.name}
                       {i.letterId && <OpenLetterButton id={i.letterId} name={i.name} />}
+                      {i.isKey && <KeyRound className="h-4 w-4 text-amber-700 dark:text-amber-400" role="img" aria-label={t('locks.key')} />}
                     </span>
+                    {i.unknown && (
+                      <span className="flex flex-wrap items-center gap-2 text-xs text-parchment-700 dark:text-parchment-400">
+                        {t('items.inTruth', { name: localized(i.unknown.name, i.unknown.nameEn, i18n.language) })}
+                        {editable && <RevealItem compact item={{ ...i.unknown, id: i.unknown.itemId, unknown: true, unknownName: i.name, unknownNameEn: '' }} storyId={storyId} onDone={reload} />}
+                      </span>
+                    )}
                     {i.note && <span className="block text-xs text-parchment-700 dark:text-parchment-400">{i.note}</span>}
                   </td>
                   <td className="py-1.5 pr-2 text-right tabular-nums">{i.qty}</td>

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react
 import { Navigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { BookMarked, Copy, Eye, Heart, Pencil, Plus, Search, Shield, Skull, Swords, Trash2 } from 'lucide-react';
-import { hpRangeSchema, monsterStatsSchema, type BestiaryUserRef, type DamageType, type MonsterStats, type StoryDto } from '@zauberbuch/shared';
+import { MAX_MONSTER_DESCRIPTION, hpRangeSchema, mergeStatBlock, monsterStatsSchema, type BestiaryUserRef, type DamageType, type MonsterStats, type ParsedStatBlock, type StoryDto } from '@zauberbuch/shared';
 import { DamageInput, checkDamage, type DamageState } from '../components/DamageInput';
 import { DamageValue } from '../components/DamageValue';
 import { api } from '../lib/api';
@@ -16,6 +16,7 @@ import { CombatTabs } from '../components/combat/CombatTabs';
 import { MarkdownEditor } from '../components/MarkdownEditor';
 import { StatBlock, useMonsterSubtitle } from '../components/bestiary/StatBlock';
 import { MonsterBuilder } from '../components/bestiary/MonsterBuilder';
+import { StatBlockPaste } from '../components/bestiary/StatBlockPaste';
 import { StatBlockForm } from '../components/bestiary/StatBlockForm';
 
 /** Gemeinsame Form beider Datenbanken */
@@ -399,6 +400,15 @@ function EntryDialog({ open, entry, hpRequired, onClose, onSave }: { open: boole
   const hpInvalid = hpCheck !== null && !hpCheck.success;
   const invalid = !name.trim() || (hpRequired && hp === '') || hpInvalid || dmg.error !== null;
 
+  const applyPasted = (p: ParsedStatBlock) => {
+    if (p.name) setName(p.name);
+    if (p.ac !== null) setAc(String(p.ac));
+    if (p.hp !== null) setHp(String(p.hp));
+    setStats((s) => mergeStatBlock(s, p));
+    // Beschreibung ergänzen, nicht ersetzen
+    if (p.description) setDescription((d) => (d.includes(p.description) ? d : [d.trim(), p.description].filter(Boolean).join('\n\n').slice(0, MAX_MONSTER_DESCRIPTION)));
+  };
+
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (invalid) return;
@@ -424,6 +434,7 @@ function EntryDialog({ open, entry, hpRequired, onClose, onSave }: { open: boole
   return (
     <Modal open={open} title={entry?.id ? t('bestiary.editEntry') : t('bestiary.newEntry')} onClose={onClose} size="max-w-4xl">
       <form onSubmit={submit} className="space-y-4">
+        {hpRequired && <StatBlockPaste onApply={applyPasted} />}
         <div>
           <label htmlFor="b-name" className="label">
             {t('combat.monsterName')}

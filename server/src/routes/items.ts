@@ -3,6 +3,7 @@ import type { Prisma } from '@prisma/client';
 import {
   isEditorRole,
   itemHoldersSchema,
+  itemRevealSchema,
   itemTransferSchema,
   magicItemSchema,
   type CharacterItemsDto,
@@ -17,6 +18,7 @@ import { notifyUsers } from '../lib/notifications';
 import { requireAuth } from '../middleware/auth';
 import { dmStoryIds, storyRole } from '../lib/stories';
 import { validSourceId } from './sources';
+import { maskedName, namesChanged, setRevealed, unknownItems } from '../lib/unknownItems';
 
 /**
  * Magische Gegenstände (Verwaltung → Magische Gegenstände und Reiter im Charakterbogen).
@@ -35,25 +37,55 @@ type ItemWithHolders = Prisma.MagicItemGetPayload<{ include: typeof itemInclude 
 
 const toRef = (c: { id: string; name: string; storyId: string | null; user: { username: string } }): ItemCharacterRef => ({ id: c.id, name: c.name || '—', owner: c.user.username, storyId: c.storyId });
 
-/** visible: Geschichten, deren Besitzer der Betrachter sehen darf (null = alle) */
-function toDto(i: ItemWithHolders, visible: Set<string> | null): MagicItemDto {
+/**
+ * visible: Geschichten, deren Besitzer der Betrachter sehen darf (null = alle). unknown: den Spielern der betrachteten
+ * Geschichte unbekannt; mit masked bekommt der Betrachter nur, was sie sehen.
+ */
+function toDto(i: ItemWithHolders, visible: Set<string> | null, unknown: boolean, masked = false): MagicItemDto {
   const shown = i.holders.filter((h) => visible === null || (h.character.storyId !== null && visible.has(h.character.storyId)));
+  const hide = unknown && masked;
   return {
     id: i.id,
-    name: i.name,
-    description: i.description,
-    nameEn: i.nameEn,
-    descriptionEn: i.descriptionEn,
+    name: hide ? i.unknownName : i.name,
+    description: hide ? i.unknownDescription : i.description,
+    nameEn: hide ? i.unknownNameEn : i.nameEn,
+    descriptionEn: hide ? i.unknownDescriptionEn : i.descriptionEn,
     weight: i.weight,
-    value: i.value,
-    attunement: i.attunement,
-    sourceId: i.sourceId,
+    value: hide ? '' : i.value,
+    attunement: !hide && i.attunement,
+    sourceId: hide ? null : i.sourceId,
+    unknown,
+    unknownName: masked ? '' : i.unknownName,
+    unknownNameEn: masked ? '' : i.unknownNameEn,
+    unknownDescription: masked ? '' : i.unknownDescription,
+    unknownDescriptionEn: masked ? '' : i.unknownDescriptionEn,
     holders: shown.map((h) => toRef(h.character)),
     otherHolders: i.holders.length - shown.length,
     createdAt: i.createdAt.toISOString(),
     updatedAt: i.updatedAt.toISOString(),
   };
 }
+
+/** Gegenstand für die Verwaltung, mit dem Wissensstand der gewählten Geschichte */
+async function adminDto(id: string, visible: Set<string> | null, storyId: string | null) {
+  const [item, unknown] = await Promise.all([prisma.magicItem.findUniqueOrThrow({ where: { id }, include: itemInclude }), storyId ? unknownItems(storyId, [id]) : null]);
+  return toDto(item, visible, !!unknown?.has(id));
+}
+const itemData = async (input: ReturnType<typeof magicItemSchema.parse>) => ({
+  name: input.name,
+  description: input.description,
+  nameEn: input.nameEn,
+  descriptionEn: input.descriptionEn,
+  weight: input.weight,
+  value: input.value,
+  attunement: input.attunement,
+  sourceId: await validSourceId(input.sourceId),
+  // ohne deutschen Namen gilt der Gegenstand als bekannt
+  unknownName: input.unknownName,
+  unknownNameEn: input.unknownName && input.unknownNameEn,
+  unknownDescription: input.unknownName && input.unknownDescription,
+  unknownDescriptionEn: input.unknownName && input.unknownDescriptionEn,
+});
 
 /** Geschichten, in denen der Benutzer Besitzer vergeben darf (null = alle, für Admin/Moderator) */
 async function manageableStories(req: Request): Promise<Set<string> | null> {
@@ -102,11 +134,12 @@ async function notifyReceived(itemId: string, characterIds: string[], from: stri
   const item = await prisma.magicItem.findUniqueOrThrow({ where: { id: itemId } });
   const chars = await prisma.character.findMany({
     where: { id: { in: characterIds } },
-    select: { id: true, name: true, userId: true, editors: { select: { userId: true } }, story: { select: { name: true } } },
+    select: { id: true, name: true, userId: true, storyId: true, editors: { select: { userId: true } }, story: { select: { name: true } } },
   });
   for (const c of chars) {
+    const hidden = (await unknownItems(c.storyId, [itemId])).has(itemId);
     const users = [c.userId, ...c.editors.map((e) => e.userId)].filter((u) => u !== exceptUserId);
-    await notifyUsers(users, 'item_received', { from, item: item.name, character: c.name || '—', story: c.story?.name ?? '', link: `/characters/${c.id}?tab=items` });
+    await notifyUsers(users, 'item_received', { from, item: hidden ? maskedName(item) : item.name, character: c.name || '—', story: c.story?.name ?? '', link: `/characters/${c.id}?tab=items` });
   }
 }
 
@@ -137,7 +170,8 @@ itemsRouter.get('/', async (req, res) => {
     prisma.magicItem.findMany({ include: itemInclude, orderBy: { name: 'asc' } }),
     storyId ? prisma.character.findMany({ where: { storyId }, select: characterRefSelect, orderBy: [{ user: { username: 'asc' } }, { name: 'asc' }] }) : Promise.resolve([]),
   ]);
-  res.json({ items: items.map((i) => toDto(i, visible)), characters: characters.map(toRef) });
+  const unknown = storyId ? await unknownItems(storyId, items.map((i) => i.id)) : null;
+  res.json({ items: items.map((i) => toDto(i, visible, !!unknown?.has(i.id))), characters: characters.map(toRef) });
 });
 
 itemsRouter.post('/', async (req, res) => {
@@ -145,10 +179,10 @@ itemsRouter.post('/', async (req, res) => {
   const input = validate(magicItemSchema, req.body);
   if (input.storyId) await requireStoryManage(req, input.storyId);
   else if (input.holderIds.length) throw badRequest('invalid_holder', 'storyId required for holders');
-  const item = await prisma.magicItem.create({ data: { name: input.name, description: input.description, nameEn: input.nameEn, descriptionEn: input.descriptionEn, weight: input.weight, value: input.value, attunement: input.attunement, sourceId: await validSourceId(input.sourceId) } });
+  const item = await prisma.magicItem.create({ data: await itemData(input) });
   const added = input.storyId ? await setStoryHolders(item.id, input.storyId, input.holderIds) : [];
   await notifyReceived(item.id, added, req.user!.username, req.user!.id);
-  res.status(201).json({ item: toDto(await prisma.magicItem.findUniqueOrThrow({ where: { id: item.id }, include: itemInclude }), visible) });
+  res.status(201).json({ item: await adminDto(item.id, visible, input.storyId) });
 });
 
 /** Gegenstand bearbeiten (gilt für alle Geschichten); mit storyId werden zugleich die Besitzer dieser Geschichte gesetzt */
@@ -158,10 +192,10 @@ itemsRouter.put('/:id', async (req, res) => {
   if (!existing) throw notFound();
   const input = validate(magicItemSchema, req.body);
   if (input.storyId) await requireStoryManage(req, input.storyId);
-  await prisma.magicItem.update({ where: { id: existing.id }, data: { name: input.name, description: input.description, nameEn: input.nameEn, descriptionEn: input.descriptionEn, weight: input.weight, value: input.value, attunement: input.attunement, sourceId: await validSourceId(input.sourceId) } });
+  await namesChanged(existing, await prisma.magicItem.update({ where: { id: existing.id }, data: await itemData(input) }), input.storyId);
   const added = input.storyId ? await setStoryHolders(existing.id, input.storyId, input.holderIds) : [];
   await notifyReceived(existing.id, added, req.user!.username, req.user!.id);
-  res.json({ item: toDto(await prisma.magicItem.findUniqueOrThrow({ where: { id: existing.id }, include: itemInclude }), visible) });
+  res.json({ item: await adminDto(existing.id, visible, input.storyId) });
 });
 
 /** Nur die Besitzer innerhalb einer Geschichte setzen */
@@ -173,7 +207,23 @@ itemsRouter.put('/:id/holders', async (req, res) => {
   await requireStoryManage(req, input.storyId);
   const added = await setStoryHolders(existing.id, input.storyId, input.holderIds);
   await notifyReceived(existing.id, added, req.user!.username, req.user!.id);
-  res.json({ item: toDto(await prisma.magicItem.findUniqueOrThrow({ where: { id: existing.id }, include: itemInclude }), visible) });
+  res.json({ item: await adminDto(existing.id, visible, input.storyId) });
+});
+
+/** Für die Spieler einer Geschichte aufdecken (oder wieder verbergen); wer ihn besitzt, wird benachrichtigt */
+itemsRouter.put('/:id/reveal', async (req, res) => {
+  const visible = await requireManager(req);
+  const item = await prisma.magicItem.findUnique({ where: { id: String(req.params.id) } });
+  if (!item) throw notFound();
+  const { storyId, revealed } = validate(itemRevealSchema, req.body);
+  const story = await requireStoryManage(req, storyId);
+  if (!item.unknownName) throw badRequest('item_not_unknown', 'Item has no name for the unknowing');
+  const before = (await unknownItems(storyId, [item.id])).has(item.id);
+  if (before === revealed) {
+    for (const c of await setRevealed(item, storyId, revealed))
+      if (revealed) await notifyUsers(c.users.filter((u) => u !== req.user!.id), 'item_revealed', { unknown: item.unknownName, item: item.name, story: story.name, link: `/characters/${c.id}?tab=items` });
+  }
+  res.json({ item: await adminDto(item.id, visible, storyId) });
 });
 
 itemsRouter.delete('/:id', async (req, res) => {
@@ -194,18 +244,24 @@ async function characterAccess(req: Request, characterId: string) {
   const canEdit = c.userId === me.id || c.editors.some((e) => e.userId === me.id);
   const storyDm = !!c.storyId && (await storyRole(me, c.storyId)) === 'dm';
   if (!canEdit && !storyDm && !isEditorRole(me.role)) throw notFound('character_not_found', 'Character not found');
-  return { c, canEdit };
+  // Moderatoren verwalten die Datenbank; wer in der Geschichte mitspielt, sieht wie alle Spieler
+  const role = c.storyId ? await storyRole(me, c.storyId) : null;
+  return { c, canEdit, sees: storyDm || (isEditorRole(me.role) && role !== 'player' && !canEdit) };
 }
 
 itemsRouter.get('/character/:characterId', async (req, res) => {
-  const { c, canEdit } = await characterAccess(req, String(req.params.characterId));
+  const { c, canEdit, sees } = await characterAccess(req, String(req.params.characterId));
   const holdings = await prisma.magicItemHolder.findMany({ where: { characterId: c.id }, include: { item: { include: itemInclude } }, orderBy: { item: { name: 'asc' } } });
   // Besitzer und Empfänger: nur innerhalb der Geschichte des Bogens
   const visible = new Set(c.storyId ? [c.storyId] : []);
   const targets = c.storyId
     ? await prisma.character.findMany({ where: { storyId: c.storyId, id: { not: c.id } }, select: characterRefSelect, orderBy: [{ user: { username: 'asc' } }, { name: 'asc' }] })
     : [];
-  const body: CharacterItemsDto = { items: holdings.map((h) => toDto(h.item, visible)), canTransfer: canEdit, targets: targets.map(toRef) };
+  const unknown = await unknownItems(c.storyId, holdings.map((h) => h.itemId));
+  const items = holdings.map((h) => toDto(h.item, visible, unknown.has(h.itemId), !sees));
+  // nach dem sichtbaren Namen, damit die Reihenfolge nichts verrät
+  if (!sees) items.sort((a, b) => a.name.localeCompare(b.name, 'de'));
+  const body: CharacterItemsDto = { items, canTransfer: canEdit, revealStoryId: sees ? c.storyId : null, targets: targets.map(toRef) };
   res.json(body);
 });
 

@@ -134,10 +134,10 @@ export function monsterOffense(stats: Pick<MonsterStats, 'traits' | 'actions' | 
   const dpr = (special > normal ? (special + 2 * normal) / 3 : normal) + best(stats.bonusActions) + 3 * best(stats.legendaryActions);
   const all = [...stats.actions, ...stats.bonusActions, ...stats.legendaryActions, ...stats.traits].map((f) => f.text).concat(stats.actions.length ? [] : [extra.attack ?? '']).join('\n');
   const max = (re: RegExp) => {
-    const list = [...all.matchAll(re)].map((m) => Number(m[1].replace(/\s/g, '').replace('−', '-')));
+    const list = [...all.matchAll(re)].map((m) => Number((m[1] ?? m[2]).replace(/\s/g, '').replace('−', '-')));
     return list.length ? Math.max(...list) : null;
   };
-  return { dpr: Math.round(dpr), attack: max(/([+−-]\s?\d{1,2})\s+(?:zum\s+Treffen|auf\s+Treffer|to\s+hit)/gi), dc: max(/\b(?:SG|DC)\s*(\d{1,2})/g) };
+  return { dpr: Math.round(dpr), attack: max(/([+−-]\s?\d{1,2})\s+(?:zum\s+Treffen|auf\s+Treffer|to\s+hit)|(?:angriffswurf|attack\s+roll):\s*([+−-]\s?\d{1,2})/gi), dc: max(/\b(?:SG|DC)\s*(\d{1,2})/g) };
 }
 
 // ---------------------------------------------------------------- Herausforderungsgrad

@@ -1,30 +1,35 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Bomb, Flag, VenetianMask, Mail, Package, StickyNote, Sun, BrickWall, Brush, CircleUser, DoorClosed, DoorOpen, Eraser, Fence, Grid3x3, Lock, Ruler, Eye, EyeOff, Hand, Hammer, MapPin, Minus, ScanEye, Plus, Presentation, Pencil, Radio, Signpost, Mountain, Flame, Pin, Users, Scan, Settings2, Shapes, Trash2, X } from 'lucide-react';
 import { useLiveEvent, useLiveEventRaw } from '../../hooks/useLiveEvents';
-import { derivePlan, isPlanPart, MAX_MAP_LETTERS, MAX_STARTS, START_SIDES, type StartSide, type MapLetter, MAP_COLORS, METERS_PER_CELL, gridDistance, cellAt, cellIndexAt, findRooms, toCell, decodeFog, encodeFog, gridOf, snapToGrid, reachableCells, reliefOf, templateCells, templateOrigin, templatePath, tokenCells, tokenDistanceM, TEMPLATE_SHAPES, TEMPLATE_DEFAULT_SIZE, spellArea, spellRangeMeters, type TemplateShape, type MapGrid, type MapMarker, type MapToken, type MapWall, type MapBoardDto, type MapLeverDto, type MapLink, type MapTrap, type MapNote, type DisplaySettingsDto, type DisplayState, type Condition, type StoryMapDto } from '@zauberbuch/shared';
+import { foeGroups, derivePlan, isPlanPart, MAX_MAP_LETTERS, MAX_STARTS, START_SIDES, type StartSide, type MapLetter, MAP_COLORS, METERS_PER_CELL, gridDistance, cellAt, cellRect, cellIndexAt, findRooms, toCell, decodeFog, encodeFog, gridOf, snapToGrid, reachableCells, reliefOf, templateCells, templateOrigin, templatePath, tokenCells, tokenDistanceM, TEMPLATE_SHAPES, TEMPLATE_DEFAULT_SIZE, spellArea, spellRangeMeters, type TemplateShape, type MapGrid, type MapMarker, type MapToken, type MapWall, type MapBoardDto, type MapLeverDto, type MapLink, type MapTrap, type MapNote, type DisplaySettingsDto, type DisplayState, type Condition, type StoryMapDto } from '@zauberbuch/shared';
 import { api } from '../../lib/api';
 import { errorMessage } from '../../lib/errors';
 import { useToast } from '../../context/ToastContext';
 import { Modal } from '../Modal';
 import { ShowOnDisplayButton } from '../display/DisplayControls';
 import { DropdownMenu as MapMenu, MENU_ITEM } from '../DropdownMenu';
-import { screenWidth, withWidth } from '../../lib/imageSize';
+import { IMAGE_WIDTHS, screenWidth, withWidth } from '../../lib/imageSize';
 import { gridBoxStyle } from './gridStyle';
 import { DmFog } from './SightFog';
+import { useNavigate } from 'react-router-dom';
+import { FoeStart } from './FoeStart';
 import { HazardBox } from './HazardBox';
 import { MapPopover } from './MapPopover';
+import { DoorLockSettings, DoorTry, KeysDialog } from './Locks';
 import { LiquidLayer } from './LiquidLayer';
 import { MoodLayer } from './MoodLayer';
 import { useStoredFlag } from '../../hooks/useStoredFlag';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { CONDITION_ICONS } from './conditionIcons';
-import { LeversLayer, LightsLayer, LinkDialog, LinksLayer, NoteDialog, NotesLayer, PinDialog, PinsLayer, type PinDraft, SharedTemplates, StartsLayer, TemplateShapes, TerrainOverlay, TrapDialog, TrapsLayer } from './MapLayers';
+import { LeversLayer, LightsLayer, LinkDialog, LinksLayer, NoteDialog, NotesLayer, PinDialog, PinsLayer, type PinDraft, SharedTemplates, FoesLayer, StartsLayer, TemplateShapes, TerrainOverlay, TrapDialog, TrapsLayer } from './MapLayers';
 import { ContainerDialog, ContainersLayer, newContainer, showContainer, useContainers, type EditContainer } from './Containers';
 import { LettersLayer } from '../letters/LettersLayer';
 import { PlaceLetterDialog } from '../letters/LetterForms';
 import { MapLetterDialog } from '../letters/LetterView';
 import { BoardBar, BoardDialog, BoardsLayer } from './Boards';
+import { TvFrameLayer, TvViewMenu } from './TvFrame';
+import { useTvLayout } from './useTvLayout';
 import { SightLineLayer, SightPanel, useSight, type SightPick } from './SightLine';
 import { useAuth } from '../../context/AuthContext';
 export { gridBoxStyle };
@@ -152,7 +157,6 @@ export function MapViewer({
   // Auflösung des Kartenbilds: nach Bildschirm und Zoom (nur aufwärts, damit beim Herauszoomen nichts neu lädt)
   const [hiWidth, setHiWidth] = useState(() => screenWidth());
   useEffect(() => setHiWidth((w) => Math.max(w, screenWidth(display ? 1 : zoom))), [zoom, display]);
-  const hiUrl = withWidth(map.imageUrl, hiWidth);
   const [hiLoaded, setHiLoaded] = useState<string | null>(null);
   /** „Ganze Karte“: Karte vollständig in die verfügbare Höhe einpassen */
   const [fit, setFit] = useState(tall);
@@ -230,6 +234,14 @@ export function MapViewer({
     return ms;
   };
   const stage = useRef<HTMLDivElement>(null);
+  /** Tisch-Anzeige: welcher Ausschnitt zu sehen ist; solange alles im Nebel liegt, steht der Hinweis in der Mitte der Karte */
+  const tv = useTvLayout({ on: display, map, aspect: imgAspect, combat, whole: map.fogEnabled && !map.fogDetail && !cells.some(Boolean), still, pane: scroller, stage });
+  const tvWidth = tv ? tv.width * (window.devicePixelRatio || 1) : 0;
+  useEffect(() => setHiWidth((w) => Math.max(w, Math.round(tvWidth))), [tvWidth]);
+  // stark vergrößert auf dem Fernseher: das Bild in voller Auflösung
+  const hiUrl = display && hiWidth > IMAGE_WIDTHS[IMAGE_WIDTHS.length - 1] ? map.imageUrl : withWidth(map.imageUrl, hiWidth);
+  /** Tisch-Anzeige: Schrift und Symbole an den Figuren wachsen mit dem Ausschnitt */
+  const tvText = (share: number, min: number, max: number) => (tv ? Math.round(Math.min(max, Math.max(min, g.cell * tv.width * share))) : undefined);
   /** Mauern zeichnen: Art, letzter Punkt der Linie, Vorschau, Raum-Rechteck, an Kanten einrasten */
   const [wallMode, setWallMode] = useState<WallMode>('wall');
   const [wallStart, setWallStart] = useState<Pt | null>(null);
@@ -323,7 +335,12 @@ export function MapViewer({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [tool]);
+  /** verschlossene Tür, deren Fenster offen ist (Kennung) */
+  const [lockedAt, setLockedAt] = useState<string | null>(null);
+  const [keysOpen, setKeysOpen] = useState(false);
   const toggleDoor = async (w: MapWall, lock: boolean) => {
+    // offen und abgeschlossen (ältere Karten): der DM macht sie wie bisher zu
+    if (w.locked && !lock && !(manage && w.open)) return setLockedAt((id) => (id === w.id ? null : w.id));
     try {
       onChange?.((await api.toggleDoor(map.id, w.id, lock ? { open: w.open, locked: !w.locked } : { open: !w.open })).map);
     } catch (err) {
@@ -346,6 +363,10 @@ export function MapViewer({
     const back = displayState?.kind === 'combat' ? displayState : { kind: 'map' as const, id: map.id };
     void api.setDisplay(storyId, { kind: 'board', id: b.boardId, back }).then((r) => (r.path ? toast.success(t('maps.board.shown', { name: b.name })) : toast.show(t('display.shownNoLink'))), (err) => toast.error(errorMessage(t, err)));
   };
+  useLiveEventRaw((e) => {
+    if (e.type !== 'door_tried' || e.mapId !== map.id || !manage || display) return;
+    toast.show(t(e.how === 'key' ? 'locks.byKey' : e.success ? 'locks.byPick' : 'locks.byMiss', { name: e.name, total: e.total }));
+  });
   useLiveEventRaw((e) => {
     if (e.type === 'lever_pulled' && e.mapId === map.id && manage && !display) toast.show(t('maps.lever.pulledBy', { token: e.token, name: e.name || t('maps.lever.lever') }));
   });
@@ -666,6 +687,28 @@ export function MapViewer({
     e.currentTarget.setPointerCapture(e.pointerId);
     setDrag({ id: tk.id, x: tk.x, y: tk.y, moved: false });
   };
+  // ---- beim Bauen aufgestellte Monster: Tipp auf den Raum öffnet das Fenster zum Starten
+  const navigate = useNavigate();
+  const foes = useMemo(() => (manage && !display ? foeGroups({ ...g, walls: map.walls, foes: map.foes, notes: map.notes }) : null), [manage, display, g, map.walls, map.foes, map.notes]);
+  const [foeOpen, setFoeOpen] = useState<string | null>(null);
+  const foeGroup = foeOpen ? foes?.groups.find((x) => x.foes.some((f) => f.id === foeOpen)) : undefined;
+  const foeBox = useMemo(() => {
+    if (!foeGroup || !foes?.rooms) return null;
+    const cells: { i: number; j: number }[] = [];
+    if (foeGroup.room !== null) foes.rooms.cells.forEach((r, n) => r === foeGroup.room && cells.push({ i: n % map.cols, j: Math.floor(n / map.cols) }));
+    // im Freien: um die Figuren, große ganz
+    else for (const f of foeGroup.foes) for (const s of [-1, 1]) cells.push(cellAt(g, f.x + (s * (f.size - 1) * g.cell) / 2, f.y + (s * (f.size - 1) * g.cell) / g.aspect / 2) ?? cellAt(g, f.x, f.y) ?? { i: 0, j: 0 });
+    const is = cells.map((c) => c.i), js = cells.map((c) => c.j);
+    const a = cellRect(g, Math.min(...is), Math.min(...js)), b = cellRect(g, Math.max(...is), Math.max(...js));
+    return { x: a.x0, y: a.y0, w: b.x1 - a.x0, h: b.y1 - a.y0 };
+  }, [foeGroup, foes, g, map.cols]);
+  const roomTap = (e: { target: EventTarget; clientX: number; clientY: number }) => {
+    if (tool !== 'view' || !foes?.rooms || (e.target as HTMLElement).closest('button,a,input,[role=dialog]')) return;
+    const p = relPos(e.clientX, e.clientY), c = cellAt(g, p.x, p.y);
+    const room = c && foes.rooms.cells[c.j * map.cols + c.i];
+    const hit = foes.groups.find((x) => x.room !== null && x.room === room);
+    if (hit) setFoeOpen(hit.foes[0].id);
+  };
   /** Handy: Namen der Figuren nur beim Antippen (sonst überlappen die Schilder auf kleinen Karten) */
   const [peek, setPeek] = useState<string | null>(null);
   const peekTimer = useRef<number | undefined>(undefined);
@@ -915,6 +958,13 @@ export function MapViewer({
       )}
     </MapMenu>
   );
+  const pickTvView = async (tvView: StoryMapDto['tvView'], close: () => void) => {
+    close();
+    if (tvView.mode === 'frame') setTool('view');
+    await save({ tvView });
+    // liegt der Rahmen gerade außerhalb des Fensters, dorthin rollen
+    if (tvView.mode === 'frame') requestAnimationFrame(() => stage.current?.querySelector('[data-testid="tv-frame"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
+  };
   const showMenu = manage && (
     <MapMenu label={t('maps.show')} icon={<Presentation className="h-4 w-4" />} labelClass={narrow ? 'sr-only' : 'hidden sm:inline'} buttonClass={`btn-secondary ${narrow ? '!px-2 !py-0.5 text-xs' : '!py-1'}`}>
       {(close) => (
@@ -924,6 +974,7 @@ export function MapViewer({
             {t('maps.present')}
           </button>
           {storyId && <ShowOnDisplayButton storyId={storyId} state={displayState ?? { kind: 'map', id: map.id }} dark={allDark} className={MENU_ITEM} />}
+          {storyId && <TvViewMenu map={map} inCombat={!!combat} onPick={(tvView) => void pickTvView(tvView, close)} />}
         </>
       )}
     </MapMenu>
@@ -1169,11 +1220,12 @@ export function MapViewer({
             {controls}
           </div>
         )}
-      <div ref={scroller} data-map-scroll="" className={display ? '' : `overflow-auto rounded-lg border border-parchment-400/60 bg-black/5 dark:border-night-700 ${tall ? 'sm:pt-14' : ''}`} style={display ? undefined : { maxHeight: maxH }}>
+      <div ref={scroller} data-map-scroll="" className={display ? 'relative w-full overflow-hidden' : `overflow-auto rounded-lg border border-parchment-400/60 bg-black/5 dark:border-night-700 ${tall ? 'sm:pt-14' : ''}`} style={display ? { height: fitHeight } : { maxHeight: maxH }}>
         <div
           ref={stage}
-          className={`relative select-none ${display || fit || zoom < 1 ? 'mx-auto' : ''}`}
-          style={{ width: display ? `min(100%, calc(${fitHeight} / ${imgAspect || 0.66}))` : fit ? `min(100%, calc((${maxH} - ${tall ? TALL_PAD : '0px'} - 2px) / ${imgAspect || 0.66}))` : `${zoom * 100}%` }}
+          onClick={roomTap}
+          className={`select-none ${display ? 'absolute origin-top-left' : `relative ${fit || zoom < 1 ? 'mx-auto' : ''}`}`}
+          style={display ? { width: tv?.width ?? 0, /* steht schon fest, bevor das Bild da ist: das Wetter spart sofort die Räume aus */ height: (tv?.width ?? 0) * imgAspect, left: tv?.x ?? 0, top: tv?.y ?? 0 } : { width: fit ? `min(100%, calc((${maxH} - ${tall ? TALL_PAD : '0px'} - 2px) / ${imgAspect || 0.66}))` : `${zoom * 100}%` }}
         >
           {/* eigene Ebene, damit das Licht nur das Bild abdunkelt */}
           <div className="relative isolate" data-map-image="">
@@ -1248,6 +1300,7 @@ export function MapViewer({
             onPointerCancel={() => (painting.current = false)}
             style={{ touchAction: tool !== 'view' ? 'none' : 'pan-x pan-y' }}
           />
+          {manage && !display && storyId && map.tvView.mode === 'frame' && tool !== 'grid' && <TvFrameLayer map={map} aspect={imgAspect} stage={stage} active={tool === 'view'} onSave={(frame) => save({ tvView: { mode: 'frame', frame } })} onWhole={() => void save({ tvView: { ...map.tvView, mode: 'all' } })} />}
           {map.tokens.map((tk) => {
             const dragged = drag?.id === tk.id, pos = dragged ? drag : dropped?.id === tk.id ? dropped : tk;
             const glide = still || dragged ? 0 : glideMs(tk.id, pos);
@@ -1277,19 +1330,19 @@ export function MapViewer({
                 aria-label={`${t('maps.token')}: ${tk.label}`}
                 title={foreign.includes(tk) ? `${tk.label} – ${t('maps.foreignToken')}` : tk.label}
               >
-                <span style={{ fontSize: `clamp(9px, ${tokenPct(tk.size ?? 1) * 0.35}vw, 28px)` }} className={`flex aspect-square w-full min-w-[1.25rem] items-center justify-center rounded-full border-2 font-bold text-white shadow-lg ${PIN_CLS[tk.color]} ${tool === 'sight' && (sightPick?.from === tk.id || sightPick?.to === tk.id) ? 'border-sky-400 ring-4 ring-sky-400/80' : hit ? 'border-orange-500 ring-4 ring-orange-500/80' : info?.active ? 'border-red-600 ring-4 ring-red-600/70' : selected ? 'border-amber-400 ring-4 ring-amber-400/70' : tk.mine ? 'border-yellow-300 ring-2 ring-yellow-300/60' : 'border-white'} ${!tk.visible ? 'opacity-60 outline-dashed outline-2 outline-white' : ''} ${foreign.includes(tk) ? 'opacity-50 saturate-50' : ''} ${info?.status === 'down' ? 'opacity-60' : ''} ${tk.portraitUrl ? 'overflow-hidden' : ''}`}>
+                <span style={{ fontSize: tv ? Math.min(72, Math.max(9, (tokenPct(tk.size ?? 1) / 100) * tv.width * 0.35)) : `clamp(9px, ${tokenPct(tk.size ?? 1) * 0.35}vw, 28px)` }} className={`flex aspect-square w-full min-w-[1.25rem] items-center justify-center rounded-full border-2 font-bold text-white shadow-lg ${PIN_CLS[tk.color]} ${tool === 'sight' && (sightPick?.from === tk.id || sightPick?.to === tk.id) ? 'border-sky-400 ring-4 ring-sky-400/80' : hit ? 'border-orange-500 ring-4 ring-orange-500/80' : info?.active ? 'border-red-600 ring-4 ring-red-600/70' : selected ? 'border-amber-400 ring-4 ring-amber-400/70' : tk.mine ? 'border-yellow-300 ring-2 ring-yellow-300/60' : 'border-white'} ${!tk.visible ? 'opacity-60 outline-dashed outline-2 outline-white' : ''} ${foreign.includes(tk) ? 'opacity-50 saturate-50' : ''} ${info?.status === 'down' ? 'opacity-60' : ''} ${tk.portraitUrl ? 'overflow-hidden' : ''}`}>
                   {info?.status === 'down' ? '💀' : tk.portraitUrl ? <img src={tk.portraitUrl} alt="" className="h-full w-full object-cover" draggable={false} /> : initials}
                 </span>
                 {opportunity.has(tk.id) && (
                   <span className="pointer-events-none absolute inset-[-25%] animate-ping rounded-full border-4 border-orange-500" aria-hidden="true" />
                 )}
                 {opportunity.has(tk.id) && (
-                  <span className="pointer-events-none absolute left-1/2 top-0 z-10 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded bg-orange-600 px-1.5 py-0.5 text-[10px] font-bold text-white shadow" data-testid="opportunity">
+                  <span style={{ fontSize: tvText(0.22, 10, 26) }} className="pointer-events-none absolute left-1/2 top-0 z-10 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded bg-orange-600 px-1.5 py-0.5 text-[10px] font-bold text-white shadow" data-testid="opportunity">
                     {t('maps.reaction')}
                   </span>
                 )}
                 {info && info.status !== 'down' && (
-                  <span className="pointer-events-none absolute -bottom-1 left-[10%] h-1.5 w-[80%] overflow-hidden rounded-full bg-black/60" aria-hidden="true">
+                  <span style={{ height: tvText(0.1, 6, 12) }} className="pointer-events-none absolute -bottom-1 left-[10%] h-1.5 w-[80%] overflow-hidden rounded-full bg-black/60" aria-hidden="true">
                     <span className={`block h-full ${info.status === 'unharmed' ? 'bg-emerald-500' : info.status === 'injured' ? 'bg-amber-400' : 'bg-red-500'}`} style={{ width: `${info.hpPct ?? (info.status === 'unharmed' ? 100 : info.status === 'injured' ? 70 : 35)}%` }} />
                   </span>
                 )}
@@ -1297,12 +1350,12 @@ export function MapViewer({
                   <span className="pointer-events-none absolute -right-2 -top-2 flex items-center gap-px rounded-full bg-violet-800/90 px-0.5 py-px text-white shadow" title={info.conditions.join(', ')} aria-label={info.conditions.join(', ')} data-testid="token-conditions">
                     {(info.conditionKeys ?? []).slice(0, 3).map((k) => {
                       const Icon = CONDITION_ICONS[k];
-                      return Icon ? <Icon key={k} className="h-3 w-3" /> : null;
+                      return Icon ? <Icon key={k} className="h-3 w-3" style={{ width: tvText(0.22, 12, 28), height: tvText(0.22, 12, 28) }} /> : null;
                     })}
                     {(!info.conditionKeys || info.conditionKeys.length > 3) && <span className="px-0.5 text-[9px] font-bold">{info.conditionKeys ? `+${info.conditionKeys.length - 3}` : info.conditions.length}</span>}
                   </span>
                 )}
-                <span className={`pointer-events-none absolute left-1/2 top-full z-10 mt-1.5 -translate-x-1/2 whitespace-nowrap rounded bg-black/70 px-1 text-[10px] font-semibold text-white ${nameAlways ? '' : 'hidden sm:block'}`}>
+                <span style={{ fontSize: tvText(0.22, 10, 26) }} className={`pointer-events-none absolute left-1/2 top-full z-10 mt-1.5 -translate-x-1/2 whitespace-nowrap rounded bg-black/70 px-1 text-[10px] font-semibold text-white ${nameAlways ? '' : 'hidden sm:block'}`}>
                   {tk.label}
                   {dist !== null && (
                     <span className={`${selected ? '' : 'hidden group-hover:inline'} ml-1 text-amber-300`} data-testid="token-distance">
@@ -1316,6 +1369,23 @@ export function MapViewer({
           {!display && <ContainersLayer map={map} list={chests.list} manage={manage} active={tool === 'view' || tool === 'container'} editing={manage && tool === 'container'} onOpen={(c) => (manage ? setChestEdit(c) : showContainer(c.id))} onMoved={chests.reload} />}
           {/* im Kampf stehen dort schon die Figuren */}
           {manage && !display && !battle && <StartsLayer map={map} className={tool === 'start' ? '' : 'opacity-50'} />}
+          {foes && map.foes.length > 0 && <FoesLayer map={map} picked={foeGroup && new Set(foeGroup.foes.map((f) => f.id))} onOpen={tool === 'view' ? setFoeOpen : undefined} />}
+          {foeGroup && foeBox && (
+            <div className="pointer-events-none absolute z-[3] rounded border-2 border-dashed border-amber-300 bg-amber-300/15" style={{ left: `${foeBox.x * 100}%`, top: `${foeBox.y * 100}%`, width: `${foeBox.w * 100}%`, height: `${foeBox.h * 100}%` }}>
+              <MapPopover beside label={foeGroup.title || t(foeGroup.room === null ? 'maps.foe.here' : 'maps.foe.inRoom')} gap={8} className="w-72" onClose={() => setFoeOpen(null)}>
+                <FoeStart
+                  key={foeOpen}
+                  mapId={map.id}
+                  group={foeGroup}
+                  encounterId={encounterId}
+                  onStarted={(r) => {
+                    setFoeOpen(null);
+                    if (r.encounterId !== encounterId) navigate(storyId ? `/dm/${storyId}/combat/${r.encounterId}` : `/combat/${r.encounterId}`);
+                  }}
+                />
+              </MapPopover>
+            </div>
+          )}
           {manage && !display && <TrapsLayer map={map} editing={tool === 'trap'} onEdit={setTrapEdit} />}
           {manage && !display && <NotesLayer map={map} editing={tool === 'note'} onEdit={setNoteEdit} />}
           {manage && !display && <LightsLayer map={map} editing={tool === 'light'} onToggle={(l) => void save({ lights: map.lights.map((x) => (x.id === l.id ? { ...x, on: !x.on } : x)) })} onRemove={(l) => void save({ lights: map.lights.filter((x) => x.id !== l.id) })} />}
@@ -1330,7 +1400,11 @@ export function MapViewer({
                 <Sun className="h-3.5 w-3.5" />
               </span>
             ))}
-          <WallsLayer walls={map.walls} manage={manage} editing={tool === 'walls'} preview={tool === 'walls' && wallStart && wallHover ? { a: wallStart, b: wallHover, kind: wallMode } : null} room={roomRect} onDoor={tool === 'view' || !manage ? toggleDoor : undefined} />
+          <WallsLayer walls={map.walls} manage={manage} editing={tool === 'walls'} preview={tool === 'walls' && wallStart && wallHover ? { a: wallStart, b: wallHover, kind: wallMode } : null} room={roomRect} onDoor={tool === 'view' || !manage ? toggleDoor : undefined} popover={(w) => {
+            if (display || w.id !== lockedAt || !w.locked) return null;
+            const props = { map, door: w, onChange: (m: StoryMapDto) => onChange?.(m), onClose: () => setLockedAt(null) };
+            return manage ? <DoorLockSettings {...props} storyId={storyId ?? chests.storyId} onManage={() => (setLockedAt(null), setKeysOpen(true))} /> : <DoorTry {...props} />;
+          }} />
           {tool === 'sight' && sightPick?.to && <SightLineLayer map={map} pick={sightPick} sight={sight} />}
           {measure && (measure.a.x !== measure.b.x || measure.a.y !== measure.b.y) && <MeasureLine g={g} a={measure.a} b={measure.b} />}
           {tool === 'template' && rangeRing && (() => {
@@ -1380,6 +1454,7 @@ export function MapViewer({
         </div>
       </div>
       </div>
+      {keysOpen && <KeysDialog storyId={storyId ?? chests.storyId} onClose={() => setKeysOpen(false)} />}
       {chestEdit && <ContainerDialog map={map} storyId={chests.storyId} container={chests.list.find((c) => (chestEdit.id ? c.id === chestEdit.id : chestEdit.thingId && c.thingId === chestEdit.thingId)) ?? chestEdit} characters={chests.characters} onSaved={(c) => (chests.reload(), setChestEdit(c))} onClose={() => (setChestEdit(null), chests.reload())} />}
       {trapEdit && <TrapDialog trap={trapEdit} onClose={() => setTrapEdit(null)} onSave={(tr) => (void save({ traps: upsert(map.traps, tr) }), setTrapEdit(null))} onDelete={() => (void save({ traps: map.traps.filter((x) => x.id !== trapEdit.id) }), setTrapEdit(null))} />}
       {pinEdit && <PinDialog pin={pinEdit} canDelete={manage} onClose={() => setPinEdit(null)} onSave={(p) => void savePin(p)} onDelete={() => void deletePin(pinEdit)} />}
@@ -1738,7 +1813,7 @@ function segDist(p: Pt, a: Pt, b: Pt, aspect: number) {
 }
 
 /** Mauern (nur DM), Fenster und Türen; Türen sind anklickbar (öffnen, mit Umschalt ab-/aufschließen) */
-function WallsLayer({ walls, manage, editing, preview, room, onDoor }: { walls: MapWall[]; manage: boolean; editing: boolean; preview: { a: Pt; b: Pt; kind: WallMode } | null; room: { a: Pt; b: Pt } | null; onDoor?: (w: MapWall, lock: boolean) => void }) {
+function WallsLayer({ walls, manage, editing, preview, room, onDoor, popover }: { /** Fenster an einer Tür */ popover?: (w: MapWall) => ReactNode; walls: MapWall[]; manage: boolean; editing: boolean; preview: { a: Pt; b: Pt; kind: WallMode } | null; room: { a: Pt; b: Pt } | null; onDoor?: (w: MapWall, lock: boolean) => void }) {
   const { t } = useTranslation();
   const stroke = (w: Pick<MapWall, 'kind' | 'open'> & { secret?: boolean; gate?: boolean }) => (w.kind === 'window' ? '#38bdf8' : w.kind === 'door' ? (w.secret && !w.open ? '#a855f7' : w.open ? '#22c55e' : w.gate ? '#64748b' : '#b45309') : '#dc2626');
   return (
@@ -1756,18 +1831,19 @@ function WallsLayer({ walls, manage, editing, preview, room, onDoor }: { walls: 
         walls
           .filter((w) => w.kind === 'door')
           .map((w) => (
-            <button
-              key={`b${w.id}`}
-              type="button"
-              className={`absolute z-[6] flex h-6 w-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white shadow ${w.secret && !w.open ? 'bg-purple-600' : w.open ? 'bg-emerald-600' : w.gate ? 'bg-slate-600' : 'bg-amber-700'} text-white`}
-              style={{ left: `${((w.x1 + w.x2) / 2) * 100}%`, top: `${((w.y1 + w.y2) / 2) * 100}%` }}
-              onPointerDown={(e) => e.stopPropagation()}
-              onClick={(e) => onDoor(w, manage && e.shiftKey)}
-              title={`${w.secret ? `${t('maps.secretDoor')} · ` : w.gate ? `${t('maps.gate')} · ` : ''}${w.open ? t('maps.doorOpen') : t('maps.doorClosed')}${w.locked ? ` · ${t('maps.doorLocked')}` : ''}${manage ? ` – ${t('maps.doorHintDm')}` : ''}`}
-              aria-label={`${t(w.gate ? 'maps.gate' : 'maps.door')}: ${w.open ? t('maps.doorOpen') : t('maps.doorClosed')}${w.locked ? `, ${t('maps.doorLocked')}` : ''}`}
-            >
-              {w.locked ? <Lock className="h-3 w-3" /> : w.open ? <DoorOpen className="h-3.5 w-3.5" /> : w.gate ? <Fence className="h-3.5 w-3.5" /> : <DoorClosed className="h-3.5 w-3.5" />}
-            </button>
+            <span key={`b${w.id}`} className="absolute z-[6] h-6 w-6 -translate-x-1/2 -translate-y-1/2" style={{ left: `${((w.x1 + w.x2) / 2) * 100}%`, top: `${((w.y1 + w.y2) / 2) * 100}%` }}>
+              <button
+                type="button"
+                className={`flex h-6 w-6 items-center justify-center rounded-full border-2 border-white shadow ${w.secret && !w.open ? 'bg-purple-600' : w.open ? 'bg-emerald-600' : w.gate ? 'bg-slate-600' : 'bg-amber-700'} text-white`}
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={(e) => onDoor(w, manage && e.shiftKey)}
+                title={`${w.secret ? `${t('maps.secretDoor')} · ` : w.gate ? `${t('maps.gate')} · ` : ''}${w.open ? t('maps.doorOpen') : t('maps.doorClosed')}${w.locked ? ` · ${t('maps.doorLocked')}` : ''}${manage ? ` – ${t(w.locked && !w.open ? 'maps.doorHintLocked' : 'maps.doorHintDm')}` : ''}`}
+                aria-label={`${t(w.gate ? 'maps.gate' : 'maps.door')}: ${w.open ? t('maps.doorOpen') : t('maps.doorClosed')}${w.locked ? `, ${t('maps.doorLocked')}` : ''}`}
+              >
+                {w.locked ? <Lock className="h-3 w-3" /> : w.open ? <DoorOpen className="h-3.5 w-3.5" /> : w.gate ? <Fence className="h-3.5 w-3.5" /> : <DoorClosed className="h-3.5 w-3.5" />}
+              </button>
+              {popover?.(w)}
+            </span>
           ))}
     </>
   );

@@ -81,7 +81,7 @@ function carry(p: MapPlan, from: string[], to: string): MapPlan {
   const old = new Set(from);
   if (![...old].some((id) => id !== to)) return p;
   const swap = (ids: string[]) => [...new Set(ids.map((id) => (old.has(id) ? to : id)))];
-  return { ...p, ...(p.locked && { locked: swap(p.locked) }), things: p.things.map((t) => (t.lever ? { ...t, lever: { ...t.lever, targets: swap(t.lever.targets) } } : t)) };
+  return { ...p, ...(p.locked && { locked: swap(p.locked) }), ...(p.locks && { locks: Object.fromEntries(Object.entries(p.locks).reverse().map(([id, v]) => [old.has(id) ? to : id, v])) }), things: p.things.map((t) => (t.lever ? { ...t, lever: { ...t.lever, targets: swap(t.lever.targets) } } : t)) };
 }
 
 /**

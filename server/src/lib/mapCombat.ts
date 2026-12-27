@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { cellAt, cellRect, gridOf, hazardOfFloor, mapPlanSchema, mapStartSchema, mapTokenSchema, mapWallSchema, monsterStatsSchema, planRelief, reachableCells, sizeToCells, snapToGrid, LIQUIDS, type MapGrid, type MapPlan, type MapStart, type MapToken, type StartSide } from '@zauberbuch/shared';
+import { mapFoeSchema, type MapFoe, cellAt, cellRect, gridOf, hazardOfFloor, mapPlanSchema, mapStartSchema, mapTokenSchema, mapWallSchema, monsterStatsSchema, planRelief, reachableCells, sizeToCells, snapToGrid, LIQUIDS, type MapGrid, type MapPlan, type MapStart, type MapToken, type StartSide } from '@zauberbuch/shared';
 import type { StoryMap } from '@prisma/client';
 import { prisma } from './prisma';
 import { badRequest } from './errors';
@@ -54,6 +54,19 @@ const list = <S extends z.ZodType>(raw: string, schema: S): z.output<S>[] => {
   }
 };
 export const startsOf = (m: Pick<StoryMap, 'starts'>): MapStart[] => list(m.starts, mapStartSchema);
+export const foesOf = (m: Pick<StoryMap, 'foes'>): MapFoe[] => list(m.foes, mapFoeSchema);
+/** Teilnehmer → Platz, an den der DM das Monster beim Bauen gestellt hat */
+const foeSpots = (m: Pick<StoryMap, 'foes'>) => new Map(foesOf(m).flatMap((f) => (f.combatantId ? [[f.combatantId, { x: f.x, y: f.y }] as const] : [])));
+/** Monster, deren Teilnehmer es nicht mehr gibt, warten wieder an ihrem Platz (Start zurückgenommen, laufender Kampf gelöscht) */
+export async function freeFoes(mapIds: string[], combatantIds: string[]) {
+  const gone = new Set(combatantIds);
+  for (const m of await prisma.storyMap.findMany({ where: { id: { in: mapIds } }, select: { id: true, storyId: true, foes: true } })) {
+    const foes = foesOf(m);
+    if (!foes.some((f) => f.combatantId && gone.has(f.combatantId))) continue;
+    await prisma.storyMap.update({ where: { id: m.id }, data: { foes: JSON.stringify(foes.map((f) => (f.combatantId && gone.has(f.combatantId) ? { ...f, combatantId: null } : f))) } });
+    publishToStory(m.storyId, { type: 'maps', storyId: m.storyId });
+  }
+}
 export const sideOf = (kind: string): StartSide => (kind === 'monster' ? 'foe' : 'party');
 /** So weit (in Metern) reicht ein Startplatz, wenn mehr Figuren als Plätze da sind */
 const START_REACH = 18;
@@ -84,12 +97,16 @@ function placer(m: StoryMap, taken: Set<string>) {
     return near.get(s.id)!;
   };
   const isFree = (i: number, j: number) => i >= 0 && j >= 0 && i < g.cols && j < g.rows && !taken.has(`${i},${j}`);
-  return (side: StartSide, size: number): { x: number; y: number } => {
+  /** at = Platz genau dieser Figur, Startplätze ihrer Seite zählen dann nicht */
+  return (side: StartSide, size: number, at?: { x: number; y: number }): { x: number; y: number } => {
     let best: { score: number; i: number; j: number; start: (typeof starts)[number] } | null = null;
-    const mine = starts.filter((s) => s.side === side && s.cell).sort((a, b) => a.used - b.used);
+    const own = at && cellAt(g, at.x - ((size - 1) * g.cell) / 2, at.y - ((size - 1) * g.cell) / g.aspect / 2);
+    const free = own && Array.from({ length: size * size }, (_, n) => isFree(own.i + (n % size), own.j + Math.floor(n / size))).every(Boolean);
+    const mine = at ? [{ id: `at${at.x},${at.y}`, ...at, side, used: 0, cell: cellAt(g, at.x, at.y) }].filter((s) => s.cell) : starts.filter((s) => s.side === side && s.cell).sort((a, b) => a.used - b.used);
     // der Normalfall zuerst: ein freier Platz für eine Figur, die auf ein Feld passt
-    const direct = size === 1 ? mine.find((s) => isFree(s.cell!.i, s.cell!.j)) : undefined;
-    if (direct) best = { score: 0, ...direct.cell!, start: direct };
+    const direct = size === 1 && !at ? mine.find((s) => isFree(s.cell!.i, s.cell!.j)) : undefined;
+    if (free) best = { score: 0, ...own, start: mine[0] };
+    else if (direct) best = { score: 0, ...direct.cell!, start: direct };
     else
       for (const s of mine) {
         const reach = around(s);
@@ -119,20 +136,24 @@ export async function moveToStarts(encounterId: string) {
   await syncEncounterTokens(encounterId);
   const e = await prisma.encounter.findUnique({ where: { id: encounterId }, include: { map: true, combatants: { orderBy: { createdAt: 'asc' }, select: { id: true, kind: true } } } });
   const sides = new Set(e?.map ? startsOf(e.map).map((s) => s.side) : []);
-  if (!e?.map || !sides.size) throw badRequest('no_starts', 'The map has no start places');
+  const spots = e?.map ? foeSpots(e.map) : new Map<string, { x: number; y: number }>();
+  if (!e?.map || (!sides.size && !e.combatants.some((c) => spots.has(c.id)))) throw badRequest('no_starts', 'The map has no start places');
   const g = gridOf(e.map);
   const tokens = parseTokens(e.map.tokens);
-  const side = new Map(e.combatants.filter((c) => sides.has(sideOf(c.kind))).map((c) => [c.id, sideOf(c.kind)]));
+  const side = new Map(e.combatants.filter((c) => spots.has(c.id) || sides.has(sideOf(c.kind))).map((c) => [c.id, sideOf(c.kind)]));
   const taken = new Set<string>();
   for (const t of tokens) if (!side.has(t.combatantId ?? '')) occupy(g, t, taken);
   const place = placer(e.map, taken);
   const at = new Map(e.combatants.flatMap((c) => {
     const t = side.has(c.id) && tokens.find((x) => x.combatantId === c.id);
-    return t ? [[t.id, place(side.get(c.id)!, t.size)] as const] : [];
+    return t ? [[t.id, place(side.get(c.id)!, t.size, spots.get(c.id))] as const] : [];
   }));
   await updateExplored(await prisma.storyMap.update({ where: { id: e.map.id }, data: { tokens: JSON.stringify(tokens.map((t) => ({ ...t, ...at.get(t.id) }))) } }));
   publishToStory(e.storyId, { type: 'maps', storyId: e.storyId });
 }
+
+/** Figur eines Teilnehmers, der den Kampf verlässt: Stand der Charakter schon vorher auf der Karte, bleibt er dort (eigens aufgestellte heißen „c“ + Teilnehmer) */
+const released = (t: MapToken): MapToken[] => (t.characterId && t.id !== `c${t.combatantId}` ? [{ ...t, combatantId: null }] : []);
 
 /** Figuren zu verborgenen bzw. aufgedeckten Teilnehmern passend aus- oder einblenden */
 export async function showTokens(encounterId: string, combatantIds: string[], visible: boolean) {
@@ -160,8 +181,16 @@ export async function syncEncounterTokens(encounterId: string) {
   // Figuren gelöschter Teilnehmer entfernen (freie Figuren und Teilnehmer anderer Kämpfe bleiben)
   const referenced = tokens.map((t) => t.combatantId).filter((x): x is string => !!x);
   const existing = new Set((await prisma.combatant.findMany({ where: { id: { in: referenced } }, select: { id: true } })).map((c) => c.id));
-  const kept = tokens.filter((t) => !t.combatantId || existing.has(t.combatantId));
-  const taken = new Set<string>();
+  const kept = tokens.flatMap((t) => (!t.combatantId || existing.has(t.combatantId) ? [t] : released(t)));
+  // steht ein Charakter schon auf der Karte (erkundet, aus einem beendeten Kampf), kämpft er von dort aus weiter
+  const busy = new Set((await prisma.combatant.findMany({ where: { id: { in: referenced }, encounter: { ended: false } }, select: { id: true } })).map((c) => c.id));
+  const joined = new Set(kept.map((t) => t.combatantId));
+  for (const c of e.combatants) {
+    if (c.kind !== 'character' || !c.characterId || joined.has(c.id)) continue;
+    const n = kept.findIndex((t) => t.characterId === c.characterId && (!t.combatantId || !busy.has(t.combatantId)));
+    if (n >= 0) kept[n] = { ...kept[n], combatantId: c.id };
+  }
+  const taken = new Set<string>(), spots = foeSpots(e.map);
   for (const t of kept) occupy(g, t, taken);
   const place = placer(e.map, taken);
   const have = new Set(kept.map((t) => t.combatantId).filter(Boolean));
@@ -182,7 +211,7 @@ export async function syncEncounterTokens(encounterId: string) {
         size = 1;
       }
     }
-    const pos = place(sideOf(c.kind), size);
+    const pos = place(sideOf(c.kind), size, spots.get(c.id));
     kept.push({ id: `c${c.id}`, ...pos, label: (name || '—').slice(0, 40), color: c.kind === 'character' ? 'blue' : c.kind === 'ally' ? 'green' : 'red', characterId: c.kind === 'character' ? c.characterId : null, visible: !c.hidden, size, combatantId: c.id, light: 0, darkvision: 0 });
   }
   // automatischer Nebel: was die neuen Figuren sehen, ist gleich erkundet
@@ -199,8 +228,8 @@ export async function removeEncounterTokens(mapId: string, encounterId: string) 
   if (!map) return;
   const ids = new Set(combatants.map((c) => c.id));
   const tokens = parseTokens(map.tokens);
-  const kept = tokens.filter((t) => !t.combatantId || !ids.has(t.combatantId));
-  if (kept.length === tokens.length) return;
+  if (!tokens.some((t) => t.combatantId && ids.has(t.combatantId))) return;
+  const kept = tokens.flatMap((t) => (!t.combatantId || !ids.has(t.combatantId) ? [t] : released(t)));
   await prisma.storyMap.update({ where: { id: map.id }, data: { tokens: JSON.stringify(kept) } });
   publishToStory(map.storyId, { type: 'maps', storyId: map.storyId });
 }

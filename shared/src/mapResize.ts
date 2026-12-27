@@ -2,6 +2,7 @@ import { decodeFog, encodeFog, type MapWall } from './maps';
 import { isPlanPart, type MapPlan, type PlanResize } from './mapPlan';
 import { shiftPart } from './planPiece';
 import { decodeFogDetail, encodeFogDetail } from './sightArea';
+import { clampTvFrame, type TvFrame } from './tvView';
 
 /**
  * Selbst gebaute Karte vergrößern oder zuschneiden: Alles, was außerhalb des Bauplans auf ihr liegt, rückt mit. Punkte
@@ -39,6 +40,8 @@ export function reframe(by: PlanResize, to: Size) {
         const o = share(a), z = share(b);
         return [{ ...t, ox: o.x, oy: o.y, tx: z.x, ty: z.y }];
       }),
+    /** Rahmen für den Fernseher: zeigt weiter dieselbe Stelle, soweit sie noch da ist */
+    frame: (f: TvFrame): TvFrame => clampTvFrame({ ...share(field(f)), w: (f.w * by.cols) / to.cols }, to.rows / to.cols),
     /** Mauern: von Hand gesetzte werden am Rand gekappt, die aus dem Bauplan bekommen ihre neue Kennung */
     walls: (l: MapWall[]): MapWall[] =>
       l.flatMap((w) => {

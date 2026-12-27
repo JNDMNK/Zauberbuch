@@ -4,26 +4,26 @@ import { Dices, Hammer, ImagePlus } from 'lucide-react';
 import { FLOORS, emptyPlan, samplePlans, type Floor, type MapPlan } from '@zauberbuch/shared';
 import { Modal } from '../../Modal';
 import { Swatch } from './controls';
-import { DungeonForm } from './DungeonForm';
+import { RollMapForm } from './RollMapForm';
 import { renderPlan } from './paint';
 
 const SIZES = [['small', 16, 12], ['medium', 24, 17], ['large', 36, 26], ['huge', 50, 36]] as const;
 const GROUNDS: Floor[] = ['.', 'g', 'e', 'a', 'n', 's', 'h', 'u', 'o'];
 
-/** „Neue Karte“: Bild hochladen, im Editor selbst bauen (leer oder von einem Beispiel aus) oder einen Dungeon auswürfeln */
+/** „Neue Karte“: Bild hochladen, im Editor selbst bauen (leer oder von einem Beispiel aus) oder auswürfeln (Dungeon, Wildnis, Dorf) */
 export function NewMapDialog({ storyId, onClose, onUpload, onBuild }: { storyId: string; onClose: () => void; onUpload: () => void; /** base = Stand, der ohne Rückfrage wegfallen darf */ onBuild: (name: string, plan: MapPlan, base: MapPlan | null) => void }) {
   const { t } = useTranslation();
-  const [step, setStep] = useState<'start' | 'build' | 'dungeon'>('start');
+  const [step, setStep] = useState<'start' | 'build' | 'roll'>('start');
   const [name, setName] = useState('');
   const [size, setSize] = useState(1);
   const [ground, setGround] = useState<Floor>('.');
   const samples = useMemo(() => (['tavern', 'crypt', 'pass'] as const).map((k) => [k, samplePlans[k]()] as const), []);
   const start = (plan: MapPlan, fallback: string) => onBuild(name.trim() || fallback, plan, plan);
   const card = 'flex min-h-[5.5rem] w-full items-center gap-4 rounded-xl border-2 border-parchment-400/60 p-4 text-left transition hover:border-parchment-700 hover:bg-parchment-200/60 dark:border-night-700 dark:hover:border-parchment-300 dark:hover:bg-night-700';
-  if (step === 'dungeon')
+  if (step === 'roll')
     return (
-      <Modal open onClose={onClose} title={t('maps.builder.dungeon.title')} size="max-w-xl">
-        <DungeonForm storyId={storyId} sizes={SIZES} onBuild={(n, plan) => onBuild(n, plan, null)} />
+      <Modal open onClose={onClose} title={t('maps.builder.roll.title')} size="max-w-xl">
+        <RollMapForm storyId={storyId} sizes={SIZES} onBuild={(n, plan) => onBuild(n, plan, null)} />
       </Modal>
     );
   if (step === 'start')
@@ -44,11 +44,11 @@ export function NewMapDialog({ storyId, onClose, onUpload, onBuild }: { storyId:
               {t('maps.builder.buildHint')}
             </span>
           </button>
-          <button type="button" className={`${card} sm:col-span-2`} onClick={() => setStep('dungeon')}>
+          <button type="button" className={`${card} sm:col-span-2`} onClick={() => setStep('roll')}>
             <Dices className="h-8 w-8 shrink-0" />
             <span>
-              <b className="block font-display">{t('maps.builder.dungeon.title')}</b>
-              {t('maps.builder.dungeon.hint')}
+              <b className="block font-display">{t('maps.builder.roll.title')}</b>
+              {t('maps.builder.roll.hint')}
             </span>
           </button>
         </div>

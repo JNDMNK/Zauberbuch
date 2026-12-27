@@ -4,7 +4,7 @@ import { characterSheetSchema, mapTokenSchema, type CharacterSheet, type CombatL
 import { prisma } from './prisma';
 import { conflict, notFound } from './errors';
 import { logCombat } from './combatLog';
-import { showTokens, syncEncounterTokens } from './mapCombat';
+import { freeFoes, showTokens, syncEncounterTokens } from './mapCombat';
 import { publishToStory, publishToUsers } from './events';
 
 /**
@@ -235,6 +235,7 @@ export async function undoLast(encounterId: string, undoId: string): Promise<voi
       const back = d.tokens.filter((t) => again.some((c) => c.id === t.combatantId) && !list.some((x) => x.id === t.id));
       if (back.length) await prisma.storyMap.update({ where: { id: e.mapId }, data: { tokens: JSON.stringify([...list, ...back]) } });
     }
+    if (e.mapId && d.added.length) await freeFoes([e.mapId], d.added);
     if (e.mapId && (d.added.length || again.length)) await syncEncounterTokens(encounterId);
     // verborgen oder wieder verborgen: Figur ausblenden, und der Name steht nur im Protokoll des DMs
     const now = await prisma.combatant.findMany({ where: { encounterId }, select: { id: true, hidden: true } });

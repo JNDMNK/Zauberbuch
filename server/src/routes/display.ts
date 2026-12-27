@@ -16,6 +16,7 @@ import { displayEncounterDto } from './combat';
 import { requestedWidth } from '../lib/imageSizes';
 import { sendSound } from './sounds';
 import { displayBoard } from './quests';
+import { displayClocks, shrinkClocks } from './clocks';
 
 /**
  * Tisch-Anzeige (z. B. TV am Spieltisch): Der DM erzeugt je Geschichte einen geheimen Link. Wer ihn öffnet, sieht ohne
@@ -85,6 +86,7 @@ export async function setDisplayState(story: Story, state: DisplayState): Promis
   const mapId = await ambientMapId(story.id, state);
   if (mapId && mapId !== (await ambientMapId(story.id, stateOf(story)))) await applyMapAmbience(story.id, mapId, false);
   const updated = await prisma.story.update({ where: { id: story.id }, data: { displayState: JSON.stringify(state) } });
+  await shrinkClocks(story.id);
   publishToDisplays(story.id, { type: 'display', storyId: story.id });
   publishToStory(story.id, { type: 'display', storyId: story.id }, 'dm');
   return updated;
@@ -157,7 +159,7 @@ displayRouter.get('/t/:token', async (req, res) => {
   const story = await byToken(req);
   const state = stateOf(story);
   const base = `/api/display/t/${story.displayToken}`;
-  const out: DisplayDto = { storyName: story.name, state, map: null, encounter: null, handout: null, board: null, scene: null, diceStats: null, recap: null, ambience: { ...ambienceOf(story), soundUrl: null, soundName: null } };
+  const out: DisplayDto = { storyName: story.name, state, map: null, encounter: null, handout: null, board: null, scene: null, diceStats: null, recap: null, clocks: await displayClocks(story.id), ambience: { ...ambienceOf(story), soundUrl: null, soundName: null } };
   if (out.ambience.soundId) {
     const snd = await prisma.storySound.findFirst({ where: { id: out.ambience.soundId, storyId: story.id }, select: { id: true, name: true } });
     if (snd) Object.assign(out.ambience, { soundUrl: `${base}/sounds/${snd.id}`, soundName: snd.name });

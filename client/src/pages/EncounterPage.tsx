@@ -48,6 +48,7 @@ import { TurnPlanBox } from '../components/combat/TurnPlan';
 import { CombatantCard } from '../components/combat/CombatantCard';
 import { MapViewer, type TokenCombatInfo } from '../components/maps/MapViewer';
 import { HazardBox } from '../components/maps/HazardBox';
+import { ClockStrip } from '../components/clocks/ClockStrip';
 import { useCombatNotices } from '../components/combat/useCombatNotices';
 import { StatBlock } from '../components/bestiary/StatBlock';
 import { DamageInput, checkDamage, type DamageState } from '../components/DamageInput';
@@ -396,6 +397,8 @@ export function EncounterPage() {
           {t('combat.backToList')}
         </Link>
       </div>
+      {/* der DM hat die Leiste schon über dem Kampf */}
+      {!manage && <ClockStrip storyId={enc.storyId} />}
 
       {stuck &&
         createPortal(
@@ -647,7 +650,7 @@ export function EncounterPage() {
                 ))}
               </div>
             )}
-            {manage && enc.mapId && !!linkedMap?.starts.length && enc.combatants.length > 0 && (
+            {manage && enc.mapId && !!linkedMap && (linkedMap.starts.length > 0 || linkedMap.foes.some((f) => enc.combatants.some((c) => c.id === f.combatantId))) && enc.combatants.length > 0 && (
               <button type="button" className="btn-secondary !px-2 !py-1 text-xs" onClick={() => (current ? setConfirm({ kind: 'place' }) : void place())} data-testid="place-on-starts">
                 <Flag className="h-3.5 w-3.5" />
                 {t('combatMap.place')}

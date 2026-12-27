@@ -112,9 +112,9 @@ test('Dungeon auswürfeln und im Editor weiterbauen', async ({ page }) => {
   const { story } = await storyWithPlayer(page, unique('Dungeon'));
   await page.goto(`/dm/${story.id}/maps`);
   await page.getByRole('button', { name: 'Neue Karte' }).click();
-  await page.getByRole('button', { name: /Dungeon auswürfeln/ }).click();
+  await page.getByRole('button', { name: /Karte auswürfeln/ }).click();
   await page.getByRole('radio', { name: 'Gruft' }).click();
-  const shot = () => page.getByTestId('dungeon-preview').evaluate((c: HTMLCanvasElement) => c.toDataURL('image/jpeg', 0.2));
+  const shot = () => page.getByTestId('roll-preview').evaluate((c: HTMLCanvasElement) => c.toDataURL('image/jpeg', 0.2));
   const before = await shot();
   await page.getByRole('button', { name: 'Neu würfeln' }).click();
   await expect.poll(shot).not.toBe(before);

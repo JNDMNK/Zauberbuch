@@ -1,7 +1,7 @@
 import { Router, type Request } from 'express';
 import type { StoryMap } from '@prisma/client';
-import { MAX_LINKS, arrivesAt, bindLinks, planPassages, wayPassage, type Passage, type PlacedLink, characterSheetSchema, computeVisibility, computeSightArea, addExplored, encodeFogDetail, decodeFogDetail, exploredMask, sightPath, FOG_SUB, type SightArea, computeDaylight, type Daylight, type LightSource, type MapSky, mapSkySchema, lightAt, sightBetween, type SightDto, gridDistance, cellAt, tokenDistanceM, tokenCells, letterBoard, letterSpot, LETTER_REACH, mapLetterSchema, type LetterKind, type MapLetter, type MapLetterDto, mapTrapSchema, mapNoteSchema, type MapTrap, type MapNote, METERS_PER_CELL, darkvisionFromText, encodeFog, type Lighting, cellIndexAt, cellRect, computeGrid, decodeFog, gridOf, mapGridSchema, mapWallSchema, doorToggleSchema, snapToGrid, type MapWall, type MapGrid, mapCreateSchema, mapMarkerSchema, mapPingSchema, mapTokenMoveSchema, mapTokenSchema, mapUpdateSchema, mapLinkSchema, mapLightSchema, mapTemplateShareSchema, mapPinInputSchema, type MapPinDto, mapTravelSchema, type MapLink, type MapLight, type MapTemplateDto, type MapMarker, type MapToken, type StoryMapDto, type MapPlan, PLAN_MAX_LIGHTS, PLAN_MAX_WALLS, derivePlan, isPlanPart, parseEdge, planLiquids, planRelief, planLevers, splitMarks, pullLever, canReach, type MapLeverDto, type MapBoardDto, BOARD_REACH, planBoards, type Relief, mapPlanSaveSchema, mapDuplicateSchema, mapPlanSchema, reframe, resizePlan, type PlanResize, type CombatNotice, hazardApplySchema } from '@zauberbuch/shared';
-import { createHash } from 'node:crypto';
+import { MAX_LINKS, arrivesAt, bindLinks, planPassages, wayPassage, type Passage, type PlacedLink, characterSheetSchema, computeVisibility, computeSightArea, addExplored, encodeFogDetail, decodeFogDetail, exploredMask, sightPath, FOG_SUB, type SightArea, computeDaylight, type Daylight, type LightSource, type MapSky, mapSkySchema, lightAt, sightBetween, type SightDto, gridDistance, cellAt, tokenDistanceM, tokenCells, letterBoard, letterSpot, LETTER_REACH, mapLetterSchema, type LetterKind, type MapLetter, type MapLetterDto, mapTrapSchema, mapNoteSchema, type MapTrap, type MapNote, METERS_PER_CELL, darkvisionFromText, encodeFog, type Lighting, cellIndexAt, cellRect, computeGrid, decodeFog, gridOf, mapGridSchema, mapWallSchema, doorToggleSchema, snapToGrid, type MapWall, type MapGrid, mapCreateSchema, mapMarkerSchema, mapPingSchema, mapTokenMoveSchema, mapTokenSchema, mapUpdateSchema, mapLinkSchema, mapLightSchema, mapTemplateShareSchema, mapPinInputSchema, type MapPinDto, mapTravelSchema, type MapLink, type MapLight, type MapTemplateDto, type MapMarker, type MapToken, type StoryMapDto, type MapPlan, PLAN_MAX_LIGHTS, PLAN_MAX_WALLS, derivePlan, isPlanPart, parseEdge, planLiquids, planRelief, planLevers, splitMarks, pullLever, canReach, type MapLeverDto, type PlanLock, type DoorLock, atDoor, doorLockSchema, doorLockUpdateSchema, doorUnlockSchema, holdsKey, lockpicking, type DoorLockViewDto, type DoorUnlockResult, type MapBoardDto, BOARD_REACH, planBoards, type Relief, mapPlanSaveSchema, mapDuplicateSchema, mapPlanSchema, reframe, resizePlan, type PlanResize, type CombatNotice, hazardApplySchema } from '@zauberbuch/shared';
+import { createHash, randomInt } from 'node:crypto';
 import sharp from 'sharp';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma';
@@ -14,15 +14,16 @@ import { badRequest, conflict, forbidden, notFound } from '../lib/errors';
 import { requireAuth } from '../middleware/auth';
 import { storyRole } from '../lib/stories';
 import { moveToTrash } from '../lib/trash';
-import { publishToDisplays, publishToStory } from '../lib/events';
-import { freeSpot, occupy, startsOf } from '../lib/mapCombat';
+import { publishToDisplays, publishToStory, showRollOnDisplay } from '../lib/events';
+import { inTurn } from '../lib/inTurn';
+import { foesOf, freeSpot, occupy, startsOf } from '../lib/mapCombat';
 import { damageCharacter, hazardOnMove, hazardTarget, hazardsOf, takeHazard } from '../lib/hazards';
 import { withUndo } from '../lib/combatUndo';
 import { applyHp, setHidden } from './combat';
 import { syncContainers } from '../lib/containers';
 import { randomBytes } from 'node:crypto';
 import { lightImage, remember, roofOverlay, type ClosedRoof } from '../lib/mapMood';
-import { buildingsOf, glowOf, glowRadius, natureOf, roofedCells, roofedRooms, roughFloor, toCell, type MapGlow, type Roofed } from '@zauberbuch/shared';
+import { DEFAULT_TV_VIEW, tvViewSchema, type TvView, buildingsOf, glowOf, glowRadius, natureOf, roofedCells, roofedRooms, roughFloor, toCell, type MapGlow, type Roofed } from '@zauberbuch/shared';
 
 /**
  * Karten je Geschichte (Infotafel → Karten): DMs laden Karten hoch, setzen Markierungen und decken den Nebel des
@@ -76,6 +77,8 @@ const jsonList = <S extends z.ZodType>(raw: string, schema: S): z.output<S>[] =>
 const linksOf = (m: StoryMap): MapLink[] => jsonList(m.links, mapLinkSchema);
 const lightsOf = (m: StoryMap): MapLight[] => jsonList(m.lights, mapLightSchema);
 const skiesOf = (m: StoryMap): MapSky[] => jsonList(m.skies, mapSkySchema);
+/** unlesbar oder leer: automatisch folgen */
+const tvViewOf = (m: StoryMap): TvView => tvViewSchema.safeParse(safeParse(m.tvView)).data ?? DEFAULT_TV_VIEW;
 const trapsOf = (m: StoryMap): MapTrap[] => jsonList(m.traps, mapTrapSchema);
 const notesOf = (m: StoryMap): MapNote[] => jsonList(m.notes, mapNoteSchema);
 export const lettersOf = (m: Pick<StoryMap, 'letters'>): MapLetter[] => jsonList(m.letters, mapLetterSchema);
@@ -217,7 +220,7 @@ function playerWalls(m: StoryMap) {
   // Geheimtüren sind für Spieler Wände, bis sie geöffnet (entdeckt) werden
   return wallsOf(m)
     .filter((w) => !m.fogEnabled || side(w, 0.005) || side(w, -0.005))
-    .map((w) => (w.secret && !w.open ? { ...w, kind: 'wall' as const, locked: false, secret: false } : { ...w, secret: false }));
+    .map(({ lock: _lock, ...w }) => (w.secret && !w.open ? { ...w, kind: 'wall' as const, locked: false, secret: false } : { ...w, secret: false }));
 }
 
 const tokensOf = (m: StoryMap): MapToken[] => {
@@ -511,6 +514,7 @@ const baseDto = (m: StoryMap, dm: boolean, own: Set<string> = new Set(), vis: Si
   indoor: dm && m.indoor,
   skies: dm ? skiesOf(m) : [],
   roofs: dm && m.roofs,
+  tvView: dm ? tvViewOf(m) : DEFAULT_TV_VIEW,
   ...moodFor(m, dm, vis, covered),
   visible: vis ? encodeFog(vis.cells) : '',
   // Spieler: steckt schon im Bild
@@ -525,6 +529,7 @@ const baseDto = (m: StoryMap, dm: boolean, own: Set<string> = new Set(), vis: Si
   notes: dm ? notesOf(m) : [],
   letters: mapLetters(outside, dm),
   starts: dm ? startsOf(m) : [],
+  foes: dm ? foesOf(m) : [],
   levers: dm ? leversOf(m) : playerLevers(outside),
   boards: boardsOf(outside, dm),
   hazards: dm ? hazardsOf(m).filter((h) => tokensOf(m).some((t) => t.id === h.tokenId)) : [],
@@ -574,12 +579,12 @@ mapsRouter.post('/stories/:storyId', async (req, res) => {
 
 /** Mauern, Türen, Lichter und Gelände aus dem Bauplan; das Raster steht damit genau fest */
 function fromPlan(edited: MapPlan) {
-  const { plan, traps, notes, letters, starts, skies, links, ways, locked } = splitMarks(edited);
+  const { plan, traps, notes, letters, starts, foes, skies, links, ways, locked, locks } = splitMarks(edited);
   const d = derivePlan(plan);
   if (d.walls.length > PLAN_MAX_WALLS || d.lights.length > PLAN_MAX_LIGHTS) throw badRequest('map_plan_too_big', 'Map plan has too many walls or lights');
-  // Fallen, Notizen, Briefe, Startplätze und Räume ohne Dach fehlen bei Seiten, die noch mit der vorigen Fassung offen sind: dann bleiben sie unverändert
-  const marks = { ...(traps && { traps: JSON.stringify(traps) }), ...(notes && { notes: JSON.stringify(notes) }), ...(letters && { letters: JSON.stringify(letters) }), ...(starts && { starts: JSON.stringify(starts) }), ...(skies && { skies: JSON.stringify(skies) }) };
-  return { ...d, links, ways, locked: locked && new Set(locked), base: { ...marks, plan: JSON.stringify(plan), cols: plan.cols, rows: plan.rows, gridX0: 0, gridY0: 0, cell: 1 / plan.cols, aspect: plan.rows / plan.cols } };
+  // Fallen, Notizen, Briefe, Startplätze, Monster und Räume ohne Dach fehlen bei Seiten, die noch mit der vorigen Fassung offen sind: dann bleiben sie unverändert
+  const marks = { ...(traps && { traps: JSON.stringify(traps) }), ...(notes && { notes: JSON.stringify(notes) }), ...(letters && { letters: JSON.stringify(letters) }), ...(starts && { starts: JSON.stringify(starts) }), ...(foes && { foes: JSON.stringify(foes) }), ...(skies && { skies: JSON.stringify(skies) }) };
+  return { ...d, links, ways, locked: locked && new Set(locked), locks, base: { ...marks, plan: JSON.stringify(plan), cols: plan.cols, rows: plan.rows, gridX0: 0, gridY0: 0, cell: 1 / plan.cols, aspect: plan.rows / plan.cols } };
 }
 const imageIdOf = (url: string) => /\/api\/dm-notes\/images\/([a-z0-9]+)/.exec(url)?.[1] ?? '';
 async function requireImage(storyId: string, url: string) {
@@ -596,7 +601,7 @@ mapsRouter.post('/stories/:storyId/built', async (req, res) => {
   const d = fromPlan(plan);
   const links = (d.links || d.ways) && (await withTarget(storyId, null, [...(d.links ?? []), ...(d.ways ?? [])]));
   if (links) requireRoom(links);
-  const walls = d.walls.map((w) => (w.kind === 'door' && d.locked?.has(w.id) ? { ...w, locked: true } : w));
+  const walls = d.walls.map((w) => (w.kind === 'door' && (d.locked?.has(w.id) || d.locks?.[w.id]) ? { ...w, locked: !!d.locked?.has(w.id), ...lockState(undefined, d.locks, w.id) } : w));
   const m = await prisma.storyMap.create({ data: { storyId, name, imageUrl, ...d.base, ...(links && { links: linksJson(links) }), indoor: true, roofs: true, autoFog: true, walls: JSON.stringify(walls), lights: JSON.stringify(d.lights), terrain: d.terrain } });
   if (links?.length) await connectBack(m, plan, links);
   publishToStory(storyId, { type: 'maps', storyId });
@@ -660,6 +665,11 @@ async function connectBack(m: StoryMap, plan: MapPlan, links: PlacedLink[], old?
 
 /** Zustand einer Tür nach dem Weiterbauen; ohne Angabe aus dem Editor (ältere Seite) bleibt ihr Schloss, wie es ist. Neu abgeschlossene Türen sind zu */
 const doorState = (was: MapWall | undefined, locked = was?.locked ?? false) => ({ locked, open: (was?.open ?? false) && (!locked || was!.locked) });
+/** Schlüssel und SG nach dem Weiterbauen; misslungene Versuche bleiben gezählt */
+const lockState = (was: MapWall | undefined, locks: Record<string, PlanLock> | undefined, id: string): { lock?: DoorLock } => {
+  const lock = locks ? locks[id] && { ...locks[id], tried: was?.lock?.tried ?? [] } : was?.lock;
+  return lock ? { lock } : {};
+};
 /** Kopien teilen sich das Kartenbild; eine davon kann auch im Papierkorb liegen */
 const imageUsed = async (url: string) => (await prisma.storyMap.count({ where: { imageUrl: url } })) + (await prisma.trashRow.count({ where: { tableName: 'StoryMap', data: { contains: imageIdOf(url) } } })) > 0;
 
@@ -668,7 +678,7 @@ const imageUsed = async (url: string) => (await prisma.storyMap.count({ where: {
  * und Texte oder Figuren trägt, kommt an den Rand. others zieht Behälter und Wege anderer Karten nach.
  */
 function resizeMap(m: StoryMap, old: MapPlan, to: MapPlan, by: PlanResize) {
-  const f = reframe(by, to);
+  const f = reframe(by, to), view = tvViewOf(m);
   const plan = resizePlan(old, { left: by.x, top: by.y, right: to.cols - by.cols - by.x, bottom: to.rows - by.rows - by.y });
   const columns = {
     cols: to.cols,
@@ -686,7 +696,9 @@ function resizeMap(m: StoryMap, old: MapPlan, to: MapPlan, by: PlanResize) {
     notes: JSON.stringify(f.pull(notesOf(m))),
     letters: JSON.stringify(f.pull(lettersOf(m))),
     starts: JSON.stringify(f.drop(startsOf(m))),
+    foes: JSON.stringify(f.drop(foesOf(m))),
     skies: JSON.stringify(f.drop(skiesOf(m))),
+    ...(view.frame && { tvView: JSON.stringify({ ...view, frame: f.frame(view.frame) }) }),
     templates: JSON.stringify(f.templates(templatesOf(m))),
     walls: JSON.stringify(f.walls(wallsOf(m))),
     lights: JSON.stringify(f.drop(lightsOf(m))),
@@ -722,7 +734,7 @@ mapsRouter.put('/:id/plan', async (req, res) => {
   await requireImage(m.storyId, imageUrl);
   const d = fromPlan(plan);
   const doors = new Map(wallsOf(m).map((w) => [w.id, w]));
-  const walls = [...d.walls.map((w) => (w.kind === 'door' ? { ...w, ...doorState(doors.get(w.id), d.locked?.has(w.id)) } : w)), ...wallsOf(m).filter((w) => !isPlanPart(w))];
+  const walls = [...d.walls.map((w) => (w.kind === 'door' ? { ...w, ...doorState(doors.get(w.id), d.locked?.has(w.id)), ...lockState(doors.get(w.id), d.locks, w.id) } : w)), ...wallsOf(m).filter((w) => !isPlanPart(w))];
   const lamps = new Map(lightsOf(m).map((l) => [l.id, l]));
   const lights = [...d.lights.map((l) => ({ ...l, on: lamps.get(l.id)?.on ?? true })), ...lightsOf(m).filter((l) => !isPlanPart(l))];
   const n = plan.cols * plan.rows;
@@ -758,6 +770,9 @@ mapsRouter.post('/:id/duplicate', async (req, res) => {
       pins: '[]',
       templates: '[]',
       hazards: '[]',
+      // auf der Kopie hat noch kein Kampf stattgefunden
+      foes: JSON.stringify(foesOf(m).map((f) => ({ ...f, combatantId: null }))),
+      walls: JSON.stringify(wallsOf(m).map((w) => (w.lock ? { ...w, lock: { ...w.lock, tried: [] } } : w))),
       // im Gebäude des Originals stünde sie sonst doppelt auf derselben Ebene
       building: '',
       floor: 0,
@@ -766,7 +781,7 @@ mapsRouter.post('/:id/duplicate', async (req, res) => {
         ? {
             create: containers.map(({ thingId, name: n, x, y, note, pp, gp, ep, sp, cp, items }) => ({
               thingId, name: n, x, y, note, pp, gp, ep, sp, cp,
-              items: { create: items.map((i) => ({ position: i.position, name: i.name, qty: i.qty, magicItemId: i.magicItemId, catalogId: i.catalogId })) },
+              items: { create: items.map((i) => ({ position: i.position, name: i.name, qty: i.qty, magicItemId: i.magicItemId, catalogId: i.catalogId, keyId: i.keyId })) },
             })),
           }
         : undefined,
@@ -810,6 +825,7 @@ mapsRouter.put('/:id', async (req, res) => {
       ...(input.lighting !== undefined ? { lighting: input.lighting } : {}),
       ...(input.indoor !== undefined ? { indoor: input.indoor } : {}),
       ...(input.roofs !== undefined ? { roofs: input.roofs } : {}),
+      ...(input.tvView !== undefined ? { tvView: JSON.stringify(input.tvView) } : {}),
       ...(input.skies !== undefined ? { skies: JSON.stringify(input.skies) } : {}),
       ...(input.links !== undefined ? { links: JSON.stringify(input.links) } : {}),
       ...(input.lights !== undefined ? { lights: JSON.stringify(input.lights) } : {}),
@@ -959,7 +975,7 @@ async function playerImage(m: StoryMap, vis: Sight | null): Promise<{ type: stri
 export async function displayMapDto(m: StoryMap, base: string): Promise<StoryMapDto> {
   const vis = m.autoFog && m.fogEnabled ? await visibilityOf(m, 'party') : null;
   const dto = await withLetterTitles(await withLinkNames(await withPortraits(baseDto(m, false, new Set(), vis), base), m.storyId, false), m.storyId, false);
-  return { ...dto, boards: [], lightUrl: dto.lightUrl && `${base}/maps/${m.id}/light${dto.lightUrl.slice(dto.lightUrl.indexOf('?'))}`, imageUrl: `${base}/maps/${m.id}/image${dto.imageUrl.slice(dto.imageUrl.indexOf('?'))}` };
+  return { ...dto, tvView: tvViewOf(m), boards: [], lightUrl: dto.lightUrl && `${base}/maps/${m.id}/light${dto.lightUrl.slice(dto.lightUrl.indexOf('?'))}`, imageUrl: `${base}/maps/${m.id}/image${dto.imageUrl.slice(dto.imageUrl.indexOf('?'))}` };
 }
 
 export async function displayMapImage(m: StoryMap, width?: number) {
@@ -1169,10 +1185,92 @@ mapsRouter.put('/:id/doors/:wallId', async (req, res) => {
   if (!dm && (door.locked || input.locked !== undefined)) throw forbidden('door_locked', 'The door is locked');
   // was an einem Hebel hängt, bewegen Spieler nicht von Hand
   if (!dm && leversOf(m).some((l) => l.targets.includes(door.id))) throw forbidden('door_lever', 'The door is moved by a lever');
-  const updated = await prisma.storyMap.update({ where: { id: m.id }, data: { walls: JSON.stringify(walls.map((w) => (w.id === door.id ? { ...w, open: input.open, ...(dm && input.locked !== undefined ? { locked: input.locked } : {}) } : w))) } });
+  const updated = await prisma.storyMap.update({ where: { id: m.id }, data: { walls: JSON.stringify(walls.map((w) => (w.id === door.id ? { ...w, open: input.open, ...(dm && input.locked !== undefined ? { locked: input.locked, ...(w.lock && input.locked && !w.locked ? { lock: { ...w.lock, tried: [] } } : {}) } : {}) } : w))) } });
   const explored = await updateExplored(updated);
   publishToStory(m.storyId, { type: 'maps', storyId: m.storyId });
   res.json({ map: await dtoFor(req, explored, dm) });
+});
+
+/** Verschlossene Tür, vor der ein Spieler stehen könnte; Hebeltüren und unentdeckte Geheimtüren zählen nicht */
+async function lockedDoor(req: Request) {
+  const m = await prisma.storyMap.findUnique({ where: { id: String(req.params.id) } });
+  if (!m) throw notFound();
+  const dm = await access(req, m.storyId);
+  if (!dm && !m.shown) throw notFound();
+  const door = wallsOf(m).find((w) => w.id === req.params.wallId && w.kind === 'door');
+  if (!door || (!dm && (!playerWalls(m).some((w) => w.id === door.id) || (door.secret && !door.open)))) throw notFound();
+  if (leversOf(m).some((l) => l.targets.includes(door.id))) throw forbidden('door_lever', 'The door is moved by a lever');
+  if (!door.locked) throw conflict('door_unlocked', 'The door is not locked');
+  const own = await ownCharacterIds(req.user!.id);
+  const tokens = tokensOf(m).filter((t) => t.characterId && own.has(t.characterId));
+  const near = new Set(tokens.filter((t) => atDoor(gridOf(m), wallsOf(m), t, door)).map((t) => t.characterId!));
+  const rows = await prisma.character.findMany({ where: { id: { in: tokens.map((t) => t.characterId!) }, storyId: m.storyId }, select: { id: true, name: true, data: true }, orderBy: { name: 'asc' } });
+  const lock = door.lock ?? doorLockSchema.parse({});
+  const chars = rows.map((c) => ({ id: c.id, name: c.name || '—', near: near.has(c.id), sheet: characterSheetSchema.parse(safeParse(c.data)) }));
+  return { m, dm, door, lock, own, chars };
+}
+
+/** Spieler: was die eigenen Figuren an diesem Schloss tun können */
+mapsRouter.get('/:id/doors/:wallId/lock', async (req, res) => {
+  const { lock, chars } = await lockedDoor(req);
+  const view: DoorLockViewDto = {
+    pickable: lock.dc !== null,
+    characters: chars.map(({ sheet, ...c }) => ({ ...c, key: c.near && !!lock.keyId && holdsKey(sheet, lock.keyId), ...lockpicking(sheet), tried: !lock.retry && lock.tried.includes(c.id) })),
+  };
+  res.json(view);
+});
+
+/** DM: Schlüssel und SG einer Tür festlegen, neue Versuche erlauben */
+mapsRouter.put('/:id/doors/:wallId/lock', async (req, res) => {
+  const { storyId } = await loadMap(req);
+  const { reset, ...input } = validate(doorLockUpdateSchema, req.body);
+  if (input.keyId && !(await prisma.doorKey.count({ where: { id: input.keyId, storyId } }))) throw badRequest('key_not_found', 'Key not found');
+  const updated = await inTurn(storyId, async () => {
+    const m = await loadMap(req);
+    if (!wallsOf(m).some((w) => w.id === req.params.wallId && w.kind === 'door')) throw notFound();
+    const walls = wallsOf(m).map((w) => (w.id === req.params.wallId ? { ...w, lock: { ...doorLockSchema.parse({}), ...w.lock, ...input, ...(reset && { tried: [] }) } } : w));
+    return prisma.storyMap.update({ where: { id: m.id }, data: { walls: JSON.stringify(walls) } });
+  });
+  publishToStory(storyId, { type: 'maps', storyId });
+  res.json({ map: await dtoFor(req, updated, true) });
+});
+
+/** Spieler: mit dem Schlüssel aufschließen oder das Schloss knacken (Server: W20 + Bonus, sonst der eigene Wurf) */
+mapsRouter.post('/:id/doors/:wallId/unlock', async (req, res) => {
+  const { characterId, how, total: rolled } = validate(doorUnlockSchema, req.body);
+  const { storyId } = (await lockedDoor(req)).m;
+  const done = await inTurn(storyId, async () => {
+    // erst jetzt zählt, was gilt: jemand anders kann schneller gewesen sein
+    const { m, dm, door, lock, own, chars } = await lockedDoor(req);
+    const c = chars.find((x) => x.id === characterId);
+    if (!c) throw forbidden();
+    if (!c.near) throw forbidden('door_too_far', 'No own token next to the door');
+    const result: DoorUnlockResult = { success: true, roll: null, bonus: null, total: null };
+    if (how === 'key') {
+      if (!lock.keyId || !holdsKey(c.sheet, lock.keyId)) throw conflict('door_no_key', 'No matching key');
+    } else {
+      const { tool, bonus } = lockpicking(c.sheet);
+      if (lock.dc === null) throw conflict('lock_unpickable', 'This lock cannot be picked');
+      if (!tool) throw conflict('lock_no_tool', 'Needs thieves’ tools');
+      if (!lock.retry && lock.tried.includes(c.id)) throw conflict('lock_tried', 'Already tried');
+      if (rolled !== undefined) result.total = rolled;
+      else {
+        result.roll = randomInt(1, 21);
+        result.bonus = bonus;
+        result.total = result.roll + bonus;
+      }
+      result.success = result.total >= lock.dc;
+    }
+    const next: MapWall = result.success ? { ...door, open: true, locked: false } : { ...door, lock: { ...lock, tried: [...new Set([...lock.tried, c.id])] } };
+    const updated = await prisma.storyMap.update({ where: { id: m.id }, data: { walls: JSON.stringify(wallsOf(m).map((w) => (w.id === door.id ? next : w))) } });
+    return { m: await updateExplored(updated), dm, own, name: c.sheet.identity.name || c.name, result };
+  });
+  const { m, name, result } = done;
+  publishToStory(storyId, { type: 'door_tried', storyId, mapId: m.id, name, how, success: result.success, total: result.total }, 'dm');
+  publishToStory(storyId, { type: 'maps', storyId });
+  if (result.roll !== null)
+    void showRollOnDisplay(storyId, { id: `lock${Date.now()}`, name, label: 'Schloss knacken', expression: `1W20 ${result.bonus! >= 0 ? '+' : '−'} ${Math.abs(result.bonus!)}`, mode: 'normal', dice: [{ sides: 20, value: result.roll }], total: result.total!, success: result.success });
+  res.json({ map: await dtoFor(req, m, done.dm, done.own), result });
 });
 
 /**

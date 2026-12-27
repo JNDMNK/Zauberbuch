@@ -2,14 +2,16 @@ import type { TFunction } from 'i18next';
 import { api } from './api';
 
 /**
- * Würfelbare Angaben in Werteblöcken: Angriffsbonus („+4 zum Treffen“, „+4 to hit“) und Schaden in Klammern
+ * Würfelbare Angaben in Werteblöcken: Angriffsbonus („+4 zum Treffen“, „+4 auf Treffer“, „+4 to hit“, 2024 „Nahkampfangriffswurf: +4“) und Schaden in Klammern
  * („5 (1W6 + 2)“). Werden im Markdown zu Verweisen `#roll:atk:4` bzw. `#roll:dmg:1d6+2`.
  */
-const ATTACK_RE = /([+−-]\s?\d{1,2})(\s+(?:zum\s+Treffen|to\s+hit))/gi;
+const ATTACK_RE = /([+−-]\s?\d{1,2})(\s+(?:zum\s+Treffen|auf\s+Treffer|to\s+hit))/gi;
+const ATTACK_2024_RE = /((?:angriffswurf|attack\s+roll):\s*)([+−-]\s?\d{1,2})(?!\d|\s+(?:zum|auf|to)\s)/gi;
 const DAMAGE_RE = /\((\d{1,2})\s*[WwDd]\s*(\d{1,3})(?:\s*([+−-])\s*(\d{1,3}))?\)/g;
 
 export function markRolls(text: string): string {
   return text
+    .replace(ATTACK_2024_RE, (_m, before: string, bonus: string) => `${before}[${bonus}](#roll:atk:${bonus.replace(/\s/g, '').replace('−', '-')})`)
     .replace(ATTACK_RE, (_m, bonus: string, rest: string) => `[${bonus}${rest}](#roll:atk:${bonus.replace(/\s/g, '').replace('−', '-')})`)
     .replace(DAMAGE_RE, (m, n: string, d: string, sign?: string, mod?: string) => `[${m}](#roll:dmg:${n}d${d}${sign ? (sign === '+' ? '+' : '-') + mod : ''})`);
 }
