@@ -1,5 +1,19 @@
 [
   {
+    "version": "2.15.0",
+    "date": "2026-12-27",
+    "de": [
+      "Karten-Editor: Monster aus der Datenbank gleich in die Räume stellen, auf Wunsch verborgen",
+      "Klick auf den Raum startet ihren Kampf oder holt sie in den laufenden",
+      "Figuren der Gruppe kämpfen von ihrem Platz aus und stehen nicht mehr doppelt da"
+    ],
+    "en": [
+      "Map editor: place monsters from the database right in their rooms, hidden if you like",
+      "A click on the room starts their fight or adds them to the one already running",
+      "Party tokens fight from where they stand and no longer appear twice"
+    ]
+  },
+  {
     "version": "2.14.0",
     "date": "2026-12-27",
     "de": [

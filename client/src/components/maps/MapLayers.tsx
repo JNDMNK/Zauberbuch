@@ -1,6 +1,6 @@
 import { useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Bomb, Flame, FlameKindling, Joystick, Lock, Pin, Signpost, Skull, StickyNote, Trash2, Users, X } from 'lucide-react';
+import { Bomb, EyeOff, Flame, FlameKindling, Joystick, Lock, Pin, Signpost, Skull, StickyNote, Trash2, Users, X } from 'lucide-react';
 import { MAP_COLORS, METERS_PER_CELL, decodeFog, bindLinks, gridOf, onPassage, planPassages, lightPolygons, reliefOf, sightPath, toCell, templatePath, type MapGrid, type MapLeverDto, type MapPinDto, type MapLight, type MapLink, type MapNote, type MapTrap, type StoryMapDto } from '@zauberbuch/shared';
 import { Modal } from '../Modal';
 import { MapPopover } from './MapPopover';
@@ -378,6 +378,34 @@ export function StartsLayer({ map, className = '' }: { map: MapGrid & Pick<Story
           </span>
         );
       })}
+    </>
+  );
+}
+
+/** Monster, die auf ihren Kampf warten (nur DM). Ohne onOpen reine Anzeige; used = auch die, die schon im Kampf waren */
+export function FoesLayer({ map, picked, used, onOpen, className = '' }: { map: MapGrid & Pick<StoryMapDto, 'foes'>; picked?: Set<string>; used?: boolean; onOpen?: (id: string) => void; className?: string }) {
+  const { t } = useTranslation();
+  const g = gridOf(map);
+  return (
+    <>
+      {map.foes.filter((f) => used || !f.combatantId).map((f) => (
+        <button
+          key={f.id}
+          type="button"
+          tabIndex={onOpen ? 0 : -1}
+          onClick={() => onOpen?.(f.id)}
+          aria-label={`${t('maps.foe.waiting')}: ${f.name}`}
+          title={`${f.name}${f.hidden ? ` (${t('maps.foe.hidden')})` : ''}`}
+          className={`absolute z-[4] -translate-x-1/2 -translate-y-1/2 ${onOpen ? 'cursor-pointer' : 'pointer-events-none'} ${f.combatantId ? 'opacity-40 grayscale' : ''} ${className}`}
+          style={{ left: `${f.x * 100}%`, top: `${f.y * 100}%`, width: `${g.cell * f.size * 88}%`, containerType: 'inline-size' }}
+          data-testid="foe"
+        >
+          <span className={`flex aspect-square w-full items-center justify-center rounded-full border-2 bg-red-900/75 font-bold text-white shadow ${f.hidden ? 'border-dashed' : ''} ${picked?.has(f.id) ? 'border-amber-300 ring-2 ring-amber-300' : 'border-red-200'}`} style={{ fontSize: '42cqw' }}>
+            {f.hidden ? <EyeOff className="h-1/2 w-1/2" /> : f.name.slice(0, 2).toUpperCase()}
+          </span>
+          <span className="pointer-events-none absolute left-1/2 top-full z-10 hidden -translate-x-1/2 whitespace-nowrap rounded bg-black/70 px-1 text-[10px] font-semibold text-white sm:block">{f.name}</span>
+        </button>
+      ))}
     </>
   );
 }

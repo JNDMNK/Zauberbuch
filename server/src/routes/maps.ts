@@ -15,7 +15,7 @@ import { requireAuth } from '../middleware/auth';
 import { storyRole } from '../lib/stories';
 import { moveToTrash } from '../lib/trash';
 import { publishToDisplays, publishToStory } from '../lib/events';
-import { freeSpot, occupy, startsOf } from '../lib/mapCombat';
+import { foesOf, freeSpot, occupy, startsOf } from '../lib/mapCombat';
 import { damageCharacter, hazardOnMove, hazardTarget, hazardsOf, takeHazard } from '../lib/hazards';
 import { withUndo } from '../lib/combatUndo';
 import { applyHp, setHidden } from './combat';
@@ -525,6 +525,7 @@ const baseDto = (m: StoryMap, dm: boolean, own: Set<string> = new Set(), vis: Si
   notes: dm ? notesOf(m) : [],
   letters: mapLetters(outside, dm),
   starts: dm ? startsOf(m) : [],
+  foes: dm ? foesOf(m) : [],
   levers: dm ? leversOf(m) : playerLevers(outside),
   boards: boardsOf(outside, dm),
   hazards: dm ? hazardsOf(m).filter((h) => tokensOf(m).some((t) => t.id === h.tokenId)) : [],
@@ -574,11 +575,11 @@ mapsRouter.post('/stories/:storyId', async (req, res) => {
 
 /** Mauern, Türen, Lichter und Gelände aus dem Bauplan; das Raster steht damit genau fest */
 function fromPlan(edited: MapPlan) {
-  const { plan, traps, notes, letters, starts, skies, links, ways, locked } = splitMarks(edited);
+  const { plan, traps, notes, letters, starts, foes, skies, links, ways, locked } = splitMarks(edited);
   const d = derivePlan(plan);
   if (d.walls.length > PLAN_MAX_WALLS || d.lights.length > PLAN_MAX_LIGHTS) throw badRequest('map_plan_too_big', 'Map plan has too many walls or lights');
-  // Fallen, Notizen, Briefe, Startplätze und Räume ohne Dach fehlen bei Seiten, die noch mit der vorigen Fassung offen sind: dann bleiben sie unverändert
-  const marks = { ...(traps && { traps: JSON.stringify(traps) }), ...(notes && { notes: JSON.stringify(notes) }), ...(letters && { letters: JSON.stringify(letters) }), ...(starts && { starts: JSON.stringify(starts) }), ...(skies && { skies: JSON.stringify(skies) }) };
+  // Fallen, Notizen, Briefe, Startplätze, Monster und Räume ohne Dach fehlen bei Seiten, die noch mit der vorigen Fassung offen sind: dann bleiben sie unverändert
+  const marks = { ...(traps && { traps: JSON.stringify(traps) }), ...(notes && { notes: JSON.stringify(notes) }), ...(letters && { letters: JSON.stringify(letters) }), ...(starts && { starts: JSON.stringify(starts) }), ...(foes && { foes: JSON.stringify(foes) }), ...(skies && { skies: JSON.stringify(skies) }) };
   return { ...d, links, ways, locked: locked && new Set(locked), base: { ...marks, plan: JSON.stringify(plan), cols: plan.cols, rows: plan.rows, gridX0: 0, gridY0: 0, cell: 1 / plan.cols, aspect: plan.rows / plan.cols } };
 }
 const imageIdOf = (url: string) => /\/api\/dm-notes\/images\/([a-z0-9]+)/.exec(url)?.[1] ?? '';
@@ -686,6 +687,7 @@ function resizeMap(m: StoryMap, old: MapPlan, to: MapPlan, by: PlanResize) {
     notes: JSON.stringify(f.pull(notesOf(m))),
     letters: JSON.stringify(f.pull(lettersOf(m))),
     starts: JSON.stringify(f.drop(startsOf(m))),
+    foes: JSON.stringify(f.drop(foesOf(m))),
     skies: JSON.stringify(f.drop(skiesOf(m))),
     templates: JSON.stringify(f.templates(templatesOf(m))),
     walls: JSON.stringify(f.walls(wallsOf(m))),
@@ -758,6 +760,8 @@ mapsRouter.post('/:id/duplicate', async (req, res) => {
       pins: '[]',
       templates: '[]',
       hazards: '[]',
+      // auf der Kopie hat noch kein Kampf stattgefunden
+      foes: JSON.stringify(foesOf(m).map((f) => ({ ...f, combatantId: null }))),
       // im Gebäude des Originals stünde sie sonst doppelt auf derselben Ebene
       building: '',
       floor: 0,

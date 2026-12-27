@@ -35,7 +35,7 @@ describe('Startplätze', () => {
     expect(s.map.starts).toHaveLength(3);
     await s.dm.agent.put(`/api/maps/${s.map.id}`).set(CSRF).send({ shown: true });
     expect((await s.maps(s.frodo)).starts).toEqual([]);
-    expect(JSON.stringify(await s.maps(s.frodo))).not.toContain('foe');
+    expect(JSON.stringify(await s.maps(s.frodo))).not.toContain('"foe"');
 
     await s.patch(`/encounters/${s.enc.id}`, { mapId: s.map.id });
     await s.post(`/encounters/${s.enc.id}/characters`, { characterIds: [s.ch.id] });

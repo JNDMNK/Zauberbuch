@@ -3,6 +3,9 @@ import { Router, type Request } from 'express';
 import { z } from 'zod';
 import type { Character, CombatLog, Combatant, Encounter, EncounterTemplate, Prisma, Story, User } from '@prisma/client';
 import {
+  monsterInitiativeBonus,
+  startFoesSchema,
+  type StartFoesResult,
   limitedAbilities,
   parseAbilities,
   type LimitedAbility,
@@ -71,7 +74,7 @@ import { distributeLoot } from './party';
 import { requestConcentration } from './rollRequests';
 import { recordDiceStat } from './dice';
 import { encounterMapChanged } from '../lib/ambience';
-import { moveToStarts, removeEncounterTokens, showTokens, syncEncounterTokens } from '../lib/mapCombat';
+import { foesOf, freeFoes, moveToStarts, removeEncounterTokens, showTokens, syncEncounterTokens } from '../lib/mapCombat';
 import { currentGameNight, presentIds } from '../lib/gameNight';
 import { prisma } from '../lib/prisma';
 import { validate } from '../lib/validate';
@@ -82,6 +85,7 @@ import { publishToStory, publishToUsers, showRollOnDisplay } from '../lib/events
 import { logCombat, logHpChange } from '../lib/combatLog';
 import { notifyUsers } from '../lib/notifications';
 import { hazardOnTurn } from '../lib/hazards';
+import { inTurn } from '../lib/inTurn';
 import { undoDto, undoLast, withUndo } from '../lib/combatUndo';
 
 /**
@@ -570,6 +574,11 @@ combatRouter.delete('/encounters/:id', async (req, res) => {
   const e = await loadEncounter(req, String(req.params.id), { manage: true });
   if (e.mapId) await removeEncounterTokens(e.mapId, e.id);
   await prisma.encounter.delete({ where: { id: e.id } });
+  // abgebrochen: beim Bauen aufgestellte Monster warten wieder in ihrem Raum; nach einem beendeten Kampf nicht
+  if (!e.ended) {
+    const maps = await prisma.storyMap.findMany({ where: { storyId: e.storyId, foes: { contains: '"combatantId":"' } }, select: { id: true } });
+    await freeFoes(maps.map((m) => m.id), e.combatants.map((c) => c.id));
+  }
   res.status(204).end();
 });
 
@@ -871,6 +880,13 @@ export async function startPlannedCombat(storyId: string, userId: string, step: 
     e = await prisma.encounter.update({ where: { id: e.id }, data: { mapId: plan.mapId }, include: { combatants: true } });
     await encounterMapChanged(storyId, e.id, plan.mapId);
   }
+  const requested = await joinParty(e, plan?.initiative !== false);
+  return { encounterId: e.id, created, requested };
+}
+
+/** Gegner stehen: Gruppe dazu, Karte freigeben, Figuren aufstellen, auf Wunsch Initiative anfordern (liefert, wie viele noch würfeln) */
+async function joinParty(e: Encounter & { combatants: Combatant[] }, initiative: boolean): Promise<number> {
+  const storyId = e.storyId;
   // noch keine Charaktere im Kampf: am Spielabend die der Anwesenden, sonst alle der Geschichte
   if (!e.combatants.some((c) => c.kind === 'character')) {
     const chars = await prisma.character.findMany({ where: { storyId }, select: { id: true, name: true, userId: true, editors: { select: { userId: true } } } });
@@ -879,7 +895,7 @@ export async function startPlannedCombat(storyId: string, userId: string, step: 
     const present = chars.filter((c) => here.has(c.userId) || c.editors.some((x) => here.has(x.userId)));
     const free = MAX_COMBATANTS - (await prisma.combatant.count({ where: { encounterId: e.id } }));
     const add = (present.length ? present : chars).slice(0, Math.max(0, free));
-    await prisma.combatant.createMany({ data: add.map((c) => ({ encounterId: e!.id, kind: 'character', characterId: c.id, hideStats: false })) });
+    await prisma.combatant.createMany({ data: add.map((c) => ({ encounterId: e.id, kind: 'character', characterId: c.id, hideStats: false })) });
     if (add.length) await logCombat(e.id, 'join', { names: add.map((c) => c.name), character: true }, { round: e.round });
   }
   await touch(e.id);
@@ -887,8 +903,81 @@ export async function startPlannedCombat(storyId: string, userId: string, step: 
   if (e.mapId) await prisma.storyMap.update({ where: { id: e.mapId }, data: { shown: true } });
   await syncEncounterTokens(e.id);
   publishToStory(storyId, { type: 'combat', storyId });
-  return { encounterId: e.id, created, requested: plan?.initiative === false ? 0 : await requestInitiative(e.id, storyId) };
+  return initiative ? requestInitiative(e.id, storyId) : 0;
 }
+
+/** Laufende Kämpfe auf einer Karte (DM), der jüngste zuerst: dorthin lassen sich wartende Monster dazuholen */
+combatRouter.get('/maps/:mapId/running', async (req, res) => {
+  const map = await dmMap(req);
+  res.json({ encounters: await prisma.encounter.findMany({ where: { mapId: map.id, ended: false }, orderBy: { updatedAt: 'desc' }, select: { id: true, name: true } }) });
+});
+async function dmMap(req: Request) {
+  const map = await prisma.storyMap.findUnique({ where: { id: String(req.params.mapId) } });
+  const role = map && (await storyRole(req.user!, map.storyId));
+  if (!map || !role) throw notFound();
+  if (role !== 'dm') throw forbidden();
+  return map;
+}
+
+/** Kampf mit Monstern starten, die beim Bauen auf die Karte gestellt wurden, oder sie zu einem laufenden dazuholen */
+combatRouter.post('/maps/:mapId/foes', async (req, res) => {
+  const { foeIds, encounterId } = validate(startFoesSchema, req.body);
+  // nacheinander, damit ein Doppelklick dieselben Monster nicht zweimal holt
+  const { storyId } = await dmMap(req);
+  const r = await inTurn(storyId, async () => {
+    const map = await dmMap(req);
+    const wanted = foesOf(map).filter((f) => foeIds.includes(f.id) && !f.combatantId);
+    // zweiter Klick oder zweites Gerät: diese Monster kämpfen schon
+    if (!wanted.length) throw conflict('foes_gone', 'These monsters are already fighting');
+    const templates = new Map((await prisma.monsterTemplate.findMany({ where: { id: { in: wanted.map((f) => f.templateId) } } })).map((t) => [t.id, t]));
+    const missing = [...new Set(wanted.filter((f) => !templates.has(f.templateId)).map((f) => f.name))];
+    const foes = wanted.filter((f) => templates.has(f.templateId));
+    if (!foes.length) throw badRequest('foes_missing', 'The stat blocks of these monsters no longer exist');
+    const open = encounterId ? await prisma.encounter.findFirst({ where: { id: encounterId, mapId: map.id, ended: false }, include: { combatants: true } }) : null;
+    if (encounterId && !open) throw notFound();
+    if ((open?.combatants.length ?? 0) + foes.length > MAX_COMBATANTS) throw badRequest('too_many_combatants', `At most ${MAX_COMBATANTS} combatants`);
+
+    // gleiche Monster fortlaufend nummeriert
+    const kinds = new Map<string, typeof foes>();
+    for (const f of foes) kinds.set(`${f.templateId}:${f.hidden}`, [...(kinds.get(`${f.templateId}:${f.hidden}`) ?? []), f]);
+    // verborgene zuletzt, sonst verriete den Spielern eine Lücke in den Nummern, dass jemand fehlt
+    const lists = [...kinds.values()].sort((a, b) => Number(a[0].hidden) - Number(b[0].hidden));
+    const groups = lists.map((l) => {
+      const t = templates.get(l[0].templateId)!;
+      return encounterTemplateGroupSchema.extend({ count: z.number() }).parse({ name: t.name, count: l.length, ac: t.ac, hpMax: t.hp, initiativeBonus: monsterInitiativeBonus(t.stats), cr: monsterStatsSchema.parse(safeJson(t.stats)).cr.slice(0, 10), hidden: l[0].hidden, attack: t.attack, description: t.description, damageDice: t.damageDice, damageType: t.damageType, templateId: t.id });
+    });
+    const add = async (e: Encounter & { combatants: Combatant[] }) => {
+      const { ids } = await addGroups(e, groups);
+      const at = new Map(lists.flat().map((f, n) => [f.id, ids[n]]));
+      // frisch lesen: inzwischen kann jemand anderes Monster dieser Karte in den Kampf geholt haben
+      const fresh = await prisma.storyMap.findUniqueOrThrow({ where: { id: map.id }, select: { foes: true } });
+      await prisma.storyMap.update({ where: { id: map.id }, data: { foes: JSON.stringify(foesOf(fresh).map((f) => (at.has(f.id) ? { ...f, combatantId: at.get(f.id)! } : f))) } });
+    };
+    let requested = 0;
+    // den Namen sehen auch Spieler: Karte, nicht Raumnotiz
+    const taken = new Set((await prisma.encounter.findMany({ where: { storyId: map.storyId }, select: { name: true } })).map((x) => x.name));
+    let name = map.name.slice(0, 90);
+    for (let n = 2; taken.has(name); n++) name = `${map.name.slice(0, 90)} ${n}`;
+    const e = open ?? (await prisma.encounter.create({ data: { storyId: map.storyId, name, mapId: map.id }, include: { combatants: true } }));
+    if (open) {
+      await withUndo(e.id, 'add', groups.map((g) => g.name).join(', '), () => add(e));
+      await touch(e.id);
+      await syncEncounterTokens(e.id);
+      publishToStory(e.storyId, { type: 'combat', storyId: e.storyId });
+    } else {
+      try {
+        await add(e);
+      } catch (err) {
+        await prisma.encounter.delete({ where: { id: e.id } });
+        throw err;
+      }
+      requested = await joinParty(e, true);
+    }
+    return { encounterId: e.id, created: !open, added: foes.length, missing, requested } satisfies StartFoesResult;
+  });
+  encStory.set(req, storyId);
+  res.status(r.created ? 201 : 200).json(r);
+});
 
 /** Initiative eines Charakters: würfeln (W20 + Initiative laut Bogen) oder selbst gewürfelten Wert eintragen */
 combatRouter.post('/combatants/:id/initiative-roll', async (req, res) => {
@@ -1039,19 +1128,22 @@ combatRouter.post('/encounters/:id/template', async (req, res) => {
 
 /** Gegner einer Begegnungsvorlage in einen Kampf setzen, Initiative einzeln gewürfelt */
 async function addTemplate(e: { id: string; round: number; combatants: { name: string }[] }, t: EncounterTemplate): Promise<InitiativeRoll[]> {
-  const { groups } = templateDto(t);
+  return (await addGroups(e, templateDto(t).groups)).rolls;
+}
+/** ids = die neuen Teilnehmer in der Reihenfolge der Gruppen */
+async function addGroups(e: { id: string; round: number; combatants: { name: string }[] }, groups: EncounterTemplateGroup[]): Promise<{ rolls: InitiativeRoll[]; ids: string[] }> {
   const total = groups.reduce((n, g) => n + g.count, 0);
   if (e.combatants.length + total > MAX_COMBATANTS) throw badRequest('too_many_combatants', `At most ${MAX_COMBATANTS} combatants`);
   const known = new Map((await prisma.monsterTemplate.findMany({ where: { id: { in: groups.flatMap((g) => (g.templateId ? [g.templateId] : [])) } }, select: { id: true, stats: true } })).map((x) => [x.id, x.stats]));
   const taken = new Set(e.combatants.map((c) => c.name));
   const rolls: InitiativeRoll[] = [];
-  const data: Prisma.CombatantCreateManyInput[] = [];
+  const data: (Prisma.CombatantCreateManyInput & { id: string })[] = [];
   for (const g of groups) {
     // fortlaufende Nummern, ohne vorhandene Namen zu doppeln
     let n = g.count > 1 ? 1 : 2;
     for (let i = 0; i < g.count; i++) {
       let name = g.name;
-      if (g.count > 1 || taken.has(name)) {
+      if (g.count > 1 || taken.has(name) || taken.has(`${name} 1`)) {
         while (taken.has(`${g.name} ${n}`)) n++;
         name = `${g.name} ${n}`;
       }
@@ -1060,6 +1152,7 @@ async function addTemplate(e: { id: string; round: number; combatants: { name: s
       const init = clampInitiative(roll + g.initiativeBonus);
       rolls.push({ name, roll, bonus: g.initiativeBonus, total: init });
       data.push({
+        id: randomUUID(),
         encounterId: e.id,
         kind: g.allied ? 'ally' : 'monster',
         name: name.slice(0, 80),
@@ -1086,7 +1179,7 @@ async function addTemplate(e: { id: string; round: number; combatants: { name: s
   }
   await prisma.combatant.createMany({ data });
   await logJoin(e.id, e.round, data.map((d) => ({ name: d.name ?? '', hidden: !!d.hidden })), rolls.map((r, i) => ({ ...r, hidden: !!data[i].hidden })));
-  return rolls;
+  return { rolls, ids: data.map((d) => d.id) };
 }
 
 /** Vorlage in einen Kampf übernehmen: alle Gruppen mit einzeln gewürfelter Initiative */

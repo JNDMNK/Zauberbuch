@@ -569,7 +569,9 @@
     "letter_too_far": "Deine Figur darf höchstens 2 Felder von dem Brief entfernt stehen.",
     "letter_have": "Dieser Charakter hat den Brief schon.",
     "letter_empty": "Schreibe einen Text oder wähle ein Bild.",
-    "map_plan_size": "Die Karte hat inzwischen eine andere Größe. Lade die Seite neu, dein Entwurf bleibt erhalten."
+    "map_plan_size": "Die Karte hat inzwischen eine andere Größe. Lade die Seite neu, dein Entwurf bleibt erhalten.",
+    "foes_gone": "Diese Monster sind schon im Kampf.",
+    "foes_missing": "Die Werteblöcke dieser Monster gibt es nicht mehr. Ersetze sie im Karten-Editor."
   },
   "damageType": {
     "acid": "Säure",
@@ -3310,7 +3312,8 @@
         "letter": "Tippe auf einen Tisch, ein schwarzes Brett oder eine andere Stelle, um dort einen Brief oder Zettel hinzulegen. Ein Tipp darauf bearbeitet ihn, Ziehen verschiebt ihn. Spieler lesen ihn aus der Nähe.",
         "party": "Tippe auf Felder, um dort die Gruppe und ihre Verbündeten starten zu lassen. Noch ein Tipp entfernt den Platz, Ziehen verschiebt ihn. Ein Kampf auf dieser Karte stellt seine Figuren hier auf, nur du siehst die Plätze.",
         "foe": "Tippe auf Felder, um dort die Gegner starten zu lassen. Noch ein Tipp entfernt den Platz, Ziehen verschiebt ihn. Ein Kampf auf dieser Karte stellt seine Figuren hier auf, nur du siehst die Plätze.",
-        "way": "Tippe auf eine Stelle, an der es auf eine andere Karte geht, etwa ans Ende eines Weges oder an ein Stadttor. Ein Tipp auf einen Übergang oder eine Treppe legt das Ziel fest, Ziehen verschiebt ihn."
+        "way": "Tippe auf eine Stelle, an der es auf eine andere Karte geht, etwa ans Ende eines Weges oder an ein Stadttor. Ein Tipp auf einen Übergang oder eine Treppe legt das Ziel fest, Ziehen verschiebt ihn.",
+        "monster": "Tippe auf Felder, um das gewählte Monster dort aufzustellen. Noch ein Tipp entfernt es, Ziehen verschiebt es. Den Kampf startest du später auf der Karte mit einem Klick auf den Raum. Spieler sehen vorher nichts."
       },
       "marksFull": "Mehr passen nicht auf eine Karte.",
       "heightMode": "Höhe oder Aufgang",
@@ -3389,7 +3392,9 @@
         "loot_one": "{{count}} befüllter Behälter",
         "loot_other": "{{count}} befüllte Behälter",
         "starts_one": "{{count}} Startplatz",
-        "starts_other": "{{count}} Startplätze"
+        "starts_other": "{{count}} Startplätze",
+        "foes_one": "{{count}} Monster",
+        "foes_other": "{{count}} Monster"
       },
       "leaveTitle": "Änderungen speichern?",
       "leaveText": "Die Karte hat Änderungen, die noch nicht gespeichert sind.",
@@ -4048,7 +4053,9 @@
           "starts_one": "{{count}} Startplatz",
           "starts_other": "{{count}} Startplätze",
           "ways_one": "{{count}} Übergang",
-          "ways_other": "{{count}} Übergänge"
+          "ways_other": "{{count}} Übergänge",
+          "foes_one": "{{count}} Monster",
+          "foes_other": "{{count}} Monster"
         }
       },
       "draft": {
@@ -4149,7 +4156,8 @@
           "letter": "zettel post",
           "way": "ausgang ziel karte reise",
           "party": "spieler helden start",
-          "foe": "monster start"
+          "foe": "monster start",
+          "monster": "gegner kampf begegnung bestiarium"
         }
       },
       "quick": {
@@ -4220,7 +4228,31 @@
       "full": "Mehr Startplätze passen nicht auf eine Karte."
     },
     "editInBuilder": "Umbauen im Karten-Editor",
-    "editInBuilderHint": "Mauern, Türen, Dach, Gelände, Übergänge, Startplätze"
+    "editInBuilderHint": "Mauern, Türen, Dach, Gelände, Übergänge, Startplätze, Monster",
+    "foe": {
+      "monster": "Monster",
+      "waiting": "Wartendes Monster",
+      "hidden": "verborgen",
+      "hide": "Verborgen",
+      "hiddenHint": "Startet verborgen: Spieler sehen es im Kampf erst, wenn du es aufdeckst.",
+      "cr": "HG",
+      "inRoom": "Gegner in diesem Raum",
+      "here": "Gegner hier",
+      "start": "Kampf starten",
+      "startNew": "Neuen Kampf starten",
+      "join": "Dazuholen: {{name}}",
+      "startHint": "Die Gruppe kommt dazu, die Karte wird für Spieler sichtbar, und sie würfeln Initiative.",
+      "joinHint": "„Dazuholen“ bringt die Monster in den laufenden Kampf auf dieser Karte.",
+      "started_one": "Kampf gestartet, {{count}} Monster steht bereit.",
+      "started_other": "Kampf gestartet, {{count}} Monster stehen bereit.",
+      "joined_one": "{{count}} Monster kämpft jetzt mit.",
+      "joined_other": "{{count}} Monster kämpfen jetzt mit.",
+      "missing": "Nicht in der Monster-Datenbank gefunden: {{names}}. Ersetze sie im Karten-Editor.",
+      "occupied": "Hier steht schon ein Monster.",
+      "used": "War schon im Kampf und wartet nicht mehr auf der Karte.",
+      "again": "Wieder aufstellen",
+      "search": "Monster suchen"
+    }
   },
   "recap": {
     "button": "Sitzungsbericht",
