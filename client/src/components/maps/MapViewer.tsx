@@ -1832,7 +1832,7 @@ function MapAmbienceControls({ storyId, map, onSave }: { storyId: string; map: S
   const toast = useToast();
   const [sounds, setSounds] = useState<{ id: string; name: string }[]>([]);
   useEffect(() => {
-    api.sounds(storyId).then((r) => setSounds(r.sounds.map((x) => ({ id: x.id, name: x.name }))), () => undefined);
+    api.sounds(storyId).then((r) => setSounds(r.sounds.filter((x) => x.kind === 'music').map((x) => ({ id: x.id, name: x.name }))), () => undefined);
   }, [storyId]);
   const [display, setDisplay] = useState<DisplaySettingsDto | null>(null);
   const load = useCallback(() => void api.displaySettings(storyId).then(setDisplay, () => undefined), [storyId]);

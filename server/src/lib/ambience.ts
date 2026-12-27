@@ -38,7 +38,7 @@ export async function updateAmbience(storyId: string, patch: Partial<Ambience>, 
   const story = await prisma.story.findUnique({ where: { id: storyId }, select: { displayAmbience: true } });
   if (!story) return;
   const next = ambienceSchema.parse({ ...parse(story.displayAmbience), ...patch });
-  if (patch.soundId && !(await prisma.storySound.count({ where: { id: patch.soundId, storyId } }))) {
+  if (patch.soundId && !(await prisma.storySound.count({ where: { id: patch.soundId, storyId, kind: 'music' } }))) {
     // gelöschte Audiodatei: was gerade läuft bleibt, das Wetter gilt trotzdem
     const old = parse(story.displayAmbience);
     Object.assign(next, { soundId: old.soundId, playing: old.playing });

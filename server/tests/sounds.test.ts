@@ -38,4 +38,34 @@ describe('Geräuschkulisse und Wetter', () => {
     const after = (await request(app).get(`/api/display/t/${token}`)).body.ambience;
     expect(after).toMatchObject({ soundId: null, playing: false, soundUrl: null, weather: 'snow' });
   });
+
+  it('kurze Geräusche: eigene Dateien getrennt von der Musik, nur DM, nur eigene Geschichte', async () => {
+    const dm = await createUser('meister', 'dungeonmaster');
+    const frodo = await createUser('frodo');
+    const story = (await dm.agent.post('/api/stories').set(CSRF).send({ name: 'Moria', memberIds: [frodo.user.id] })).body.story;
+    const other = (await dm.agent.post('/api/stories').set(CSRF).send({ name: 'Bree' })).body.story;
+    const upload = async (storyId: string, query: string, size = 4000) => dm.agent.post(`/api/sounds/stories/${storyId}?${query}`).set(CSRF).set('Content-Type', 'audio/mpeg').send(Buffer.alloc(size, 7));
+    const music = (await upload(story.id, 'name=Taverne')).body.sound;
+    const howl = (await upload(story.id, 'name=Heulen&kind=effect')).body.sound;
+    const foreign = (await upload(other.id, 'name=Fremd&kind=effect')).body.sound;
+    expect(music.kind).toBe('music');
+    expect(howl.kind).toBe('effect');
+    expect((await upload(story.id, 'name=Lang&kind=effect', 5 * 1024 * 1024 + 1)).status).toBe(400);
+
+    const play = (agent: typeof dm.agent, body: object) => agent.post(`/api/display/stories/${story.id}/effects`).set(CSRF).send(body);
+    for (const body of [{ effect: 'thunder' }, { soundId: howl.id }, { stop: true }]) expect((await play(dm.agent, body)).body).toEqual({ displays: 0 });
+    expect((await play(dm.agent, { effect: 'furz' })).status).toBe(400);
+    expect((await play(frodo.agent, { effect: 'thunder' })).status).toBe(403);
+    for (const id of [music.id, foreign.id]) expect((await play(dm.agent, { soundId: id })).status).toBe(404);
+
+    // ein Geräusch lässt sich nicht als Musik einstellen, die Lautstärken sind getrennt
+    const amb = `/api/display/stories/${story.id}/ambience`;
+    expect((await dm.agent.put(amb).set(CSRF).send({ soundId: howl.id, playing: true })).status).toBe(404);
+    expect((await dm.agent.put(amb).set(CSRF).send({ effectVolume: 0.3 })).body.ambience).toMatchObject({ effectVolume: 0.3, volume: 0.6 });
+
+    const base = (await dm.agent.post(`/api/display/stories/${story.id}/token`).set(CSRF)).body.path.split('/').pop();
+    const file = (id: string) => request(app).get(`/api/display/t/${base}/effects/${id}`);
+    expect((await file(howl.id)).status).toBe(200);
+    for (const id of [music.id, foreign.id]) expect((await file(id)).status).toBe(404);
+  });
 });

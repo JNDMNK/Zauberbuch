@@ -1228,6 +1228,12 @@ braucht der automatische Nebel die Figur mindestens eines Spielercharakters auf 
 - **Geräuschkulisse:** im Dialog eigene Audiodateien hochladen (MP3, OGG, WAV …, bis 20 MB je Datei), abspielen,
   anhalten, Lautstärke, Wiederholen. Der TV blendet weich über; weil Browser Ton erst nach einem Klick erlauben,
   zeigt der TV beim ersten Mal „Ton einschalten“.
+- **Kurze Geräusche:** Der Knopf **„Geräusche“** oben im DM-Bereich öffnet eine kleine Leiste, die offen bleibt, während
+  der DM zwischen Karte, Kampf und Ablauf wechselt. Ein Tipp spielt Türknarren, Tür fällt zu, Klopfen, Donner, Wolfsgeheul,
+  Gebrüll, Klingen, Explosion, Glocke, Hornruf, Zauber oder Münzen auf dem TV – über der laufenden Musik, auch mehrere
+  gleichzeitig. Eigene Geräusche (bis 5 MB) lassen sich dort hochladen; sie stehen getrennt von der Musik. Die Lautstärke
+  ist unabhängig von der Musik, „Anhalten“ beendet nur die Geräusche. Mit „Auch auf diesem Gerät abspielen“ hört der DM
+  sie zusätzlich selbst. Hat am TV noch niemand geklickt, erscheint dort „Ton einschalten“; das wartende Geräusch folgt dann.
 - **Wetter und Stimmung:** Regen, Gewitter (mit Blitzen), Schnee, Nebel, Fackelschein oder Glut als animierte Ebene
   über allem, was die Anzeige gerade zeigt; Regen, Gewitter, Schnee und Nebel sparen überdachte Räume der Karte aus (bei „Bewegung reduzieren“ im System deutlich ruhiger).
 - **Würfe groß:** öffentliche Würfe aus dem Würfelverlauf, Todesrettungswürfe und angeforderte Rettungswürfe der
@@ -2454,7 +2460,8 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `POST /api/combat/encounters/:id/loot` | DM | Beute verteilen `{ coins: { pp, gp, ep, sp, cp }, coinsTarget: party\|split\|<Charakter-ID>, splitAmong?, items: [{ name, qty, target, magicItemId?, catalogId? }] }` |
 | `POST /api/combat/combatants/:id/death-save` | Besitzer/DM | Todesrettungswurf `{ action: "roll" }` (bei 0 TP; Besitzer oder DM) bzw. Stand setzen `{ action: "set", successes, failures }` (DM) |
 | `GET /api/display/stories/:storyId` · `POST`/`DELETE …/token` · `PUT …/state` · `PUT …/rolls` | DM | Tisch-Anzeige: Link (`{ path, state, rolls }`) erzeugen/erneuern/widerrufen, Inhalt umschalten `{ kind: idle\|map\|combat\|handout\|board, id? }`, Würfelstatistik `{ kind: 'stats' }` bzw. Stimmungsbild `{ kind: 'scene', imageUrl, title, subtitle }`, Würfe einblenden `{ rolls }` (Live-Ereignis `display_roll` nur an Anzeigen) |
-| `GET`/`POST /api/sounds/stories/:storyId` · `PATCH`/`DELETE /api/sounds/:id` · `GET /api/sounds/:id/file` · `PUT /api/display/stories/:storyId/ambience` · `GET /api/display/t/:token/sounds/:id` | DM (Datei für die Anzeige über den Link) | Audiodateien (Upload als Rohdaten mit `Content-Type: audio/…` und `?name=`, bis 20 MB, Range-Abruf); Ambiente `{ soundId, playing, loop, volume, weather: none\|rain\|storm\|snow\|fog\|flicker\|embers }` |
+| `GET`/`POST /api/sounds/stories/:storyId` · `PATCH`/`DELETE /api/sounds/:id` · `GET /api/sounds/:id/file` · `PUT /api/display/stories/:storyId/ambience` · `GET /api/display/t/:token/sounds/:id` | DM (Datei für die Anzeige über den Link) | Audiodateien (Upload als Rohdaten mit `Content-Type: audio/…` und `?name=`, bis 20 MB, `&kind=effect` = kurzes Geräusch bis 5 MB, Range-Abruf); Ambiente `{ soundId, playing, loop, volume, effectVolume, weather: none\|rain\|storm\|snow\|fog\|flicker\|embers }` |
+| `POST /api/display/stories/:storyId/effects` · `GET /api/display/t/:token/effects/:id` | DM (Datei für die Anzeige über den Link) | Kurzes Geräusch über der Musik abspielen: `{ effect }` (eingebaut, z. B. `thunder`), `{ soundId }` (eigene Datei) oder `{ stop: true }`; Antwort `{ displays }` = verbundene Anzeigen |
 | `GET /api/dm-notes/images/:id?w=` · `GET /api/maps/:id/image?w=` · `GET /api/display/t/:token/maps/:id/image?w=` | wie das Bild | verkleinerte Fassung (Breitenstufen 480/960/1600/2560, WebP); kleinere Bilder kommen unverändert |
 | `GET /api/maps/:id/light` · `GET /api/display/t/:token/maps/:id/light` | wie das Bild | Lichtstimmung als kleines PNG (12 Punkte je Feld), das der Browser über die Karte multipliziert; für Spieler nur dort, wo sie gerade hinsehen |
 | `GET /api/display/t/:token` · `…/events` · `…/maps/:id/image` · `…/handouts/:id/image` · `…/letters/:id/image` · `…/scene/:imageId` · `…/portraits/:characterId` | ohne Anmeldung (Link) | Inhalt der Tisch-Anzeige (Karte mit Gruppen-Sicht, Kampf wie für Spieler, Handout), Live-Signale (SSE) und Bilder – nur des gerade gezeigten Inhalts |

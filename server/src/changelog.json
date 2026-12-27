@@ -1,6 +1,6 @@
 [
   {
-    "version": "2.15.0",
+    "version": "2.16.0",
     "date": "2026-12-27",
     "de": [
       "Neu im DM-Bereich: Fortschrittsuhren, z. B. für Rituale oder Verfolgungsjagden",
@@ -9,6 +9,18 @@
     "en": [
       "New in the DM area: progress clocks, e.g. for rituals or chases",
       "If you like, clocks appear for players and on the table display, small or large"
+    ]
+  },
+  {
+    "version": "2.15.0",
+    "date": "2026-12-27",
+    "de": [
+      "Geräusche auf Knopfdruck, z. B. Donner oder Türknarren, am Fernseher über der Musik",
+      "Leiste „Geräusche“ im ganzen DM-Bereich, mit eigener Lautstärke und eigenen Dateien"
+    ],
+    "en": [
+      "Sounds at the push of a button, e.g. thunder or a door creak, over the music on the TV",
+      "“Sounds” bar across the DM area, with its own volume and your own files"
     ]
   },
   {

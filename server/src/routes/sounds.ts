@@ -1,5 +1,5 @@
 import express, { Router, type Request, type Response } from 'express';
-import type { SoundDto } from '@zauberbuch/shared';
+import type { SoundDto, SoundKind } from '@zauberbuch/shared';
 import { prisma } from '../lib/prisma';
 import { badRequest, conflict, forbidden, notFound } from '../lib/errors';
 import { requireAuth } from '../middleware/auth';
@@ -11,6 +11,8 @@ export const soundsRouter = Router();
 soundsRouter.use(requireAuth);
 
 const MAX_BYTES = 20 * 1024 * 1024;
+/** kurze Geräusche lädt der Fernseher vor dem Abspielen ganz, sie bleiben deshalb klein */
+const MAX_EFFECT_BYTES = 5 * 1024 * 1024;
 const MAX_PER_STORY = 60;
 const AUDIO_TYPES = /^audio\/(mpeg|mp3|ogg|wav|x-wav|wave|webm|mp4|aac|x-m4a|flac)$/;
 const rawAudio = express.raw({ type: () => true, limit: MAX_BYTES });
@@ -23,28 +25,31 @@ async function dmOf(req: Request, storyId: string) {
   return story;
 }
 
-const dto = (s: { id: string; name: string; size: number }): SoundDto => ({ id: s.id, name: s.name, size: s.size, url: `/api/sounds/${s.id}/file` });
+const kindOf = (kind: unknown): SoundKind => (kind === 'effect' ? 'effect' : 'music');
+const dto = (s: { id: string; name: string; size: number; kind: string }): SoundDto => ({ id: s.id, kind: kindOf(s.kind), name: s.name, size: s.size, url: `/api/sounds/${s.id}/file` });
 
 soundsRouter.get('/stories/:storyId', async (req, res) => {
   const story = await dmOf(req, String(req.params.storyId));
-  const list = await prisma.storySound.findMany({ where: { storyId: story.id }, select: { id: true, name: true, size: true }, orderBy: { name: 'asc' } });
+  const list = await prisma.storySound.findMany({ where: { storyId: story.id }, select: { id: true, name: true, size: true, kind: true }, orderBy: { name: 'asc' } });
   res.json({ sounds: list.map(dto) });
 });
 
-/** Hochladen: Rohdaten im Body (Content-Type audio/…), Name per `?name=` */
+/** Hochladen: Rohdaten im Body (Content-Type audio/…), Name per `?name=`, `?kind=effect` = kurzes Geräusch */
 soundsRouter.post('/stories/:storyId', async (req, res, next) => {
   const story = await dmOf(req, String(req.params.storyId));
   if (story.archived) throw conflict('story_archived', 'Story is archived');
   const mime = String(req.headers['content-type'] ?? '').split(';')[0].trim().toLowerCase();
   if (!AUDIO_TYPES.test(mime)) throw badRequest('sound_type', 'Unsupported audio type');
-  if ((await prisma.storySound.count({ where: { storyId: story.id } })) >= MAX_PER_STORY) throw badRequest('sound_limit', 'Too many sounds');
+  const kind = kindOf(req.query.kind);
+  if ((await prisma.storySound.count({ where: { storyId: story.id, kind } })) >= MAX_PER_STORY) throw badRequest('sound_limit', 'Too many sounds');
   rawAudio(req, res, (err?: unknown) => {
     if (err) return next(err);
     const data = req.body as Buffer;
     if (!Buffer.isBuffer(data) || data.length < 100) return next(badRequest('sound_empty', 'Empty file'));
+    if (kind === 'effect' && data.length > MAX_EFFECT_BYTES) return next(badRequest('sound_effect_size', 'Sound effects may be up to 5 MB'));
     const name = String(req.query.name ?? '').trim().slice(0, 80) || 'Sound';
     prisma.storySound
-      .create({ data: { storyId: story.id, name, mime, size: data.length, data: new Uint8Array(data) }, select: { id: true, name: true, size: true } })
+      .create({ data: { storyId: story.id, name, kind, mime, size: data.length, data: new Uint8Array(data) }, select: { id: true, name: true, size: true, kind: true } })
       .then((s) => res.status(201).json({ sound: dto(s) }), next);
   });
 });
@@ -55,7 +60,7 @@ soundsRouter.patch('/:id', async (req, res) => {
   await dmOf(req, s.storyId);
   const name = String((req.body as { name?: unknown })?.name ?? '').trim().slice(0, 80);
   if (!name) throw badRequest('sound_name', 'Name required');
-  res.json({ sound: dto(await prisma.storySound.update({ where: { id: s.id }, data: { name }, select: { id: true, name: true, size: true } })) });
+  res.json({ sound: dto(await prisma.storySound.update({ where: { id: s.id }, data: { name }, select: { id: true, name: true, size: true, kind: true } })) });
 });
 
 soundsRouter.delete('/:id', async (req, res) => {

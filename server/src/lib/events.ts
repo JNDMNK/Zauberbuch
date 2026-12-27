@@ -1,7 +1,7 @@
 import type { Response } from 'express';
 import { prisma } from './prisma';
 import { logger } from './logger';
-import type { DisplayRollDto } from '@zauberbuch/shared';
+import type { DisplayRollDto, EffectName } from '@zauberbuch/shared';
 
 /**
  * Live-Aktualisierung per Server-Sent Events.
@@ -60,6 +60,8 @@ export type LiveEvent =
   | { type: 'game_night'; storyId: string }
   /** nur an Tisch-Anzeigen: Wurf groß einblenden */
   | { type: 'display_roll'; storyId: string; roll: DisplayRollDto }
+  /** nur an Tisch-Anzeigen: kurzes Geräusch über der Musik abspielen (soundId = eigene Datei) oder alle anhalten */
+  | { type: 'display_sound'; storyId: string; volume: number; effect?: EffectName; soundId?: string; stop?: boolean }
   | { type: 'roll_request'; storyId: string; requestId: string }
   | { type: 'initiative_request'; storyId: string; encounterId: string }
   /** Gelegenheitsangriff möglich (Figur hat die Reichweite von Gegnern verlassen) */
@@ -86,7 +88,7 @@ interface DisplayClient {
 }
 const displays = new Set<DisplayClient>();
 /** Ereignisse, die eine Tisch-Anzeige bekommt (nur Signale; Inhalte lädt sie über ihren Link nach) */
-const DISPLAY_EVENTS = new Set<LiveEvent['type']>(['maps', 'combat', 'map_ping', 'display', 'quests', 'display_roll', 'dice', 'turn', 'clocks']);
+const DISPLAY_EVENTS = new Set<LiveEvent['type']>(['maps', 'combat', 'map_ping', 'display', 'quests', 'display_roll', 'display_sound', 'dice', 'turn', 'clocks']);
 
 function openStream(res: Response) {
   res.status(200);
@@ -123,6 +125,9 @@ export function closeDisplayClients(storyId: string) {
     d.res.end();
   }
 }
+
+/** Wie viele Tisch-Anzeigen einer Geschichte sind gerade verbunden? */
+export const displayCount = (storyId: string) => [...displays].filter((d) => d.storyId === storyId).length;
 
 export function publishToDisplays(storyId: string, event: LiveEvent) {
   if (!DISPLAY_EVENTS.has(event.type)) return;

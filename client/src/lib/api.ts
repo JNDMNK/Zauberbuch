@@ -1,7 +1,7 @@
 import type { startAuthentication, startRegistration } from '@simplewebauthn/browser';
 type PublicKeyCredentialCreationOptionsJSON = Parameters<typeof startRegistration>[0]['optionsJSON'];
 type PublicKeyCredentialRequestOptionsJSON = Parameters<typeof startAuthentication>[0]['optionsJSON'];
-import type { RsvpStatus, SeriesDto, EncounterSuggestion, RandomDifficulty, Terrain, Ambience, SoundDto, RollCandidateDto, RollRequestDto, RollRequestInput, FactionDto, ClockDto, ClockInput, SessionPlanDto,
+import type { RsvpStatus, SeriesDto, EncounterSuggestion, RandomDifficulty, Terrain, Ambience, PlayEffect, SoundDto, SoundKind, RollCandidateDto, RollRequestDto, RollRequestInput, FactionDto, ClockDto, ClockInput, SessionPlanDto,
   PlanCombatStartDto,
   SightDto,
   TrashItemDto,
@@ -193,8 +193,8 @@ export interface SpellNameDto {
 }
 
 /** Audiodatei hochladen (Rohdaten, nicht JSON) */
-export async function uploadSound(storyId: string, file: File): Promise<{ sound: SoundDto }> {
-  const res = await fetch(`/api/sounds/stories/${storyId}?name=${encodeURIComponent(file.name.replace(/\.[^.]+$/, '').slice(0, 80))}`, {
+export async function uploadSound(storyId: string, file: File, kind: SoundKind = 'music'): Promise<{ sound: SoundDto }> {
+  const res = await fetch(`/api/sounds/stories/${storyId}?name=${encodeURIComponent(file.name.replace(/\.[^.]+$/, '').slice(0, 80))}&kind=${kind}`, {
     method: 'POST',
     headers: { 'Content-Type': file.type || 'audio/mpeg', 'X-Requested-With': 'zauberbuch', Accept: 'application/json' },
     credentials: 'same-origin',
@@ -582,6 +582,7 @@ export const api = {
   sounds: (storyId: string) => request<{ sounds: SoundDto[] }>('GET', `/api/sounds/stories/${storyId}`),
   renameSound: (id: string, name: string) => request<{ sound: SoundDto }>('PATCH', `/api/sounds/${id}`, { name }),
   deleteSound: (id: string) => request<void>('DELETE', `/api/sounds/${id}`),
+  playEffect: (storyId: string, input: PlayEffect) => request<{ displays: number }>('POST', `/api/display/stories/${storyId}/effects`, input),
   setAmbience: (storyId: string, input: Partial<Ambience>) => request<DisplaySettingsDto>('PUT', `/api/display/stories/${storyId}/ambience`, input),
   setDisplayRolls: (storyId: string, rolls: boolean) => request<DisplaySettingsDto>('PUT', `/api/display/stories/${storyId}/rolls`, { rolls }),
   setDisplay: (storyId: string, state: DisplayState) => request<DisplaySettingsDto>('PUT', `/api/display/stories/${storyId}/state`, state),

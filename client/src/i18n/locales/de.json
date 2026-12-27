@@ -5032,6 +5032,33 @@
     "done": "Initiative eingetragen.",
     "result": "{{name}}: Initiative {{value}}"
   },
+  "soundboard": {
+    "title": "Geräusche",
+    "hint": "Kurze Geräusche, die auf der Tisch-Anzeige über der Musik spielen",
+    "stop": "Anhalten",
+    "volume": "Lautstärke der Geräusche",
+    "here": "Auch auf diesem Gerät abspielen",
+    "upload": "Eigenes Geräusch hochladen",
+    "uploadHint": "MP3, OGG, WAV …, bis 5 MB",
+    "tooBig": "Die Datei ist größer als 5 MB.",
+    "delete": "„{{name}}“ löschen",
+    "unplayable": "Dieser Browser kann die Datei nicht abspielen.",
+    "noDisplay": "Keine Tisch-Anzeige verbunden: Das Geräusch ist nirgends zu hören.",
+    "effects": {
+      "doorCreak": "Türknarren",
+      "doorSlam": "Tür fällt zu",
+      "knock": "Klopfen",
+      "thunder": "Donner",
+      "wolf": "Wolfsgeheul",
+      "roar": "Gebrüll",
+      "swords": "Klingen",
+      "explosion": "Explosion",
+      "bell": "Glocke",
+      "horn": "Hornruf",
+      "magic": "Zauber",
+      "coins": "Münzen"
+    }
+  },
   "ambience": {
     "title": "Geräuschkulisse & Wetter",
     "weather": "Wetter und Stimmung (über allem, was die Anzeige zeigt)",

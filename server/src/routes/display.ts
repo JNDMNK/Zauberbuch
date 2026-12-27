@@ -2,7 +2,7 @@ import { Router, type Request } from 'express';
 import type { Story } from '@prisma/client';
 import { randomBytes } from 'node:crypto';
 import { z } from 'zod';
-import { ambienceSchema, patchSchema, displayStateSchema, recapForDisplay, type Ambience, type DisplayDto, type DisplaySettingsDto, type DisplayState, type LetterKind } from '@zauberbuch/shared';
+import { ambienceSchema, patchSchema, displayStateSchema, playEffectSchema, recapForDisplay, type Ambience, type DisplayDto, type DisplaySettingsDto, type DisplayState, type LetterKind } from '@zauberbuch/shared';
 import { prisma } from '../lib/prisma';
 import { ambientMapId, applyMapAmbience, displayStateOf as stateOf, shownMapId } from '../lib/ambience';
 import { diceStats } from './dice';
@@ -10,7 +10,7 @@ import { validate } from '../lib/validate';
 import { conflict, forbidden, notFound } from '../lib/errors';
 import { requireAuth } from '../middleware/auth';
 import { storyRole } from '../lib/stories';
-import { addDisplayClient, closeDisplayClients, publishToDisplays, publishToStory } from '../lib/events';
+import { addDisplayClient, closeDisplayClients, displayCount, publishToDisplays, publishToStory } from '../lib/events';
 import { displayMapDto, displayMapImage, displayMapLight, lettersForDisplay, portraitThumb } from './maps';
 import { displayEncounterDto } from './combat';
 import { requestedWidth } from '../lib/imageSizes';
@@ -120,12 +120,21 @@ displayRouter.put('/stories/:storyId/state', requireAuth, async (req, res) => {
 displayRouter.put('/stories/:storyId/ambience', requireAuth, async (req, res) => {
   const story = await dmStory(req);
   const next = ambienceSchema.parse({ ...ambienceOf(story), ...validate(patchSchema(ambienceSchema), req.body) });
-  if (next.soundId && !(await prisma.storySound.count({ where: { id: next.soundId, storyId: story.id } }))) throw notFound();
+  if (next.soundId && !(await prisma.storySound.count({ where: { id: next.soundId, storyId: story.id, kind: 'music' } }))) throw notFound();
   if (!next.soundId) next.playing = false;
   const updated = await prisma.story.update({ where: { id: story.id }, data: { displayAmbience: JSON.stringify(next) } });
   publishToDisplays(story.id, { type: 'display', storyId: story.id });
   publishToStory(story.id, { type: 'display', storyId: story.id }, 'dm');
   res.json(await settings(updated));
+});
+
+/** Kurzes Geräusch über der Musik abspielen; displays = so viele Anzeigen sind gerade verbunden */
+displayRouter.post('/stories/:storyId/effects', requireAuth, async (req, res) => {
+  const story = await dmStory(req);
+  const input = validate(playEffectSchema, req.body);
+  if ('soundId' in input && !(await prisma.storySound.count({ where: { id: input.soundId, storyId: story.id, kind: 'effect' } }))) throw notFound();
+  publishToDisplays(story.id, { type: 'display_sound', storyId: story.id, volume: ambienceOf(story).effectVolume, ...input });
+  res.json({ displays: displayCount(story.id) });
 });
 
 /** Würfe auf der Anzeige ein-/ausschalten */
@@ -242,6 +251,14 @@ displayRouter.get('/t/:token/sounds/:soundId', async (req, res) => {
   const story = await byToken(req);
   if (ambienceOf(story).soundId !== req.params.soundId) throw notFound();
   await sendSound(req, res, story.id, String(req.params.soundId));
+});
+
+/** eigene kurze Geräusche der Geschichte (die Kennung kennt nur, wer das Signal des DMs bekommen hat) */
+displayRouter.get('/t/:token/effects/:soundId', async (req, res) => {
+  const story = await byToken(req);
+  const id = String(req.params.soundId);
+  if (!(await prisma.storySound.count({ where: { id, storyId: story.id, kind: 'effect' } }))) throw notFound();
+  await sendSound(req, res, story.id, id);
 });
 
 displayRouter.get('/t/:token/scene/:imageId', async (req, res) => {

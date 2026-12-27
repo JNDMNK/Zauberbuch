@@ -1556,6 +1556,8 @@ model StorySound {
   mime      String
   size      Int
   data      Bytes
+  /// music = Geräuschkulisse, effect = kurzes Geräusch auf Knopfdruck
+  kind      String   @default("music")
   createdAt DateTime @default(now())
 
   @@index([storyId])

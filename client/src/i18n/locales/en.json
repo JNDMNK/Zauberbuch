@@ -5032,6 +5032,33 @@
     "done": "Initiative entered.",
     "result": "{{name}}: initiative {{value}}"
   },
+  "soundboard": {
+    "title": "Sounds",
+    "hint": "Short sounds played over the music on the table display",
+    "stop": "Stop",
+    "volume": "Sound effects volume",
+    "here": "Also play on this device",
+    "upload": "Upload your own sound",
+    "uploadHint": "MP3, OGG, WAV …, up to 5 MB",
+    "tooBig": "The file is larger than 5 MB.",
+    "delete": "Delete “{{name}}”",
+    "unplayable": "This browser cannot play the file.",
+    "noDisplay": "No table display connected: the sound is not audible anywhere.",
+    "effects": {
+      "doorCreak": "Door creak",
+      "doorSlam": "Door slam",
+      "knock": "Knocking",
+      "thunder": "Thunder",
+      "wolf": "Wolf howl",
+      "roar": "Roar",
+      "swords": "Blades",
+      "explosion": "Explosion",
+      "bell": "Bell",
+      "horn": "Horn call",
+      "magic": "Magic",
+      "coins": "Coins"
+    }
+  },
   "ambience": {
     "title": "Soundscape & weather",
     "weather": "Weather and mood (above whatever the display shows)",

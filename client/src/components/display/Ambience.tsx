@@ -18,7 +18,7 @@ export function AmbienceEditor({ storyId, ambience, onChange }: { storyId: strin
   const [volume, setVolume] = useState(ambience.volume);
   const timer = useRef<number | undefined>(undefined);
   useEffect(() => setVolume(ambience.volume), [ambience.volume]);
-  const load = useCallback(() => void api.sounds(storyId).then((r) => setSounds(r.sounds), (err) => toast.error(errorMessage(t, err))), [storyId, t, toast]);
+  const load = useCallback(() => void api.sounds(storyId).then((r) => setSounds(r.sounds.filter((x) => x.kind === 'music')), (err) => toast.error(errorMessage(t, err))), [storyId, t, toast]);
   useEffect(load, [load]);
   const set = (input: Partial<Ambience>) => void api.setAmbience(storyId, input).then(onChange, (err) => toast.error(errorMessage(t, err)));
   return (
@@ -176,7 +176,7 @@ function TimerControls({ ambience, onSet }: { ambience: Ambience; onSet: (a: Par
 }
 
 /** Tisch-Anzeige: spielt die Geräuschkulisse (mit Überblenden); Browser verlangen beim ersten Mal einen Klick */
-export function AmbiencePlayer({ url, playing, loop, volume }: { url: string | null; playing: boolean; loop: boolean; volume: number }) {
+export function AmbiencePlayer({ url, playing, loop, volume, effects }: { url: string | null; playing: boolean; loop: boolean; volume: number; /** kurze Geräusche: ein Klick gibt den Ton für beides frei */ effects: { blocked: boolean; unlock: () => Promise<void> } }) {
   const { t } = useTranslation();
   const audio = useRef<HTMLAudioElement | null>(null);
   const fade = useRef<number | undefined>(undefined);
@@ -220,8 +220,8 @@ export function AmbiencePlayer({ url, playing, loop, volume }: { url: string | n
   return (
     <>
       <audio ref={audio} preload="auto" />
-      {blocked && playing && url && (
-        <button type="button" className="fixed left-1/2 top-4 z-50 flex -translate-x-1/2 items-center gap-2 rounded-full bg-emerald-600 px-4 py-2 text-lg font-semibold text-white shadow-xl" onClick={start} data-testid="enable-sound">
+      {((blocked && playing && url) || effects.blocked) && (
+        <button type="button" className="fixed left-1/2 top-4 z-50 flex -translate-x-1/2 items-center gap-2 rounded-full bg-emerald-600 px-4 py-2 text-lg font-semibold text-white shadow-xl" onClick={() => (void effects.unlock(), playing && url && start())} data-testid="enable-sound">
           <Volume2 className="h-5 w-5" />
           {t('ambience.enableSound')}
         </button>
