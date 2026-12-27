@@ -74,6 +74,12 @@ test('Schlüssel anlegen, Tür abschließen; Spieler schließt auf oder knackt d
   // DM: neuen Versuch erlauben und den Schlüssel geben
   await lock(page).click();
   await expect(pop.getByRole('button', { name: /^Neuen Versuch erlauben/ })).toBeVisible();
+  if (process.env.SHOTS) {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(400);
+    await shot(page, 'dm-handy');
+    await page.setViewportSize({ width: 1400, height: 900 });
+  }
   await shot(page, 'dm-schloss');
   await pop.getByRole('button', { name: /^Neuen Versuch erlauben/ }).click();
   await expect(pop.getByRole('button', { name: /^Neuen Versuch erlauben/ })).toHaveCount(0);
@@ -90,13 +96,18 @@ test('Schlüssel anlegen, Tür abschließen; Spieler schließt auf oder knackt d
 
   await pl.reload();
   await lock(pl).click();
+  await expect(tryBox.getByRole('button', { name: 'Mit Schlüssel aufschließen' })).toBeVisible();
   await shot(pl, 'spieler-schluessel');
+  // am Handy passt das Fenster ganz auf den Schirm
+  await pl.setViewportSize({ width: 390, height: 844 });
+  await expect(tryBox.getByRole('button', { name: 'Eintragen' })).toBeInViewport({ ratio: 1 });
+  await shot(pl, 'spieler-handy');
   await tryBox.getByRole('button', { name: 'Mit Schlüssel aufschließen' }).click();
   await expect(pl.getByText('Aufgeschlossen, die Tür ist offen.')).toBeVisible();
   await expect(tryBox).toHaveCount(0);
   await expect(page.getByText('Vaelor schließt eine Tür auf.')).toBeVisible();
   expect(await door()).toMatchObject({ open: true, locked: false });
-  await pl.goto(`/characters/${character.id}`);
+  await pl.goto(`/characters/${character.id}?tab=features`);
   await expect(pl.getByRole('img', { name: 'Schlüssel' }).first()).toBeVisible();
   await pl.context().close();
 });
