@@ -826,6 +826,8 @@ model StoryMap {
   indoor     Boolean     @default(false)
   /// Dächer über Gebäuden, solange keine Spielerfigur darin ist (shared/mood.ts); neue selbst gebaute Karten: an
   roofs      Boolean     @default(false)
+  /// Ausschnitt auf der Tisch-Anzeige: JSON { mode: all | auto | frame, frame } (shared/tvView.ts); leer = automatisch folgen
+  tvView     String      @default("")
   /// Innenhöfe ohne Dach: JSON [{ x, y }]
   skies      String      @default("[]")
   /// Mauern, Türen, Fenster (JSON-Liste)

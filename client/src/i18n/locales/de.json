@@ -2945,6 +2945,17 @@
     "revealAll": "Alles aufdecken",
     "hideAll": "Alles verdecken",
     "fog": "Nebel des Krieges",
+    "tv": {
+      "title": "Ausschnitt auf dem Fernseher",
+      "all": "Ganze Karte",
+      "auto": "Automatisch folgen",
+      "autoHint": "im Kampf alle sichtbaren Figuren, sonst die Gruppe",
+      "frame": "Selbst festlegen",
+      "frameLabel": "Das zeigt der Fernseher",
+      "moveHint": "Ziehen verschiebt den Ausschnitt, auch mit den Pfeiltasten",
+      "resize": "Ausschnitt größer oder kleiner ziehen",
+      "backToAll": "Wieder die ganze Karte zeigen"
+    },
     "present": "Den Spielern zeigen",
     "presented": "Karte wird bei allen geöffnet.",
     "zoomIn": "Vergrößern",

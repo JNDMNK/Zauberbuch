@@ -1,5 +1,19 @@
 [
   {
+    "version": "2.22.0",
+    "date": "2026-12-27",
+    "de": [
+      "Karte auf dem Fernseher folgt im Kampf allen sichtbaren Figuren, sonst der Gruppe",
+      "Menü „Zeigen“: ganze Karte, automatisch folgen (Voreinstellung) oder selbst festlegen",
+      "Namen und Symbole an den Figuren wachsen auf dem Fernseher mit"
+    ],
+    "en": [
+      "The map on the TV follows every visible figure in combat, otherwise the party",
+      "“Show” menu: whole map, follow automatically (default) or set it yourself",
+      "Names and icons on the figures grow along on the TV"
+    ]
+  },
+  {
     "version": "2.21.0",
     "date": "2026-12-27",
     "de": [
