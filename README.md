@@ -1682,12 +1682,13 @@ untereinander).
 Unter **Kampf** führt der Dungeon Master einer Geschichte Kämpfe. Jeder Kampf gehört zu einer **Geschichte**; deren
 Spieler sehen ihn – nur lesend – in derselben Ansicht.
 
+**Schmale Zeilen (DM):** Der DM sieht alle Teilnehmer als **schmale Zeilen** mit Initiative, Name, LP, RK und Zuständen. Ein
+Tipp auf eine Zeile oder auf die Figur klappt die ganze Karte auf, der Pfeil oben rechts wieder zu. Vor dem Start trägt er die
+Initiative direkt in der Zeile ein. Spieler sehen immer alle Kampfkarten ganz.
+
 **Laufender Kampf (DM):** Sobald die Züge laufen, steht die Karte dessen, der **am Zug** ist, immer oben (bzw. links).
-Alle anderen folgen als **schmale Zeilen** mit Initiative, Name, LP, RK und Zuständen, beginnend mit dem Nächsten;
-besiegte Gegner rutschen ans Ende. Ein Tipp auf eine Zeile oder auf die Figur klappt die ganze Karte auf, der Pfeil oben
-rechts wieder zu. Der Kopf der Seite schrumpft auf Name, Runde und Zeit neben den Knöpfen, „Kampf umbenennen“ steht dann unter
-**„Kampf ▾“**. Am **Handy** bleibt unten eine Leiste mit **Nächster Zug**, Zurück und Rückgängig stehen. Vor dem Start und nach
-dem Ende sind alle Kampfkarten ganz zu sehen; Spieler sehen immer alle Kampfkarten.
+Alle anderen folgen als Zeilen, beginnend mit dem Nächsten; besiegte Gegner rutschen ans Ende. Der Kopf der Seite schrumpft auf Name, Runde und Zeit neben den Knöpfen, „Kampf umbenennen“ steht dann unter
+**„Kampf ▾“**. Am **Handy** bleibt unten eine Leiste mit **Nächster Zug**, Zurück und Rückgängig stehen.
 
 **Bedienleiste (DM, eine Zeile):** **Zurück** und **Nächster Zug** (bzw. „Züge starten“), **„Runde ▾“** (Runden
 zurücksetzen, Monster-Initiative würfeln/neu würfeln), das Tastatur-Symbol für die Kürzel, **„Hinzufügen ▾“** (Spieler,
@@ -1702,7 +1703,7 @@ Zustand wird je Browser gemerkt, ebenso bei der Schwierigkeit).
 - **Spieler hinzufügen:** Auswahl aus den Charakterbögen der Geschichte und ihrer Mitglieder. Name,
   Rüstungsklasse und LP (aktuell/maximal, temporäre LP, Lebensbalken) kommen **live aus dem Bogen** und werden
   in der Kampfhilfe nie verändert. Ändert ein Spieler seine LP im Bogen, sieht man das nach wenigen Sekunden.
-- **Initiative** trägt der DM direkt im Kreis auf der Karte ein.
+- **Initiative** trägt der DM vor dem Start direkt in der Zeile ein, später im Kreis auf der aufgeklappten Karte.
 - **Monster** legt der DM selbst an (Name, Anzahl, RK, LP, Initiative). Mehrere gleiche Monster werden
   durchnummeriert. Schaden und Heilung per Zahl + „Schaden“/„Heilung“; LP bleiben zwischen 0 und Maximum.
 - **Verbündete NPCs** („Verbündeten hinzufügen“) funktionieren genau wie Monster – Anzahl, RK, LP, Initiative,

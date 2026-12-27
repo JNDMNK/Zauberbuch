@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { OUTBOX } from '../playwright.config';
-import { ADMIN, call, loggedIn, login, mapImage, storyWithPlayer, unique } from './helpers';
+import { ADMIN, call, loggedIn, login, mapImage, openRow, storyWithPlayer, unique } from './helpers';
 
 /** Spielabläufe: Kampf, Karte mit Nebel, Charakterbogen, Einladung, Laden und Reise */
 
@@ -17,7 +17,7 @@ test('Kampf: Schaden über die Karte, Zugwechsel mit Ansage beim Spieler', async
   for (const c of e2.combatants) await call(page.request, 'PATCH', `/api/combat/combatants/${c.id}`, { initiative: c.kind === 'character' ? 5 : 15 });
 
   await page.goto(`/combat/${enc.id}`);
-  const ork = page.getByRole('article', { name: 'Ork', exact: true });
+  const ork = await openRow(page, 'Ork');
   await ork.getByPlaceholder('Wert').fill('6');
   await ork.getByRole('button', { name: 'Schaden' }).click();
   await expect(ork.getByRole('meter')).toHaveAttribute('aria-valuenow', '9');

@@ -275,15 +275,15 @@ export function CombatantCard({ c, active, manage, onUpdate, onHp, onRemove, onO
   );
 }
 
-/** Initiative-Kreis; für den DM direkt editierbar */
-function InitiativeBadge({ value, manage, onChange }: { value: number | null; manage: boolean; onChange: (v: number | null) => void }) {
+/** Initiative-Kreis; für den DM direkt editierbar, klein in den schmalen Zeilen */
+export function InitiativeBadge({ value, manage, onChange, small = false }: { value: number | null; manage: boolean; onChange: (v: number | null) => void; small?: boolean }) {
   const { t } = useTranslation();
   const [text, setText] = useState(value === null ? '' : String(value));
   const focused = useRef(false);
   useEffect(() => {
     if (!focused.current) setText(value === null ? '' : String(value));
   }, [value]);
-  const cls = 'flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 border-parchment-700 bg-white/70 font-display text-lg font-bold dark:border-parchment-400 dark:bg-night-950/50';
+  const cls = `flex ${small ? 'h-9 w-11 rounded-lg text-base' : 'h-12 w-12 rounded-full text-lg'} shrink-0 items-center justify-center border-2 border-parchment-700 bg-white/70 font-display font-bold dark:border-parchment-400 dark:bg-night-950/50`;
   if (!manage) {
     return (
       <div className={cls} title={t('combat.initiative')} aria-label={`${t('combat.initiative')}: ${value ?? '–'}`}>

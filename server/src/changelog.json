@@ -1,5 +1,17 @@
 [
   {
+    "version": "2.24.0",
+    "date": "2026-12-27",
+    "de": [
+      "Kampf als DM: Auch vor dem Start stehen alle als schmale Zeilen da",
+      "Initiative lässt sich vor dem Start direkt in der Zeile eintragen"
+    ],
+    "en": [
+      "Combat for DMs: everyone is a slim row before the start, too",
+      "Initiative can be entered right in the row before the start"
+    ]
+  },
+  {
     "version": "2.23.0",
     "date": "2026-12-27",
     "de": [

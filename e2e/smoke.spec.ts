@@ -54,8 +54,8 @@ test('Kampf: Begegnungsvorlage speichern und in neuen Kampf übernehmen', async 
   await page.getByRole('button', { name: /Hinzufügen/ }).first().click();
   await page.getByRole('menuitem', { name: 'Vorlagen …' }).click();
   await page.getByRole('dialog').getByTestId('encounter-template').filter({ hasText: tplName }).getByRole('button', { name: 'Übernehmen' }).click();
-  await expect(page.getByRole('heading', { name: 'Ork 1' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Ork 2' })).toBeVisible();
+  await expect(page.getByRole('article', { name: 'Ork 1' })).toBeVisible();
+  await expect(page.getByRole('article', { name: 'Ork 2' })).toBeVisible();
 });
 
 test('Karte: Spieler setzt eine Notiz-Nadel', async ({ page, browser }) => {

@@ -24,6 +24,17 @@ test('DM: am Zug oben, andere als Zeilen, Zeile aufklappen und Schaden eintragen
   await page.goto(url);
   await expect(page.getByRole('article')).toHaveCount(12);
   await expect(page.getByRole('region', { name: 'Schwierigkeit' })).toBeVisible();
+  // schon vor dem Start schmale Zeilen, Initiative direkt eintragen: der Oger rutscht nach vorn
+  await expect(page.getByTestId('combat-rows').getByRole('article')).toHaveCount(12);
+  await expect(page.getByPlaceholder('Wert')).toHaveCount(0);
+  const ini = (name: string) => page.getByRole('article', { name, exact: true }).getByLabel('Initiative', { exact: true });
+  await ini('Oger').fill('25');
+  await ini('Oger').press('Enter');
+  await expect(page.getByTestId('combat-rows').getByRole('article').first()).toHaveAccessibleName('Oger');
+  await shot(page, 'vor-dem-start');
+  await ini('Oger').fill('1');
+  await ini('Oger').press('Enter');
+  await expect(page.getByTestId('combat-rows').getByRole('article').last()).toHaveAccessibleName('Oger');
   await page.getByRole('button', { name: 'Kampf starten' }).first().click();
 
   const active = page.getByTestId('active-combatant').getByRole('article');
@@ -59,12 +70,12 @@ test('DM: am Zug oben, andere als Zeilen, Zeile aufklappen und Schaden eintragen
   await expect(active).toHaveAccessibleName('Wolf 3');
   await expect(active.getByRole('heading')).toBeInViewport();
 
-  // Umbenennen steckt jetzt im Menü; nach dem Ende wieder die volle Ansicht
+  // Umbenennen steckt jetzt im Menü; nach dem Ende alle als Zeilen
   await page.getByRole('button', { name: 'Kampf', exact: true }).click();
   await expect(page.getByRole('menuitem', { name: 'Kampf umbenennen' })).toBeVisible();
   await page.getByRole('menuitem', { name: 'Kampf beenden' }).click();
-  await expect(page.getByTestId('combat-rows')).toHaveCount(0);
-  await expect(page.getByRole('article')).toHaveCount(12);
+  await expect(page.getByTestId('active-combatant')).toHaveCount(0);
+  await expect(rows).toHaveCount(12);
 });
 
 test('DM am Handy: Zug-Leiste unten, nichts ragt über den Rand', async ({ browser }) => {
@@ -75,6 +86,8 @@ test('DM am Handy: Zug-Leiste unten, nichts ragt über den Rand', async ({ brows
   const w = page.viewportSize()!.width;
   await page.goto(url);
   await expect(page.getByTestId('initiative-strip')).toBeVisible();
+  await page.getByTestId('combat-rows').scrollIntoViewIfNeeded();
+  await shot(page, 'handy-vor-dem-start');
   expect(await width(page)).toBeLessThanOrEqual(w); // „Nebeneinander“ vor dem Start
   await page.getByRole('button', { name: 'Kampf starten' }).first().click();
   const bar = page.getByTestId('turn-bar-bottom');

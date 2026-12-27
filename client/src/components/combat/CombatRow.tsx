@@ -2,13 +2,13 @@ import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronDown, Handshake, ScrollText, Shield, Skull, UserRound, VenetianMask } from 'lucide-react';
 import type { CombatantDto } from '@zauberbuch/shared';
-import { BAR_CLS } from './CombatantCard';
+import { BAR_CLS, InitiativeBadge } from './CombatantCard';
 
 /** so viele Zustände stehen mit Namen in der Zeile, weitere als Zahl */
 const MAX_CONDITIONS = 2;
 
-/** Schmale Zeile für alle, die gerade nicht am Zug sind (DM, laufender Kampf); Antippen klappt die ganze Karte auf */
-export function CombatRow({ c, targeted, onOpen }: { c: CombatantDto; targeted: boolean; onOpen: () => void }) {
+/** Schmale Zeile für alle, die gerade nicht am Zug sind (nur DM); Antippen klappt die ganze Karte auf */
+export function CombatRow({ c, targeted, onOpen, onInitiative }: { c: CombatantDto; targeted: boolean; onOpen: () => void; /** Initiative in der Zeile eintragen (vor dem Start oder wenn sie noch fehlt) */ onInitiative?: (v: number | null) => void }) {
   const { t } = useTranslation();
   const ref = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -24,12 +24,19 @@ export function CombatRow({ c, targeted, onOpen }: { c: CombatantDto; targeted: 
     <article
       ref={ref}
       aria-label={c.name}
-      className={`parchment scroll-mb-32 scroll-mt-32 !rounded-lg border-l-4 md:scroll-mb-4 ${ally ? '!border-l-sky-600 dark:!border-l-sky-400' : character ? '!border-l-emerald-600 dark:!border-l-emerald-500' : '!border-l-red-800 dark:!border-l-red-500'} ${targeted ? 'outline-dashed outline-[3px] outline-offset-2 outline-amber-500' : ''} ${defeated ? 'opacity-60' : ''}`}
+      className={`parchment flex items-center scroll-mb-32 scroll-mt-32 !rounded-lg border-l-4 md:scroll-mb-4 ${ally ? '!border-l-sky-600 dark:!border-l-sky-400' : character ? '!border-l-emerald-600 dark:!border-l-emerald-500' : '!border-l-red-800 dark:!border-l-red-500'} ${targeted ? 'outline-dashed outline-[3px] outline-offset-2 outline-amber-500' : ''} ${defeated ? 'opacity-60' : ''}`}
     >
-      <button type="button" className="flex min-h-[2.75rem] w-full flex-wrap items-center gap-x-2.5 gap-y-1 px-3 py-1.5 text-left text-sm" onClick={onOpen} aria-expanded={false} title={t('combat.row.open')}>
-        <span className="w-6 shrink-0 text-center font-display font-bold tabular-nums" title={t('combat.initiative')}>
-          {c.initiative ?? '–'}
+      {onInitiative && (
+        <span className="shrink-0 pl-2">
+          <InitiativeBadge small manage value={c.initiative} onChange={onInitiative} />
         </span>
+      )}
+      <button type="button" className="flex min-h-[2.75rem] min-w-0 flex-1 flex-wrap items-center gap-x-2.5 gap-y-1 px-3 py-1.5 text-left text-sm" onClick={onOpen} aria-expanded={false} title={t('combat.row.open')}>
+        {!onInitiative && (
+          <span className="w-6 shrink-0 text-center font-display font-bold tabular-nums" title={t('combat.initiative')}>
+            {c.initiative ?? '–'}
+          </span>
+        )}
         <Icon className={`h-4 w-4 shrink-0 ${ally ? 'text-sky-800 dark:text-sky-300' : character ? 'text-emerald-800 dark:text-emerald-400' : 'text-red-800 dark:text-red-400'}`} aria-label={t(ally ? 'combat.ally' : character ? 'combat.player' : 'combat.monster')} />
         <span className="flex min-w-0 flex-1 items-center gap-1.5 font-display font-bold">
           <span className={`truncate ${defeated ? 'line-through' : ''}`}>{c.name}</span>
@@ -53,7 +60,7 @@ export function CombatRow({ c, targeted, onOpen }: { c: CombatantDto; targeted: 
         </span>
         <ChevronDown className="h-4 w-4 shrink-0 opacity-60" aria-hidden="true" />
         {(c.conditions.length > 0 || (down && !defeated)) && (
-          <span className="flex w-full flex-wrap gap-1 pl-[3.1rem]">
+          <span className={`flex w-full flex-wrap gap-1 ${onInitiative ? 'pl-[1.6rem]' : 'pl-[3.1rem]'}`}>
             {down && !defeated && <span className="badge bg-red-100 text-red-900 dark:bg-red-950 dark:text-red-200">{t('combat.status.unconscious')}</span>}
             {c.conditions.slice(0, MAX_CONDITIONS).map((x) => (
               <span key={x} className={`badge ${x === 'concentrating' ? 'bg-sky-100 text-sky-900 dark:bg-sky-950 dark:text-sky-200' : 'bg-violet-100 text-violet-900 dark:bg-violet-950 dark:text-violet-200'}`}>
