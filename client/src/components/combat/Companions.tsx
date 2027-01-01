@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Dices, PawPrint, Plus, X } from 'lucide-react';
 import { emptyCharacterSheet, formatModifier, type BeastAttack, type CombatantDto } from '@zauberbuch/shared';
@@ -10,6 +10,9 @@ export function CompanionAttacks({ c, storyId, onDone }: { c: CombatantDto; stor
   const { t } = useTranslation();
   const [attack, setAttack] = useState<BeastAttack | null>(null);
   const master = c.companion?.master ?? '';
+  // kommt der Zugwechsel erst an, während gewürfelt wird, zählt der neue Stand
+  const latest = useRef(onDone);
+  latest.current = onDone;
   // der Würfeldialog braucht vom Bogen nur den Namen, unter dem der Wurf im Verlauf steht
   const ctx = useMemo<SheetCtx>(() => {
     const sheet = emptyCharacterSheet();
@@ -46,7 +49,7 @@ export function CompanionAttacks({ c, storyId, onDone }: { c: CombatantDto; stor
       ))}
       {attack && (
         <SheetContext.Provider value={ctx}>
-          <AttackRollDialog name={`${c.name}: ${attack.name || t('sheet.attack.name')}`} bonus={attack.bonus} damage={attack.damage} mod={0} damageType={attack.damageType} onClose={() => setAttack(null)} onDone={onDone} />
+          <AttackRollDialog name={`${c.name}: ${attack.name || t('sheet.attack.name')}`} bonus={attack.bonus} damage={attack.damage} mod={0} damageType={attack.damageType} onClose={() => setAttack(null)} onDone={() => latest.current()} />
         </SheetContext.Provider>
       )}
     </div>
