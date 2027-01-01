@@ -1,7 +1,7 @@
 import { useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Bomb, EyeOff, Flame, FlameKindling, Joystick, Lock, Pin, Signpost, Skull, StickyNote, Trash2, Users, X } from 'lucide-react';
-import { MAP_COLORS, METERS_PER_CELL, decodeFog, bindLinks, gridOf, onPassage, planPassages, lightPolygons, reliefOf, sightPath, toCell, templatePath, type MapGrid, type MapLeverDto, type MapPinDto, type MapLight, type MapLink, type MapNote, type MapTrap, type StoryMapDto } from '@zauberbuch/shared';
+import { MAP_COLORS, METERS_PER_CELL, decodeFog, bindLinks, gridOf, onPassage, planPassages, lightPolygons, reliefOf, sightPath, toCell, type MapGrid, type MapLeverDto, type MapPinDto, type MapLight, type MapLink, type MapNote, type MapTrap, type StoryMapDto } from '@zauberbuch/shared';
 import { Modal } from '../Modal';
 import { MapPopover } from './MapPopover';
 import { gridBoxStyle } from './gridStyle';
@@ -293,30 +293,6 @@ export function TemplateShapes({ g, paths, className, testId }: { g: MapGrid; pa
         <path key={i} d={d} className={className} strokeWidth={2} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
       ))}
     </svg>
-  );
-}
-
-/** für alle geteilte Schablonen: Form und Namensschild mit Entfernen */
-export function SharedTemplates({ map, userId, manage, onRemove }: { map: StoryMapDto; userId: string | null; manage: boolean; onRemove: (id: string) => void }) {
-  const { t } = useTranslation();
-  if (!map.templates.length) return null;
-  const g = gridOf(map);
-  return (
-    <>
-      <TemplateShapes g={g} paths={map.templates.map((tp) => templatePath(g, tp.shape, { x: tp.ox, y: tp.oy }, { x: tp.tx, y: tp.ty }, tp.size))} className="fill-fuchsia-500/35 stroke-fuchsia-600" testId="shared-templates" />
-      {map.templates.map((tp) => (
-        <div key={tp.id} className="absolute z-[8] -translate-x-1/2 translate-y-1" style={{ left: `${tp.ox * 100}%`, top: `${tp.oy * 100}%` }}>
-          <span className="flex items-center gap-1 whitespace-nowrap rounded bg-fuchsia-900/85 px-1.5 py-0.5 text-[10px] font-semibold text-white shadow">
-            {tp.label || t(`maps.templateShapes.${tp.shape}`)} · {tp.byName}
-            {(manage || tp.by === userId) && (
-              <button type="button" className="ml-0.5 rounded hover:bg-white/20" onPointerDown={(e) => e.stopPropagation()} onClick={() => onRemove(tp.id)} aria-label={`${t('maps.sharedTemplate.remove')}: ${tp.label || tp.shape}`}>
-                <X className="h-3 w-3" />
-              </button>
-            )}
-          </span>
-        </div>
-      ))}
-    </>
   );
 }
 

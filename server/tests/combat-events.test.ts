@@ -69,7 +69,7 @@ describe('Geplante Ereignisse im Kampf', () => {
     expect((await s.fight()).undo).toMatchObject({ kind: 'turn', entry: { kind: 'turn' } });
 
     expect((await s.fight(s.frodo)).events).toEqual([]);
-    expect((await displayEncounterDto(s.enc.id, s.story.id))!.events).toEqual([]);
+    expect((await displayEncounterDto(s.enc.id, s.story.id, ''))!.events).toEqual([]);
     const id = (await s.fight()).events[0].id;
     expect((await s.post(`/events/${id}/done`, {}, s.frodo)).status).toBe(403);
     expect((await s.post('/events', { title: 'x', round: 1 }, s.frodo)).status).toBe(403);

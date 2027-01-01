@@ -30,6 +30,8 @@ export function logText(t: TFunction, e: CombatLogDto, forPlayers = false): stri
       return t('combatLog.conditionOff', { name: d.name, condition: cond });
     case 'expired':
       return t('combatLog.expired', { name: d.name, condition: cond });
+    case 'zone_expired':
+      return t('combatLog.zoneExpired', { name: d.name || t(`maps.templateShapes.${d.shape ?? 'sphere'}`) });
     case 'concentration_check':
       return hideNumbers || d.dc == null ? t('combatLog.concentrationCheckHidden', { name: d.name }) : t('combatLog.concentrationCheck', { name: d.name, dc: d.dc, spell: d.note ? ` (${d.note})` : '' });
     case 'concentration_save':

@@ -2,6 +2,7 @@ import type { MapGrid, MapWall } from './maps';
 import { METERS_PER_CELL, blocksSight } from './maps';
 import type { Daylight } from './daylight';
 import { perHeight, type Relief } from './relief';
+import type { Veil } from './mapZones';
 import { blockerIndex, toCell, type Lighting, type LightSource, type Viewer } from './vision';
 
 /**
@@ -139,20 +140,22 @@ function polygon(g: MapGrid, bl: Blockers, from: P, radius: number): SightPolygo
 }
 
 /** Sichtbereich einer Gruppe von Betrachtern – dieselben Regeln für Licht, Tageslicht und Dunkelsicht wie `computeVisibility` */
-export function computeSightArea(g: MapGrid, walls: MapWall[], lighting: Lighting, viewers: Viewer[], lights: LightSource[], day: Daylight | null = null, relief: Relief | null = null): SightArea {
+export function computeSightArea(g: MapGrid, walls: MapWall[], lighting: Lighting, viewers: Viewer[], lights: LightSource[], day: Daylight | null = null, relief: Relief | null = null, veil: Veil | null = null): SightArea {
   const area: SightArea = { near: [], far: [], lit: [] };
   if (viewers.length === 0) return area;
   const blAt = perHeight(g, walls, relief, (w) => blockers(g, w));
-  const eyes = viewers.map((v) => ({ p: toCell(g, v.x, v.y), dv: v.darkvision / METERS_PER_CELL }));
+  const eyeAt = veil ? perHeight(g, [...walls, ...veil.walls], relief, (w) => blockers(g, w)) : blAt;
+  // wer selbst in Nebel oder Dunkelheit steht, sieht nur sein eigenes Feld
+  const eyes = viewers.map((v) => ({ p: toCell(g, v.x, v.y), dv: v.darkvision / METERS_PER_CELL })).map((v) => ({ ...v, blind: !!veil?.cells.has(Math.floor(v.p.y) * g.cols + Math.floor(v.p.x)) }));
   if (lighting !== 'dark' && !day) {
-    area.near = eyes.map((v) => polygon(g, blAt(v.p), v.p, Infinity));
+    area.near = eyes.map((v) => polygon(g, eyeAt(v.p), v.p, v.blind ? 0.75 : Infinity));
     return area;
   }
   // das eigene Feld sieht man immer
-  area.near = eyes.map((v) => polygon(g, blAt(v.p), v.p, Math.max(v.dv + 0.5, 0.75)));
+  area.near = eyes.map((v) => polygon(g, eyeAt(v.p), v.p, v.blind ? 0.75 : Math.max(v.dv + 0.5, 0.75)));
   const lamps = lights.filter((l) => l.bright > 0);
   if (lamps.length || day) {
-    area.far = eyes.map((v) => polygon(g, blAt(v.p), v.p, Infinity));
+    area.far = eyes.filter((v) => !v.blind).map((v) => polygon(g, eyeAt(v.p), v.p, Infinity));
     area.lit = [...lamps.map((l) => ({ p: toCell(g, l.x, l.y), r: (l.bright * 2) / METERS_PER_CELL + 0.5 })).map(({ p, r }) => polygon(g, blAt(p), p, r)), ...(day?.lit ?? [])];
   }
   return area;

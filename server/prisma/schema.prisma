@@ -865,7 +865,7 @@ model StoryMap {
   walls      String      @default("[]")
   /// Übergänge zu anderen Karten (Treppen, Türen): JSON [{ id, x, y, label, targetMapId, tx, ty }]
   links      String      @default("[]")
-  /// für alle sichtbare Zauber-Schablonen: JSON [{ id, shape, size, ox, oy, tx, ty, by, byName }]
+  /// für alle sichtbare Zauber-Schablonen: JSON [{ id, shape, size, ox, oy, tx, ty, label, by, byName, rounds, follow, sight, … }] (server/src/lib/mapZones.ts)
   templates  String      @default("[]")
   /// schwieriges Gelände: Zellen als Base64-Bitfolge
   terrain    String      @default("")

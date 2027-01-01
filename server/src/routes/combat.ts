@@ -93,6 +93,7 @@ import { publishToStory, publishToUsers, showRollOnDisplay } from '../lib/events
 import { logCombat, logHpChange } from '../lib/combatLog';
 import { notifyUsers } from '../lib/notifications';
 import { hazardOnTurn } from '../lib/hazards';
+import { endZones, tickZones } from '../lib/mapZones';
 import { inTurn } from '../lib/inTurn';
 import { undoDto, undoLast, withUndo } from '../lib/combatUndo';
 
@@ -598,6 +599,7 @@ combatRouter.patch('/encounters/:id', async (req, res) => {
     // Runden zurückgesetzt: geplante Ereignisse stehen wieder aus
     const again = input.turnCombatantId === null && input.round !== undefined ? { eventState: JSON.stringify(resetEvents(eventStateOf(e), new Set(e.combatants.map((c) => c.id)))) } : {};
     await prisma.encounter.update({ where: { id: e.id }, data: { ...input, ...again } });
+    if (input.ended && !e.ended) await endZones(e);
     if (input.ended !== undefined && input.ended !== e.ended) await logCombat(e.id, input.ended ? 'end' : 'resume', {}, { round: e.round });
   });
   if (input.mapId) await syncEncounterTokens(e.id);
@@ -638,8 +640,10 @@ function findTurn(req: Request, e: EncounterFull, direction: 1 | -1, after?: Ret
   const late = (c: Combatant, round: number) => !after || eventPassed(after.event, after.round, { round, initiative: c.initiative });
   let round = e.round;
   const pos = order.findIndex(({ c }) => c.id === e.turnCombatantId);
+  /** Teilnehmer, an denen die Reihe vorbeikommt (auch besiegte): danach zählt die Dauer von Zauberflächen */
+  const passed = new Set<string>();
   // Noch kein Zug (oder Teilnehmer entfernt): vorwärts beim Ersten beginnen, rückwärts beim Letzten
-  if (pos === -1) return { order, eligible, pos, round, next: direction === 1 ? (eligible.find((o) => late(o.c, round)) ?? eligible[0]) : eligible[eligible.length - 1] };
+  if (pos === -1) return { order, eligible, pos, round, passed, next: direction === 1 ? (eligible.find((o) => late(o.c, round)) ?? eligible[0]) : eligible[eligible.length - 1] };
   // Ausgehend von der Position in der Gesamtreihenfolge den nächsten aktiven Teilnehmer suchen;
   // beim Umlauf beginnt eine neue Runde (rückwärts: vorherige Runde)
   const n = order.length;
@@ -653,9 +657,10 @@ function findTurn(req: Request, e: EncounterFull, direction: 1 | -1, after?: Ret
       k = n - 1;
       round = Math.max(1, round - 1);
     }
+    passed.add(order[k].c.id);
     if (eligible.includes(order[k]) && late(order[k].c, round)) break;
   }
-  return { order, eligible, pos, round, next: order[k] };
+  return { order, eligible, pos, round, passed, next: order[k] };
 }
 
 async function changeTurn(req: Request, id: string, direction: 1 | -1): Promise<CombatNotice[]> {
@@ -671,7 +676,7 @@ async function changeTurn(req: Request, id: string, direction: 1 | -1): Promise<
     e = await loadEncounter(req, id, { manage: true });
     turn = findTurn(req, e, direction, due);
   }
-  const { order, eligible, pos, round } = turn;
+  const { order, eligible, pos, round, passed } = turn;
   const next = turn.next.c.id;
   const notices: CombatNotice[] = happened.map((h) => h.notice);
   // Vorwärts endet der Zug des bisherigen Teilnehmers: Dauer seiner Zustände läuft ab
@@ -694,6 +699,11 @@ async function changeTurn(req: Request, id: string, direction: 1 | -1): Promise<
   await logHappened(eventTools, e.id, round, happened);
   if (happened.some((h) => h.arrivals)) await syncEncounterTokens(e.id);
   if (direction === 1) notices.push(...(await rollRecharge(cur.c, round)));
+  if (direction === 1 && !e.ended)
+    for (const x of await tickZones(e, new Set(order.map((o) => o.c.id)), passed, round > e.round)) {
+      notices.push({ type: 'zoneExpired', name: x.label, shape: x.shape });
+      await logCombat(e.id, 'zone_expired', { name: x.label, shape: x.shape }, { round, secret: x.secret });
+    }
   // Ansage: wer ist dran, wer folgt (Handy des Spielers vibriert, Tisch-Anzeige blendet groß ein)
   if (!e.ended) {
     const at = order.findIndex((o) => o.c.id === next);
@@ -1557,6 +1567,7 @@ combatRouter.post('/encounters/:id/xp', async (req, res) => {
     if (given.length) await logCombat(e.id, 'xp', { awards: given }, { round: e.round });
     if (end && !e.ended) {
       await prisma.encounter.update({ where: { id: e.id }, data: { ended: true } });
+      await endZones(e);
       await logCombat(e.id, 'end', {}, { round: e.round });
     }
   });

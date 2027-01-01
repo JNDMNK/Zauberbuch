@@ -1117,7 +1117,8 @@
       "concentrationKept": "{{name}} hält die Konzentration{{spell}}: {{total}} gegen SG {{dc}}.",
       "concentrationFailed": "{{name}} verliert die Konzentration{{spell}}: {{total}} gegen SG {{dc}}.",
       "recharged": "{{name}}: {{ability}} ist wieder aufgeladen (W6: {{roll}}).",
-      "notRecharged": "{{name}}: {{ability}} lädt nicht auf (W6: {{roll}})."
+      "notRecharged": "{{name}}: {{ability}} lädt nicht auf (W6: {{roll}}).",
+      "zoneExpired": "{{name}} ist abgelaufen."
     },
     "initiativeBonus": "Initiativebonus",
     "initiativeBonusShort": "Ini +",
@@ -2797,7 +2798,8 @@
     "undo": "↩ Zurückgenommen: {{what}}",
     "recharged": "{{name}}: {{ability}} ist wieder aufgeladen (W6: {{roll}})",
     "notRecharged": "{{name}}: {{ability}} lädt nicht auf (W6: {{roll}})",
-    "secretHint": "Nur du siehst diesen Eintrag"
+    "secretHint": "Nur du siehst diesen Eintrag",
+    "zoneExpired": "{{name}} läuft ab"
   },
   "xp": {
     "button": "EP verteilen",
@@ -3210,7 +3212,7 @@
     },
     "sharedTemplate": {
       "share": "Für alle zeigen",
-      "shareHint": "Die Schablone erscheint bei allen (auch auf der Tisch-Anzeige), bis sie entfernt wird.",
+      "shareHint": "Die Schablone erscheint bei allen (auch auf der Tisch-Anzeige), bis sie abläuft oder entfernt wird.",
       "shared": "Schablone für alle sichtbar",
       "remove": "Schablone entfernen",
       "removeAll": "Geteilte entfernen ({{count}})"
@@ -3365,7 +3367,9 @@
       "distance": "Entfernung {{m}} m",
       "swap": "Tauschen",
       "clear": "Neu wählen",
-      "cliff": "steht höher"
+      "cliff": "steht höher",
+      "zone": "Nebel oder Dunkelheit",
+      "inZone": "sieht das Ziel nicht (Nebel oder Dunkelheit)"
     },
     "new": "Neue Karte",
     "builder": {
@@ -4419,7 +4423,27 @@
     "doorHintLocked": "Klick zeigt das Schloss",
     "tokenCharacters": "Charaktere",
     "tokenNpcs": "NPCs",
-    "tokenNpcHint": "Die Figur trägt das Bild aus dem NPC-Verzeichnis. Spieler sehen es, sobald sie die Figur sehen, auch wenn der NPC noch nicht freigegeben ist."
+    "tokenNpcHint": "Die Figur trägt das Bild aus dem NPC-Verzeichnis. Spieler sehen es, sobald sie die Figur sehen, auch wenn der NPC noch nicht freigegeben ist.",
+    "zone": {
+      "name": "Name",
+      "namePlaceholder": "z. B. Nebelwolke",
+      "edit": "Dauer, Figur und Sicht ändern",
+      "rounds": "Runden",
+      "roundsHint": "So viele Runden bleibt die Fläche im Kampf, danach verschwindet sie von selbst. Leer: bis sie jemand entfernt.",
+      "left_one": "noch {{count}} Runde",
+      "left_other": "noch {{count}} Runden",
+      "follow": "Wandert mit",
+      "followHint": "Die Fläche bewegt sich mit dieser Figur. Eine Kugel hat sie in der Mitte.",
+      "stays": "bleibt liegen",
+      "sight": "Sicht",
+      "sightHint": "Nebel und Dunkelheit: Niemand sieht hinein, hindurch oder heraus, auch nicht mit Dunkelsicht. Dunkelheit löscht Lichtquellen in der Fläche.",
+      "sights": {
+        "clear": "bleibt frei",
+        "fog": "Nebel",
+        "dark": "Dunkelheit"
+      },
+      "needsAutoFog": "Die Sicht nimmt sie nur mit automatischem Nebel (im Zahnrad), sonst ist sie nur zu sehen."
+    }
   },
   "recap": {
     "button": "Sitzungsbericht",

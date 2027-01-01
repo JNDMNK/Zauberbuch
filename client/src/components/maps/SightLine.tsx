@@ -48,7 +48,7 @@ export function SightLineLayer({ map, pick, sight }: { map: StoryMapDto; pick: S
           className="pointer-events-none absolute z-30 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded px-1.5 py-0.5 text-xs font-bold text-neutral-900 shadow"
           style={{ left: `${((a.x + b.x) / 2) * 100}%`, top: `${((a.y + b.y) / 2) * 100}%`, background: d.sees === false ? '#fecaca' : COLOR[d.cover] }}
         >
-          {d.blockedBy === 'dark' ? t('maps.sight.dark') : t(`maps.sight.cover.${d.cover}`)}
+          {d.blockedBy === 'dark' ? t('maps.sight.dark') : d.blockedBy === 'zone' ? t('maps.sight.zone') : t(`maps.sight.cover.${d.cover}`)}
         </span>
       )}
     </>
@@ -61,7 +61,7 @@ function Direction({ map, fromId, toId, d }: { map: StoryMapDto; fromId: string;
   const bonus = COVER_BONUS[d.cover];
   const Icon = d.sees === false ? EyeOff : Eye;
   const parts = [
-    d.sees === null ? t('maps.sight.unknown') : d.sees ? t('maps.sight.sees') : t(d.blockedBy === 'dark' ? 'maps.sight.tooDark' : 'maps.sight.noLine'),
+    d.sees === null ? t('maps.sight.unknown') : d.sees ? t('maps.sight.sees') : t(d.blockedBy === 'dark' ? 'maps.sight.tooDark' : d.blockedBy === 'zone' ? 'maps.sight.inZone' : 'maps.sight.noLine'),
     d.cover !== 'total' && (d.cover === 'none' ? t('maps.sight.cover.none') : `${t(`maps.sight.cover.${d.cover}`)} (${t('maps.sight.bonus', { bonus })})`),
     d.reason === 'cliff' && t('maps.sight.cliff'),
     d.reason === 'window' && t('maps.sight.window'),
