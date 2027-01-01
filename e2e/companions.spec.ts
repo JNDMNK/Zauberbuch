@@ -46,6 +46,8 @@ test('Begleiter: Schalter im Bogen, Initiative, Angriff und TP durch den Spieler
   await call(page.request, 'POST', `/api/combat/encounters/${enc.id}/turn`, { direction: 1 });
   await expect(pl.getByTestId('turn-alert-now')).toContainText('Wolf');
   await pl.getByTestId('turn-alert-now').getByRole('button').click();
+  // der Hinweis kommt vor dem neu geladenen Kampf: erst wenn die Karte den Zug zeigt, hakt ein Angriff die Aktion ab
+  await expect(card('Wolf')).toHaveAttribute('aria-current', 'step');
   await shot(pl, 'spieler');
 
   await card('Wolf').getByRole('button', { name: /Biss/ }).click();
