@@ -1180,9 +1180,24 @@ entfernen. Private Nadeln bleiben auch für den DM unsichtbar.
 stellt Form und Größe der Schablone aus dem Zaubertext ein (z. B. Feuerball → Kugel 6 m, Kältekegel → Kegel 18 m) und
 zeigt die Reichweite als gestrichelten Ring um die eigene Figur.
 
-**Gemeinsame Schablonen:** Eine gelegte Zauber-Schablone lässt sich mit **„Für alle zeigen“** teilen – sie erscheint bei
-allen (auch auf der Tisch-Anzeige) mit Namen dessen, der sie gelegt hat, bis sie entfernt wird (Spieler: eigene, DM:
-jede oder alle auf einmal).
+**Gemeinsame Schablonen und Zauberflächen, die bleiben:** Eine gelegte Zauber-Schablone lässt sich mit **„Für alle
+zeigen“** teilen. Sie erscheint bei allen (auch auf der Tisch-Anzeige) mit dem Namen dessen, der sie gelegt hat, bis sie
+abläuft oder entfernt wird (Spieler: eigene, DM: jede oder alle auf einmal). Vor dem Teilen stellt man ein, was die Wahl
+„Aus Zauber …“ schon aus dem Zaubertext vorgibt; später ändert es ein Klick auf das Namensschild:
+
+- **Runden:** So lange bleibt die Fläche im Kampf, das Schild zählt mit. Eine Runde vergeht jedes Mal, wenn die Reihe
+  wieder bei dem ankommt, in dessen Zug sie entstand (auch wenn er besiegt ist). Das Ablaufen steht im Protokoll,
+  „Rückgängig“ holt sie zurück. Endet der Kampf, verschwinden Flächen mit Dauer. Leer = bis sie jemand entfernt. Ab einer
+  Stunde Wirkungsdauer bleibt das Feld leer.
+- **Wandert mit:** Die Fläche bewegt sich mit dieser Figur, auch über Übergänge auf eine andere Karte, und verschwindet mit
+  ihr. Eine Kugel hat die Figur in der Mitte. Spieler können nur Figuren wählen, die sie sehen.
+- **Sicht:** Durch **Nebel** und **Dunkelheit** sieht niemand hinein, hindurch oder heraus, auch nicht mit Dunkelsicht; wer
+  darin steht, sieht nur sein eigenes Feld. Dunkelheit löscht außerdem Fackeln und Laternen in der Fläche. Das gilt für den
+  automatischen Nebel und das Werkzeug „Sichtlinie“; ohne automatischen Nebel ist die Fläche nur zu sehen. Ausnahmen wie
+  Teufelssicht oder Wahrer Blick kennt die App nicht. Es zählt die gezeichnete Form, auch wenn sie über eine Mauer reicht.
+
+Wandert eine Fläche mit einer Figur, die der DM verborgen hat, sehen Spieler weder sie noch ihre Wirkung, bis die Figur
+aufgedeckt ist. Steht die Figur sichtbar, aber außer Sicht, erscheint die Fläche erst, wenn jemand bis an ihren Rand sieht.
 
 **Schwieriges Gelände:** Mit **„Gelände“** (Taste G, auf hochgeladenen Karten) malt der DM Geröll, Sumpf oder Unterholz (schraffiert). Wo der gebaute Boden es schon zeigt (Wasser, Eis, Geröll …),
 entfällt die Schraffur, außer der DM malt gerade Gelände. Jeder Schritt
@@ -1210,7 +1225,7 @@ beim gewählten Ziel immer. Das Werkzeug **„Schablone“** (für alle) legt Za
 Donnerwoge 4,5 m). Die Fläche
 erscheint orange als echte Form (Kreis, Kegel, Balken, Quadrat), betroffene Figuren werden hervorgehoben und mit Namen
 aufgelistet. Getroffen ist eine Figur, wenn die Mitte eines ihrer Felder in der Fläche liegt.
-Schablonen sind nur lokal sichtbar.
+Die anderen sehen sie erst nach „Für alle zeigen“.
 
 **Sichtlinie und Deckung:** Das Werkzeug **„Sichtlinie“** (Taste S, für alle) prüft zwei Figuren: erst anklicken, wer
 schaut oder angreift, dann das Ziel. Eine farbige Linie und die Zeile darunter zeigen für **beide Richtungen**, ob die
@@ -2571,7 +2586,7 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `PUT /api/maps/:id` `{ soundId, weather }` | DM | Geräuschkulisse (Audiodatei der Geschichte oder `null`) und Wetter (`keep` = unverändert) der Karte – wirken sofort, wenn die Tisch-Anzeige die Karte zeigt (auch im Kampf), sonst sobald sie dort erscheint |
 | `POST /api/maps/:id/hazards/:hazardId/apply` · `DELETE /api/maps/:id/hazards/:hazardId` | DM | Schadensvorschlag durch Lava oder Säure anwenden `{ amount }` → `{ map, notices }` oder verwerfen; offene Vorschläge stehen als `hazards` im Karten-DTO (nur DM), der Schaden je Karte als `hazards` im Bauplan |
 | `POST /api/maps/:id/pins` · `PUT`/`DELETE /api/maps/:id/pins/:pinId` | Mitglied (Karte freigegeben) | Notiz-Nadeln `{ x, y, label, color, shared }`; ändern nur der Besitzer, löschen Besitzer oder DM (geteilte); `pins` im Karten-DTO enthält eigene und geteilte Nadeln |
-| `POST /api/maps/:id/templates` · `DELETE /api/maps/:id/templates[/:templateId]` · `POST /api/maps/:id/links/:linkId/travel` | Mitglied (Reise: DM) | Geteilte Schablonen `{ shape, size, ox, oy, tx, ty, label? }` (Spieler entfernen eigene, DM alle); Reise über einen Übergang `{ party, encounterId? }`. Übergänge `links`, Lichter `lights` und Gelände `terrain` (Bitfolge) ändert der DM über `PUT /api/maps/:id` |
+| `POST /api/maps/:id/templates` · `PUT /api/maps/:id/templates/:templateId` · `DELETE /api/maps/:id/templates[/:templateId]` · `POST /api/maps/:id/links/:linkId/travel` | Mitglied (Reise: DM) | Geteilte Schablonen `{ shape, size, ox, oy, tx, ty, label?, rounds?, follow?, sight? }` (`sight`: `clear`, `fog`, `dark`; `PUT` ändert `label`, `rounds`, `follow`, `sight`; Spieler ändern und entfernen eigene, DM alle); Reise über einen Übergang `{ party, encounterId? }`. Übergänge `links`, Lichter `lights` und Gelände `terrain` (Bitfolge) ändert der DM über `PUT /api/maps/:id` |
 | `POST /api/combat/encounters/:id/save-request` · `…/save-request/roll` · `…/save-request/apply` · `DELETE …/save-request` · `POST /api/combat/combatants/:id/turn-state` | DM (Würfeln: Spieler für eigenen Charakter; Zug-Tracker: auch Besitzer) | Rettungswurf `{ ability, dc, label?, combatantIds }` → `saveRequest` im Kampf; würfeln `{ combatantId }`; anwenden `{ damage, halfOnSuccess }`. Zug-Tracker `{ action?, bonus?, reaction? }`, Bewegung zählt beim Figurenzug. `POST /api/combat/combatants/:id/hp` gilt jetzt auch für Spielercharaktere (DM). Legendäre Aktionen/Resistenzen über `PATCH /api/combat/combatants/:id` |
 | `GET`/`POST /api/maps/stories/:storyId` · `PUT`/`DELETE /api/maps/:id` · `POST /api/maps/:id/present` | Mitglied (ändern: DM) | Karten: anlegen `{ name, imageUrl, cols, rows }` (Bild aus dem DM-Notizen-Upload), ändern `{ name?, shown?, fogEnabled?, fog?, fogPainted?, markers?, roofs? }` (Nebel als Base64-Bitfeld, `fogPainted` = mit dem Pinsel übermalte Felder, Markierungen `{ id, x, y, label, color, visible, note }`). Spieler erhalten nur freigegebene Karten und sichtbare Markierungen in aufgedeckten Bereichen ohne Notizen; `GET /api/maps/:id/image` liefert Spielern das Bild mit eingebranntem Nebel (JPEG), DMs das Original. Figuren `tokens: [{ id, x, y, label, color, characterId, visible }]` über `PUT /api/maps/:id`; `PUT /api/maps/:id/tokens/:tokenId` `{ x, y }` bewegt (DM oder Besitzer des Charakters); `POST /api/maps/:id/ping` `{ x, y }`; `PUT /api/maps/:id/grid` `{ cell, offsetX, offsetY, aspect }` kalibriert das Raster (Bildbreiten); Mauern `walls: [{ id, x1, y1, x2, y2, kind: wall\|door\|window, open, locked }]` über `PUT /api/maps/:id`, `PUT /api/maps/:id/doors/:wallId` `{ open, locked? }` öffnet Türen (Spieler: nur unverschlossene, sichtbare); `autoFog`, `lighting: bright\|dim\|dark` und Figuren-Felder `light`/`darkvision` (m) über `PUT /api/maps/:id` – die Antwort enthält `visible` (aktuell sichtbare Zellen; Spieler: eigene Figuren, DM: ganze Gruppe); Spieler erhalten `walls` nur im aufgedeckten Bereich. Kampfteilnehmer (`GET /api/combat/encounters/:id`) enthalten `speed` (m; Monster nur für den DM) |
 | `GET /api/quests/maps/:mapId/boards/:thingId` | DM; Spieler, wenn freigegeben und die eigene Figur höchstens 2 Felder entfernt steht | Verknüpftes schwarzes Brett einer selbst gebauten Karte mit seinen Zetteln lesen |

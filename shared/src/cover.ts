@@ -141,7 +141,7 @@ export interface SightDirection extends CoverResult {
   /** null = nicht feststellbar (Spieler: Dunkelsicht einer fremden Figur ist unbekannt) */
   sees: boolean | null;
   /** warum nicht gesehen */
-  blockedBy: 'cover' | 'dark' | null;
+  blockedBy: 'cover' | 'dark' | 'zone' | null;
   light: Lighting;
 }
 export interface SightDto {
@@ -152,9 +152,10 @@ export interface SightDto {
   back: SightDirection;
 }
 
-export function sightBetween(g: MapGrid, walls: MapWall[], from: SightToken, to: SightToken, others: SightToken[], light: Lighting, darkvision: number | null, relief: Relief | null = null): SightDirection {
+export function sightBetween(g: MapGrid, walls: MapWall[], from: SightToken, to: SightToken, others: SightToken[], light: Lighting, darkvision: number | null, relief: Relief | null = null, veiled = false): SightDirection {
   const c = coverBetween(g, walls, from, to, others, relief);
   if (c.cover === 'total') return { ...c, sees: false, blockedBy: 'cover', light };
+  if (veiled) return { ...c, sees: false, blockedBy: 'zone', light };
   if (light !== 'dark') return { ...c, sees: true, blockedBy: null, light };
   if (darkvision === null) return { ...c, sees: null, blockedBy: null, light };
   const sees = darkvision > 0 && tokenDistanceM(g, from, to) <= darkvision;

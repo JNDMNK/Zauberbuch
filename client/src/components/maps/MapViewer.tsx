@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as
 import { useTranslation } from 'react-i18next';
 import { Bomb, Flag, VenetianMask, Mail, Package, StickyNote, Sun, BrickWall, Brush, CircleUser, DoorClosed, DoorOpen, Eraser, Fence, Grid3x3, Lock, Ruler, Eye, EyeOff, Hand, Hammer, MapPin, Minus, ScanEye, Plus, Presentation, Pencil, Radio, Signpost, Mountain, Flame, Pin, Users, Scan, Settings2, Shapes, Trash2, X } from 'lucide-react';
 import { useLiveEvent, useLiveEventRaw } from '../../hooks/useLiveEvents';
-import { foeGroups, derivePlan, isPlanPart, MAX_MAP_LETTERS, MAX_STARTS, START_SIDES, type StartSide, type MapLetter, MAP_COLORS, METERS_PER_CELL, gridDistance, cellAt, cellRect, cellIndexAt, findRooms, toCell, decodeFog, encodeFog, gridOf, snapToGrid, reachableCells, reliefOf, templateCells, templateOrigin, templatePath, tokenCells, tokenDistanceM, TEMPLATE_SHAPES, TEMPLATE_DEFAULT_SIZE, spellArea, spellRangeMeters, type TemplateShape, type MapGrid, type MapMarker, type MapToken, type MapWall, type MapBoardDto, type MapLeverDto, type MapLink, type MapTrap, type MapNote, type DisplaySettingsDto, type DisplayState, type Condition, type StoryMapDto } from '@zauberbuch/shared';
+import { spellRounds, spellSight, foeGroups, derivePlan, isPlanPart, MAX_MAP_LETTERS, MAX_STARTS, START_SIDES, type StartSide, type MapLetter, MAP_COLORS, METERS_PER_CELL, gridDistance, cellAt, cellRect, cellIndexAt, findRooms, toCell, decodeFog, encodeFog, gridOf, snapToGrid, reachableCells, reliefOf, templateCells, templateOrigin, templatePath, tokenCells, tokenDistanceM, TEMPLATE_SHAPES, TEMPLATE_DEFAULT_SIZE, spellArea, spellRangeMeters, type TemplateShape, type MapGrid, type MapMarker, type MapToken, type MapWall, type MapBoardDto, type MapLeverDto, type MapLink, type MapTrap, type MapNote, type DisplaySettingsDto, type DisplayState, type Condition, type StoryMapDto } from '@zauberbuch/shared';
 import { api } from '../../lib/api';
 import { errorMessage } from '../../lib/errors';
 import { useToast } from '../../context/ToastContext';
@@ -22,7 +22,8 @@ import { MoodLayer } from './MoodLayer';
 import { useStoredFlag } from '../../hooks/useStoredFlag';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { CONDITION_ICONS } from './conditionIcons';
-import { LeversLayer, LightsLayer, LinkDialog, LinksLayer, NoteDialog, NotesLayer, PinDialog, PinsLayer, type PinDraft, SharedTemplates, FoesLayer, StartsLayer, TemplateShapes, TerrainOverlay, TrapDialog, TrapsLayer } from './MapLayers';
+import { PLAIN_ZONE, ZoneFields, ZonesLayer, type ZoneOptions } from './Zones';
+import { LeversLayer, LightsLayer, LinkDialog, LinksLayer, NoteDialog, NotesLayer, PinDialog, PinsLayer, type PinDraft, FoesLayer, StartsLayer, TemplateShapes, TerrainOverlay, TrapDialog, TrapsLayer } from './MapLayers';
 import { ContainerDialog, ContainersLayer, newContainer, showContainer, useContainers, type EditContainer } from './Containers';
 import { LettersLayer } from '../letters/LettersLayer';
 import { PlaceLetterDialog } from '../letters/LetterForms';
@@ -253,6 +254,8 @@ export function MapViewer({
   /** Zauber-Schablone (nur lokal): Form, Größe, Ursprung und Zielpunkt */
   const [tplShape, setTplShape] = useState<TemplateShape>('sphere');
   const [tplSize, setTplSize] = useState(TEMPLATE_DEFAULT_SIZE.sphere);
+  /** soll die Schablone nach dem Teilen bleiben: Name, Dauer, Figur, Sicht */
+  const [zone, setZone] = useState<ZoneOptions>(PLAIN_ZONE);
   /** Zauber-Zielhilfe: Zauber der eigenen Charaktere, Reichweite als Ring um die eigene Figur */
   const [ownSpells, setOwnSpells] = useState<{ name: string; slug: string; level: number }[] | null>(null);
   const [rangeRing, setRangeRing] = useState<{ tokenId: string; meters: number; name: string } | null>(null);
@@ -264,12 +267,14 @@ export function MapViewer({
     setOwnSpells(lists.flat().filter((sp) => sp.slug && sp.name.trim()).map((sp) => ({ name: sp.name, slug: sp.slug!, level: sp.level })).sort((a, b) => a.level - b.level || a.name.localeCompare(b.name)));
   };
   const aimSpell = async (slug: string) => {
-    if (!slug) return setRangeRing(null);
+    if (!slug) return (setRangeRing(null), setZone(PLAIN_ZONE));
     try {
       const { spell } = await api.spell(slug);
       const tr = spell.translations[i18n.language as 'de' | 'en'] ?? spell.translations.de ?? spell.translations.en;
       const area = spellArea([tr?.rangeText, spell.range, tr?.description]);
       if (area) (setTplShape(area.shape), setTplSize(area.size), setTpl(null));
+      const { de, en } = spell.translations;
+      setZone({ label: (tr?.name ?? '').slice(0, 60), rounds: spellRounds(tr?.durationText, spell.duration), follow: null, sight: spellSight([de?.name, en?.name], [de?.description, en?.description]) });
       const meters = spellRangeMeters(tr?.rangeText || spell.range);
       const tok = ownTokens[0];
       setRangeRing(tok && meters ? { tokenId: tok.id, meters, name: tr?.name ?? slug } : null);
@@ -1047,13 +1052,28 @@ export function MapViewer({
         )}
         {rangeRing && <span className="text-xs text-indigo-800 dark:text-indigo-300">{t('maps.aim.range', { name: rangeRing.name, m: rangeRing.meters.toLocaleString() })}</span>}
         <span className="ml-2">{hint(tpl ? (tplHit.length ? t('maps.templateHit', { names: tplHit.map((x) => x.label).join(', '), n: tplHit.length }) : t('maps.templateNone')) : t(`maps.templateHints.${tplShape}`))}</span>
-        {tpl && !display && (
+        {/* immer da, nicht erst nach dem Ablegen: sonst rutscht die Karte beim Aufziehen unter dem Zeiger weg */}
+        {!display && (
+          <ZoneFields
+            value={zone}
+            tokens={map.tokens}
+            autoFog={map.autoFog && map.fogEnabled}
+            onChange={(v) => {
+              setZone((z) => ({ ...z, ...v }));
+              // eine Kugel um eine Figur hat sie in der Mitte
+              const tk = v.follow && tplShape === 'sphere' ? map.tokens.find((x) => x.id === v.follow) : undefined;
+              if (tk) setTpl({ origin: { x: tk.x, y: tk.y }, target: { x: tk.x, y: tk.y } });
+            }}
+          />
+        )}
+        {!display && (
           <button
             type="button"
+            disabled={!tpl}
             className="btn-secondary !px-2 !py-0.5 text-xs"
             onClick={() =>
-              void api.shareTemplate(map.id, { shape: tplShape, size: tplSize, ox: tpl.origin.x, oy: tpl.origin.y, tx: tpl.target.x, ty: tpl.target.y }).then(
-                (r) => (onChange?.(r.map), setTpl(null), toast.success(t('maps.sharedTemplate.shared'))),
+              tpl && void api.shareTemplate(map.id, { shape: tplShape, size: tplSize, ox: tpl.origin.x, oy: tpl.origin.y, tx: tpl.target.x, ty: tpl.target.y, ...zone, label: zone.label.trim() }).then(
+                (r) => (onChange?.(r.map), setTpl(null), setZone(PLAIN_ZONE), toast.success(t('maps.sharedTemplate.shared'))),
                 (err) => toast.error(errorMessage(t, err)),
               )
             }
@@ -1252,7 +1272,7 @@ export function MapViewer({
           {display && map.dry && <div className="pointer-events-none absolute" style={gridBoxStyle(g)} data-dry-box="" />}
           {showGrid && map.calibrated && tool !== 'grid' && <GridLines g={g} />}
           <TerrainOverlay map={map} cells={terrainCells} all={tool === 'terrain'} />
-          <SharedTemplates map={map} userId={user?.id ?? null} manage={manage} onRemove={(id) => void api.removeTemplate(map.id, id).then((r) => onChange?.(r.map), (err) => toast.error(errorMessage(t, err)))} />
+          <ZonesLayer map={map} userId={user?.id ?? null} manage={manage} display={display} still={still} moving={drag ?? dropped} onEdit={(id, v) => void api.updateTemplate(map.id, id, v).then((r) => onChange?.(r.map), (err) => toast.error(errorMessage(t, err)))} onRemove={(id) => void api.removeTemplate(map.id, id).then((r) => onChange?.(r.map), (err) => toast.error(errorMessage(t, err)))} />
           {reach && (
             <div className="pointer-events-none absolute z-[4] grid" style={gridBoxStyle(g)} aria-hidden="true" data-testid="map-overlay">
               {Array.from({ length: count }, (_, i) => (

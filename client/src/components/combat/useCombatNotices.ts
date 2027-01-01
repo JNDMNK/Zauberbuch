@@ -10,6 +10,7 @@ export function useCombatNotices() {
     for (const n of notices ?? []) {
       const spell = 'note' in n && n.note ? ` (${n.note})` : '';
       if (n.type === 'expired') toast.success(t('combat.notice.expired', { name: n.name, condition: t(`combat.conditions.${n.condition}`) + spell }));
+      else if (n.type === 'zoneExpired') toast.success(t('combat.notice.zoneExpired', { name: n.name || t(`maps.templateShapes.${n.shape}`) }));
       else if (n.type === 'initiative') {
         if (n.rolls.length === 0) toast.show(t('combat.initiativeNone'));
         else toast.show(`${t('combat.initiativeRolled')}: ${n.rolls.map((r) => `${r.name} ${r.total} (${r.roll}${r.bonus ? (r.bonus > 0 ? `+${r.bonus}` : r.bonus) : ''})`).join(', ')}`);

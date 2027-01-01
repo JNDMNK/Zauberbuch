@@ -85,6 +85,7 @@ import { publishToStory, publishToUsers, showRollOnDisplay } from '../lib/events
 import { logCombat, logHpChange } from '../lib/combatLog';
 import { notifyUsers } from '../lib/notifications';
 import { hazardOnTurn } from '../lib/hazards';
+import { endZones, tickZones } from '../lib/mapZones';
 import { inTurn } from '../lib/inTurn';
 import { undoDto, undoLast, withUndo } from '../lib/combatUndo';
 
@@ -563,6 +564,7 @@ combatRouter.patch('/encounters/:id', async (req, res) => {
   if (input.mapId !== undefined && e.mapId && e.mapId !== input.mapId) await removeEncounterTokens(e.mapId, e.id);
   await withUndo(e.id, 'encounter', '', async () => {
     await prisma.encounter.update({ where: { id: e.id }, data: input });
+    if (input.ended && !e.ended) await endZones(e);
     if (input.ended !== undefined && input.ended !== e.ended) await logCombat(e.id, input.ended ? 'end' : 'resume', {}, { round: e.round });
   });
   if (input.mapId) await syncEncounterTokens(e.id);
@@ -600,6 +602,8 @@ async function changeTurn(req: Request, id: string, direction: 1 | -1): Promise<
   let round = e.round;
   const notices: CombatNotice[] = [];
   const pos = order.findIndex(({ c }) => c.id === e.turnCombatantId);
+  /** Teilnehmer, an denen die Reihe vorbeikommt (auch besiegte): danach zählt die Dauer von Zauberflächen */
+  const passed = new Set<string>();
   let next: string;
   if (pos === -1) {
     // Noch kein Zug (oder Teilnehmer entfernt): vorwärts beim Ersten beginnen, rückwärts beim Letzten
@@ -618,6 +622,7 @@ async function changeTurn(req: Request, id: string, direction: 1 | -1): Promise<
         k = n - 1;
         round = Math.max(1, round - 1);
       }
+      passed.add(order[k].c.id);
       if (eligible.includes(order[k])) break;
     }
     next = order[k].c.id;
@@ -640,6 +645,11 @@ async function changeTurn(req: Request, id: string, direction: 1 | -1): Promise<
   const cur = order.find((o) => o.c.id === next)!;
   await logCombat(e.id, 'turn', { name: cur.dto.name, back: direction === -1 }, { round, secret: cur.c.hidden });
   if (direction === 1) notices.push(...(await rollRecharge(cur.c, round)));
+  if (direction === 1 && !e.ended)
+    for (const x of await tickZones(e, new Set(order.map((o) => o.c.id)), passed, round > e.round)) {
+      notices.push({ type: 'zoneExpired', name: x.label, shape: x.shape });
+      await logCombat(e.id, 'zone_expired', { name: x.label, shape: x.shape }, { round, secret: x.secret });
+    }
   // Ansage: wer ist dran, wer folgt (Handy des Spielers vibriert, Tisch-Anzeige blendet groß ein)
   if (!e.ended) {
     const at = order.findIndex((o) => o.c.id === next);
@@ -1452,6 +1462,7 @@ combatRouter.post('/encounters/:id/xp', async (req, res) => {
     if (given.length) await logCombat(e.id, 'xp', { awards: given }, { round: e.round });
     if (end && !e.ended) {
       await prisma.encounter.update({ where: { id: e.id }, data: { ended: true } });
+      await endZones(e);
       await logCombat(e.id, 'end', {}, { round: e.round });
     }
   });

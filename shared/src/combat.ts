@@ -85,6 +85,8 @@ export const concentrationDc = (damage: number) => Math.max(10, Math.floor(Math.
 /** Hinweise des Servers nach einer Aktion (für den DM als Meldung) */
 export type CombatNotice =
   | { type: 'expired'; name: string; condition: Condition; note: string }
+  /** Zauberfläche auf der Karte abgelaufen (name leer: shape nennen) */
+  | { type: 'zoneExpired'; name: string; shape: 'sphere' | 'cone' | 'line' | 'cube' }
   | { type: 'concentrationCheck'; name: string; dc: number; note: string }
   | { type: 'concentrationLost'; name: string; note: string }
   /** Tiergestalt auf 0 TP: Rückverwandlung (note = Name der Gestalt) */
@@ -369,7 +371,7 @@ export function compareByName(a: Pick<CombatantDto, 'name'>, b: Pick<CombatantDt
 
 // ---------------------------------------------------------------- Kampf-Protokoll
 
-export type CombatLogKind = 'loot' | 'death_save' | 'xp' | 'turn' | 'damage' | 'heal' | 'down' | 'condition_on' | 'condition_off' | 'expired' | 'concentration_check' | 'concentration_lost' | 'concentration_save' | 'wild_shape_ended' | 'initiative' | 'join' | 'leave' | 'end' | 'resume' | 'note' | 'undo' | 'recharge';
+export type CombatLogKind = 'loot' | 'death_save' | 'xp' | 'turn' | 'damage' | 'heal' | 'down' | 'condition_on' | 'condition_off' | 'expired' | 'concentration_check' | 'concentration_lost' | 'concentration_save' | 'wild_shape_ended' | 'initiative' | 'join' | 'leave' | 'end' | 'resume' | 'note' | 'undo' | 'recharge' | 'zone_expired';
 
 export interface CombatLogDto {
   id: string;
@@ -388,6 +390,8 @@ export interface CombatLogDto {
     note?: string;
     /** Aufladung: Name der Fähigkeit */
     ability?: string;
+    /** Zauberfläche ohne Namen: ihre Form */
+    shape?: 'sphere' | 'cone' | 'line' | 'cube';
     text?: string;
     author?: string;
     back?: boolean;

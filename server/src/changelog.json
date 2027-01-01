@@ -1,5 +1,19 @@
 [
   {
+    "version": "2.25.0",
+    "date": "2027-01-01",
+    "de": [
+      "Zauberflächen auf der Karte bleiben auf Wunsch eine Anzahl Runden und laufen im Kampf von selbst ab",
+      "Flächen können mit einer Figur mitwandern",
+      "Nebel und Dunkelheit nehmen die Sicht, Dunkelheit löscht auch Lichter darin"
+    ],
+    "en": [
+      "Spell areas on the map can stay for a number of rounds and expire by themselves in combat",
+      "Areas can move along with a figure",
+      "Fog and darkness block sight, darkness also puts out lights inside it"
+    ]
+  },
+  {
     "version": "2.24.1",
     "date": "2026-12-28",
     "de": [

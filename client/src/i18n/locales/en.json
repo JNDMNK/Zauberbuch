@@ -1116,7 +1116,8 @@
       "concentrationKept": "{{name}} keeps concentration{{spell}}: {{total}} vs DC {{dc}}.",
       "concentrationFailed": "{{name}} loses concentration{{spell}}: {{total}} vs DC {{dc}}.",
       "recharged": "{{name}}: {{ability}} has recharged (d6: {{roll}}).",
-      "notRecharged": "{{name}}: {{ability}} does not recharge (d6: {{roll}})."
+      "notRecharged": "{{name}}: {{ability}} does not recharge (d6: {{roll}}).",
+      "zoneExpired": "{{name}} has ended."
     },
     "initiativeBonus": "Initiative bonus",
     "initiativeBonusShort": "Init +",
@@ -2751,7 +2752,8 @@
     "undo": "↩ Undone: {{what}}",
     "recharged": "{{name}}: {{ability}} has recharged (d6: {{roll}})",
     "notRecharged": "{{name}}: {{ability}} does not recharge (d6: {{roll}})",
-    "secretHint": "Only you see this entry"
+    "secretHint": "Only you see this entry",
+    "zoneExpired": "{{name}} ends"
   },
   "xp": {
     "button": "Award XP",
@@ -3164,7 +3166,7 @@
     },
     "sharedTemplate": {
       "share": "Show to everyone",
-      "shareHint": "The template appears for everyone (also on the table display) until removed.",
+      "shareHint": "The template appears for everyone (including the table display) until it expires or is removed.",
       "shared": "Template visible to everyone",
       "remove": "Remove template",
       "removeAll": "Remove shared ({{count}})"
@@ -3319,7 +3321,9 @@
       "distance": "distance {{m}} m",
       "swap": "Swap",
       "clear": "Pick again",
-      "cliff": "stands higher"
+      "cliff": "stands higher",
+      "zone": "Fog or darkness",
+      "inZone": "can’t see the target (fog or darkness)"
     },
     "new": "New map",
     "builder": {
@@ -4370,7 +4374,27 @@
       "again": "Put back",
       "search": "Search monsters"
     },
-    "doorHintLocked": "Click shows the lock"
+    "doorHintLocked": "Click shows the lock",
+    "zone": {
+      "name": "Name",
+      "namePlaceholder": "e.g. Fog Cloud",
+      "edit": "Change duration, figure and sight",
+      "rounds": "Rounds",
+      "roundsHint": "The area stays for this many rounds of combat, then disappears by itself. Empty: until someone removes it.",
+      "left_one": "{{count}} round left",
+      "left_other": "{{count}} rounds left",
+      "follow": "Moves with",
+      "followHint": "The area moves with this figure. A sphere is centred on it.",
+      "stays": "stays in place",
+      "sight": "Sight",
+      "sightHint": "Fog and darkness: nobody can see in, through or out, not even with darkvision. Darkness puts out light sources inside the area.",
+      "sights": {
+        "clear": "unaffected",
+        "fog": "Fog",
+        "dark": "Darkness"
+      },
+      "needsAutoFog": "It only blocks sight with automatic fog (gear menu), otherwise it is just visible."
+    }
   },
   "recap": {
     "button": "Session recap",
