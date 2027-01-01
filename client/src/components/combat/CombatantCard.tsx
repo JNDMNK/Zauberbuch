@@ -7,6 +7,7 @@ import { DamageInput, checkDamage, type DamageState } from '../DamageInput';
 import { DamageValue } from '../DamageValue';
 import { CONDITIONS, MAX_ABILITIES, crToXp, type LimitedAbility, type CombatantDto, type CombatantUpdate, type Condition, type ConditionEntry, type HealthStatus } from '@zauberbuch/shared';
 import { useWikiLinks } from '../wiki/WikiLinks';
+import { CompanionAttacks, CompanionChips } from './Companions';
 import { splitRolls } from '../../lib/monsterRolls';
 
 export const BAR_CLS: Record<HealthStatus, string> = {
@@ -45,11 +46,15 @@ interface Props {
   targeted?: boolean;
   /** Zähler: bei Änderung Zustandsauswahl öffnen (Taste Z) */
   openConditions?: number;
+  /** Begleiter holen oder wegschicken (eigener Charakter bzw. DM) */
+  onCompanion?: (rid: string, joined: boolean) => void;
+  /** Geschichte des Kampfs (Würfe der Begleiter) */
+  storyId: string;
   /** aufgeklappte Zeile der Reihenfolge wieder zuklappen */
   onCollapse?: () => void;
 }
 
-export function CombatantCard({ c, active, manage, onUpdate, onHp, onRemove, onOpenCard, onRoll, onInspire, targeted, openConditions, onDeathSave, onTrack, planBox, onCollapse }: Props) {
+export function CombatantCard({ c, active, manage, onUpdate, onHp, onRemove, onOpenCard, onRoll, onInspire, targeted, openConditions, onDeathSave, onTrack, planBox, onCollapse, onCompanion, storyId }: Props) {
   const { t } = useTranslation();
   const location = useLocation();
   const [editing, setEditing] = useState(false);
@@ -64,6 +69,9 @@ export function CombatantCard({ c, active, manage, onUpdate, onHp, onRemove, onO
   // Monster und verbündete NPCs pflegt der DM selbst; Spielercharaktere kommen aus dem Bogen
   const isMonster = c.kind !== 'character';
   const isAlly = c.kind === 'ally';
+  // Begleiter: Werte aus dem Bogen, hier ändert man nur TP, Initiative und Zustände
+  const pet = c.companion ?? null;
+  const editable = isMonster && !pet;
   const down = c.status === 'down';
   // Gegner gelten bei 0 LP als besiegt, Spieler und Verbündete als bewusstlos
   const statusLabel = down && !(isMonster && !isAlly) ? t('combat.status.unconscious') : t(`combat.status.${c.status}`);
@@ -93,7 +101,12 @@ export function CombatantCard({ c, active, manage, onUpdate, onHp, onRemove, onO
             )}
             {c.name}
           </h3>
-          {isAlly && <span className="badge mt-0.5 bg-sky-100 text-sky-900 dark:bg-sky-950 dark:text-sky-200">{t('combat.allyBadge')}</span>}
+          {isAlly && (
+            <span className="badge mt-0.5 bg-sky-100 text-sky-900 dark:bg-sky-950 dark:text-sky-200">
+              {pet && <PawPrint className="mr-1 inline h-3.5 w-3.5" />}
+              {pet ? t('companions.combat.of', { kind: t(`companions.kinds.${pet.kind}`), name: pet.master }) : t('combat.allyBadge')}
+            </span>
+          )}
           {onOpenCard && (
             <button type="button" className="mt-0.5 flex items-center gap-1 text-xs font-semibold text-red-800 underline decoration-dotted underline-offset-2 hover:decoration-solid dark:text-red-300" onClick={onOpenCard} aria-haspopup="dialog">
               <BookOpen className="h-3.5 w-3.5" />
@@ -179,7 +192,8 @@ export function CombatantCard({ c, active, manage, onUpdate, onHp, onRemove, onO
         </div>
       )}
 
-      {manage && isMonster && !editing && <HpControls onHp={onHp} />}
+      {(pet?.own || (manage && isMonster)) && !editing && <HpControls onHp={onHp} />}
+      {pet && <CompanionAttacks c={c} storyId={storyId} onDone={() => active && onTrack?.({ action: true })} />}
       {manage && isMonster && !editing && c.tactics && (
         <p className={`flex items-start gap-1.5 rounded-md px-2 py-1 text-sm ${active || (c.hpMax && (c.hpCurrent ?? 0) <= c.hpMax / 2) ? 'bg-amber-100 font-semibold text-amber-900 dark:bg-amber-900/40 dark:text-amber-200' : 'italic text-parchment-700 dark:text-parchment-400'}`} data-testid="tactics">
           <Brain className="mt-0.5 h-4 w-4 shrink-0" />
@@ -191,6 +205,7 @@ export function CombatantCard({ c, active, manage, onUpdate, onHp, onRemove, onO
       )}
       {active && <TurnTracker c={c} onTrack={onTrack} />}
       {planBox}
+      {!!c.companions?.length && onCompanion && <CompanionChips list={c.companions} onToggle={onCompanion} />}
       {manage && isMonster && !editing && c.legendary && <LegendaryPips c={c} onUpdate={onUpdate} />}
       {manage && isMonster && !editing && c.abilities.length > 0 && <AbilityPips c={c} onUpdate={onUpdate} />}
       {c.deathSaves && (c.hpCurrent ?? 1) <= 0 && <DeathSaves saves={c.deathSaves} canRoll={c.canDeathSave} manage={manage} onDeathSave={onDeathSave} />}
@@ -235,7 +250,7 @@ export function CombatantCard({ c, active, manage, onUpdate, onHp, onRemove, onO
               <ScrollText className="h-4 w-4" />
             </Link>
           )}
-          {isMonster && (
+          {editable && (
             <>
               <button
                 type="button"

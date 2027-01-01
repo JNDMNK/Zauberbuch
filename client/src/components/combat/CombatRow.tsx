@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ChevronDown, Handshake, ScrollText, Shield, Skull, UserRound, VenetianMask } from 'lucide-react';
+import { ChevronDown, Handshake, PawPrint, ScrollText, Shield, Skull, UserRound, VenetianMask } from 'lucide-react';
 import type { CombatantDto } from '@zauberbuch/shared';
 import { Face } from '../Face';
 import { BAR_CLS, InitiativeBadge } from './CombatantCard';
@@ -19,7 +19,7 @@ export function CombatRow({ c, targeted, onOpen, onInitiative }: { c: CombatantD
   const ally = c.kind === 'ally';
   const down = c.status === 'down';
   const defeated = down && c.kind === 'monster';
-  const Icon = ally ? Handshake : character ? UserRound : Skull;
+  const Icon = c.companion ? PawPrint : ally ? Handshake : character ? UserRound : Skull;
   const more = c.conditions.length - MAX_CONDITIONS;
   return (
     <article

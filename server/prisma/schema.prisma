@@ -176,6 +176,8 @@ model Character {
   updatedAt      DateTime           @updatedAt
   user           User               @relation(fields: [userId], references: [id], onDelete: Cascade)
   combatants     Combatant[]
+  /// Begleiter dieses Charakters in Kämpfen
+  companions     Combatant[]        @relation("CombatantMaster")
   /**
    * Zuordnung zu einer Geschichte (Besitzer wird dabei Mitspieler); grenzt die Auswahl im Kampf ein
    */
@@ -418,6 +420,11 @@ model Combatant {
   kind            String // character | monster | ally (verbündeter NSC)
   characterId     String?
   character       Character?       @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  /// Begleiter eines Charakters (kind = ally): RK und TP kommen live aus dessen Bogen, der Besitzer steuert ihn
+  masterId        String?
+  master          Character?       @relation("CombatantMaster", fields: [masterId], references: [id], onDelete: Cascade)
+  /// Kennung des Begleiters im Bogen (SheetCompanion.rid)
+  companionRid    String           @default("")
   name            String           @default("")
   initiative      Int?
   ac              Int?
@@ -474,6 +481,7 @@ model Combatant {
 
   @@index([encounterId])
   @@index([characterId])
+  @@index([masterId])
 }
 
 /**

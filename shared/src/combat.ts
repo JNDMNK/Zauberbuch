@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { DAMAGE_TYPES, type DamageType } from './enums';
 import type { Advancement } from './lifestyle';
 import { damageDiceSchema } from './schemas';
+import type { BeastAttack, SheetCompanion } from './character';
 import { limitedAbilitiesSchema, type LimitedAbility } from './abilities';
 
 /**
@@ -330,7 +331,26 @@ export interface CombatantDto {
   tactics?: string | null;
   /** Bild aus Bogen, NPC-Verzeichnis oder Monster-Datenbank */
   portraitUrl?: string;
+  /** Begleiter eines Spielercharakters (kind = ally): Werte aus dessen Bogen */
+  companion?: CombatCompanionDto | null;
+  /** Spielercharakter: Begleiter im Bogen, die man holen oder wegschicken kann (nur Besitzer und DM, sonst leer) */
+  companions?: { rid: string; name: string; joined: boolean }[];
 }
+
+export interface CombatCompanionDto {
+  kind: SheetCompanion['kind'];
+  /** Name des Charakters, zu dem er gehört */
+  master: string;
+  /** gehört dem Betrachter */
+  own: boolean;
+  /** Initiative des Charakters in diesem Kampf (null = noch keine oder nicht dabei) */
+  masterInitiative: number | null;
+  /** Angriffe aus dem Bogen (nur Besitzer und DM, sonst leer) */
+  attacks: BeastAttack[];
+}
+
+/** Begleiter holen oder wegschicken */
+export const companionJoinSchema = z.object({ joined: z.boolean() });
 
 export interface EncounterSummaryDto {
   id: string;
@@ -358,13 +378,17 @@ export interface EncounterDto extends EncounterSummaryDto {
 
 /**
  * Zugreihenfolge: höchste Initiative zuerst, ohne Initiative ans Ende, bei Gleichstand alphabetisch.
+ * Ein Begleiter mit derselben Initiative wie sein Charakter folgt direkt auf ihn.
  * (Gleiche Reihenfolge wie die Sortierung „Initiative“ in der Ansicht.)
  */
-export function compareByInitiative(a: Pick<CombatantDto, 'initiative' | 'name'>, b: Pick<CombatantDto, 'initiative' | 'name'>) {
+type InOrder = Pick<CombatantDto, 'initiative' | 'name'> & { companion?: Pick<CombatCompanionDto, 'master' | 'masterInitiative'> | null };
+export function compareByInitiative(a: InOrder, b: InOrder) {
   const ai = a.initiative ?? Number.NEGATIVE_INFINITY;
   const bi = b.initiative ?? Number.NEGATIVE_INFINITY;
   if (ai !== bi) return bi - ai;
-  return a.name.localeCompare(b.name, 'de', { numeric: true, sensitivity: 'base' });
+  const follows = (c: InOrder) => !!c.companion && c.initiative !== null && c.companion.masterInitiative === c.initiative;
+  const place = (c: InOrder) => (follows(c) ? c.companion!.master : c.name);
+  return compareByName({ name: place(a) }, { name: place(b) }) || Number(follows(a)) - Number(follows(b)) || compareByName(a, b);
 }
 
 export function compareByName(a: Pick<CombatantDto, 'name'>, b: Pick<CombatantDto, 'name'>) {

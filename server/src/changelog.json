@@ -1,6 +1,6 @@
 [
   {
-    "version": "2.25.0",
+    "version": "2.26.0",
     "date": "2027-01-01",
     "de": [
       "Monster bekommen in der Monster-Datenbank ein Bild, Figuren auf der Karte tragen es",
@@ -11,6 +11,20 @@
       "Monsters can have a picture in the monster database, shown on their map tokens",
       "Tokens and combatants can be linked to an NPC and then show that NPC's picture",
       "Pictures of characters, monsters and NPCs also in the combat list and on the TV"
+    ]
+  },
+  {
+    "version": "2.25.0",
+    "date": "2027-01-01",
+    "de": [
+      "Begleiter kämpfen mit: eigene Figur, eigene Initiative, der Spieler steuert sie selbst",
+      "Schalter „Kämpft mit“ im Bogen; im Kampf lassen sich Begleiter holen und wegschicken",
+      "Lebenspunkte der Begleiter werden direkt im Bogen geführt"
+    ],
+    "en": [
+      "Companions join fights: own token, own initiative, controlled by their player",
+      "“Fights along” switch on the sheet; bring companions in or send them away mid-fight",
+      "Companion hit points are kept right on the sheet"
     ]
   },
   {

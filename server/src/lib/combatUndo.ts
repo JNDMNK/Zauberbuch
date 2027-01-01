@@ -27,6 +27,21 @@ const SHEET_FIELDS: Record<string, { get: (s: CharacterSheet) => unknown; set: (
   xp: { get: (s) => s.identity.xp, set: (s, v) => (s.identity.xp = v), num: () => Infinity },
 };
 
+/** dazu die TP jedes Begleiters im Bogen („companion:<rid>“) */
+const sheetKeys = (s: CharacterSheet) => [...Object.keys(SHEET_FIELDS), ...s.companions.map((c) => `companion:${c.rid}`)];
+function sheetField(key: string): (typeof SHEET_FIELDS)[string] | undefined {
+  if (!key.startsWith('companion:')) return SHEET_FIELDS[key];
+  const row = (s: CharacterSheet) => s.companions.find((c) => `companion:${c.rid}` === key);
+  return {
+    get: (s) => row(s)?.hpCurrent ?? null,
+    set: (s, v) => {
+      const c = row(s);
+      if (c && typeof v === 'number') c.hpCurrent = v;
+    },
+    num: (s) => row(s)?.hpMax ?? 0,
+  };
+}
+
 type Change = [before: unknown, after: unknown];
 type Changes = Record<string, Change>;
 interface Diff {
@@ -65,19 +80,20 @@ const parseTokens = (raw: string): MapToken[] => {
 async function snapshot(encounterId: string) {
   const e = await prisma.encounter.findUnique({
     where: { id: encounterId },
-    include: { combatants: { include: { character: { select: { id: true, data: true } } } }, logs: { select: { id: true } }, map: { select: { tokens: true } } },
+    include: { combatants: { include: { character: { select: { id: true, data: true } }, master: { select: { id: true, data: true } } } }, logs: { select: { id: true } }, map: { select: { tokens: true } } },
   });
   if (!e) return null;
   const rolls = await prisma.rollRequest.findMany({ where: { storyId: e.storyId, purpose: `concentration:${e.id}` }, select: { id: true, entries: true } });
   const sheets = new Map<string, Record<string, unknown>>();
   for (const c of e.combatants) {
-    if (!c.character) continue;
-    const s = parseSheet(c.character.data);
-    sheets.set(c.character.id, Object.fromEntries(Object.entries(SHEET_FIELDS).map(([k, f]) => [k, structuredClone(f.get(s))])));
+    const owner = c.character ?? c.master;
+    if (!owner || sheets.has(owner.id)) continue;
+    const s = parseSheet(owner.data);
+    sheets.set(owner.id, Object.fromEntries(sheetKeys(s).map((k) => [k, structuredClone(sheetField(k)!.get(s))])));
   }
   return {
     encounter: Object.fromEntries(ENCOUNTER_FIELDS.map((k) => [k, e[k]])) as Record<string, unknown>,
-    combatants: new Map(e.combatants.map(({ character, ...c }) => (void character, [c.id, c as Combatant]))),
+    combatants: new Map(e.combatants.map(({ character, master, ...c }) => (void character, void master, [c.id, c as Combatant]))),
     sheets,
     logs: new Set(e.logs.map((l) => l.id)),
     rolls: new Map(rolls.map((r) => [r.id, r.entries])),
@@ -181,12 +197,12 @@ export async function undoLast(encounterId: string, undoId: string): Promise<voi
     const present = new Map(e.combatants.map((c) => [c.id, c as unknown as Record<string, unknown>]));
 
     // Hinzugefügte entfernen, Entfernte mit ihrer alten Kennung wiederherstellen (Verweise nur, solange es das Ziel noch gibt)
-    const characterIds = d.removed.flatMap((c) => (c.characterId ? [c.characterId] : []));
+    const characterIds = d.removed.flatMap((c) => [c.characterId, c.masterId].filter((x) => !!x) as string[]);
     const templateIds = d.removed.flatMap((c) => (c.templateId ? [c.templateId] : []));
     const characters = new Set((await prisma.character.findMany({ where: { id: { in: characterIds } }, select: { id: true } })).map((c) => c.id));
     const templates = new Set((await prisma.monsterTemplate.findMany({ where: { id: { in: templateIds } }, select: { id: true } })).map((t) => t.id));
     const again = d.removed
-      .filter((c) => !present.has(c.id) && (!c.characterId || characters.has(c.characterId)))
+      .filter((c) => !present.has(c.id) && (!c.characterId || characters.has(c.characterId)) && (!c.masterId || characters.has(c.masterId)))
       .map((c) => ({ ...c, templateId: c.templateId && templates.has(c.templateId) ? c.templateId : null }));
 
     // Konzentration, die erst der angeforderte Wurf beendet hat, gehört zur zurückgenommenen Aktion
@@ -213,7 +229,7 @@ export async function undoLast(encounterId: string, undoId: string): Promise<voi
         if (!ch) continue;
         const sheet = parseSheet(ch.data);
         for (const [k, change] of Object.entries(changes)) {
-          const f = SHEET_FIELDS[k];
+          const f = sheetField(k);
           if (f) f.set(sheet, reverted(f.get(sheet), change, f.num ? f.num(sheet) : null) as never);
         }
         await tx.character.update({ where: { id }, data: { data: JSON.stringify(sheet) } });
