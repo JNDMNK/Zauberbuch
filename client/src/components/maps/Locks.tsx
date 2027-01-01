@@ -238,7 +238,7 @@ export function DoorTry({ map, door, onChange, onClose }: DoorProps) {
   const [own, setOwn] = useState('');
   const [busy, setBusy] = useState(false);
   const [missed, setMissed] = useState<number | null>(null);
-  const spots = map.tokens.filter((x) => x.mine).map((x) => `${x.x},${x.y}`).join();
+  const spots = map.tokens.filter((x) => x.mine && !x.companion).map((x) => `${x.x},${x.y}`).join();
   const load = useCallback(() => api.doorLock(map.id, door.id).then(setView, (err) => (toast.error(errorMessage(t, err)), onClose())), [map.id, door.id]); // eslint-disable-line react-hooks/exhaustive-deps
   // neu laden, wenn die eigene Figur herantritt oder der DM etwas am Schloss ändert
   useEffect(() => void load(), [load, spots, map.updatedAt]);

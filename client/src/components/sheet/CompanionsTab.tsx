@@ -22,7 +22,7 @@ import {
 } from '@zauberbuch/shared';
 import { useToast } from '../../context/ToastContext';
 import { BeastAttackButton } from './AttackRoll';
-import { Box, NF, TF } from './fields';
+import { Box, CheckField, NF, TF } from './fields';
 import { useSheet, type Path } from './SheetContext';
 
 const lang = (l: string) => (l.startsWith('en') ? 'en' : 'de');
@@ -237,6 +237,10 @@ function CompanionCard({ index, c }: { index: number; c: SheetCompanion }) {
         ))}
       </div>
       <AttackList base={p('attacks')} attacks={c.attacks} owner={c.name || t(`companions.kinds.${c.kind}`)} />
+      <div>
+        <CheckField path={p('fights')} label={t('companions.combat.fights')} />
+        <p className="text-xs text-parchment-700 dark:text-parchment-400">{t('companions.combat.fightsHint')}</p>
+      </div>
       <TF path={p('notes')} placeholder={t('companions.notes')} maxLength={1000} inputClassName="!text-sm italic" />
     </section>
   );
@@ -253,7 +257,7 @@ export function CompanionsTab() {
     const b = srdBeast(template);
     const c: SheetCompanion = b
       ? companionFromBeast(b, kind, i18n.language)
-      : { name: '', kind, beast: null, ac: 10, hpMax: 1, hpCurrent: 1, speed: '', abilities: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 }, attacks: [], notes: '' };
+      : { name: '', kind, beast: null, ac: 10, hpMax: 1, hpCurrent: 1, speed: '', abilities: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 }, attacks: [], notes: '', fights: false };
     set(['companions'], [...sheet.companions, c]);
     setTemplate('');
   };

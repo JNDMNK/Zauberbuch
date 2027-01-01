@@ -390,9 +390,9 @@ export function EncounterPage() {
   const manage = enc.canManage;
   const current = enc.combatants.find((c) => c.id === enc.turnCombatantId) ?? null;
   const missingInitiative = enc.combatants.filter((c) => c.initiative === null).length;
-  const pcsMissing = enc.combatants.filter((c) => c.kind === 'character' && c.initiative === null).length;
+  const pcsMissing = enc.combatants.filter((c) => (c.kind === 'character' || c.companion) && c.initiative === null).length;
   const requestInitiative = () => act(() => api.initiativeRequest(enc.id)).then(() => toast.success(t('initiativeRequest.sent', { count: pcsMissing })));
-  const npcs = enc.combatants.filter((c) => c.kind !== 'character');
+  const npcs = enc.combatants.filter((c) => c.kind !== 'character' && !c.companion);
   const npcsMissing = npcs.filter((c) => c.initiative === null).length;
 
   const hiddenCount = npcs.filter((c) => c.hidden).length;
@@ -444,6 +444,8 @@ export function EncounterPage() {
       onTrack={c.canTrack ? (input) => void act(() => api.turnState(c.id, input)) : undefined}
       planBox={!enc.ended && (c.canPlan || c.plan) ? <TurnPlanBox enc={enc} c={c} onChange={setEnc} /> : undefined}
       onRemove={() => setConfirm({ kind: 'combatant', c })}
+      storyId={enc.storyId}
+      onCompanion={enc.ended ? undefined : (rid, joined) => void act(() => api.combatCompanion(c.id, rid, joined))}
       onRoll={manage && c.kind !== 'character' ? monsterRoll(c.name) : undefined}
       onInspire={
         manage && c.kind === 'character' && c.characterId

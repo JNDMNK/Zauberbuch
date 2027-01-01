@@ -34,6 +34,7 @@ import { prisma } from '../lib/prisma';
 import { moveToTrash } from '../lib/trash';
 import { publishToStory, publishToUsers } from '../lib/events';
 import { logCombat, logHpChange } from '../lib/combatLog';
+import { logCompanionHp } from '../lib/companions';
 import { wikiGodNames, wikiLanguageNames } from './wiki';
 import { validate } from '../lib/validate';
 import { notifyUsers } from '../lib/notifications';
@@ -485,6 +486,7 @@ charactersRouter.put('/:id', async (req, res) => {
     // Offene Bögen (Besitzer, Mitbearbeiter, eigene andere Geräte) übernehmen die Änderung
     publishToUsers(editorsOf(c), { type: 'character', characterId: c.id, updatedAt: updated.updatedAt.toISOString() });
     // TP & Co. erscheinen live in laufenden Kämpfen
+    await logCompanionHp(c.id, stored, data);
     const fighting = await prisma.combatant.findFirst({ where: { characterId: c.id, encounter: { ended: false } }, select: { encounterId: true, encounter: { select: { storyId: true, round: true } } } });
     if (fighting) {
       // Kampf-Protokoll: Schaden/Heilung aus dem Bogen
