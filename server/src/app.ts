@@ -48,6 +48,7 @@ import { gameNightsRouter } from './routes/gameNights';
 import { partyRouter } from './routes/party';
 import { calendarRouter } from './routes/calendar';
 import { mapsRouter } from './routes/maps';
+import { mapDrawingsRouter } from './routes/mapDrawings';
 import { containersRouter } from './routes/containers';
 import { npcsRouter } from './routes/npcs';
 import { relationsRouter } from './routes/relations';
@@ -164,6 +165,7 @@ export function createApp(options: { accessLog?: boolean } = {}) {
   api.use('/keys', keysRouter);
   api.use('/party', partyRouter);
   api.use('/calendar', calendarRouter);
+  api.use('/map-drawings', mapDrawingsRouter);
   api.use('/maps', mapsRouter);
   api.use('/map-objects', mapObjectsRouter);
   api.use('/map-rooms', mapRoomsRouter);

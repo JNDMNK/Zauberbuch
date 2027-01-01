@@ -835,7 +835,7 @@ großem Bild.
 
 ### Karten mit Nebel des Krieges
 
-**Werkzeugleiste (eine Zeile):** links **Ansehen, Ping, Messen, Schablone, Sichtlinie, Notiz-Nadel** (für alle); die DM-Werkzeuge liegen im
+**Werkzeugleiste (eine Zeile):** links **Ansehen, Ping, Zeichnen, Messen, Schablone, Sichtlinie, Notiz-Nadel** (für alle); die DM-Werkzeuge liegen im
 Dropdown – unter Infotafel → Karten **„Bearbeiten“** (Aufdecken, Verdecken, Markierung, Figur, Mauern & Türen, Raster
 anpassen und mehr), in der Kampfhilfe nur **„Nebel & Markierung“** (Aufdecken, Verdecken, Markierung; Raster, Mauern und freie
 Figuren richtet man in der Vorbereitung ein). Rechts Zoom und **„Ganze Karte“**, **„Zeigen“** (Den Spielern zeigen,
@@ -848,7 +848,7 @@ Zusatzoptionen (Pinsel, Mauer-Art, Schablonen-Form) erscheinen nur beim gewählt
 in der Kampfhilfe schwebt die Leiste über der Karte (auf dem Handy steht sie darüber). Auf schmalen Bildschirmen zeigen
 Werkzeuge und Menüs nur Symbole (Beschriftung als Tooltip), damit nichts über den Rand ragt. Die **Namen der Figuren**
 stehen auf dem Handy nur bei der eigenen Figur, der Figur am Zug und dem gewählten Ziel; jede andere zeigt ihren Namen
-(samt Abstand) für 3 Sekunden, wenn man sie antippt – so überlappen die Schilder auf kleinen Karten nicht. **Tastenkürzel:** V Ansehen · P Ping · M Messen · T Schablone · S Sichtlinie;
+(samt Abstand) für 3 Sekunden, wenn man sie antippt – so überlappen die Schilder auf kleinen Karten nicht. **Tastenkürzel:** V Ansehen · P Ping · D Zeichnen · M Messen · T Schablone · S Sichtlinie;
 DM: A Aufdecken · H Verdecken · N Markierung, in der Vorbereitung zusätzlich F Figur · W Mauern · Q Brief · B Behälter · R Raster.
 
 Die offene Karte steht in der Adresse: Nach dem Neuladen und nach einem Wechsel in einen anderen Bereich ist sie wieder da.
@@ -1082,6 +1082,14 @@ Bogens); fremde Figuren sind für sie fest. Figuren im Nebel sehen Spieler nicht
 
 **Ping:** Mit dem Werkzeug **„Ping“** (für alle) klickt man auf eine Stelle – bei allen, die die Karte offen haben,
 pulsiert dort kurz ein Ring mit dem eigenen Namen. Auf nicht freigegebenen Karten sehen nur DMs den Ping.
+
+**Gemeinsam zeichnen:** Mit **„Zeichnen“** (Taste D, für alle) skizziert jeder Pfeile und Pläne auf die Karte: **Stift**
+für freie Linien oder **Pfeil** für gerade Pfeile, sechs Farben, dünn oder dick. Alle, die die Karte offen haben, und die
+Tisch-Anzeige sehen den Strich schon beim Ziehen, mit dem Namen daneben. Auf dem Handy zeichnet ein Finger, zwei zoomen.
+Die Zeichnung bleibt stehen, auch nach dem Neuladen, bis jemand sie entfernt: **„Rückgängig“** nimmt den eigenen letzten
+Strich zurück, Spieler wischen ihre eigenen weg, der DM mit **„Zeichnung wegwischen“** in der Ecke der Karte alles auf
+einmal. Auf nicht freigegebenen Karten sehen nur DMs die Zeichnung, nach der Freigabe alle. Gezeichnetes liegt über dem
+Nebel. Kopien einer Karte und der Geschichten-Export enthalten es nicht, Papierkorb und Gesamtsicherung schon.
 
 **Mauern, Türen und Fenster:** Mit **„Mauern & Türen“** zeichnet der DM die Wände der Karte nach – Grundlage für die
 Sichtberechnung. Arten: **Mauer** (Linienzug: Punkte nacheinander anklicken, Doppelklick/Rechtsklick/Esc beendet),
@@ -2573,6 +2581,7 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `POST /api/maps/:id/pins` · `PUT`/`DELETE /api/maps/:id/pins/:pinId` | Mitglied (Karte freigegeben) | Notiz-Nadeln `{ x, y, label, color, shared }`; ändern nur der Besitzer, löschen Besitzer oder DM (geteilte); `pins` im Karten-DTO enthält eigene und geteilte Nadeln |
 | `POST /api/maps/:id/templates` · `DELETE /api/maps/:id/templates[/:templateId]` · `POST /api/maps/:id/links/:linkId/travel` | Mitglied (Reise: DM) | Geteilte Schablonen `{ shape, size, ox, oy, tx, ty, label? }` (Spieler entfernen eigene, DM alle); Reise über einen Übergang `{ party, encounterId? }`. Übergänge `links`, Lichter `lights` und Gelände `terrain` (Bitfolge) ändert der DM über `PUT /api/maps/:id` |
 | `POST /api/combat/encounters/:id/save-request` · `…/save-request/roll` · `…/save-request/apply` · `DELETE …/save-request` · `POST /api/combat/combatants/:id/turn-state` | DM (Würfeln: Spieler für eigenen Charakter; Zug-Tracker: auch Besitzer) | Rettungswurf `{ ability, dc, label?, combatantIds }` → `saveRequest` im Kampf; würfeln `{ combatantId }`; anwenden `{ damage, halfOnSuccess }`. Zug-Tracker `{ action?, bonus?, reaction? }`, Bewegung zählt beim Figurenzug. `POST /api/combat/combatants/:id/hp` gilt jetzt auch für Spielercharaktere (DM). Legendäre Aktionen/Resistenzen über `PATCH /api/combat/combatants/:id` |
+| `GET`/`POST`/`DELETE /api/map-drawings/:mapId` · `POST /api/map-drawings/:mapId/live` · `DELETE /api/map-drawings/:mapId/strokes/:strokeId` | Mitglied | Zeichnungen auf einer Karte: Strich `{ id, color, thick?, arrow?, points: [x, y, …] }` (Anteile des Bildes, höchstens 500 Punkte, 300 Striche je Karte); `/live` zeigt einen entstehenden Strich, ohne zu speichern; `DELETE …?who=all\|mine` wischt alles (DM) oder die eigenen weg. Live-Ereignis `map_draw` |
 | `GET`/`POST /api/maps/stories/:storyId` · `PUT`/`DELETE /api/maps/:id` · `POST /api/maps/:id/present` | Mitglied (ändern: DM) | Karten: anlegen `{ name, imageUrl, cols, rows }` (Bild aus dem DM-Notizen-Upload), ändern `{ name?, shown?, fogEnabled?, fog?, fogPainted?, markers?, roofs? }` (Nebel als Base64-Bitfeld, `fogPainted` = mit dem Pinsel übermalte Felder, Markierungen `{ id, x, y, label, color, visible, note }`). Spieler erhalten nur freigegebene Karten und sichtbare Markierungen in aufgedeckten Bereichen ohne Notizen; `GET /api/maps/:id/image` liefert Spielern das Bild mit eingebranntem Nebel (JPEG), DMs das Original. Figuren `tokens: [{ id, x, y, label, color, characterId, visible }]` über `PUT /api/maps/:id`; `PUT /api/maps/:id/tokens/:tokenId` `{ x, y }` bewegt (DM oder Besitzer des Charakters); `POST /api/maps/:id/ping` `{ x, y }`; `PUT /api/maps/:id/grid` `{ cell, offsetX, offsetY, aspect }` kalibriert das Raster (Bildbreiten); Mauern `walls: [{ id, x1, y1, x2, y2, kind: wall\|door\|window, open, locked }]` über `PUT /api/maps/:id`, `PUT /api/maps/:id/doors/:wallId` `{ open, locked? }` öffnet Türen (Spieler: nur unverschlossene, sichtbare); `autoFog`, `lighting: bright\|dim\|dark` und Figuren-Felder `light`/`darkvision` (m) über `PUT /api/maps/:id` – die Antwort enthält `visible` (aktuell sichtbare Zellen; Spieler: eigene Figuren, DM: ganze Gruppe); Spieler erhalten `walls` nur im aufgedeckten Bereich. Kampfteilnehmer (`GET /api/combat/encounters/:id`) enthalten `speed` (m; Monster nur für den DM) |
 | `GET /api/quests/maps/:mapId/boards/:thingId` | DM; Spieler, wenn freigegeben und die eigene Figur höchstens 2 Felder entfernt steht | Verknüpftes schwarzes Brett einer selbst gebauten Karte mit seinen Zetteln lesen |
 | `POST /api/maps/:id/duplicate` | DM | Karte kopieren `{ name, loot }` (`loot` = Inhalt der Behälter mitnehmen, Standard ja), liefert die Kopie |

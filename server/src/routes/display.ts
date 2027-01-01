@@ -16,6 +16,7 @@ import { displayEncounterDto } from './combat';
 import { requestedWidth } from '../lib/imageSizes';
 import { sendSound } from './sounds';
 import { displayBoard } from './quests';
+import { strokesOf } from '../lib/mapStrokes';
 import { displayClocks, shrinkClocks } from './clocks';
 
 /**
@@ -208,6 +209,15 @@ displayRouter.get('/t/:token/maps/:mapId/image', async (req, res) => {
   res.setHeader('Content-Type', img.type);
   res.setHeader('Cache-Control', 'private, max-age=31536000, immutable');
   res.send(img.data);
+});
+
+/** Zeichnungen auf der gerade gezeigten Karte */
+displayRouter.get('/t/:token/maps/:mapId/drawings', async (req, res) => {
+  const story = await byToken(req);
+  const mapId = String(req.params.mapId);
+  if ((await shownMapId(story.id, stateOf(story))) !== mapId) throw notFound();
+  res.setHeader('Cache-Control', 'no-store');
+  res.json({ strokes: (await strokesOf(mapId)).map((s) => ({ ...s, userId: '' })) });
 });
 
 /** Lichtstimmung der gerade gezeigten Karte */
