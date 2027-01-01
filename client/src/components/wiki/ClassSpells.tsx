@@ -1,11 +1,11 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Link, useLocation, type Location } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { CLASSES, type SpellClass, type SpellDto } from '@zauberbuch/shared';
-import { api } from '../../lib/api';
+import { CLASSES, type SpellClass } from '@zauberbuch/shared';
 import { asLocale, resolveText } from '../../lib/spellText';
 import { Spinner } from '../ui';
 import { useActiveStory } from '../../hooks/useActiveStory';
+import { useClassSpells } from '../../hooks/useClassSpells';
 
 const lower = (s: string) => s.trim().toLocaleLowerCase('de');
 
@@ -41,30 +41,9 @@ export function useSpellClass(name: string): SpellClass | null {
 export function ClassSpells({ lists, wikiClassId, wrap }: { lists: SpellClass[]; wikiClassId?: string; wrap: (content: ReactNode) => ReactNode }) {
   const { t, i18n } = useTranslation();
   const location = useLocation();
-  const [spells, setSpells] = useState<SpellDto[] | null>(null);
   // Geschichten-Ansicht: nur Zauber aus den Quellen der aktiven Geschichte
   const { story, restricted, loading } = useActiveStory();
-  const storyId = restricted ? story?.id : undefined;
-
-  useEffect(() => {
-    if (loading) return;
-    if (!lists.length && !wikiClassId) return setSpells([]);
-    const ctrl = new AbortController();
-    (async () => {
-      const all: SpellDto[] = [];
-      for (let page = 1; ; page++) {
-        const params = new URLSearchParams({ sort: 'level', pageSize: '100', page: String(page) });
-        if (lists.length) params.set('class', lists.join(','));
-        if (wikiClassId) params.set('wikiClass', wikiClassId);
-        if (storyId) params.set('story', storyId);
-        const r = await api.spells(params, ctrl.signal);
-        all.push(...r.items);
-        if (page >= r.totalPages) break;
-      }
-      setSpells(all);
-    })().catch(() => setSpells((s) => s ?? []));
-    return () => ctrl.abort();
-  }, [lists.join(','), wikiClassId, storyId, loading]); // eslint-disable-line react-hooks/exhaustive-deps
+  const { spells } = useClassSpells({ lists, wikiClassId, storyId: restricted ? story?.id : undefined, enabled: !loading });
 
   if (!spells) return lists.length ? wrap(<Spinner />) : null;
   if (spells.length === 0) return lists.length ? wrap(<p className="text-sm italic text-parchment-700 dark:text-parchment-400">{t('wiki.class.noSpells')}</p>) : null;

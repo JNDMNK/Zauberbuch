@@ -2,12 +2,15 @@ import {
   ABILITIES,
   SKILL_KEYS,
   abilityModifier,
+  applySpellChoice,
   characterSheetSchema,
   type Ability,
   type CatalogItemDto,
   type CharacterSheet,
   type SheetItem,
   type SkillKey,
+  type SpellChoice,
+  type SpellChoiceRules,
   type SpellClass,
   type WikiEntryDto,
 } from '@zauberbuch/shared';
@@ -125,6 +128,8 @@ export interface WizardResult {
   spellClass: SpellClass | null;
   /** Zauberwirken der Klasse auf Stufe 1 (null = zaubert nicht) */
   caster: { ability: Ability | null; slots: number[] | null } | null;
+  /** Gewählte Zauber (null = keine Wahl auf Stufe 1) */
+  spells: { rules: SpellChoiceRules; choice: SpellChoice } | null;
   background: BackgroundEntry | null;
   /** Endgültige Attributswerte (inkl. Erhöhungen) */
   abilities: Record<Ability, number>;
@@ -218,6 +223,7 @@ export function buildSheet(r: WizardResult): CharacterSheet {
     sheet.spellcasting.className = cls.name;
     if (r.caster.ability) sheet.spellcasting.ability = r.caster.ability;
     if (r.caster.slots) sheet.spellcasting.slots = r.caster.slots.map((total) => ({ total, used: 0 }));
+    if (r.spells) sheet.spellcasting.spells = applySpellChoice([], r.spells.rules, r.spells.choice);
   }
   return characterSheetSchema.parse(sheet);
 }
