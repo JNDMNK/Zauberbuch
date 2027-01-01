@@ -5575,6 +5575,15 @@
     "damage": "Damage",
     "heal": "Heal",
     "hpAdjust": "Damage or healing for {{name}}",
+    "combat": {
+      "label": "Companions",
+      "call": "Bring {{name}} into the fight",
+      "dismiss": "Send {{name}} away",
+      "of": "{{kind}} of {{name}}",
+      "sameInitiative": "Same as {{name}} ({{value}})",
+      "fights": "Fights along",
+      "fightsHint": "Joins every fight together with your character, with its own token and initiative. During a fight you bring companions in or send them away on your character’s card."
+    },
     "srdNote": "Templates: beasts from the SRD 5.1. All values can be edited.",
     "wildShape": {
       "title": "Wild Shape",

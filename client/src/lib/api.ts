@@ -427,7 +427,9 @@ export const api = {
   saveRequest: (encId: string, input: { ability: string; dc: number; label?: string; combatantIds: string[]; damage?: string; halfOnSuccess?: boolean; autoApply?: boolean }) => request<{ encounter: EncounterDto }>('POST', `/api/combat/encounters/${encId}/save-request`, input),
   rollSave: (encId: string, combatantId: string, total?: number) => request<{ encounter: EncounterDto }>('POST', `/api/combat/encounters/${encId}/save-request/roll`, { combatantId, total }),
   initiativeRequest: (encId: string) => request<{ encounter: EncounterDto; notices: CombatNotice[]; requested: number }>('POST', `/api/combat/encounters/${encId}/initiative-request`),
-  initiativeRoll: (combatantId: string, total?: number) => request<{ encounter: EncounterDto }>('POST', `/api/combat/combatants/${combatantId}/initiative-roll`, { total }),
+  /** how = selbst gewürfelter Wert, 'master' = Initiative des eigenen Charakters (Begleiter), sonst würfelt der Server */
+  initiativeRoll: (combatantId: string, how?: number | 'master') => request<{ encounter: EncounterDto }>('POST', `/api/combat/combatants/${combatantId}/initiative-roll`, how === 'master' ? { withMaster: true } : { total: how }),
+  combatCompanion: (heroId: string, rid: string, joined: boolean) => request<{ encounter: EncounterDto; notices?: CombatNotice[] }>('PUT', `/api/combat/combatants/${heroId}/companions/${encodeURIComponent(rid)}`, { joined }),
   giveTargets: (characterId: string) => request<{ targets: { id: string; name: string; player: string }[] }>('GET', `/api/characters/${characterId}/give-targets`),
   giveItem: (characterId: string, input: { index: number; name: string; qty: number; toCharacterId: string; note?: string }) => request<{ character: CharacterDto; given: { item: string; qty: number; to: string } }>('POST', `/api/characters/${characterId}/give`, input),
   series: (storyId: string) => request<{ series: SeriesDto[]; canManage: boolean }>('GET', `/api/series/stories/${storyId}`),

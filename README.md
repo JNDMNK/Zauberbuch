@@ -288,6 +288,9 @@ Der Reiter **Begleiter** im Charakterbogen führt Tiergefährten, Vertraute, Rei
 Werten (RK, LP, Bewegung, Attribute, Angriffe mit Würfel-Knopf). Als Vorlage stehen Tiere aus dem SRD 5.1 bereit
 (Wolf, Rabe, Eule, Reitpferd, Braunbär …); alle Werte lassen sich anpassen.
 
+Mit **„Kämpft mit“** betritt ein Begleiter jeden Kampf zusammen mit seinem Charakter, siehe
+[Begleiter im Kampf](#begleiter-im-kampf).
+
 Druiden sehen dort zusätzlich die **Tiergestalt**: Die Auswahl zeigt nur Tiere, die zur Stufe passen (Stufe 2 bis
 HG 1/4 ohne Fliegen/Schwimmen, Stufe 4 bis HG 1/2 ohne Fliegen, ab Stufe 8 HG 1; Zirkel des Mondes höher). „Verwandeln“
 verbraucht eine Anwendung der Ressource „Tiergestalt“ und übernimmt RK, LP, STÄ/GES/KON und Angriffe der Gestalt.
@@ -1766,6 +1769,22 @@ Spielabend die Anwesenden), gibt die Karte frei und fordert die Spieler zur Init
 Läuft auf der Karte schon ein Kampf, holt **„Dazuholen“** die Monster dort hinein, auch direkt aus der Kampfhilfe. Türen trennen Räume, auch
 offene; im Freien gehören Monster zusammen, die höchstens sechs Felder auseinander stehen. „Rückgängig“ oder das Löschen eines
 laufenden Kampfs stellt die Monster zurück in ihren Raum. Ist ein Monster aus der Datenbank gelöscht, meldet das die App.
+
+### Begleiter im Kampf
+
+Tiergefährten, Vertraute, Reittiere und Beschworenes haben im Kampf eine **eigene Karte, eine eigene Figur und einen Platz in
+der Initiative**. Der Spieler steuert sie selbst, der DM kann jederzeit eingreifen.
+
+- **Dabei sein:** Begleiter mit **„Kämpft mit“** (Reiter „Begleiter“ im Bogen) kommen mit ihrem Charakter in den Kampf. Im
+  laufenden Kampf holt der Spieler oder der DM sie auf der **Karte des Charakters** dazu oder schickt sie weg. Verlässt der
+  Charakter den Kampf, gehen sie mit.
+- **Initiative:** Der Spieler würfelt für den Begleiter (W20 + GES) oder übernimmt mit **„Wie …“** die seines Charakters. Dann ist der
+  Begleiter direkt nach ihm dran. „Monster-Initiative würfeln“ lässt Begleiter aus.
+- **Am Zug:** Der Spieler bekommt den Zug-Hinweis, hakt Aktion, Bonusaktion und Reaktion ab, würfelt die Angriffe aus dem Bogen
+  und trägt Schaden und Heilung ein. Angeforderte Rettungswürfe würfelt er mit dem Attribut des Begleiters.
+- **Werte** kommen live aus dem Bogen, und die LP landen wieder dort. Mitspieler sehen RK und LP, aber keine Angriffe.
+- **Karte:** Die grüne Figur steht neben dem Charakter, der Spieler zieht sie selbst. Beim automatischen Nebel sieht er auch, was
+  der Begleiter sieht; das gilt danach für die Gruppe als erkundet. Türen mit Schloss, Hebel, Bretter und Briefe bedient nur der Charakter.
 
 ### Karte im Kampf
 
