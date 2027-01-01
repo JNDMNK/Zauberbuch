@@ -16,13 +16,17 @@ test('Kampf: Schaden über die Karte, Zugwechsel mit Ansage beim Spieler', async
   const e2 = (await call(page.request, 'POST', `/api/combat/encounters/${enc.id}/monsters`, { name: 'Ork', count: 1, hpMax: 15, ac: 13 })).encounter;
   for (const c of e2.combatants) await call(page.request, 'PATCH', `/api/combat/combatants/${c.id}`, { initiative: c.kind === 'character' ? 5 : 15 });
 
-  await page.goto(`/combat/${enc.id}`);
+  // gleich die endgültige Adresse: /combat/… leitet den DM um und klappt eine schon geöffnete Zeile wieder zu
+  await page.goto(`/dm/${story.id}/combat/${enc.id}`);
   const ork = await openRow(page, 'Ork');
   await ork.getByPlaceholder('Wert').fill('6');
   await ork.getByRole('button', { name: 'Schaden' }).click();
   await expect(ork.getByRole('meter')).toHaveAttribute('aria-valuenow', '9');
 
+  // erst wenn die Live-Verbindung steht, kommt der Zugwechsel an
+  const live = pp.waitForResponse((r) => r.url().endsWith('/api/events'));
   await pp.goto('/characters');
+  await live;
   await page.getByRole('button', { name: 'Kampf starten' }).first().click(); // Ork ist dran, Sam als Nächstes
   await expect(pp.getByTestId('turn-alert-next')).toBeVisible();
   await page.getByRole('button', { name: 'Nächster Zug' }).first().click();

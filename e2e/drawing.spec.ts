@@ -16,15 +16,19 @@ async function drag(p: Page, pts: [number, number][], hold?: () => Promise<void>
   await p.mouse.up();
 }
 
-test('Gemeinsam zeichnen: live bei DM, Spieler und Fernseher, der DM wischt alles weg', async ({ page, browser }) => {
-  const shot = (p: Page, name: string) => (process.env.SHOTS ? p.screenshot({ path: `${process.env.SHOTS}/${name}.png` }) : undefined);
+/** Geschichte mit Spieler und freigegebener Karte; eine Figur steht genau dort, wo gezeichnet wird */
+async function sharedMap(page: Page) {
   await login(page, ADMIN.username, ADMIN.password);
   const { story, player, password } = await storyWithPlayer(page, unique('Skizze'));
   const { url } = await call(page.request, 'POST', `/api/dm-notes/stories/${story.id}/images`, { image: await mapImage(page) });
   const { map } = await call<{ map: StoryMapDto }>(page.request, 'POST', `/api/maps/stories/${story.id}`, { name: 'Gruft', imageUrl: url, cols: 15, rows: 10 });
-  // eine Figur genau dort, wo gezeichnet wird: sie darf sich dabei nicht bewegen
-  const token = { id: 't1', x: 0.3, y: 0.35, label: 'Ork', color: 'red' };
-  await call(page.request, 'PUT', `/api/maps/${map.id}`, { shown: true, fogEnabled: false, tokens: [token], tvView: { mode: 'all' } });
+  await call(page.request, 'PUT', `/api/maps/${map.id}`, { shown: true, fogEnabled: false, tokens: [{ id: 't1', x: 0.3, y: 0.35, label: 'Ork', color: 'red' }], tvView: { mode: 'all' } });
+  return { story, player, password, map };
+}
+const shot = (p: Page, name: string) => (process.env.SHOTS ? p.screenshot({ path: `${process.env.SHOTS}/${name}.png` }) : undefined);
+
+test('Gemeinsam zeichnen: live bei DM, Spieler und Fernseher, der DM wischt alles weg', async ({ page, browser }) => {
+  const { story, player, password, map } = await sharedMap(page);
   const { path } = await call(page.request, 'POST', `/api/display/stories/${story.id}/token`);
   await call(page.request, 'PUT', `/api/display/stories/${story.id}/state`, { kind: 'map', id: map.id });
 
@@ -81,8 +85,10 @@ test('Gemeinsam zeichnen: live bei DM, Spieler und Fernseher, der DM wischt alle
   for (const p of [page, frodo, tv]) await expect(strokes(p)).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Zeichnung wegwischen' })).toHaveCount(0);
   expect(await saved()).toEqual([]);
+});
 
-  // Handy: ein Finger zeichnet, mit dem zweiten endet der Strich und es wird gezoomt
+test('Zeichnen am Handy: ein Finger zeichnet, zwei zoomen; der DM wischt es im Kampf weg', async ({ page, browser }) => {
+  const { story, player, password, map } = await sharedMap(page);
   const phone = await (await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })).newPage();
   await login(phone, player, password);
   await phone.goto(`/board/${story.id}?tab=maps&map=${map.id}`);
@@ -97,8 +103,9 @@ test('Gemeinsam zeichnen: live bei DM, Spieler und Fernseher, der DM wischt alle
   await touch('touchStart', [[0.2, 0.3]]);
   for (let n = 1; n <= 10; n++) await touch('touchMove', [[0.2 + n * 0.05, 0.3 + n * 0.03]]);
   await touch('touchEnd', []);
-  for (const p of [page, phone]) await expect(strokes(p)).toHaveCount(1);
+  await expect(strokes(phone)).toHaveCount(1);
   await shot(phone, 'handy');
+  // mit dem zweiten Finger endet der Strich und es wird gezoomt
   await touch('touchStart', [[0.4, 0.5]]);
   await touch('touchMove', [[0.45, 0.5]]);
   await touch('touchStart', [[0.45, 0.5], [0.6, 0.5]]);
@@ -111,7 +118,7 @@ test('Gemeinsam zeichnen: live bei DM, Spieler und Fernseher, der DM wischt alle
   // Kampfhilfe „Nur Karte“: auch dort wischt ein Klick alles weg
   const { encounter } = await call(page.request, 'POST', '/api/combat/encounters', { storyId: story.id, name: 'Überfall' });
   await call(page.request, 'PATCH', `/api/combat/encounters/${encounter.id}`, { mapId: map.id });
-  await page.goto(`/combat/${encounter.id}`);
+  await page.goto(`/dm/${story.id}/combat/${encounter.id}`);
   await page.getByRole('button', { name: 'Nur Karte' }).click();
   await expect(page.getByTestId('floating-toolbar')).toBeVisible();
   await expect(strokes(page)).toHaveCount(1);
