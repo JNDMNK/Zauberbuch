@@ -1,12 +1,15 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BedDouble, Coffee, Dices, Minus, Plus, Sparkles, Trash2 } from 'lucide-react';
-import { abilityModifier, formatModifier, hitDicePools, longRest, shortRest, suggestResources, type RestResult, type SheetResource } from '@zauberbuch/shared';
+import { BedDouble, Coffee, Dices, Plus, Sparkles, Trash2 } from 'lucide-react';
+import { abilityModifier, formatModifier, hitDicePools, localized, longRest, rechargeable, shortRest, suggestResources, type RestResult, type SheetResource } from '@zauberbuch/shared';
 import { api } from '../../lib/api';
+import { formatDice } from '../../lib/damage';
+import { asLocale } from '../../lib/spellText';
 import { useToast } from '../../context/ToastContext';
 import { Modal } from '../Modal';
 import { useSheet } from './SheetContext';
 import { Box } from './fields';
+import { Pips } from './Pips';
 
 /** Fairer Würfel 1..sides */
 function rollDie(sides: number) {
@@ -25,6 +28,7 @@ function useApplyRest() {
   return (r: RestResult, kind: 'short' | 'long') => {
     set(['combat'], r.sheet.combat);
     set(['resources'], r.sheet.resources);
+    set(['itemCharges'], r.sheet.itemCharges);
     set(['spellcasting', 'slots'], r.sheet.spellcasting.slots);
     set(['spellcasting', 'concentration'], r.sheet.spellcasting.concentration);
     const parts = [
@@ -33,6 +37,7 @@ function useApplyRest() {
       r.hitDiceRegained ? t('rest.summary.hdRegained', { count: r.hitDiceRegained }) : '',
       r.slotsRestored ? t('rest.summary.slots') : '',
       r.resourcesReset.length ? t('rest.summary.resources', { list: r.resourcesReset.join(', ') }) : '',
+      r.recharged.length ? t('rest.summary.charges', { list: r.recharged.map((x) => `${x.name} +${x.gained}`).join(', ') }) : '',
     ].filter(Boolean);
     toast.success(`${t(kind === 'short' ? 'rest.shortDone' : 'rest.longDone')}${parts.length ? ` – ${parts.join(' · ')}` : ''}`);
     // Effekte, die nur bis zur Rast halten
@@ -42,6 +47,21 @@ function useApplyRest() {
         () => toast.error(t('effects.restFailed')),
       );
   };
+}
+
+/** Magische Gegenstände des Bogens mit Ladungen, Namen in der Sprache der Oberfläche */
+function useChargedItems() {
+  const { items } = useSheet();
+  const { i18n } = useTranslation();
+  return (items.data?.items ?? []).map((i) => ({ ...i, name: localized(i.name, i.nameEn, i18n.language) }));
+}
+
+/** „Ladungen zurück: Stab des Feuers (1W6 + 1)“ für die Dialoge; null = keine */
+function useChargesLine(kind: 'short' | 'long') {
+  const { sheet } = useSheet();
+  const { t, i18n } = useTranslation();
+  const list = rechargeable(sheet, useChargedItems(), kind);
+  return list.length ? t('rest.willRecharge', { list: list.map((i) => (i.chargesRegain ? `${i.name} (${formatDice(i.chargesRegain, asLocale(i18n.language), t)})` : i.name)).join(', ') }) : null;
 }
 
 /** Knöpfe „Kurze Rast“ und „Lange Rast“ unter Trefferwürfeln und Todesrettungswürfen */
@@ -78,6 +98,8 @@ function ShortRestDialog({ onClose }: { onClose: () => void }) {
   const total = pools.reduce((n, p) => n + p.total, 0);
   const left = pools.reduce((n, p) => n + leftOf(p.die), 0);
   const mixed = pools.length > 1;
+  const charged = useChargedItems();
+  const charges = useChargesLine('short');
   const resets = sheet.resources.filter((r) => r.reset === 'short' && r.used > 0).map((r) => r.name);
   return (
     <Modal open onClose={onClose} title={t('rest.short')} size="max-w-md">
@@ -122,6 +144,7 @@ function ShortRestDialog({ onClose }: { onClose: () => void }) {
           </div>
         </div>
         <p className="text-sm text-parchment-700 dark:text-parchment-400">{resets.length ? t('rest.willReset', { list: resets.join(', ') }) : t('rest.nothingResets')}</p>
+        {charges && <p className="text-sm text-parchment-700 dark:text-parchment-400">{charges}</p>}
         <div className="flex justify-end gap-2">
           <button type="button" className="btn-secondary" onClick={onClose}>
             {t('common.cancel')}
@@ -130,7 +153,7 @@ function ShortRestDialog({ onClose }: { onClose: () => void }) {
             type="button"
             className="btn-primary"
             onClick={() => {
-              apply(shortRest(sheet, rolls), 'short');
+              apply(shortRest(sheet, rolls, { items: charged, die: rollDie }), 'short');
               onClose();
             }}
           >
@@ -147,6 +170,8 @@ function LongRestDialog({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
   const { sheet } = useSheet();
   const apply = useApplyRest();
+  const charged = useChargedItems();
+  const charges = useChargesLine('long');
   const preview = longRest(sheet);
   return (
     <Modal open onClose={onClose} title={t('rest.long')} size="max-w-md">
@@ -157,6 +182,7 @@ function LongRestDialog({ onClose }: { onClose: () => void }) {
           <li>{t('rest.longHd', { count: preview.hitDiceRegained })}</li>
           <li>{t('rest.longSlots')}</li>
           {preview.resourcesReset.length > 0 && <li>{t('rest.willReset', { list: preview.resourcesReset.join(', ') })}</li>}
+          {charges && <li>{charges}</li>}
         </ul>
         <div className="flex justify-end gap-2">
           <button type="button" className="btn-secondary" onClick={onClose}>
@@ -166,7 +192,7 @@ function LongRestDialog({ onClose }: { onClose: () => void }) {
             type="button"
             className="btn-primary"
             onClick={() => {
-              apply(preview, 'long');
+              apply(longRest(sheet, { items: charged, die: rollDie }), 'long');
               onClose();
             }}
           >
@@ -208,36 +234,7 @@ export function ResourcesBox() {
                 )}
               </div>
               <div className="flex items-center gap-2">
-                {r.max <= 12 ? (
-                  <div className="flex flex-wrap gap-1" role="group" aria-label={`${r.name}: ${left}/${r.max}`}>
-                    {Array.from({ length: r.max }, (_, k) => {
-                      const available = k < left;
-                      return (
-                        <button
-                          key={k}
-                          type="button"
-                          disabled={readOnly}
-                          onClick={() => update(i, { used: available ? r.max - k : r.max - k - 1 })}
-                          className={`h-5 w-5 rounded-full border-2 transition ${available ? 'border-parchment-800 bg-parchment-700 dark:border-parchment-300 dark:bg-parchment-400' : 'border-parchment-500 bg-transparent'}`}
-                          aria-label={t(available ? 'rest.useOne' : 'rest.regainOne')}
-                          title={t(available ? 'rest.useOne' : 'rest.regainOne')}
-                        />
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <div className="flex items-center gap-1">
-                    <button type="button" className="btn-icon h-7 w-7" disabled={readOnly || left <= 0} onClick={() => update(i, { used: r.used + 1 })} aria-label={t('rest.useOne')}>
-                      <Minus className="h-4 w-4" />
-                    </button>
-                    <span className="min-w-[4rem] text-center font-display text-lg font-bold tabular-nums">
-                      {left}/{r.max}
-                    </span>
-                    <button type="button" className="btn-icon h-7 w-7" disabled={readOnly || r.used <= 0} onClick={() => update(i, { used: r.used - 1 })} aria-label={t('rest.regainOne')}>
-                      <Plus className="h-4 w-4" />
-                    </button>
-                  </div>
-                )}
+                <Pips name={r.name} max={r.max} left={left} disabled={readOnly} onChange={(n) => update(i, { used: r.max - n })} />
                 <label className="ml-auto flex items-center gap-1 text-xs text-parchment-700 dark:text-parchment-400">
                   {t('rest.max')}
                   <input type="number" min={0} max={999} className="sheet-input !w-14 !py-0 text-center text-xs" value={r.max} disabled={readOnly} onChange={(e) => update(i, { max: Math.max(0, Math.min(999, Number(e.target.value) || 0)), used: Math.min(r.used, Math.max(0, Number(e.target.value) || 0)) })} />

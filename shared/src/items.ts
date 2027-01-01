@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { CHARGE_RESETS, MAX_CHARGES, chargesRegainSchema, healDiceSchema, type ChargeReset, type PotionRef } from './charges';
 
 /**
  * Magische Gegenstände je Geschichte: Admin, Moderator und die Dungeon Master der Geschichte legen sie an und geben
@@ -18,6 +19,13 @@ export const magicItemSchema = z.object({
   value: z.string().trim().max(40).optional().default(''),
   /** Einstimmung benötigt (nur dann im Bogen bei „Einstimmung“ wählbar) */
   attunement: z.boolean().optional().default(false),
+  /** Ladungen, z. B. 7 bei einem Zauberstab (0 = hat keine) */
+  charges: z.number().int().min(0).max(MAX_CHARGES).optional().default(0),
+  /** So viele kommen bei der Rast zurück: „1W6+1“, „1“ oder leer = alle */
+  chargesRegain: chargesRegainSchema.optional().default(''),
+  chargesReset: z.enum(CHARGE_RESETS).optional().default('long'),
+  /** Heiltrank: Würfel der Heilung, z. B. „8W4+8“ (leer = lässt sich nicht trinken) */
+  healDice: healDiceSchema.optional().default(''),
   /** Quelle (Buch) */
   sourceId: z.string().min(1).max(64).nullable().optional().default(null),
   /** Was Spieler sehen, bis der DM den Gegenstand aufdeckt, z. B. „verzierter Ring“ (leer = von Anfang an bekannt) */
@@ -29,6 +37,9 @@ export const magicItemSchema = z.object({
   storyId: z.string().min(1).max(64).nullable().optional().default(null),
   holderIds: z.array(z.string().min(1).max(64)).max(50).optional().default([]),
 });
+
+/** Heiltrank trinken: verschwindet aus dem Bogen */
+export const itemConsumeSchema = z.object({ characterId: z.string().min(1).max(64) });
 
 /** Besitzer eines Gegenstands innerhalb einer Geschichte neu setzen */
 export const itemHoldersSchema = z.object({
@@ -66,6 +77,12 @@ export interface MagicItemDto {
   value: string;
   /** Einstimmung benötigt */
   attunement: boolean;
+  /** Ladungen (0 = keine); verbrauchte stehen im Bogen (itemCharges) */
+  charges: number;
+  chargesRegain: string;
+  chargesReset: ChargeReset;
+  /** Würfel der Heilung beim Trinken ('' = kein Heiltrank) */
+  healDice: string;
   /** Quelle (Buch) */
   sourceId: string | null;
   /** Den Spielern der betrachteten Geschichte noch unbekannt */
@@ -86,6 +103,8 @@ export interface MagicItemDto {
 /** Gegenstände eines Charakterbogens inkl. möglicher Empfänger zum Weitergeben */
 export interface CharacterItemsDto {
   items: MagicItemDto[];
+  /** Heiltränke aus der Datenbank, die dem Namen nach im Inventar dieses Bogens liegen */
+  potions: PotionRef[];
   /** Betrachter darf die Gegenstände dieses Bogens weitergeben (Besitzer oder Mitbearbeiter) */
   canTransfer: boolean;
   /** Geschichte, in der der Betrachter unbekannte Gegenstände aufdecken darf (DM), sonst null */

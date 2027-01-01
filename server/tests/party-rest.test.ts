@@ -38,7 +38,7 @@ describe('Lange Rast der ganzen Gruppe', () => {
     expect(r.status).toBe(200);
     expect(r.body.fight).toBe('Wetterspitze');
     expect(r.body.characters).toMatchObject([
-      { id: a, name: 'Frodo', player: 'frodo', hp: 7, hpMax: 30, hpGained: 23, hitDiceRegained: 2, slotsRestored: true, resourcesReset: ['Ki'], dead: false },
+      { id: a, name: 'Frodo', player: 'frodo', hp: 7, hpMax: 30, hpGained: 23, hitDiceRegained: 2, slotsRestored: true, resourcesReset: ['Ki'], recharged: [], dead: false },
       { name: 'Sam', dead: true },
     ]);
     expect((await sheet(frodo, a)).combat.hpCurrent).toBe(7);

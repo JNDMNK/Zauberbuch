@@ -3,10 +3,12 @@ import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { SourceSelect } from '../../components/sources/SourceFields';
 import { Pencil, Plus, Save, Search, Trash2 } from 'lucide-react';
-import type { ItemCharacterRef, ItemStoryDto, Locale, MagicItemDto } from '@zauberbuch/shared';
+import { CHARGE_RESETS, MAX_CHARGES, chargesRegainSchema, healDiceSchema, type ChargeReset, type ItemCharacterRef, type ItemStoryDto, type Locale, type MagicItemDto } from '@zauberbuch/shared';
 import { LangTabs } from '../../components/LangTabs';
 import { api } from '../../lib/api';
 import { errorMessage } from '../../lib/errors';
+import { formatDice } from '../../lib/damage';
+import { asLocale } from '../../lib/spellText';
 import { useToast } from '../../context/ToastContext';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { Modal } from '../../components/Modal';
@@ -281,10 +283,11 @@ function ItemDialog({
   storyId: string;
   storyName: string;
   onClose: () => void;
-  onSave: (input: { name: string; description: string; nameEn: string; descriptionEn: string; weight: number; value: string; attunement: boolean; sourceId: string | null; unknownName: string; unknownNameEn: string; unknownDescription: string; unknownDescriptionEn: string; holderIds: string[] }) => Promise<void>;
+  onSave: (input: { name: string; description: string; nameEn: string; descriptionEn: string; weight: number; value: string; attunement: boolean; charges: number; chargesRegain: string; chargesReset: ChargeReset; healDice: string; sourceId: string | null; unknownName: string; unknownNameEn: string; unknownDescription: string; unknownDescriptionEn: string; holderIds: string[] }) => Promise<void>;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const toast = useToast();
+  const diceText = (d: string | undefined) => (d ? formatDice(d, asLocale(i18n.language), t) : '');
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [en, setEn] = useState({ name: '', description: '' });
@@ -292,6 +295,10 @@ function ItemDialog({
   const [weight, setWeight] = useState('');
   const [value, setValue] = useState('');
   const [attunement, setAttunement] = useState(false);
+  const [charges, setCharges] = useState('');
+  const [regain, setRegain] = useState('');
+  const [reset, setReset] = useState<ChargeReset>('long');
+  const [heal, setHeal] = useState('');
   const [sourceId, setSourceId] = useState<string | null>(null);
   // was Spieler bis zum Aufdecken sehen
   const [hidden, setHidden] = useState(false);
@@ -307,6 +314,10 @@ function ItemDialog({
     setWeight(item?.weight ? String(item.weight).replace('.', ',') : '');
     setValue(item?.value ?? '');
     setAttunement(item?.attunement ?? false);
+    setCharges(item?.charges ? String(item.charges) : '');
+    setRegain(diceText(item?.chargesRegain));
+    setReset(item?.chargesReset ?? 'long');
+    setHeal(diceText(item?.healDice));
     setSourceId(item?.sourceId ?? null);
     setHidden(!!item?.unknownName);
     setSeen({ de: { name: item?.unknownName ?? '', description: item?.unknownDescription ?? '' }, en: { name: item?.unknownNameEn ?? '', description: item?.unknownDescriptionEn ?? '' } });
@@ -317,14 +328,18 @@ function ItemDialog({
   const parsedWeight = weight.trim() === '' ? 0 : Number(weight.trim().replace(',', '.'));
   const weightInvalid = !Number.isFinite(parsedWeight) || parsedWeight < 0 || parsedWeight > 9999;
 
+  const chargeCount = Math.min(MAX_CHARGES, Number(charges) || 0);
+  const regainInvalid = chargeCount > 0 && reset !== 'none' && !chargesRegainSchema.safeParse(regain).success;
+  const healInvalid = !healDiceSchema.safeParse(heal).success;
+
   const unseen = hidden && !seen.de.name.trim();
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || weightInvalid || unseen) return;
+    if (!name.trim() || weightInvalid || regainInvalid || healInvalid || unseen) return;
     setBusy(true);
     try {
-      await onSave({ name: name.trim(), description: description.trim(), nameEn: en.name.trim(), descriptionEn: en.description.trim(), weight: parsedWeight ?? 0, value: value.trim(), attunement, sourceId, unknownName: hidden ? seen.de.name.trim() : '', unknownNameEn: hidden ? seen.en.name.trim() : '', unknownDescription: hidden ? seen.de.description.trim() : '', unknownDescriptionEn: hidden ? seen.en.description.trim() : '', holderIds: [...holders] });
+      await onSave({ name: name.trim(), description: description.trim(), nameEn: en.name.trim(), descriptionEn: en.description.trim(), weight: parsedWeight ?? 0, value: value.trim(), attunement, charges: chargeCount, chargesRegain: chargeCount > 0 && reset !== 'none' ? regain.trim() : '', chargesReset: reset, healDice: heal.trim(), sourceId, unknownName: hidden ? seen.de.name.trim() : '', unknownNameEn: hidden ? seen.en.name.trim() : '', unknownDescription: hidden ? seen.de.description.trim() : '', unknownDescriptionEn: hidden ? seen.en.description.trim() : '', holderIds: [...holders] });
     } catch (err) {
       toast.error(errorMessage(t, err));
     } finally {
@@ -378,6 +393,48 @@ function ItemDialog({
             {t('items.requiresAttunement')}
           </label>
           <p className="mt-0.5 text-xs text-parchment-700 dark:text-parchment-400">{t('items.attunementHint')}</p>
+        </div>
+        <div>
+          <div className="flex flex-wrap items-end gap-4">
+            <div className="w-24">
+              <label htmlFor="item-charges" className="label">
+                {t('items.charges')}
+              </label>
+              <input id="item-charges" className="input text-right" inputMode="numeric" value={charges} maxLength={2} placeholder="0" onChange={(e) => setCharges(e.target.value.replace(/\D/g, ''))} />
+            </div>
+            {chargeCount > 0 && (
+              <>
+                <div>
+                  <label htmlFor="item-charges-reset" className="label">
+                    {t('items.chargesReset')}
+                  </label>
+                  <select id="item-charges-reset" className="input" value={reset} onChange={(e) => setReset(e.target.value as ChargeReset)}>
+                    {CHARGE_RESETS.map((r) => (
+                      <option key={r} value={r}>
+                        {t(`items.chargesResets.${r}`)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                {reset !== 'none' && (
+                  <div className="w-36">
+                    <label htmlFor="item-charges-regain" className="label">
+                      {t('items.chargesRegain')}
+                    </label>
+                    <input id="item-charges-regain" className={`input ${regainInvalid ? 'input-error' : ''}`} value={regain} maxLength={20} placeholder={t('items.chargesAll')} onChange={(e) => setRegain(e.target.value)} />
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+          <p className="mt-0.5 text-xs text-parchment-700 dark:text-parchment-400">{t('items.chargesHint')}</p>
+        </div>
+        <div>
+          <label htmlFor="item-heal" className="label">
+            {t('items.healDice')}
+          </label>
+          <input id="item-heal" className={`input !w-36 ${healInvalid ? 'input-error' : ''}`} value={heal} maxLength={20} placeholder={t('items.healPlaceholder')} onChange={(e) => setHeal(e.target.value)} />
+          <p className="mt-0.5 text-xs text-parchment-700 dark:text-parchment-400">{t('items.healHint')}</p>
         </div>
         <div className="sm:max-w-sm">
           <SourceSelect id="item-source" value={sourceId} onChange={setSourceId} />
@@ -466,7 +523,7 @@ function ItemDialog({
           <button type="button" className="btn-secondary" onClick={onClose}>
             {t('common.cancel')}
           </button>
-          <button type="submit" className="btn-primary" disabled={busy || !name.trim() || weightInvalid || unseen}>
+          <button type="submit" className="btn-primary" disabled={busy || !name.trim() || weightInvalid || regainInvalid || healInvalid || unseen}>
             {busy ? <Spinner className="h-4 w-4" /> : <Save className="h-4 w-4" />}
             {t('common.save')}
           </button>

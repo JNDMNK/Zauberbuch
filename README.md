@@ -361,6 +361,8 @@ aktuellen Stand (Stufe, EP, Attribute, TP, RK, Trefferwürfel, Münzen, Inventar
   Rast je Würfelart einen eigenen Knopf mit dem Vorrat („2/3 W10 · 0/2 W8“) – man wählt also, welchen Würfel man
   ausgibt. „Verbleibend“ wird dann je Art gespeichert („2W10 + 1W8“); eine einfache Zahl gilt weiter (große Würfel
   zählen zuerst). Die lange Rast gibt zuerst die großen Würfel zurück.
+- **Ladungen** magischer Gegenstände kommen bei der Rast zurück, wie es am [Gegenstand](#magische-gegenstände) steht; den
+  Wurf (z. B. 1W6+1) macht die App. Das gilt auch für „Lange Rast für alle“.
 - Danach fasst ein Hinweis zusammen, was sich geändert hat.
 - **Lange Rast für alle (DM):** Der Knopf steht im DM-Bereich im **Überblick** bei der Gruppe und im
   [Kampagnenkalender](#kampagnenkalender). Der Dialog zeigt je Charakter, was er zurückbekommt; wer nicht mitrastet,
@@ -452,6 +454,10 @@ anderen Zeilen gesperrt.
   Geschichte des Bogens vor – ohne zugeordnete Geschichte aus der Standard-Datenbank. Beim Übernehmen wird der Text als
   „Name · Schaden · Beschreibung“ eingetragen, das Gewicht ins Gewichtsfeld übernommen und die Zeile mit der Karte
   verknüpft (Knopf neben dem Namen öffnet sie).
+- **Heiltränke trinken:** Heiltränke im Inventar haben den Knopf **„Trinken“**. Nach einer Bestätigung würfelt die App die
+  Heilung (in einer Geschichte im gemeinsamen Würfelverlauf), trägt sie bis zum Maximum ein und nimmt einen Trank aus dem
+  Inventar. Wer bei 0 lag, steht wieder auf; in Tiergestalt heilt die Gestalt. Als Heiltrank zählt eine Zeile, die mit
+  einem heilenden Eintrag verknüpft ist, genau so heißt oder die Heilung im Text nennt („Omas Trank · 1W8 Heilung“).
 
 ### Magische Gegenstände
 
@@ -479,6 +485,13 @@ anderen Zeilen gesperrt.
   den drei Auswahllisten „Eingestimmte magische Gegenstände“ des Charakters; Gegenstände ohne Haken bleiben nur im
   Reiter „Magische Gegenstände“. Eingestimmte Gegenstände sind auf ihrer Karte markiert. (Beim Update auf diese Version
   bekommen bereits vorhandene Gegenstände den Haken, damit bestehende Einstimmungen erhalten bleiben.)
+- **Ladungen:** Zauberstäbe u. Ä. bekommen eine Zahl an Ladungen (bis 99), dazu wann sie zurückkommen (nach langer Rast,
+  nach jeder Rast, nie) und wie viele (Zahl, Wurf wie 1W6+1 oder leer für alle). Im Bogen streicht der Besitzer sie auf der
+  Karte ab. Jeder Besitzer zählt für sich; beim Weitergeben wandert der Stand mit, zurück beim DM ist der Gegenstand
+  wieder voll.
+- **Magische Heiltränke:** Steht bei „Heilung beim Trinken“ ein Wurf (z. B. 8W4+8), zeigt die Karte im Bogen den Knopf
+  **„Trinken“**; danach ist der Trank verbraucht. Solange ein Gegenstand unbekannt ist, sehen Spieler weder Ladungen noch
+  Heilung.
 - **Unbekannte Gegenstände:** Mit dem Haken **„Für Spieler erst unbekannt“** legt der DM fest, was Spieler vorerst sehen,
   z. B. „verzierter Ring“ und auf Wunsch eine Beschreibung. Name, Wirkung, Wert, Quelle und Einstimmung bleiben
   verborgen, im Bogen, in Truhen, in der Gruppenkasse, in Beute-Nachrichten und im Kampf-Protokoll. Das Gewicht stimmt
@@ -2626,8 +2639,8 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `GET /api/catalog?storyId=` | angemeldet | Wirksame Gegenstands-Datenbank (Standard bzw. Geschichte) |
 | `POST /api/catalog/standard` · `PUT`/`DELETE /api/catalog/:id` | Moderator/Admin | Standard-Datenbank bzw. eigene Einträge bearbeiten (`{ category, name, description?, weight?, value?, ac?, strength?, damageDice?, damageType? }`) |
 | `GET`/`POST /api/catalog/stories/:storyId` · `PUT`/`DELETE …/override/:baseId` · `POST …/hide/:baseId` | Moderator/Admin | Liste einer Geschichte: anpassen, zurücksetzen, ausblenden, eigene Einträge |
-| `GET /api/items/stories` · `GET`/`POST /api/items` · `PUT`/`DELETE /api/items/:id` · `PUT /api/items/:id/holders` | Moderator/Admin, alle DMs (Besitzer nur in eigenen Geschichten) | Allgemeine Datenbank (`{ name, description?, weight?, value?, attunement?, storyId?, holderIds? }`; Besitzer `{ storyId, holderIds }`) |
-| `GET /api/items/character/:characterId` · `POST /api/items/:id/transfer` | Besitzer/Mitbearbeiter (lesen auch DM) | Gegenstände eines Bogens; `{ fromCharacterId, toCharacterId \| null }` |
+| `GET /api/items/stories` · `GET`/`POST /api/items` · `PUT`/`DELETE /api/items/:id` · `PUT /api/items/:id/holders` | Moderator/Admin, alle DMs (Besitzer nur in eigenen Geschichten) | Allgemeine Datenbank (`{ name, description?, weight?, value?, attunement?, charges?, chargesRegain?, chargesReset?, healDice?, storyId?, holderIds? }`; Besitzer `{ storyId, holderIds }`) |
+| `GET /api/items/character/:characterId` · `POST /api/items/:id/transfer` · `POST /api/items/:id/consume` | Besitzer/Mitbearbeiter (lesen auch DM) | Gegenstände eines Bogens; `{ fromCharacterId, toCharacterId \| null }`; Heiltrank verbrauchen `{ characterId }` |
 | `GET /api/notifications` · `POST /api/notifications/read` · `DELETE /api/notifications` | User | Eigene Benachrichtigungen |
 | `GET /api/users` | Admin | Benutzerliste |
 | `POST /api/users` | Admin | `{ username, email?, password, role? }` – Benutzer anlegen; mit `{ invite: true, email }` ohne Passwort, Einladungs-Mail (Antwort `inviteSent`); `stories: [{ storyId, role: player\|dm }]` nimmt gleich in Geschichten auf |
@@ -2701,7 +2714,7 @@ Browsern durch: Kampf (Schaden, Zugwechsel mit Ansage beim Spieler), Karte mit N
 nach dem Aufdecken an), Charakterbogen (automatisch speichern, nach Neuladen erhalten), Einladung per E-Mail (der
 Testserver schreibt Mails mit `SMTP_HOST=json` und `MAIL_OUTBOX_DIR` als `mails.jsonl`, der Test öffnet den Link und
 setzt das Passwort) sowie Laden und Reise. `e2e/gamenight.spec.ts` spielt einen ganzen Spielabend vom Start bis
-zum Sitzungsbericht. `e2e/sight.spec.ts` prüft die geraden Sichtkanten durch ein Fenster, `e2e/daylight.spec.ts` das Tageslicht in Räumen, `e2e/map-mood.spec.ts` Licht, Dächer, gleitende Figuren und Wetter nur draußen, `e2e/editor-simple.spec.ts` Antippen, Suche, Favoriten und Handy-Bedienung im Karten-Editor und das kurze Menü selbst gebauter Karten, `e2e/roofs.spec.ts` das Dach einzelner Gebäude im Editor, `e2e/clocks.spec.ts` Fortschrittsuhren bei DM, Spieler und auf der Tisch-Anzeige, `e2e/letters.spec.ts` Briefe vom Editor bis ins Inventar, `e2e/openings.spec.ts` breite Türen, Tore und Fenster, `e2e/starts-hidden.spec.ts` Startplätze, verborgene Gegner und Aufladung, `e2e/foes.spec.ts` Monster im Editor und den Kampfstart aus dem Raum, `e2e/tools.spec.ts` Sichtlinie, Rückgängig, Meilensteine, Monster-Baukasten, Werteblock einfügen,
+zum Sitzungsbericht. `e2e/charges.spec.ts` prüft Ladungen und Heiltränke, `e2e/sight.spec.ts` prüft die geraden Sichtkanten durch ein Fenster, `e2e/daylight.spec.ts` das Tageslicht in Räumen, `e2e/map-mood.spec.ts` Licht, Dächer, gleitende Figuren und Wetter nur draußen, `e2e/editor-simple.spec.ts` Antippen, Suche, Favoriten und Handy-Bedienung im Karten-Editor und das kurze Menü selbst gebauter Karten, `e2e/roofs.spec.ts` das Dach einzelner Gebäude im Editor, `e2e/clocks.spec.ts` Fortschrittsuhren bei DM, Spieler und auf der Tisch-Anzeige, `e2e/letters.spec.ts` Briefe vom Editor bis ins Inventar, `e2e/openings.spec.ts` breite Türen, Tore und Fenster, `e2e/starts-hidden.spec.ts` Startplätze, verborgene Gegner und Aufladung, `e2e/foes.spec.ts` Monster im Editor und den Kampfstart aus dem Raum, `e2e/tools.spec.ts` Sichtlinie, Rückgängig, Meilensteine, Monster-Baukasten, Werteblock einfügen,
 Vorbereitungs-Check und Papierkorb. `e2e/mobile.spec.ts` prüft auf Handybreite, dass nichts seitlich übersteht,
 kein Titel neben Knöpfe gequetscht wird und Aufklappmenüs im Bild bleiben. Außerdem
 müssen Leiste, Kopfzeile, Fenster und Chat die sicheren Ränder des iPhones einhalten. In GitHub Actions läuft der Job „Browser-Tests“ für jeden neuen Stand einmal; das Image

@@ -506,6 +506,7 @@
     "party_character_forbidden": "That's not your character.",
     "party_nothing_to_split": "Not enough coins to split.",
     "party_item_invalid": "Item not found.",
+    "item_not_drinkable": "This item cannot be drunk.",
     "item_not_unknown": "This item has no name for players to see before it is revealed.",
     "party_inventory_full": "The character's inventory is full.",
     "chat_reply_invalid": "You can’t reply to this message here.",
@@ -1504,7 +1505,39 @@
     "hide": "Hide again",
     "hideTitle": "Hide again?",
     "hideText": "The players of the story will only see “{{unknown}}” instead of “{{name}}” again.",
-    "hideDone": "Players only see “{{unknown}}” again"
+    "hideDone": "Players only see “{{unknown}}” again",
+    "charges": "Charges",
+    "chargesCount_one": "{{count}} charge",
+    "chargesCount_other": "{{count}} charges",
+    "chargesLeft": "Charges: {{left}}/{{count}}",
+    "chargesAll": "all",
+    "chargesNever": "do not come back",
+    "chargesBack": {
+      "long": "long rest: {{n}}",
+      "short": "any rest: {{n}}"
+    },
+    "chargesReset": "Come back",
+    "chargesResets": {
+      "long": "after a long rest",
+      "short": "after any rest",
+      "none": "never"
+    },
+    "chargesRegain": "How many",
+    "chargesHint": "For wands and the like. Each holder ticks off their own charges on the sheet. “How many” is a number or a roll such as 1d6+1; empty means all.",
+    "healDice": "Healing when drunk",
+    "healPlaceholder": "e.g. 8d4+8",
+    "healHint": "Healing potions only: the sheet then shows “Drink”. The potion is used up afterwards."
+  },
+  "potion": {
+    "drink": "Drink",
+    "drinkName": "Drink: {{name}}",
+    "title": "Drink {{name}}",
+    "hint": "The app rolls the healing, adds it to your hit points and removes the potion from the sheet.",
+    "hpForm": "Hit points of the form ({{form}})",
+    "full": "Your hit points are already full.",
+    "dead": "After three failed death saves, a healing potion no longer helps.",
+    "healed": "+{{count}} hit points, now {{hp}}",
+    "gone": "“{{name}}” is no longer there."
   },
   "catalog": {
     "title": "Items",
@@ -2355,6 +2388,7 @@
     "spendDie": "Spend a Hit Die (d{{die}})",
     "undoRolls": "Undo rolls",
     "willReset": "Refilled: {{list}}",
+    "willRecharge": "Charges regained: {{list}}",
     "nothingResets": "No short-rest resources used.",
     "finish": "Finish rest",
     "longHp": "Hit points full again ({{hp}}), temporary HP and death saves reset",
@@ -2370,6 +2404,7 @@
       "hdRegained_one": "{{count}} Hit Die regained",
       "hdRegained_other": "{{count}} Hit Dice regained",
       "slots": "spell slots restored",
+      "charges": "charges: {{list}}",
       "resources": "refilled: {{list}}"
     },
     "resources": "Resources",

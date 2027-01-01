@@ -1,5 +1,19 @@
 [
   {
+    "version": "2.25.0",
+    "date": "2027-01-01",
+    "de": [
+      "Magische Gegenstände haben Ladungen, die der Besitzer im Bogen abstreicht",
+      "Ladungen kommen bei der Rast zurück, auch mit „Lange Rast für alle“",
+      "Heiltränke: „Trinken“ würfelt, heilt und nimmt den Trank aus dem Bogen"
+    ],
+    "en": [
+      "Magic items have charges that their holder ticks off on the sheet",
+      "Charges come back after a rest, including “Long rest for all”",
+      "Healing potions: “Drink” rolls, heals and removes the potion from the sheet"
+    ]
+  },
+  {
     "version": "2.24.1",
     "date": "2026-12-28",
     "de": [

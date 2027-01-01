@@ -626,6 +626,13 @@ model MagicItem {
   unknownNameEn        String     @default("")
   unknownDescription   String     @default("")
   unknownDescriptionEn String     @default("")
+  /// Ladungen (0 = keine); wie viele verbraucht sind, steht im Bogen des Besitzers (itemCharges)
+  charges       Int               @default(0)
+  /// Ladungen, die bei der Rast zurückkommen: „1d6+1“, „1“ oder leer = alle
+  chargesRegain String            @default("")
+  chargesReset  String            @default("long") // long | short | none
+  /// Heiltrank: Würfel der Heilung (leer = lässt sich nicht trinken)
+  healDice      String            @default("")
   reveals       MagicItemReveal[]
 
   @@index([name])
