@@ -1,6 +1,6 @@
 [
   {
-    "version": "2.25.0",
+    "version": "2.26.0",
     "date": "2027-01-01",
     "de": [
       "Assistent und Stufenaufstieg: Zauber und Zaubertricks direkt auswählen",
@@ -11,6 +11,20 @@
       "Character wizard and level up: choose spells and cantrips right there",
       "Only offers what fits the class, spell level and allowed number",
       "Replace a known spell when leveling up (bard, sorcerer, warlock and ranger)"
+    ]
+  },
+  {
+    "version": "2.25.0",
+    "date": "2027-01-01",
+    "de": [
+      "Begleiter kämpfen mit: eigene Figur, eigene Initiative, der Spieler steuert sie selbst",
+      "Schalter „Kämpft mit“ im Bogen; im Kampf lassen sich Begleiter holen und wegschicken",
+      "Lebenspunkte der Begleiter werden direkt im Bogen geführt"
+    ],
+    "en": [
+      "Companions join fights: own token, own initiative, controlled by their player",
+      "“Fights along” switch on the sheet; bring companions in or send them away mid-fight",
+      "Companion hit points are kept right on the sheet"
     ]
   },
   {

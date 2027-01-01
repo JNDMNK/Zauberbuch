@@ -38,7 +38,7 @@ export function LettersLayer({ map, manage, active, onOpen }: { map: StoryMapDto
   return (
     <>
       {list.map((l, i) => (
-        <LetterMark key={l.id} l={l} side={list.slice(0, i).filter((x) => sameSpot(g, x, l)).length} near={!manage && !!onOpen && map.tokens.some((k) => k.mine && canReach(g, map.walls, k, letterSpot(g, l), LETTER_REACH))} active={active} onOpen={onOpen && (() => onOpen(l))} />
+        <LetterMark key={l.id} l={l} side={list.slice(0, i).filter((x) => sameSpot(g, x, l)).length} near={!manage && !!onOpen && map.tokens.some((k) => k.mine && !k.companion && canReach(g, map.walls, k, letterSpot(g, l), LETTER_REACH))} active={active} onOpen={onOpen && (() => onOpen(l))} />
       ))}
     </>
   );
