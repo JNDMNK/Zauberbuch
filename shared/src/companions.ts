@@ -81,6 +81,7 @@ export function companionFromBeast(beast: SrdBeast, kind: SheetCompanion['kind']
     abilities: { ...beast.abilities },
     attacks: beastAttacks(beast, locale),
     notes: '',
+    fights: false,
   };
 }
 

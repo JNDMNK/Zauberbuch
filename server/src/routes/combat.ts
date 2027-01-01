@@ -28,6 +28,8 @@ import {
   type ConditionEntry,
   MAX_COMBATANTS,
   addCharactersSchema,
+  companionJoinSchema,
+  type SheetCompanion,
   addMonsterSchema,
   encounterTemplateGroupSchema,
   encounterTemplateSaveSchema,
@@ -75,6 +77,7 @@ import {
 } from '@zauberbuch/shared';
 import { distributeLoot } from './party';
 import { requestConcentration } from './rollRequests';
+import { addCompanions, companionSave, liveCombatant, masterInclude, saveCompanionHp, withSheetValues } from '../lib/companions';
 import { recordDiceStat } from './dice';
 import { eventDtos, eventRoutes, eventStateOf, eventsOf, fireEvent, logHappened, type Arrivals, type EventTools, type Happened } from './combatEvents';
 import { encounterMapChanged } from '../lib/ambience';
@@ -133,12 +136,12 @@ async function logJoin(encounterId: string, round: number, list: { name: string;
   }
 }
 
-type CombatantWithCharacter = Combatant & { character: (Character & { user: Pick<User, 'id' | 'username'> }) | null; template?: { stats: string } | null };
+type CombatantWithCharacter = Combatant & { character: (Character & { user: Pick<User, 'id' | 'username'> }) | null; template?: { stats: string } | null; master?: Prisma.CharacterGetPayload<typeof masterInclude> | null; companion?: SheetCompanion | null };
 type EncounterFull = Encounter & { story: Pick<Story, 'name' | 'advancement'>; combatants: CombatantWithCharacter[] };
 
 const fullInclude = {
   story: { select: { name: true, advancement: true } },
-  combatants: { include: { character: { include: { user: { select: { id: true, username: true } } } }, template: { select: { stats: true } } }, orderBy: { createdAt: 'asc' } },
+  combatants: { include: { character: { include: { user: { select: { id: true, username: true } } } }, template: { select: { stats: true } }, master: masterInclude }, orderBy: { createdAt: 'asc' } },
 } satisfies Prisma.EncounterInclude;
 
 function parseSheet(raw: string): CharacterSheet {
@@ -148,6 +151,12 @@ function parseSheet(raw: string): CharacterSheet {
     return characterSheetSchema.parse({});
   }
 }
+
+/** Besitzer des Charakters bzw. des Begleiters; null bei Monstern und NPCs */
+const playerOf = (c: { character?: { userId: string } | null; master?: { userId: string } | null }) => c.character?.userId ?? c.master?.userId ?? null;
+/** Rettungswurf-Bonus: Bogen, Attribut des Begleiters oder Werteblock */
+const saveBonusOf = (c: CombatantWithCharacter, ability: SaveRequestDto['ability']) =>
+  c.kind === 'character' && c.character ? savingThrowBonus(parseSheet(c.character.data), ability) : c.masterId ? companionSave(c.companion, ability) : monsterSaveBonus(c.template?.stats, ability);
 
 function parseConditions(raw: string): ConditionEntry[] {
   try {
@@ -219,7 +228,7 @@ function saveRequestDto(req: Request, e: EncounterFull): SaveRequestDto | null {
       const c = e.combatants.find((k) => k.id === x.combatantId);
       if (!c || (c.hidden && !dm)) return [];
       const hidden = c.kind !== 'character' && c.hideStats && !dm;
-      const own = c.kind === 'character' && c.character?.userId === req.user!.id;
+      const own = playerOf(c) === req.user!.id;
       const name = c.kind === 'character' && c.character ? parseSheet(c.character.data).identity.name || c.character.name : c.name;
       return [{ combatantId: c.id, name, kind: (c.kind === 'character' ? 'character' : c.kind === 'ally' ? 'ally' : 'monster') as 'character' | 'monster' | 'ally', roll: hidden ? null : x.roll, bonus: hidden ? null : x.bonus, total: hidden ? null : x.total, success: x.success, canRoll: x.roll === null && (dm || own) }];
     }),
@@ -280,6 +289,9 @@ export async function applyHp(c: Combatant, delta: number): Promise<CombatNotice
     await logHpChange(c.encounterId, sheet.identity.name || ch.name, before, sheet.combat.hpCurrent ?? 0, { hidden: false });
     return notices;
   }
+  // Begleiter: TP stehen im Bogen seines Charakters
+  const live = await liveCombatant(c);
+  c = live;
   const hpCurrent = Math.max(0, Math.min(c.hpMax, c.hpCurrent + delta));
   const data: Prisma.CombatantUpdateInput = { hpCurrent };
   const list = parseConditions(c.conditions);
@@ -294,13 +306,14 @@ export async function applyHp(c: Combatant, delta: number): Promise<CombatNotice
       const dc = concentrationDc(delta);
       const stats = c.templateId ? (await prisma.monsterTemplate.findUnique({ where: { id: c.templateId }, select: { stats: true } }))?.stats : undefined;
       const roll = rollD20();
-      const total = roll + monsterSaveBonus(stats, 'con');
+      const total = roll + (live.companion ? companionSave(live.companion, 'con') : monsterSaveBonus(stats, 'con'));
       const success = total >= dc;
       if (!success) data.conditions = JSON.stringify(list.filter((x) => x !== conc));
       notices.push({ type: 'concentrationRoll', name: c.name, dc, note: conc.note, roll, total, success });
     }
   }
   await prisma.combatant.update({ where: { id: c.id }, data });
+  if (live.companion) await saveCompanionHp(c, hpCurrent);
   const secret = c.hidden;
   await logHpChange(c.encounterId, c.name, c.hpCurrent, hpCurrent, { hidden: c.hideStats, secret });
   for (const n of notices) {
@@ -323,7 +336,8 @@ function monsterSpeed(stats: string | undefined): number | null {
   }
 }
 
-function toCombatantDto(req: Request, c: CombatantWithCharacter): CombatantDto {
+/** all = Teilnehmer des Kampfs (für Begleiter und ihren Charakter) */
+function toCombatantDto(req: Request, c: CombatantWithCharacter, all: CombatantWithCharacter[]): CombatantDto {
   const conditionDetails = parseConditions(c.conditions);
   const conditions = conditionDetails.map((x) => x.condition);
   if (c.kind === 'character' && c.character) {
@@ -372,9 +386,12 @@ function toCombatantDto(req: Request, c: CombatantWithCharacter): CombatantDto {
       legendary: null,
       hidden: false,
       abilities: [],
+      companions: own || isDm(req) ? sheet.companions.map((x) => ({ rid: x.rid!, name: x.name.trim() || '—', joined: all.some((k) => k.masterId === c.characterId && k.companionRid === x.rid) })) : [],
     };
   }
   const hidden = c.hideStats && !isDm(req);
+  const own = !!c.master && c.master.userId === req.user!.id;
+  const masterRow = c.masterId ? all.find((k) => k.characterId === c.masterId) : undefined;
   return {
     id: c.id,
     kind: c.kind === 'ally' ? 'ally' : 'monster',
@@ -394,7 +411,7 @@ function toCombatantDto(req: Request, c: CombatantWithCharacter): CombatantDto {
     hideStats: c.hideStats,
     conditions,
     conditionDetails,
-    owner: null,
+    owner: c.master?.user.username ?? null,
     characterId: null,
     // DM-Notizen: Spieler erhalten sie nie
     attack: isDm(req) ? c.attack : null,
@@ -402,14 +419,17 @@ function toCombatantDto(req: Request, c: CombatantWithCharacter): CombatantDto {
     tactics: isDm(req) ? c.tactics : null,
     damage: isDm(req) && c.damageDice && c.damageType ? { dice: c.damageDice, type: c.damageType as DamageType } : null,
     templateId: isDm(req) ? c.templateId : null,
-    speed: isDm(req) ? monsterSpeed(c.template?.stats) : null,
+    speed: c.companion ? speedMeters(c.companion.speed) : isDm(req) ? monsterSpeed(c.template?.stats) : null,
     turnState: turnStateOf(c.turnState),
-    canTrack: isDm(req),
+    canTrack: own || isDm(req),
     plan: null,
     canPlan: false,
     legendary: isDm(req) && (c.legendaryMax || c.resistMax) ? { max: c.legendaryMax, used: c.legendaryUsed, resistMax: c.resistMax, resistUsed: c.resistUsed } : null,
     hidden: c.hidden,
     abilities: isDm(req) ? parseAbilities(c.abilities) : [],
+    companion: c.master
+      ? { kind: c.companion?.kind ?? 'companion', master: parseSheet(c.master.data).identity.name || c.master.name || '—', own, masterInitiative: masterRow?.initiative ?? null, attacks: own || isDm(req) ? (c.companion?.attacks ?? []) : [] }
+      : null,
   };
 }
 
@@ -431,7 +451,7 @@ function toEncounterDto(req: Request, e: EncounterFull): EncounterDto {
     ...toSummary({ ...e, combatants: seen(req, e.combatants) }),
     turnCombatantId: seen(req, e.combatants).some((c) => c.id === e.turnCombatantId) ? e.turnCombatantId : null,
     mapId: e.mapId,
-    combatants: seen(req, e.combatants).map((c) => toCombatantDto(req, c)),
+    combatants: seen(req, e.combatants).map((c) => toCombatantDto(req, c, e.combatants)),
     events: isDm(req) ? eventDtos(e) : [],
     saveRequest: saveRequestDto(req, e),
     undo: null,
@@ -440,9 +460,12 @@ function toEncounterDto(req: Request, e: EncounterFull): EncounterDto {
   };
 }
 
+/** Begleiter mit den Werten aus dem Bogen ihres Charakters */
+const withCompanions = <T extends EncounterFull | null>(e: T): T => (e ? { ...e, combatants: e.combatants.map(withSheetValues) } : e);
+
 /** Kampf für die Tisch-Anzeige: Sicht eines unbeteiligten Spielers (keine DM-Werte, keine Bogen-Links) */
 export async function displayEncounterDto(id: string, storyId: string): Promise<EncounterDto | null> {
-  const e = await prisma.encounter.findFirst({ where: { id, storyId }, include: fullInclude });
+  const e = withCompanions(await prisma.encounter.findFirst({ where: { id, storyId }, include: fullInclude }));
   if (!e) return null;
   const viewer = { user: { id: '', role: 'user' } } as unknown as Request;
   return { ...toEncounterDto(viewer, e), canManage: false };
@@ -455,7 +478,7 @@ function storyFilter(req: Request): Prisma.StoryWhereInput {
 
 /** Kampf laden; die Rolle in seiner Geschichte bestimmt die Rechte (manage = Dungeon Master) */
 async function loadEncounter(req: Request, id: string, opts: { manage?: boolean } = {}): Promise<EncounterFull> {
-  const e = await prisma.encounter.findFirst({ where: { id, story: storyFilter(req) }, include: fullInclude });
+  const e = withCompanions(await prisma.encounter.findFirst({ where: { id, story: storyFilter(req) }, include: fullInclude }));
   if (!e) throw notFound();
   const role = await storyRole(req.user!, e.storyId);
   if (!role) throw notFound();
@@ -602,7 +625,7 @@ combatRouter.post('/encounters/:id/turn', async (req, res) => {
  */
 function findTurn(req: Request, e: EncounterFull, direction: 1 | -1, after?: ReturnType<typeof nextDueEvent>) {
   const order = e.combatants
-    .map((c) => ({ c, dto: toCombatantDto(req, c) }))
+    .map((c) => ({ c, dto: toCombatantDto(req, c, e.combatants) }))
     .sort((a, b) => compareByInitiative(a.dto, b.dto));
   const eligible = order.filter(({ c, dto }) => !(c.kind !== 'character' && dto.status === 'down'));
   if (eligible.length === 0) throw badRequest('no_combatants', 'No active combatants');
@@ -676,9 +699,9 @@ async function changeTurn(req: Request, id: string, direction: 1 | -1): Promise<
       encounterId: e.id,
       round,
       name: cur.dto.name,
-      userId: cur.c.kind === 'character' ? (cur.c.character?.userId ?? null) : null,
+      userId: playerOf(cur.c),
       nextName: following?.dto.name ?? null,
-      nextUserId: following && following.c.kind === 'character' ? (following.c.character?.userId ?? null) : null,
+      nextUserId: following ? playerOf(following.c) : null,
     });
     const shown = after.find((o) => !o.c.hidden);
     if (!cur.c.hidden && shown === after[0]) publishToStory(e.storyId, announce(after[0]));
@@ -731,12 +754,12 @@ combatRouter.post('/encounters/:id/place', async (req, res) => {
   await sendEncounter(req, res, e.id);
 });
 
-/** Zug-Tracker: Aktion, Bonusaktion, Reaktion abhaken (DM oder Besitzer des Charakters) */
+/** Zug-Tracker: Aktion, Bonusaktion, Reaktion abhaken (DM oder Besitzer des Charakters bzw. Begleiters) */
 combatRouter.post('/combatants/:id/turn-state', async (req, res) => {
-  const c = await prisma.combatant.findUnique({ where: { id: String(req.params.id) }, include: { character: { select: { userId: true } } } });
+  const c = await prisma.combatant.findUnique({ where: { id: String(req.params.id) }, include: { character: { select: { userId: true } }, master: { select: { userId: true } } } });
   if (!c) throw notFound();
   await loadEncounter(req, c.encounterId);
-  if (!isDm(req) && c.character?.userId !== req.user!.id) throw forbidden();
+  if (!isDm(req) && playerOf(c) !== req.user!.id) throw forbidden();
   const input = validate(turnStateSchema, req.body);
   await prisma.combatant.update({ where: { id: c.id }, data: { turnState: JSON.stringify({ ...turnStateOf(c.turnState), ...input }) } });
   const e = await prisma.encounter.findUniqueOrThrow({ where: { id: c.encounterId }, select: { storyId: true } });
@@ -772,14 +795,14 @@ combatRouter.post('/encounters/:id/save-request', async (req, res) => {
   const picked = e.combatants.filter((c) => combatantIds.includes(c.id));
   if (!picked.length) throw badRequest('invalid_combatant', 'Unknown combatant');
   const entries = picked.map((c) => {
-    if (c.kind === 'character') return { combatantId: c.id, roll: null, bonus: null, total: null, success: null };
+    if (playerOf(c)) return { combatantId: c.id, roll: null, bonus: null, total: null, success: null };
     const bonus = monsterSaveBonus(c.template?.stats, ability);
     const roll = rollD20();
     return { combatantId: c.id, roll, bonus, total: roll + bonus, success: roll + bonus >= dc };
   });
   const stored: StoredSave = { id: randomUUID(), ability, dc, label, entries, damage, halfOnSuccess, autoApply };
   await prisma.encounter.update({ where: { id: e.id }, data: { saveRequest: JSON.stringify(stored) } });
-  const owners = picked.filter((c) => c.kind === 'character' && c.character).map((c) => c.character!.userId);
+  const owners = [...new Set(picked.map(playerOf).filter((id) => id !== null))];
   publishToUsers(owners, { type: 'save_request', storyId: e.storyId, encounterId: e.id });
   await notifyUsers(owners.filter((id) => id !== req.user!.id), 'save_request', { dm: req.user!.username, ability: ability.toUpperCase(), dc: String(dc), label, encounter: e.name, link: `/combat/${e.id}` });
   await sendEncounter(req, res, e.id);
@@ -794,11 +817,11 @@ combatRouter.post('/encounters/:id/save-request/roll', async (req, res) => {
   const c = e.combatants.find((k) => k.id === combatantId);
   if (!sr || !entry || !c) throw notFound();
   if (entry.roll !== null) throw conflict('already_rolled', 'Already rolled');
-  if (!isDm(req) && !(c.kind === 'character' && c.character?.userId === req.user!.id)) throw forbidden();
+  if (!isDm(req) && playerOf(c) !== req.user!.id) throw forbidden();
   // selbst gewürfelt: eingetragener Gesamtwert statt Serverwurf
   const manualRaw = (req.body as { total?: unknown })?.total;
   const manual = typeof manualRaw === 'number' && Number.isInteger(manualRaw) && manualRaw >= -20 && manualRaw <= 99 ? manualRaw : null;
-  const bonus = c.kind === 'character' && c.character ? savingThrowBonus(parseSheet(c.character.data), sr.ability) : monsterSaveBonus(c.template?.stats, sr.ability);
+  const bonus = saveBonusOf(c, sr.ability);
   const roll = manual === null ? rollD20() : null;
   const total = manual ?? roll! + bonus;
   Object.assign(entry, { roll, bonus: manual === null ? bonus : null, total, success: total >= sr.dc });
@@ -806,7 +829,7 @@ combatRouter.post('/encounters/:id/save-request/roll', async (req, res) => {
   // alle gewürfelt und automatisch: Schaden anwenden
   if (sr.autoApply && sr.damage && sr.entries.every((x) => x.success !== null)) await withUndo(e.id, 'save', sr.label, () => applySave(e, sr, sr.damage!.total, sr.halfOnSuccess ?? true));
   publishToStory(e.storyId, { type: 'combat', storyId: e.storyId });
-  if (c.kind === 'character' && roll !== null) void showRollOnDisplay(e.storyId, { id: `sv${Date.now()}`, name: c.name, label: `Rettungswurf SG ${sr.dc}`, expression: `1W20 ${bonus >= 0 ? '+' : '−'} ${Math.abs(bonus)}`, mode: 'normal', dice: [{ sides: 20, value: roll }], total: roll + bonus, success: roll + bonus >= sr.dc });
+  if (playerOf(c) && roll !== null) void showRollOnDisplay(e.storyId, { id: `sv${Date.now()}`, name: c.name, label: `Rettungswurf SG ${sr.dc}`, expression: `1W20 ${bonus >= 0 ? '+' : '−'} ${Math.abs(bonus)}`, mode: 'normal', dice: [{ sides: 20, value: roll }], total: roll + bonus, success: roll + bonus >= sr.dc });
   await sendEncounter(req, res, e.id);
 });
 
@@ -841,11 +864,11 @@ combatRouter.delete('/encounters/:id/save-request', async (req, res) => {
   await sendEncounter(req, res, e.id);
 });
 
-/** Initiative für Monster und verbündete NPCs würfeln (W20 + Bonus); Spieler würfeln selbst */
+/** Initiative für Monster und verbündete NPCs würfeln (W20 + Bonus); Spieler würfeln selbst, auch für Begleiter */
 combatRouter.post('/encounters/:id/initiative', async (req, res) => {
   const e = await loadEncounter(req, String(req.params.id), { manage: true });
   const { which } = validate(rollInitiativeSchema, req.body);
-  const targets = e.combatants.filter((c) => c.kind !== 'character' && (which === 'all' || c.initiative === null));
+  const targets = e.combatants.filter((c) => c.kind !== 'character' && !c.masterId && (which === 'all' || c.initiative === null));
   const rolls: (InitiativeRoll & { hidden: boolean })[] = [];
   await withUndo(e.id, 'initiative', '', async () => {
     for (const c of targets) {
@@ -871,7 +894,7 @@ combatRouter.post('/encounters/:id/initiative-request', async (req, res) => {
 
 /** Aufforderung an alle Spieler, deren Charaktere noch keine Initiative haben; liefert deren Anzahl */
 async function requestInitiative(encounterId: string, storyId: string): Promise<number> {
-  const missing = await prisma.combatant.count({ where: { encounterId, kind: 'character', characterId: { not: null }, initiative: null } });
+  const missing = await prisma.combatant.count({ where: { encounterId, initiative: null, OR: [{ kind: 'character', characterId: { not: null } }, { masterId: { not: null } }] } });
   publishToStory(storyId, { type: 'initiative_request', storyId, encounterId });
   return missing;
 }
@@ -923,6 +946,7 @@ async function joinParty(e: Encounter & { combatants: Combatant[] }, initiative:
     const add = (present.length ? present : chars).slice(0, Math.max(0, free));
     await prisma.combatant.createMany({ data: add.map((c) => ({ encounterId: e.id, kind: 'character', characterId: c.id, hideStats: false })) });
     if (add.length) await logCombat(e.id, 'join', { names: add.map((c) => c.name), character: true }, { round: e.round });
+    await addCompanions(e, add.map((c) => c.id));
   }
   await touch(e.id);
   // Karte für die Spieler freigeben, damit sie sie im Kampf sehen
@@ -1006,20 +1030,22 @@ combatRouter.post('/maps/:mapId/foes', async (req, res) => {
   res.status(r.created ? 201 : 200).json(r);
 });
 
-/** Initiative eines Charakters: würfeln (W20 + Initiative laut Bogen) oder selbst gewürfelten Wert eintragen */
+/** Initiative eines Charakters oder Begleiters: würfeln (W20 + Initiative laut Bogen), selbst gewürfelten Wert eintragen oder (Begleiter) die seines Charakters übernehmen */
 combatRouter.post('/combatants/:id/initiative-roll', async (req, res) => {
-  const c = await prisma.combatant.findUnique({ where: { id: String(req.params.id) }, include: { character: { select: { userId: true, data: true, name: true } } } });
-  if (!c || c.kind !== 'character' || !c.character) throw notFound();
+  const c = await prisma.combatant.findUnique({ where: { id: String(req.params.id) }, include: { character: { select: { userId: true, data: true, name: true } }, master: { select: { userId: true, data: true } } } });
+  if (!c || !playerOf(c)) throw notFound();
   const e = await loadEncounter(req, c.encounterId);
-  if (!isDm(req) && c.character.userId !== req.user!.id) throw forbidden();
+  if (!isDm(req) && playerOf(c) !== req.user!.id) throw forbidden();
   if (c.initiative !== null && !isDm(req)) throw conflict('already_rolled', 'Initiative already set');
   const manualRaw = (req.body as { total?: unknown })?.total;
   const manual = typeof manualRaw === 'number' && Number.isInteger(manualRaw) ? clampInitiative(manualRaw) : null;
-  const sheet = parseSheet(c.character.data);
-  const name = sheet.identity.name || c.character.name;
-  const bonus = sheetInitiative(sheet);
-  const roll = manual === null ? rollD20() : null;
-  const total = manual ?? clampInitiative(roll! + bonus);
+  const shared = c.masterId && (req.body as { withMaster?: unknown })?.withMaster === true ? (e.combatants.find((x) => x.characterId === c.masterId)?.initiative ?? null) : null;
+  const sheet = c.character ? parseSheet(c.character.data) : null;
+  const own = withSheetValues(c);
+  const name = c.character ? sheet!.identity.name || c.character.name : own.name;
+  const bonus = sheet ? sheetInitiative(sheet) : own.initiativeBonus;
+  const roll = manual === null && shared === null ? rollD20() : null;
+  const total = shared ?? manual ?? clampInitiative(roll! + bonus);
   await prisma.combatant.update({ where: { id: c.id }, data: { initiative: total } });
   await touch(e.id);
   await logCombat(e.id, 'initiative', { rolls: [{ name, roll: roll ?? total, bonus: roll === null ? 0 : bonus, total }] }, { round: e.round });
@@ -1040,6 +1066,7 @@ combatRouter.post('/encounters/:id/characters', async (req, res) => {
   await withUndo(e.id, 'add', toAdd.map((c) => c.name).join(', '), async () => {
     await prisma.combatant.createMany({ data: toAdd.map((c) => ({ encounterId: e.id, kind: 'character', characterId: c.id, hideStats: false })) });
     if (toAdd.length) await logCombat(e.id, 'join', { names: toAdd.map((c) => c.name), character: true }, { round: e.round });
+    await addCompanions(e, toAdd.map((c) => c.id));
   });
   await touch(e.id);
   await syncEncounterTokens(e.id);
@@ -1121,7 +1148,8 @@ combatRouter.post('/encounters/:id/template', async (req, res) => {
   const { name } = validate(encounterTemplateSaveSchema, req.body);
   const groups: EncounterTemplateGroup[] = [];
   for (const c of e.combatants) {
-    if (c.kind === 'character') continue;
+    // Begleiter kommen mit ihrem Charakter, nicht aus der Vorlage
+    if (c.kind === 'character' || c.masterId) continue;
     const g: EncounterTemplateGroup = encounterTemplateGroupSchema.parse({
       name: c.name.replace(/\s+\d+$/, '') || c.name,
       count: 1,
@@ -1240,7 +1268,7 @@ combatRouter.patch('/combatants/:id', async (req, res) => {
   await sendEncounter(req, res, c.encounterId);
 });
 
-const combatantName = async (c: Combatant) => (c.kind === 'character' && c.characterId ? ((await prisma.character.findUnique({ where: { id: c.characterId }, select: { name: true } }))?.name ?? '') : c.name);
+const combatantName = async (c: Combatant) => (c.kind === 'character' && c.characterId ? ((await prisma.character.findUnique({ where: { id: c.characterId }, select: { name: true } }))?.name ?? '') : (await liveCombatant(c)).name);
 
 async function patchCombatant(id: string, input: CombatantUpdate) {
   const c = await prisma.combatant.findUniqueOrThrow({ where: { id } });
@@ -1258,7 +1286,7 @@ async function patchCombatant(id: string, input: CombatantUpdate) {
       publishToUsers([ch.userId, ...ch.editors.map((x) => x.userId)], { type: 'character', characterId: c.characterId });
     }
   }
-  if (c.kind === 'character') {
+  if (c.kind === 'character' || c.masterId) {
     // Werte aus dem Charakterbogen sind hier nur lesbar
     if (monsterFields.some((k) => input[k] !== undefined)) throw badRequest('character_read_only', 'Character values come from the character sheet');
   } else {
@@ -1301,10 +1329,16 @@ async function patchCombatant(id: string, input: CombatantUpdate) {
 
 /** Schaden/Heilung für Monster, begrenzt auf 0 … LP-Maximum */
 combatRouter.post('/combatants/:id/hp', async (req, res) => {
-  const c = await loadCombatant(req, String(req.params.id));
+  const found = await prisma.combatant.findUnique({ where: { id: String(req.params.id) }, include: { master: { select: { userId: true } } } });
+  const own = found?.master?.userId === req.user!.id;
+  // Spieler: nur der eigene Begleiter (dessen TP sie auch im Bogen ändern)
+  const c = own ? found! : await loadCombatant(req, String(req.params.id));
+  if (own) await loadEncounter(req, c.encounterId);
   const { delta } = validate(hpDeltaSchema, req.body);
   // Spielercharaktere: der DM wendet Schaden/Heilung im Bogen an (z. B. nach einem Angriff oder Rettungswurf)
-  const notices = await withUndo(c.encounterId, 'hp', await combatantName(c), async () => applyHp(await prisma.combatant.findUniqueOrThrow({ where: { id: c.id } }), delta));
+  const apply = async () => applyHp(await prisma.combatant.findUniqueOrThrow({ where: { id: c.id } }), delta);
+  // was Spieler selbst eintragen, nimmt der DM nicht versehentlich zurück
+  const notices = await (isDm(req) ? withUndo(c.encounterId, 'hp', await combatantName(c), apply) : apply());
   await touch(c.encounterId);
   await sendEncounter(req, res, c.encounterId, notices);
 });
@@ -1366,13 +1400,44 @@ combatRouter.post('/combatants/:id/death-save', async (req, res) => {
   await sendEncounter(req, res, e.id, notices);
 });
 
+async function removeCombatant(c: Combatant, name: string) {
+  await prisma.combatant.delete({ where: { id: c.id } });
+  await logCombat(c.encounterId, 'leave', { name }, { secret: c.hidden });
+  await prisma.encounter.updateMany({ where: { id: c.encounterId, turnCombatantId: c.id }, data: { turnCombatantId: null } });
+}
+
+/** Begleiter eines kämpfenden Charakters holen oder wegschicken (Besitzer oder DM) */
+combatRouter.put('/combatants/:id/companions/:rid', async (req, res) => {
+  const hero = await prisma.combatant.findUnique({ where: { id: String(req.params.id) }, include: { character: { select: { userId: true } } } });
+  if (!hero?.characterId || !hero.character) throw notFound();
+  const e = await loadEncounter(req, hero.encounterId);
+  if (!isDm(req) && hero.character.userId !== req.user!.id) throw forbidden();
+  if (e.ended) throw conflict('encounter_ended', 'The encounter has ended');
+  const { joined } = validate(companionJoinSchema, req.body);
+  const rid = String(req.params.rid);
+  const there = e.combatants.find((c) => c.masterId === hero.characterId && c.companionRid === rid);
+  const row = e.combatants.find((c) => c.id === hero.id)!;
+  const name = there?.name ?? parseSheet(row.character!.data).companions.find((c) => c.rid === rid)?.name;
+  if (name === undefined) throw notFound();
+  if (joined && !there && e.combatants.length >= MAX_COMBATANTS) throw badRequest('too_many_combatants', `At most ${MAX_COMBATANTS} combatants`);
+  if (joined !== !!there) {
+    const change = async () => void (joined ? await addCompanions(e, [hero.characterId!], rid) : await removeCombatant(there!, name));
+    await (isDm(req) ? withUndo(e.id, joined ? 'add' : 'remove', name, change) : change());
+    await touch(e.id);
+    await syncEncounterTokens(e.id);
+    // der Besitzer würfelt gleich Initiative
+    if (joined) publishToUsers([hero.character.userId], { type: 'initiative_request', storyId: e.storyId, encounterId: e.id });
+  }
+  await sendEncounter(req, res, e.id);
+});
+
 combatRouter.delete('/combatants/:id', async (req, res) => {
   const c = await loadCombatant(req, String(req.params.id));
   const leftName = await combatantName(c);
   await withUndo(c.encounterId, 'remove', leftName, async () => {
-    await prisma.combatant.delete({ where: { id: c.id } });
-    await logCombat(c.encounterId, 'leave', { name: leftName }, { secret: c.hidden });
-    await prisma.encounter.updateMany({ where: { id: c.encounterId, turnCombatantId: c.id }, data: { turnCombatantId: null } });
+    await removeCombatant(c, leftName);
+    // mit dem Charakter gehen auch seine Begleiter
+    if (c.characterId) for (const x of await prisma.combatant.findMany({ where: { encounterId: c.encounterId, masterId: c.characterId } })) await removeCombatant(x, await combatantName(x));
   });
   await touch(c.encounterId);
   await syncEncounterTokens(c.encounterId);

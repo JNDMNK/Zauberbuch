@@ -16,7 +16,7 @@ export function BoardsLayer({ map, manage, active, onOpen }: { map: StoryMapDto;
   return (
     <>
       {map.boards.map((b) => {
-        const near = manage || map.tokens.some((k) => k.mine && canReach(gridOf(map), map.walls, k, b, BOARD_REACH));
+        const near = manage || map.tokens.some((k) => k.mine && !k.companion && canReach(gridOf(map), map.walls, k, b, BOARD_REACH));
         const label = `${t('maps.board.board')}: ${b.name}`;
         return (
           <button

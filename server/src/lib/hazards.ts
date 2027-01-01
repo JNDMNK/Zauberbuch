@@ -26,6 +26,7 @@ import {
 import { prisma } from './prisma';
 import { conflict } from './errors';
 import { publishToStory, publishToUsers } from './events';
+import { liveCombatant } from './companions';
 
 const list = <S extends z.ZodType>(raw: string, schema: S): z.output<S>[] => {
   try {
@@ -84,7 +85,7 @@ async function suggest(m: StoryMap, token: MapToken, kind: HazardKind, dice: str
   if (dice === '0') return;
   const target = await hazardTarget(m.storyId, m.id, token);
   if (!target) return;
-  const c = target.combatant;
+  const c = target.combatant && (await liveCombatant(target.combatant));
   let defense: ReturnType<typeof hazardDefense> = null;
   if (c && c.kind !== 'character') {
     if (c.hpMax > 0 && c.hpCurrent <= 0) return;

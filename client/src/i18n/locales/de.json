@@ -5604,6 +5604,15 @@
     "damage": "Schaden",
     "heal": "Heilen",
     "hpAdjust": "Schaden oder Heilung für {{name}}",
+    "combat": {
+      "label": "Begleiter",
+      "call": "{{name}} in den Kampf holen",
+      "dismiss": "{{name}} wegschicken",
+      "of": "{{kind}} von {{name}}",
+      "sameInitiative": "Wie {{name}} ({{value}})",
+      "fights": "Kämpft mit",
+      "fightsHint": "Betritt jeden Kampf zusammen mit deinem Charakter, mit eigener Figur und Initiative. Im laufenden Kampf holst du Begleiter auf der Karte deines Charakters dazu oder schickst sie weg."
+    },
     "srdNote": "Vorlagen: Tiere aus dem SRD 5.1. Werte lassen sich frei anpassen.",
     "wildShape": {
       "title": "Tiergestalt",
