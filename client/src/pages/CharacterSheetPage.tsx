@@ -157,7 +157,7 @@ export function CharacterSheetPage() {
     api
       .characterItems(id)
       .then(setItemData)
-      .catch(() => setItemData((d) => d ?? { items: [], canTransfer: false, revealStoryId: null, targets: [] }));
+      .catch(() => setItemData((d) => d ?? { items: [], potions: [], canTransfer: false, revealStoryId: null, targets: [] }));
   }, [id]);
   useEffect(reloadItems, [reloadItems]);
 

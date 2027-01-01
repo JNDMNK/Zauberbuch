@@ -667,6 +667,7 @@ export const api = {
   dmNoteEncounter: (id: string) => request<{ encounterId: string }>('POST', `/api/dm-notes/${id}/encounter`),
   deleteItem: (id: string) => request<void>('DELETE', `/api/items/${id}`),
   characterItems: (characterId: string) => request<CharacterItemsDto>('GET', `/api/items/character/${characterId}`),
+  consumeItem: (id: string, characterId: string) => request<void>('POST', `/api/items/${id}/consume`, { characterId }),
   transferItem: (id: string, fromCharacterId: string, toCharacterId: string | null) => request<void>('POST', `/api/items/${id}/transfer`, { fromCharacterId, toCharacterId }),
 
   // Gegenstands-Datenbank

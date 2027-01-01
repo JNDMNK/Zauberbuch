@@ -4,9 +4,10 @@ import { api } from '../../lib/api';
 import { errorMessage } from '../../lib/errors';
 import { useToast } from '../../context/ToastContext';
 import { Spinner } from '../ui';
-import { itemsWeight, type SheetItem } from '@zauberbuch/shared';
+import { itemsWeight, potionDice, takeOne, type SheetItem } from '@zauberbuch/shared';
 import { useSheet } from './SheetContext';
 import { NF } from './fields';
+import { DrinkButton, DrinkDialog } from './Potions';
 import { useEffect, useState } from 'react';
 import { ExternalLink } from 'lucide-react';
 import { catalogInventoryText, localized, type CatalogItemDto, type DamageType } from '@zauberbuch/shared';
@@ -19,7 +20,7 @@ import { asLocale } from '../../lib/spellText';
 /** Gegenstandsliste (Name, Anzahl, Gewicht) mit Teilgewicht */
 export function InventoryTable({ listKey }: { listKey: 'inventory' | 'extraEquipment' }) {
   const { t, i18n } = useTranslation();
-  const { sheet, set, readOnly, catalog, storyId, characterId } = useSheet();
+  const { sheet, set, readOnly, catalog, storyId, characterId, items: magic } = useSheet();
   const [givingId, setGivingId] = useState<string | null>(null);
   const canGive = listKey === 'inventory' && !readOnly && !!storyId && !!characterId;
   const formatDamage = useFormatDamage();
@@ -27,6 +28,14 @@ export function InventoryTable({ listKey }: { listKey: 'inventory' | 'extraEquip
   const giving = givingId === null ? -1 : items.findIndex((x) => x.rid === givingId);
   const listId = `catalog-${listKey}`;
   const [openRef, setOpenRef] = useState<string | null>(null);
+  const [potion, setPotion] = useState<{ rid: string; name: string; dice: string } | null>(null);
+  const shortName = (it: SheetItem) => it.name.split(' · ')[0].trim();
+  /** Öffnet „Trinken“; undefined = kein Heiltrank */
+  const drink = (it: SheetItem) => {
+    const dice = readOnly ? null : potionDice(it, catalog, magic.data?.potions ?? []);
+    const rid = it.rid;
+    return dice && rid ? () => setPotion({ rid, name: shortName(it), dice }) : undefined;
+  };
   const openItem = catalog.find((c) => c.id === openRef) ?? null;
   return (
     <div>
@@ -42,6 +51,7 @@ export function InventoryTable({ listKey }: { listKey: 'inventory' | 'extraEquip
       {items[giving] && characterId && (
         <GiveItemDialog characterId={characterId} index={giving} item={items[giving]} onClose={() => setGivingId(null)} onDone={(inv) => (set(['inventory'], inv), setGivingId(null))} />
       )}
+      {potion && <DrinkDialog name={potion.name} dice={potion.dice} take={(s) => takeOne(s, listKey, potion.rid)} onClose={() => setPotion(null)} />}
       <table className="sheet-table">
         <thead>
           <tr>
@@ -55,7 +65,7 @@ export function InventoryTable({ listKey }: { listKey: 'inventory' | 'extraEquip
           {items.map((it, i) => (
             <tr key={it.rid ?? i}>
               <td>
-                <ItemNameField listKey={listKey} index={i} item={it} listId={listId} onOpen={setOpenRef} />
+                <ItemNameField listKey={listKey} index={i} item={it} listId={listId} onOpen={setOpenRef} onDrink={drink(it)} />
               </td>
               <td>
                 <NF path={[listKey, i, 'qty']} min={0} step={1} />
@@ -114,7 +124,7 @@ export function useFormatDamage() {
  * Name im Inventar mit Vorschlägen aus der Gegenstands-Datenbank. Wird ein Eintrag gewählt, werden Name, Schaden/RK
  * und Beschreibung als Text übernommen, das Gewicht ins Gewichtsfeld geschrieben und die Karte verknüpft.
  */
-function ItemNameField({ listKey, index, item, listId, onOpen }: { listKey: 'inventory' | 'extraEquipment'; index: number; item: SheetItem; listId: string; onOpen: (id: string) => void }) {
+function ItemNameField({ listKey, index, item, listId, onOpen, onDrink }: { listKey: 'inventory' | 'extraEquipment'; index: number; item: SheetItem; listId: string; onOpen: (id: string) => void; /** Heiltrank */ onDrink?: () => void }) {
   const { t, i18n } = useTranslation();
   /** Katalogeintrag zu einem Namen (deutsch oder englisch) */
   const byName = (name: string) => {
@@ -139,7 +149,8 @@ function ItemNameField({ listKey, index, item, listId, onOpen }: { listKey: 'inv
     });
 
   return (
-    <div className="flex items-center gap-1">
+    // am Handy steht „Trinken“ unter dem Namen, damit er lesbar bleibt
+    <div className={`flex items-center gap-1 ${onDrink ? 'flex-wrap sm:flex-nowrap' : ''}`}>
       <input
         className="sheet-input"
         value={item.name}
@@ -156,6 +167,7 @@ function ItemNameField({ listKey, index, item, listId, onOpen }: { listKey: 'inv
           else update({ name: value, ref: value.trim() ? item.ref : null });
         }}
       />
+      {onDrink && <DrinkButton name={item.name.split(' · ')[0].trim()} onClick={onDrink} />}
       {item.letterId && <OpenLetterButton id={item.letterId} name={item.name} />}
       {item.keyId && <KeyRound className="h-4 w-4 shrink-0 text-amber-700 dark:text-amber-400" role="img" aria-label={t('locks.key')} />}
       {exact && !item.letterId && !item.keyId && !readOnly && (

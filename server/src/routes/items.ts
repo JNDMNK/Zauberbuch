@@ -1,12 +1,15 @@
 import { Router, type Request } from 'express';
 import type { Prisma } from '@prisma/client';
 import {
+  characterSheetSchema,
+  itemConsumeSchema,
   isEditorRole,
   itemHoldersSchema,
   itemRevealSchema,
   itemTransferSchema,
   magicItemSchema,
   type CharacterItemsDto,
+  type ChargeReset,
   type ItemCharacterRef,
   type ItemStoryDto,
   type MagicItemDto,
@@ -16,8 +19,10 @@ import { validate } from '../lib/validate';
 import { badRequest, forbidden, notFound } from '../lib/errors';
 import { notifyUsers } from '../lib/notifications';
 import { requireAuth } from '../middleware/auth';
+import { publishToUsers } from '../lib/events';
 import { dmStoryIds, storyRole } from '../lib/stories';
 import { validSourceId } from './sources';
+import { moveCharges } from '../lib/itemCharges';
 import { maskedName, namesChanged, setRevealed, unknownItems } from '../lib/unknownItems';
 
 /**
@@ -53,6 +58,10 @@ function toDto(i: ItemWithHolders, visible: Set<string> | null, unknown: boolean
     weight: i.weight,
     value: hide ? '' : i.value,
     attunement: !hide && i.attunement,
+    charges: hide ? 0 : i.charges,
+    chargesRegain: hide ? '' : i.chargesRegain,
+    chargesReset: hide ? 'long' : (i.chargesReset as ChargeReset),
+    healDice: hide ? '' : i.healDice,
     sourceId: hide ? null : i.sourceId,
     unknown,
     unknownName: masked ? '' : i.unknownName,
@@ -79,6 +88,10 @@ const itemData = async (input: ReturnType<typeof magicItemSchema.parse>) => ({
   weight: input.weight,
   value: input.value,
   attunement: input.attunement,
+  charges: input.charges,
+  chargesRegain: input.charges ? input.chargesRegain : '',
+  chargesReset: input.chargesReset,
+  healDice: input.healDice,
   sourceId: await validSourceId(input.sourceId),
   // ohne deutschen Namen gilt der Gegenstand als bekannt
   unknownName: input.unknownName,
@@ -123,6 +136,8 @@ async function setStoryHolders(itemId: string, storyId: string, holderIds: strin
   const before = new Set(current.map((h) => h.characterId));
   await prisma.$transaction(async (tx) => {
     await tx.magicItemHolder.deleteMany({ where: { itemId, character: { storyId }, characterId: { notIn: holders } } });
+    // wer den Gegenstand später wieder bekommt, bekommt ihn mit vollen Ladungen
+    for (const id of before) if (!holders.includes(id)) await moveCharges(tx, itemId, id, null);
     for (const characterId of holders.filter((id) => !before.has(id))) await tx.magicItemHolder.create({ data: { itemId, characterId } });
   });
   return holders.filter((id) => !before.has(id));
@@ -236,6 +251,9 @@ itemsRouter.delete('/:id', async (req, res) => {
 
 // ---------------------------------------------------------------- Charakterbogen
 
+/** offene Bögen neu laden lassen */
+const publishSheets = (sheets: { id: string; users: string[] }[]) => sheets.forEach((s) => publishToUsers(s.users, { type: 'character', characterId: s.id }));
+
 /** Lese-/Schreibrecht auf einen Bogen (wie beim Charakterbogen selbst) */
 async function characterAccess(req: Request, characterId: string) {
   const c = await prisma.character.findUnique({ where: { id: characterId }, include: { editors: { select: { userId: true } }, user: { select: { username: true } } } });
@@ -247,6 +265,16 @@ async function characterAccess(req: Request, characterId: string) {
   // Moderatoren verwalten die Datenbank; wer in der Geschichte mitspielt, sieht wie alle Spieler
   const role = c.storyId ? await storyRole(me, c.storyId) : null;
   return { c, canEdit, sees: storyDm || (isEditorRole(me.role) && role !== 'player' && !canEdit) };
+}
+
+/** Heiltränke, die dem Namen nach im Inventar liegen (z. B. mehrere aus einer Beute); unbekannte nie */
+async function potionsIn(c: { data: string; storyId: string | null }) {
+  const sheet = characterSheetSchema.safeParse(JSON.parse(c.data));
+  const names = new Set(sheet.success ? [...sheet.data.inventory, ...sheet.data.extraEquipment].map((i) => i.name.trim()).filter(Boolean) : []);
+  if (!names.size) return [];
+  const potions = (await prisma.magicItem.findMany({ where: { healDice: { not: '' } } })).filter((i) => names.has(i.name) || (i.nameEn && names.has(i.nameEn)));
+  const unknown = await unknownItems(c.storyId, potions.map((i) => i.id));
+  return potions.filter((i) => !unknown.has(i.id)).map((i) => ({ name: i.name, nameEn: i.nameEn, dice: i.healDice }));
 }
 
 itemsRouter.get('/character/:characterId', async (req, res) => {
@@ -261,8 +289,22 @@ itemsRouter.get('/character/:characterId', async (req, res) => {
   const items = holdings.map((h) => toDto(h.item, visible, unknown.has(h.itemId), !sees));
   // nach dem sichtbaren Namen, damit die Reihenfolge nichts verrät
   if (!sees) items.sort((a, b) => a.name.localeCompare(b.name, 'de'));
-  const body: CharacterItemsDto = { items, canTransfer: canEdit, revealStoryId: sees ? c.storyId : null, targets: targets.map(toRef) };
+  const body: CharacterItemsDto = { items, potions: await potionsIn(c), canTransfer: canEdit, revealStoryId: sees ? c.storyId : null, targets: targets.map(toRef) };
   res.json(body);
+});
+
+/** Heiltrank getrunken: der Bogen gibt ihn ab (gewürfelt und geheilt wird im Bogen) */
+itemsRouter.post('/:id/consume', async (req, res) => {
+  const { characterId } = validate(itemConsumeSchema, req.body);
+  const { c, canEdit } = await characterAccess(req, characterId);
+  if (!canEdit) throw forbidden();
+  const item = await prisma.magicItem.findUnique({ where: { id: String(req.params.id) } });
+  if (!item) throw notFound();
+  if (!item.healDice || (await unknownItems(c.storyId, [item.id])).has(item.id)) throw badRequest('item_not_drinkable', 'Item is not a healing potion');
+  const { count } = await prisma.magicItemHolder.deleteMany({ where: { itemId: item.id, characterId: c.id } });
+  if (!count) throw badRequest('not_holder', 'Character does not hold this item');
+  publishSheets([{ id: c.id, users: [c.userId, ...c.editors.map((e) => e.userId)] }]);
+  res.status(204).end();
 });
 
 /** Weitergeben an einen anderen Bogen der Geschichte oder an den DM zurückgeben */
@@ -278,12 +320,16 @@ itemsRouter.post('/:id/transfer', async (req, res) => {
     const target = await prisma.character.findFirst({ where: { id: toCharacterId, storyId: from.storyId } });
     if (!target) throw badRequest('invalid_target', 'Target must belong to the story');
   }
-  await prisma.$transaction(async (tx) => {
+  const moves = toCharacterId && !item.holders.some((h) => h.characterId === toCharacterId) ? toCharacterId : null;
+  const changed = await prisma.$transaction(async (tx) => {
     await tx.magicItemHolder.delete({ where: { itemId_characterId: { itemId: item.id, characterId: from.id } } });
     if (toCharacterId) {
       await tx.magicItemHolder.upsert({ where: { itemId_characterId: { itemId: item.id, characterId: toCharacterId } }, create: { itemId: item.id, characterId: toCharacterId }, update: {} });
     }
+    // verbrauchte Ladungen wandern mit
+    return moveCharges(tx, item.id, from.id, moves);
   });
+  publishSheets(changed);
   const fromName = from.name || '—';
   if (toCharacterId) {
     await notifyReceived(item.id, [toCharacterId], `${req.user!.username} (${fromName})`, req.user!.id);

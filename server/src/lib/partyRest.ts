@@ -1,5 +1,6 @@
+import { randomInt } from 'node:crypto';
 import type { Prisma } from '@prisma/client';
-import { characterSheetSchema, longRest, type CharacterSheet, type PartyRestDto, type RestCharacterDto } from '@zauberbuch/shared';
+import { characterSheetSchema, longRest, type CharacterSheet, type PartyRestDto, type ChargeReset, type RestCharacterDto } from '@zauberbuch/shared';
 import { prisma } from './prisma';
 import { badRequest } from './errors';
 import { logHpChange } from './combatLog';
@@ -18,12 +19,12 @@ const parse = (raw: string): CharacterSheet => {
   }
 };
 
-const include = { user: { select: { username: true } }, editors: { select: { userId: true } } } as const;
+const include = { user: { select: { username: true } }, editors: { select: { userId: true } }, magicItems: { include: { item: true } } } as const;
 type Row = Prisma.CharacterGetPayload<{ include: typeof include }>;
 
 function rested(c: Row) {
   const sheet = parse(c.data);
-  const r = longRest(sheet);
+  const r = longRest(sheet, { items: c.magicItems.map((h) => ({ ...h.item, chargesReset: h.item.chargesReset as ChargeReset })), die: (sides) => randomInt(1, sides + 1) });
   const dto: RestCharacterDto = {
     id: c.id,
     name: sheet.identity.name || c.name || '—',
@@ -34,6 +35,7 @@ function rested(c: Row) {
     hitDiceRegained: r.hitDiceRegained,
     slotsRestored: r.slotsRestored,
     resourcesReset: r.resourcesReset,
+    recharged: r.recharged.map((x) => x.name),
     dead: sheet.combat.hpMax > 0 && sheet.combat.hpCurrent <= 0 && sheet.combat.deathFailures >= 3,
   };
   return { dto, sheet: r.sheet };

@@ -506,6 +506,7 @@
     "party_character_forbidden": "Das ist nicht dein Charakter.",
     "party_nothing_to_split": "Zu wenig Münzen zum Aufteilen.",
     "party_item_invalid": "Gegenstand nicht gefunden.",
+    "item_not_drinkable": "Dieser Gegenstand lässt sich nicht trinken.",
     "item_not_unknown": "Für diesen Gegenstand ist nicht hinterlegt, was Spieler vorher sehen.",
     "party_inventory_full": "Das Inventar des Charakters ist voll.",
     "chat_reply_invalid": "Auf diese Nachricht kann hier nicht geantwortet werden.",
@@ -1512,7 +1513,39 @@
     "hide": "Wieder verbergen",
     "hideTitle": "Wieder verbergen?",
     "hideText": "Die Spieler der Geschichte sehen dann statt „{{name}}“ wieder nur „{{unknown}}“.",
-    "hideDone": "Spieler sehen wieder nur „{{unknown}}“"
+    "hideDone": "Spieler sehen wieder nur „{{unknown}}“",
+    "charges": "Ladungen",
+    "chargesCount_one": "{{count}} Ladung",
+    "chargesCount_other": "{{count}} Ladungen",
+    "chargesLeft": "Ladungen: {{left}}/{{count}}",
+    "chargesAll": "alle",
+    "chargesNever": "kommen nicht zurück",
+    "chargesBack": {
+      "long": "lange Rast: {{n}}",
+      "short": "jede Rast: {{n}}"
+    },
+    "chargesReset": "Kommen zurück",
+    "chargesResets": {
+      "long": "nach langer Rast",
+      "short": "nach jeder Rast",
+      "none": "nie"
+    },
+    "chargesRegain": "Wie viele",
+    "chargesHint": "Für Zauberstäbe u. Ä. Jeder Besitzer streicht seine Ladungen im Bogen ab. „Wie viele“ ist eine Zahl oder ein Wurf wie 1W6+1, leer heißt alle.",
+    "healDice": "Heilung beim Trinken",
+    "healPlaceholder": "z. B. 8W4+8",
+    "healHint": "Nur für Heiltränke: Im Bogen erscheint dann „Trinken“. Der Trank ist danach verbraucht."
+  },
+  "potion": {
+    "drink": "Trinken",
+    "drinkName": "Trinken: {{name}}",
+    "title": "{{name}} trinken",
+    "hint": "Die App würfelt die Heilung, trägt sie ein und nimmt den Trank aus dem Bogen.",
+    "hpForm": "Trefferpunkte der Gestalt ({{form}})",
+    "full": "Die Trefferpunkte sind schon voll.",
+    "dead": "Nach drei gescheiterten Todesrettungswürfen hilft kein Heiltrank mehr.",
+    "healed": "+{{count}} Trefferpunkte, jetzt {{hp}}",
+    "gone": "„{{name}}“ ist nicht mehr da."
   },
   "catalog": {
     "title": "Gegenstände",
@@ -2365,6 +2398,7 @@
     "spendDie": "Trefferwürfel ausgeben (W{{die}})",
     "undoRolls": "Würfe zurücknehmen",
     "willReset": "Wieder voll: {{list}}",
+    "willRecharge": "Ladungen zurück: {{list}}",
     "nothingResets": "Keine Ressourcen mit „kurzer Rast“ verbraucht.",
     "finish": "Rast beenden",
     "longHp": "Trefferpunkte wieder voll ({{hp}}), temporäre TP und Todesrettungswürfe zurückgesetzt",
@@ -2380,6 +2414,7 @@
       "hdRegained_one": "{{count}} Trefferwürfel zurück",
       "hdRegained_other": "{{count}} Trefferwürfel zurück",
       "slots": "Zauberplätze zurück",
+      "charges": "Ladungen: {{list}}",
       "resources": "wieder voll: {{list}}"
     },
     "resources": "Ressourcen",
