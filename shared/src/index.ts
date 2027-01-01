@@ -6,6 +6,7 @@ export * from './character';
 export * from './board';
 export * from './abilities';
 export * from './combat';
+export * from './combatEvents';
 export * from './bestiary';
 export * from './lifestyle';
 export * from './items';

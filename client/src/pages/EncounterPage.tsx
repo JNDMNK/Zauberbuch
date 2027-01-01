@@ -8,9 +8,10 @@ import { LootDialog } from '../components/party/LootDialog';
 import { SaveRequestDialog, SaveRequestPanel } from '../components/combat/SaveRequest';
 import { GroupRollDialog } from '../components/rolls/RollRequest';
 import { RandomEncounterDialog } from '../components/combat/RandomEncounter';
+import { CombatEventBox, CombatEventsDialog, CombatEventStrip } from '../components/combat/CombatEvents';
 import { EncounterTemplatesDialog } from '../components/combat/EncounterTemplates';
 import { useStoredFlag } from '../hooks/useStoredFlag';
-import { Send, Users, ArrowDownAZ, ArrowDownWideNarrow, ArrowLeft, BookMarked, BookCopy, ChevronLeft, Award, ChevronRight, Dices, Flag, Coins, Gauge, Handshake, Keyboard, Map as MapIcon, Pencil, Play, Plus, RotateCcw, Settings2, ShieldAlert, Skull, Trash2, Tv, Undo2, UserPlus, VenetianMask, X } from 'lucide-react';
+import { CalendarClock, Send, Users, ArrowDownAZ, ArrowDownWideNarrow, ArrowLeft, BookMarked, BookCopy, ChevronLeft, Award, ChevronRight, Dices, Flag, Coins, Gauge, Handshake, Keyboard, Map as MapIcon, Pencil, Play, Plus, RotateCcw, Settings2, ShieldAlert, Skull, Trash2, Tv, Undo2, UserPlus, VenetianMask, X } from 'lucide-react';
 import {
   compareByInitiative,
   gridOf,
@@ -91,7 +92,7 @@ export function EncounterPage() {
   const location = useLocation();
   const [error, setError] = useState<unknown>(null);
   const [sort, setSort] = useState<SortMode>(storedSort);
-  const [dialog, setDialog] = useState<'players' | 'monster' | 'ally' | 'rename' | 'xp' | 'loot' | 'display' | 'save' | 'group' | 'random' | 'templates' | null>(null);
+  const [dialog, setDialog] = useState<'players' | 'monster' | 'ally' | 'rename' | 'xp' | 'loot' | 'display' | 'save' | 'group' | 'random' | 'templates' | 'events' | null>(null);
   /** Mitlaufende Zug-Leiste: erscheint, sobald Runde/Zug oben aus dem Bild gescrollt sind */
   const roundBox = useRef<HTMLDivElement>(null);
   /** im laufenden Kampf hat der DM einen anderen Kopf, dann neu beobachten */
@@ -608,6 +609,10 @@ export function EncounterPage() {
           <DropdownMenu label={t('combat.menuRound')} icon={<RotateCcw className="h-4 w-4" />} labelClass="hidden sm:inline" buttonClass="btn-secondary" align="left">
             {(close) => (
               <>
+                <button type="button" role="menuitem" className={MENU_ITEM} onClick={() => (close(), setDialog('events'))}>
+                  <CalendarClock className="h-4 w-4" />
+                  {enc.events.length ? t('combatEvents.buttonCount', { count: enc.events.length }) : t('combatEvents.button')}
+                </button>
                 <button type="button" role="menuitem" className={MENU_ITEM} onClick={() => (close(), void act(() => api.updateEncounter(enc.id, { round: 1, turnCombatantId: null })))}>
                   <RotateCcw className="h-4 w-4" />
                   {t('combat.resetTurns')}
@@ -726,10 +731,12 @@ export function EncounterPage() {
         </div>
       )}
 
+      {manage && !enc.ended && <CombatEventBox enc={enc} act={act} />}
       {enc.saveRequest && <SaveRequestPanel enc={enc} manage={manage} onEnc={setEnc} />}
 
       {/* zum Planen: im laufenden Kampf braucht die Karte den Platz */}
       {manage && !running && enc.combatants.length > 0 && <DifficultyPanel combatants={enc.combatants} />}
+      {manage && !running && !enc.ended && <CombatEventStrip enc={enc} onOpen={() => setDialog('events')} />}
 
       <div className="flex flex-wrap items-center gap-2 text-sm">
         {(manage || enc.mapId) && (
@@ -987,6 +994,7 @@ export function EncounterPage() {
             />
           )}
           <DisplayPanelDialog storyId={enc.storyId} open={dialog === 'display'} onClose={() => setDialog(null)} />
+          {dialog === 'events' && <CombatEventsDialog enc={enc} act={act} onClose={() => setDialog(null)} />}
           {dialog === 'templates' && <EncounterTemplatesDialog enc={enc} onClose={() => setDialog(null)} onDone={(e) => (setEnc(e), setDialog(null))} />}
           {dialog === 'random' && <RandomEncounterDialog enc={enc} onClose={() => setDialog(null)} onDone={(e) => (setEnc(e), setDialog(null))} />}
           {dialog === 'group' && <GroupRollDialog storyId={enc.storyId} preselect={enc.combatants.flatMap((c) => (c.characterId ? [c.characterId] : []))} onClose={() => setDialog(null)} />}

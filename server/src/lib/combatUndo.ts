@@ -14,7 +14,7 @@ import { publishToStory, publishToUsers } from './events';
  */
 const KEEP = 20;
 
-const ENCOUNTER_FIELDS = ['round', 'turnCombatantId', 'ended', 'saveRequest'] as const;
+const ENCOUNTER_FIELDS = ['round', 'turnCombatantId', 'ended', 'saveRequest', 'eventState'] as const;
 const FIXED = new Set(['id', 'encounterId', 'createdAt']);
 /** Felder im Bogen, die der Kampf ändert; `num` = bei späterer Änderung anteilig zurückrechnen */
 const SHEET_FIELDS: Record<string, { get: (s: CharacterSheet) => unknown; set: (s: CharacterSheet, v: never) => void; num?: (s: CharacterSheet) => number }> = {
@@ -258,7 +258,7 @@ export async function undoLast(encounterId: string, undoId: string): Promise<voi
     const flipped = Object.keys(d.combatants).filter((id) => 'hidden' in d.combatants[id]);
     for (const hidden of [true, false]) await showTokens(encounterId, now.filter((c) => c.hidden === hidden && flipped.includes(c.id)).map((c) => c.id), !hidden);
     const affected = new Set([...Object.keys(d.combatants), ...again.map((c) => c.id)]);
-    const secret = !!d.secret || now.some((c) => c.hidden && affected.has(c.id)) || d.added.some((id) => present.get(id)?.hidden);
+    const secret = u.kind === 'event' || !!d.secret || now.some((c) => c.hidden && affected.has(c.id)) || d.added.some((id) => present.get(id)?.hidden);
     await logCombat(encounterId, 'undo', { name: u.name, ...d.entry?.data, undone: d.entry?.kind ?? (u.kind as UndoKind) }, { hidden: d.entry?.hidden, secret });
     for (const id of touched) {
       const c = await prisma.character.findUnique({ where: { id }, select: { userId: true, editors: { select: { userId: true } } } });

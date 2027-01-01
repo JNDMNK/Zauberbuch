@@ -1,5 +1,17 @@
 [
   {
+    "version": "2.30.0",
+    "date": "2027-01-01",
+    "de": [
+      "Kampf als DM: Ereignisse vorausplanen, je Runde oder Initiative, auch wiederholt",
+      "Monster kommen dann von selbst dazu oder die App erinnert, etwa an eine Hortaktion"
+    ],
+    "en": [
+      "Combat for DMs: plan events ahead by round or initiative, also repeating",
+      "Monsters then join on their own or the app reminds you, such as of a lair action"
+    ]
+  },
+  {
     "version": "2.29.0",
     "date": "2027-01-01",
     "de": [
