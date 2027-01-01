@@ -1988,7 +1988,8 @@
       "skills": "Skills & languages",
       "summary": "Summary",
       "equipment": "Equipment",
-      "story": "Story"
+      "story": "Story",
+      "spells": "Spells"
     },
     "intro": "The wizard guides you through creating a level 1 character. Race, class and background come from the wiki; ability scores, saving throws, skills, proficiencies, hit points, languages, tools and features are filled in automatically. You can adjust everything in the sheet afterwards.",
     "name": "Character name",
@@ -2058,7 +2059,8 @@
     "noStoryHint": "All content; the story can be assigned later in the sheet settings.",
     "storySources": "Sources of the story: {{list}}",
     "excludedLanguages": "Not available in the story “{{story}}” and therefore not added: {{list}}",
-    "equipmentHeading": "Starting equipment"
+    "equipmentHeading": "Starting equipment",
+    "summaryHintSpells": "Add appearance and backstory afterwards in the sheet."
   },
   "levelUp": {
     "open": "Level up",
@@ -2093,7 +2095,7 @@
     "other": "Other changes",
     "slots": "Spell slots level {{grade}}",
     "nextLevel": "Next level at",
-    "hint": "New features are appended to “Class features”, a feat to “More features”. Choose spells as usual in the “Spells” tab; all values can be adjusted in the sheet afterwards.",
+    "hint": "New features are appended to “Class features”, a feat to “More features”. All values can be adjusted in the sheet afterwards.",
     "apply": "Apply level {{n}}",
     "milestoneOk": "Milestone level up granted by the DM ✓",
     "cantripsKnown": "Cantrips known",
@@ -6290,5 +6292,33 @@
     "byKey": "{{name}} unlocks a door.",
     "byPick": "{{name}} picks a lock ({{total}}).",
     "byMiss": "{{name}} fails to pick a lock ({{total}})."
+  },
+  "spellChoice": {
+    "title": "Spells",
+    "hint": {
+      "known": "You know a fixed number of your class's spells and can cast them at any time.",
+      "prepared": "You prepare spells from your class's whole list and can change them after every long rest.",
+      "book": "New spells go into your spellbook. You can cast the ones you prepare from it.",
+      "free": "No fixed number is set for this class. Choose as many spells as your rules allow."
+    },
+    "count": {
+      "known": "Spells known",
+      "prepared": "Prepared spells",
+      "book": "Spellbook",
+      "free": "Spells"
+    },
+    "of": "{{count}} of {{max}}",
+    "chosen": "Chosen spells",
+    "remove": "Deselect {{name}}",
+    "grades": "Spell level",
+    "search": "Search spells",
+    "details": "Description: {{name}}",
+    "noMatch": "No spell found.",
+    "none": "The spell library has no further spells here.",
+    "otherClasses": "Include spells of other classes",
+    "prepare": "Prepare from these ({{count}} of {{max}})",
+    "swap": "Replace a known spell (optional)",
+    "swapNone": "– replace none –",
+    "later": "You can choose fewer and add more later in the “Spells” tab. Add spells from race, domain, oath or feat there as bonus spells (⊕)."
   }
 }

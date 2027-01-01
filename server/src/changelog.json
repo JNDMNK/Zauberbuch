@@ -1,6 +1,6 @@
 [
   {
-    "version": "2.26.0",
+    "version": "2.27.0",
     "date": "2027-01-01",
     "de": [
       "Reisen: Der DM zeichnet den Weg auf einer Karte ein, z. B. der Weltkarte",
@@ -11,6 +11,20 @@
       "Travel: DMs draw the route on a map, such as the world map",
       "The party visibly moves on with every day of travel, on the TV too",
       "If you like, players only see the part of the route already behind them"
+    ]
+  },
+  {
+    "version": "2.26.0",
+    "date": "2027-01-01",
+    "de": [
+      "Assistent und Stufenaufstieg: Zauber und Zaubertricks direkt auswählen",
+      "Angeboten wird nur, was zu Klasse, Grad und erlaubter Anzahl passt",
+      "Beim Aufstieg einen bekannten Zauber austauschen (Barde, Zauberer, Hexenmeister u. a.)"
+    ],
+    "en": [
+      "Character wizard and level up: choose spells and cantrips right there",
+      "Only offers what fits the class, spell level and allowed number",
+      "Replace a known spell when leveling up (bard, sorcerer, warlock and ranger)"
     ]
   },
   {
