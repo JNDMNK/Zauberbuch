@@ -1,4 +1,4 @@
-import { XP_THRESHOLDS, abilityModifier, formatHitDicePool, parseHitDicePool, slotsFor, type Ability, type CasterType, type CharacterSheet, type SpellClass, type WikiLevelFeature } from '@zauberbuch/shared';
+import { XP_THRESHOLDS, abilityModifier, applySpellChoice, formatHitDicePool, parseHitDicePool, slotsFor, type Ability, type CasterType, type CharacterSheet, type SpellChoice, type SpellChoiceRules, type SpellClass, type WikiLevelFeature } from '@zauberbuch/shared';
 import { SPELLCASTING, type ClassEntry } from './characterWizard';
 
 export { slotsFor } from '@zauberbuch/shared';
@@ -47,11 +47,13 @@ export function resolveCaster(cls: ClassEntry | null, auto: SpellClass | null) {
   const lists: SpellClass[] = cls?.data.spellLists.length ? cls.data.spellLists : auto ? [auto] : [];
   const active = type && type !== 'none' ? type : null;
   const ownCantrips = cls?.data.cantripsKnown ?? [];
+  // SRD-Klasse, deren feste Zahlen gelten (nicht, wenn die Wiki-Klasse auf eine andere Art zaubert)
+  const srdKey = auto && (!cls?.data.casterType || cls.data.casterType === AUTO_CASTER[auto]) ? auto : null;
   const cantrips = (level: number): number | null =>
-    ownCantrips.length ? (ownCantrips[Math.max(1, Math.min(20, level)) - 1] ?? 0) : auto && (!cls?.data.casterType || cls.data.casterType === AUTO_CASTER[auto]) ? autoCantrips(auto, level) : null;
+    ownCantrips.length ? (ownCantrips[Math.max(1, Math.min(20, level)) - 1] ?? 0) : srdKey ? autoCantrips(srdKey, level) : null;
   // Frei benannte Spalten (nur mit Namen)
   const extras = (cls?.data.extraColumns ?? []).filter((c) => c.name.trim());
-  return { type: active, ability, lists, slots: (level: number) => (active ? slotsFor(active, level, cls?.data.slotTable) : null), cantrips, extras };
+  return { type: active, ability, lists, slots: (level: number) => (active ? slotsFor(active, level, cls?.data.slotTable) : null), cantrips, srdKey, extras };
 }
 
 const lower = (s: string) => s.toLocaleLowerCase('de');
@@ -97,6 +99,8 @@ export interface LevelUpPlan {
   slots: number[] | null;
   /** Zauberwirken ergänzen, falls im Bogen noch leer (Klasse, Zauberattribut) */
   caster?: { className: string; ability: Ability } | null;
+  /** Gewählte Zauber (neu, ausgetauscht, vorbereitet) */
+  spells?: { rules: SpellChoiceRules; choice: SpellChoice } | null;
   die: number;
   /** Multiclassing: Übungen der neuen Klasse und Hinweise (Wahl-Übungen) */
   proficiencies?: { armor: ('light' | 'medium' | 'shields')[]; weapons: ('simple' | 'martial')[]; notes: string[] } | null;
@@ -151,6 +155,7 @@ export function applyLevelUp(sheet: CharacterSheet, plan: LevelUpPlan): Characte
     if (!s.spellcasting.className.trim()) s.spellcasting.className = plan.caster.className.slice(0, 100);
     if (s.spellcasting.ability === 'none') s.spellcasting.ability = plan.caster.ability;
   }
+  if (plan.spells) s.spellcasting.spells = applySpellChoice(s.spellcasting.spells, plan.spells.rules, plan.spells.choice);
   return s;
 }
 

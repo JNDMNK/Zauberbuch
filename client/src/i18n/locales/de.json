@@ -1988,7 +1988,8 @@
       "skills": "Fertigkeiten & Sprachen",
       "summary": "Zusammenfassung",
       "equipment": "Ausrüstung",
-      "story": "Geschichte"
+      "story": "Geschichte",
+      "spells": "Zauber"
     },
     "intro": "Der Assistent führt dich durch die Erschaffung eines Charakters der Stufe 1. Volk, Klasse und Hintergrund kommen aus dem Wiki; daraus werden Attributswerte, Rettungswürfe, Fertigkeiten, Übung, Trefferpunkte, Sprachen, Werkzeuge und Merkmale automatisch in den Bogen übernommen. Alles lässt sich danach im Bogen anpassen.",
     "name": "Name des Charakters",
@@ -2058,7 +2059,8 @@
     "noStoryHint": "Alle Inhalte; die Geschichte lässt sich später im Bogen unter Einstellungen zuordnen.",
     "storySources": "Quellen der Geschichte: {{list}}",
     "excludedLanguages": "Nicht in der Geschichte „{{story}}“ verfügbar und daher nicht übernommen: {{list}}",
-    "equipmentHeading": "Startausrüstung"
+    "equipmentHeading": "Startausrüstung",
+    "summaryHintSpells": "Aussehen und Hintergrundgeschichte ergänzt du anschließend im Bogen."
   },
   "levelUp": {
     "open": "Stufenaufstieg",
@@ -2093,7 +2095,7 @@
     "other": "Weitere Änderungen",
     "slots": "Zauberplätze {{grade}}. Grad",
     "nextLevel": "Nächste Stufe bei",
-    "hint": "Die neuen Merkmale werden an „Klassenmerkmale“ angehängt, ein Talent an „Weitere Merkmale“. Zauber wählst du wie gewohnt im Reiter „Zauber“; alle Werte lassen sich danach im Bogen anpassen.",
+    "hint": "Die neuen Merkmale werden an „Klassenmerkmale“ angehängt, ein Talent an „Weitere Merkmale“. Alle Werte lassen sich danach im Bogen anpassen.",
     "apply": "Stufe {{n}} übernehmen",
     "milestoneOk": "Meilenstein-Aufstieg vom DM freigegeben ✓",
     "cantripsKnown": "Bekannte Zaubertricks",
@@ -6269,5 +6271,33 @@
     "byKey": "{{name}} schließt eine Tür auf.",
     "byPick": "{{name}} knackt ein Schloss ({{total}}).",
     "byMiss": "{{name}} scheitert an einem Schloss ({{total}})."
+  },
+  "spellChoice": {
+    "title": "Zauber",
+    "hint": {
+      "known": "Du kennst eine feste Anzahl von Zaubern deiner Klasse und kannst sie jederzeit wirken.",
+      "prepared": "Du bereitest Zauber aus der ganzen Liste deiner Klasse vor und kannst sie nach jeder langen Rast neu wählen.",
+      "book": "Neue Zauber kommen in dein Zauberbuch. Wirken kannst du die, die du daraus vorbereitest.",
+      "free": "Für diese Klasse ist keine feste Anzahl hinterlegt. Wähle so viele Zauber, wie eure Regeln erlauben."
+    },
+    "count": {
+      "known": "Bekannte Zauber",
+      "prepared": "Vorbereitete Zauber",
+      "book": "Zauberbuch",
+      "free": "Zauber"
+    },
+    "of": "{{count}} von {{max}}",
+    "chosen": "Gewählte Zauber",
+    "remove": "{{name}} abwählen",
+    "grades": "Zaubergrad",
+    "search": "Zauber suchen",
+    "details": "Beschreibung: {{name}}",
+    "noMatch": "Kein Zauber gefunden.",
+    "none": "In der Zauberbibliothek gibt es hier keine weiteren Zauber.",
+    "otherClasses": "Auch Zauber anderer Klassen",
+    "prepare": "Davon vorbereiten ({{count}} von {{max}})",
+    "swap": "Bekannten Zauber austauschen (freiwillig)",
+    "swapNone": "– keinen austauschen –",
+    "later": "Du kannst auch weniger wählen und später im Reiter „Zauber“ ergänzen. Zauber durch Volk, Domäne, Schwur oder Talent trägst du dort als Bonuszauber (⊕) ein."
   }
 }

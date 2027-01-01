@@ -193,14 +193,14 @@ kann weder herabgestuft noch gelöscht werden.
 
 Unter **Charakterbogen** legt jeder Benutzer beliebig viele Charaktere an (bis zu 50). 
 **Assistent für neue Charaktere** („Neuer Charakter (Assistent)“, daneben weiterhin „Leerer Bogen“): führt in
-neun Schritten zu einem fertig ausgefüllten Bogen der Stufe 1 – **Geschichte** (eigene Geschichten oder „Ohne
+neun Schritten (zehn bei Klassen, die schon auf Stufe 1 zaubern) zu einem fertig ausgefüllten Bogen der Stufe 1 – **Geschichte** (eigene Geschichten oder „Ohne
 Geschichte“; die aktive Geschichte ist vorausgewählt, der Charakter wird ihr direkt zugeordnet, und es gelten ihre
 Quellen und Sprachen – Sprachen des Volks, die es in der Geschichte nicht gibt, werden mit Hinweis weggelassen) → Name → **Volk** (mit Unterart) → **Klasse** (mit
 Unterklasse, wenn sie schon auf Stufe 1 gewählt wird, z. B. Klerikerdomäne) → **Hintergrund** (optional) →
 **Attributswerte** (Standardreihe 15/14/13/12/10/8, Punktekauf mit 27 Punkten oder Würfeln 4W6/eigene Werte;
 Erhöhung wahlweise nach Volk – Regeln 2014, inkl. „zwei weitere deiner Wahl“ – oder nach Hintergrund – Regeln
 2024, +2/+1 oder +1/+1/+1) → **Fertigkeiten, Sprachen, Werkzeuge** (Klassenwahl „Zwei aus …“, feste Fertigkeiten des
-Hintergrunds, Sprachen und Werkzeuge „deiner Wahl“ aus Wiki bzw. Gegenstands-Datenbank) → **Ausrüstung** →
+Hintergrunds, Sprachen und Werkzeuge „deiner Wahl“ aus Wiki bzw. Gegenstands-Datenbank) → **Zauber** (siehe „Zauber wählen“) → **Ausrüstung** →
 **Zusammenfassung**. Im Schritt **Ausrüstung** wird die Startausrüstung von Klasse und Hintergrund aus dem Wiki-Text
 erkannt: Auswahlen erscheinen als Optionen – in einer Zeile („(a) … oder (b) …“, „a) … oder b) …“, „A: … B: …“,
 „Rapier oder Kurzschwert“) oder untereinander („A) Rapier“ / „B) Kurzschwert“, auch als verschachtelte bzw.
@@ -233,6 +233,22 @@ Barbar 3), die **Attributswerterhöhung** (+2 / +1+1, max. 20) oder ein **Talent
 eine Attributswerterhöhung vorsieht (eine höhere Konstitution erhöht die TP rückwirkend), **Zauberplätze** nach den
 SRD-Tabellen (Voll-, Halbzauberer, Paktmagie), Übungsbonus und EP für die nächste Stufe. Neue Merkmale werden an „Klassenmerkmale“ angehängt, ein Talent an
 „Weitere Merkmale“.
+
+**Zauber wählen:** Assistent und Stufenaufstieg bieten die Zauber der Klasse aus der Zauberbibliothek an (in einer
+Geschichte nur aus deren Quellen), nach Grad sortiert, mit Suche und Beschreibung (ⓘ). Wählbar sind nur Grade, für die
+die Klasse auf ihrer Stufe Zauberplätze hat, und höchstens so viele Zauber, wie nach SRD erlaubt sind:
+
+- **Barde, Zauberer, Hexenmeister, Waldläufer:** bekannte Zauber. Beim Aufstieg lässt sich zusätzlich **ein** bekannter
+  Zauber austauschen. Barden ab Stufe 10 können „Auch Zauber anderer Klassen“ einblenden (Magische Geheimnisse).
+- **Kleriker, Druide, Paladin, Magieschmied:** vorbereitete Zauber (Attributsmodifikator + Stufe bzw. halbe Stufe). Steht
+  ein Zauber schon unvorbereitet im Bogen, wird er vorbereitet statt doppelt eingetragen.
+- **Magier:** sechs Zauber im Zauberbuch, je Stufe zwei weitere, und daraus die vorbereiteten.
+- **Eigene Klassen:** keine feste Anzahl, es gelten ihre Zauberlisten, Zauberplätze und Zaubertricks aus dem Wiki.
+
+Zaubertricks kommen nach der Klassentabelle hinzu. Beim Aufstieg zählt, was schon im Bogen steht (ohne Bonuszauber); wer
+früher weniger gewählt hat, kann es nachholen. Bei mehreren zauberwirkenden Klassen zählt nur der Zuwachs der
+aufsteigenden Klasse. Die Wahl ist freiwillig: Fehlende Zauber lassen sich später im Reiter „Zauber“ ergänzen, ebenso
+Bonuszauber und das Mystische Arkanum des Hexenmeisters.
 
 **Multiclassing:** Oben im Dialog wählst du, **welche Klasse aufsteigt** – eine vorhandene oder „Neue Klasse
 hinzunehmen“. „Klasse & Stufe“ enthält dann alle Klassen, z. B. „Kleriker (Domäne des Lebens) 4 / Magier 1“
@@ -692,7 +708,7 @@ Lore. Jede **Geschichte** (Kampagne) hat ihre eigene Tafel, sodass mehrere Grupp
   „Alle Quellen“ (Standard, keine Einschränkung) oder eine Auswahl der Quellen aus Verwaltung → Quellen plus
   **„Homebrew / ohne Quelle“** (eigene Zauber und Einträge ohne Quellenangabe). Die Auswahl wirkt in der
   Geschichten-Ansicht (Zauberliste, Zauberbuch, Wiki) sowie im Charakter-Assistenten, im Charakterbogen
-  (Zaubervorschläge) und im Stufenaufstieg (Unterklassen, Talente) von Charakteren dieser Geschichte.
+  (Zaubervorschläge) und im Stufenaufstieg (Unterklassen, Talente, Zauber) von Charakteren dieser Geschichte.
   Beim Ändern der Quellen werden die Einstellungen der Geschichte automatisch angepasst: Sprachen und Götter aus dem
   Wiki sowie Werkzeuge der Gegenstands-Datenbank eines abgewählten Buchs werden abgewählt, die eines neu gewählten
   Buchs angewählt (Hinweis mit der Anzahl). Eigene Einträge bleiben erhalten; einzelne Optionen lassen sich danach

@@ -12,6 +12,10 @@ import {
   sourceAllowed,
   abilityModifier,
   catalogInventoryText,
+  clampSpellChoice,
+  emptySpellChoice,
+  hasSpellChoice,
+  spellChoiceRules,
   formatModifier,
   type Ability,
   type CatalogItemDto,
@@ -28,6 +32,7 @@ import { errorMessage } from '../../lib/errors';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { Modal } from '../Modal';
+import { SpellPicker } from '../SpellPicker';
 import { Alert, PageSpinner, Spinner } from '../ui';
 import { useSpellClass } from '../wiki/ClassSpells';
 import {
@@ -49,8 +54,8 @@ import {
   type RaceEntry,
 } from '../../lib/characterWizard';
 
-const STEPS = ['story', 'basics', 'race', 'class', 'background', 'abilities', 'skills', 'equipment', 'summary'] as const;
-type Step = (typeof STEPS)[number];
+const ALL_STEPS = ['story', 'basics', 'race', 'class', 'background', 'abilities', 'skills', 'spells', 'equipment', 'summary'] as const;
+type Step = (typeof ALL_STEPS)[number];
 type Method = 'standard' | 'pointBuy' | 'manual';
 type BonusSource = 'race' | 'background' | 'none';
 const base8 = () => Object.fromEntries(ABILITIES.map((a) => [a, 8])) as Record<Ability, number>;
@@ -171,6 +176,7 @@ export function CharacterWizard({ open, onClose, onCreated }: { open: boolean; o
   const [unpackPacks, setUnpackPacks] = useState(true);
   const [equipChoice, setEquipChoice] = useState<Record<string, number>>({});
   const [equipPick, setEquipPick] = useState<Record<string, string>>({});
+  const [spellPicks, setSpellPicks] = useState(emptySpellChoice);
   const formatDamage = useFormatDamage();
 
   useEffect(() => {
@@ -237,6 +243,13 @@ export function CharacterWizard({ open, onClose, onCreated }: { open: boolean; o
   }, [bonusSource, raceIncrease, raceChoice, bgMode, bgAbilities, bgPlus2, bgPlus1]);
   const finalScores = baseScores ? (Object.fromEntries(ABILITIES.map((a) => [a, Math.min(20, baseScores[a] + bonus[a])])) as Record<Ability, number>) : null;
 
+  // Zauber der Stufe 1 (nur Klassen, die dann schon zaubern)
+  const spellRules = casterInfo.type
+    ? spellChoiceRules({ classKey: casterInfo.srdKey, classLevel: 1, mod: casterInfo.ability && finalScores ? abilityModifier(finalScores[casterInfo.ability]) : 0, slots: level1Slots, cantrips: casterInfo.cantrips(1) })
+    : null;
+  const spellChoice = spellRules && hasSpellChoice(spellRules) ? { rules: spellRules, choice: clampSpellChoice(spellRules, spellPicks) } : null;
+  const STEPS = ALL_STEPS.filter((s) => s !== 'spells' || spellChoice);
+
   // Fertigkeiten, Sprachen, Werkzeuge
   const bgSkills = useMemo(() => parseSkills(bg?.data.skills ?? '', skillNames).fixed, [bg, skillNames]);
   const clsSkills = useMemo(() => parseSkills(cls?.data.skills ?? '', skillNames), [cls, skillNames]);
@@ -294,6 +307,7 @@ export function CharacterWizard({ open, onClose, onCreated }: { open: boolean; o
   // Auswahl zurücksetzen, wenn sich die Grundlage ändert
   useEffect(() => setSubrace(''), [raceId]);
   useEffect(() => (setSubclass(''), setClassSkills([])), [classId]);
+  useEffect(() => setSpellPicks(emptySpellChoice()), [classId, storyId]);
   useEffect(() => setRaceChoice([]), [raceId, subrace]);
   useEffect(() => (setBgPlus2(''), setBgPlus1('')), [bgId]);
   useEffect(() => setBonusSource(hasRaceBonus ? 'race' : bgAbilities.length ? 'background' : 'none'), [hasRaceBonus, bgAbilities.length]);
@@ -309,6 +323,7 @@ export function CharacterWizard({ open, onClose, onCreated }: { open: boolean; o
     setPointBuy(base8());
     setExtraLanguages([]);
     setExtraTools([]);
+    setSpellPicks(emptySpellChoice());
   };
   const close = () => {
     reset();
@@ -321,6 +336,7 @@ export function CharacterWizard({ open, onClose, onCreated }: { open: boolean; o
     race: !!race && (race.data.subraces.length === 0 || !!subrace),
     class: !!cls && (!needsSubclass || !!subclass),
     background: true,
+    spells: true,
     equipment: true,
     abilities:
       !!baseScores &&
@@ -346,6 +362,7 @@ export function CharacterWizard({ open, onClose, onCreated }: { open: boolean; o
         subclass,
         spellClass,
         caster: casterInfo.type ? { ability: casterInfo.ability, slots: level1Slots } : null,
+        spells: spellChoice,
         background: bg ? L(bg) : bg,
         abilities: finalScores,
         skills: [...new Set([...bgSkills, ...classSkills])],
@@ -767,6 +784,10 @@ export function CharacterWizard({ open, onClose, onCreated }: { open: boolean; o
             </div>
           )}
 
+          {step === 'spells' && spellChoice && (
+            <SpellPicker key={classId} rules={spellChoice.rules} choice={spellChoice.choice} onChange={setSpellPicks} lists={casterInfo.lists} wikiClassId={cls?.id} storyId={storyId || null} otherClasses={spellChoice.rules.kind === 'free'} />
+          )}
+
           {step === 'equipment' && (
             <div className="space-y-4">
               <label className="chip-check chip-check-block">
@@ -870,6 +891,12 @@ export function CharacterWizard({ open, onClose, onCreated }: { open: boolean; o
                   [t('sheet.ac'), String(10 + abilityModifier(finalScores.dex))],
                   [t('wizard.skills'), [...new Set([...bgSkills, ...classSkills])].map((s) => t(`sheet.skill.${s}`)).join(', ') || '–'],
                   [t('wizard.languages'), [...fixedLanguages, ...extraLanguages.filter(Boolean)].join(', ') || '–'],
+                  ...(spellChoice
+                    ? [
+                        [t('sheet.cantrips'), spellChoice.choice.cantrips.map((s) => s.name).join(', ') || '–'],
+                        [t('spellChoice.title'), spellChoice.choice.spells.map((s) => s.name).join(', ') || '–'],
+                      ]
+                    : []),
                   [t('wizard.tools'), [...fixedTools, ...extraTools.filter(Boolean)].join(', ') || '–'],
                   [
                     t('wizard.step.equipment'),
@@ -890,7 +917,7 @@ export function CharacterWizard({ open, onClose, onCreated }: { open: boolean; o
                   </div>
                 ))}
               </div>
-              <p className="text-sm text-parchment-700 dark:text-parchment-400">{t('wizard.summaryHint')}</p>
+              <p className="text-sm text-parchment-700 dark:text-parchment-400">{t(spellChoice ? 'wizard.summaryHintSpells' : 'wizard.summaryHint')}</p>
             </div>
           )}
 
