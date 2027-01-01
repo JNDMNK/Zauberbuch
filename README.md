@@ -792,6 +792,19 @@ Mit **„Einen Tag reisen“** vergeht ein Reisetag:
 - der **Kampagnenkalender** läuft einen Tag weiter.
 
 Spieler sehen öffentliche Reisen mit Fortschritt, Wetter und Vorräten. Der letzte Tag lässt sich zurücknehmen.
+
+**Weg auf der Karte:** Mit **„Weg auf Karte einzeichnen“** wählt der DM eine Karte (z. B. die Weltkarte) und zeichnet den Weg
+ein: Punkt für Punkt antippen oder mit gedrückter Taste bzw. dem Finger frei ziehen. Ein Tipp auf die Linie setzt einen Punkt
+dazwischen, Punkte lassen sich verschieben und entfernen. Die Strecke der Reise verteilt sich gleichmäßig auf den Weg.
+
+- Auf der Karte wandert die **Gruppe** (roter Kreis mit Fußspuren) mit jedem Reisetag ein Stück weiter, beim DM, bei den
+  Spielern und auf der **Tisch-Anzeige**. Zelte markieren die Nachtlager, die noch offene Strecke ist gestrichelt.
+- Ein Klick auf die Gruppe zeigt den Stand der Reise; der DM lässt dort auch gleich den nächsten Tag vergehen.
+- Ohne **„Spieler sehen auch den Weg, der noch vor ihnen liegt“** sehen Spieler nur das Zurückgelegte, kein Ziel.
+- Spieler sehen den Weg nur, wenn Karte und Reise für sie sichtbar sind. Der Weg liegt über dem Nebel; damit auch die Landschaft
+  zu sehen ist, bietet das Fenster an, den Nebel der Karte auszuschalten.
+- Es erscheint immer nur die laufende Reise. Im Kampf ist der Weg ausgeblendet.
+
 ### Kampagnenkalender
 
 Unter **Infotafel → Kalender** führt jede Geschichte ihr **Spielwelt-Datum** mit Uhrzeit („1. März 1492 NR, Freitag ·
@@ -2619,7 +2632,7 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `GET /api/calendar/stories/:storyId` · `PUT …/config` · `PUT …/date` · `GET …/rest` · `POST …/advance` · `POST …/events` · `PUT`/`DELETE /api/calendar/events/:id` | Mitglied (ändern: DM) | Kampagnenkalender: Monate/Wochentage `{ months: [{ name, days }], weekdays, yearSuffix }`, Datum `{ year, month, day, hour }`, Zeit vergehen `{ hours, rest?, characterIds? }` (mit `characterIds` füllt die lange Rast diese Bögen auf, Vorschau über `…/rest`), Ereignis `{ title, description?, year, month, day, yearly?, public?, kind? }` |
 | `GET /api/party/stories/:storyId` · `POST …/coins` · `POST …/split` · `POST …/items` · `PATCH`/`DELETE /api/party/items/:id` · `POST …/take` | Mitglied der Geschichte | Gruppenkasse: Münzen `{ delta: { pp, gp, ep, sp, cp }, characterId?, note? }` (positiv = einzahlen), aufteilen `{ characterIds }`, Gegenstand `{ name, qty, weight, note }` oder `{ characterId, index, qty }` (aus dem Bogen), nehmen `{ characterId, qty }` |
 | `GET`/`POST /api/shops/stories/:storyId` · `PATCH`/`DELETE /api/shops/:id` · `POST /api/shops/:id/items` · `PATCH`/`DELETE /api/shops/items/:id` · `POST /api/shops/items/:id/buy` · `POST /api/shops/:id/sell` | Mitglied (Verwalten: DM) | Läden: Laden `{ name, description, open, priceFactor, buyback }`, Waren `{ items: [{ name, priceCp, stock, weight, ref }] }`, kaufen `{ characterId, qty, payFrom: character \| party }`, verkaufen `{ characterId, index, qty }` |
-| `GET`/`POST /api/travel/stories/:storyId` · `PATCH`/`DELETE /api/travel/:id` · `POST`/`DELETE /api/travel/:id/day` | Mitglied (Verwalten: DM) | Reise-Modus: Reise `{ name, from, to, distance (km), pace, terrain, difficult, encounterChance, rations, showWeather, public }`, Reisetag `{ note? }` (Wetter, Begegnung, Rationen, Kalender), letzten Tag zurücknehmen |
+| `GET`/`POST /api/travel/stories/:storyId` · `PATCH`/`DELETE /api/travel/:id` · `POST`/`DELETE /api/travel/:id/day` | Mitglied (Verwalten: DM) | Reise-Modus: Reise `{ name, from, to, distance (km), pace, terrain, difficult, encounterChance, rations, showWeather, public, mapId?, route: [{ x, y }], routeAhead }`, Reisetag `{ note? }` (Wetter, Begegnung, Rationen, Kalender), letzten Tag zurücknehmen |
 | `GET`/`POST /api/handouts/stories/:storyId` · `GET /api/handouts/:id` · `POST …/show` · `DELETE /api/handouts/:id` | Mitglied (anlegen/zeigen/löschen: DM) | Handouts: `{ title, body?, imageUrl? (/api/dm-notes/images/…), recipientIds? }` – leere Empfängerliste = alle |
 | `GET`/`POST /api/letters/stories/:storyId` · `PUT`/`DELETE /api/letters/:id` · `POST /api/letters/:id/give` | DM | Briefe und Zettel: `{ title, body?, imageUrl?, kind?: letter\|note, sender?, stays?, note? }`; übergeben mit `{ characterIds, from? }` |
 | `GET /api/letters/:id` | DM; wer ihn im Inventar oder in der Gruppenkasse hat | Brief wieder öffnen |

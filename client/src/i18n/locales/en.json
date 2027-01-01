@@ -5821,7 +5821,28 @@
     "distanceKm": "Distance (km)",
     "distanceMi": "Distance (miles)",
     "formHint": "Normal pace: 24 miles per day, fast 30, slow 18. Each day one ration per character is deducted (own inventory first, then the shared one), and the campaign calendar moves one day ahead.",
-    "start": "Start journey"
+    "start": "Start journey",
+    "route": {
+      "title": "Route on the map",
+      "draw": "Draw route on a map",
+      "edit": "Change route",
+      "open": "Open map",
+      "ahead": "Players also see the route still ahead of them",
+      "map": "Map",
+      "pickMap": "Choose a map …",
+      "noMaps": "There is no map yet. First upload or build a world map under “Maps”.",
+      "hint": "Tap the start, then point by point to the destination, or draw the route freely with the button held down (with your finger on a tablet). Points can be moved. The journey’s distance is spread evenly along the route.",
+      "notShown": "This map is not shared with the players yet.",
+      "show": "Share",
+      "fog": "This map is covered by fog. Players and the TV see the route, but not the land beneath it.",
+      "point": "Waypoint {{n}}",
+      "undo": "Undo",
+      "removePoint": "Remove point",
+      "clear": "Start over",
+      "remove": "Take route off the map",
+      "party": "The party",
+      "encounter": "Encounter: {{names}}. Set it up as a combat under “Travel”."
+    }
   },
   "calendarFeed": {
     "button": "Subscribe to calendar",

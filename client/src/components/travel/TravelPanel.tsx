@@ -10,6 +10,8 @@ import { useLiveEvent } from '../../hooks/useLiveEvents';
 import { Modal } from '../Modal';
 import { ConfirmDialog } from '../ConfirmDialog';
 import { Alert, Checkbox, PageSpinner, Spinner } from '../ui';
+import { JourneyRoute } from './JourneyRoute';
+import { useDayToasts } from './RouteLayer';
 
 /**
  * Infotafel → Welt → Reisen: Reise mit Strecke, Tempo und Gelände; der DM lässt Tag für Tag vergehen (Wetter,
@@ -104,7 +106,7 @@ function Supplies({ st }: { st: TravelStateDto }) {
 
 function JourneyCard({ j, st, editable, busy, run, storyId, compact }: { j: JourneyDto; st: TravelStateDto; editable: boolean; busy: boolean; run: Run; storyId: string; compact?: boolean }) {
   const { t, i18n } = useTranslation();
-  const toast = useToast();
+  const announce = useDayToasts();
   const [note, setNote] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [open, setOpen] = useState(!compact);
@@ -115,9 +117,7 @@ function JourneyCard({ j, st, editable, busy, run, storyId, compact }: { j: Jour
     const r = await run(() => api.travelDay(j.id, note.trim()), (x) => x.state);
     if (!r) return;
     setNote('');
-    const d = r.day;
-    toast.success(t('travel.dayDone', { day: d.day, km: dist(d.km) }));
-    if (d.hungry.length) toast.error(t('travel.hungryToast', { names: d.hungry.join(', ') }));
+    announce(r.day, false);
   };
   return (
     <section className="parchment space-y-3 p-5" data-testid="journey-card">
@@ -163,6 +163,7 @@ function JourneyCard({ j, st, editable, busy, run, storyId, compact }: { j: Jour
               {j.difficult && ` · ${t('travel.difficult')}`}
             </p>
           )}
+          {j.active && <JourneyRoute j={j} storyId={storyId} editable={editable} busy={busy} save={(patch) => run(() => api.updateJourney(j.id, patch), (r) => r)} />}
           {editable && j.active && !arrived && (
             <div className="flex flex-wrap items-center gap-2 border-t border-parchment-300/70 pt-3 dark:border-night-700">
               <input className="input min-w-[12rem] flex-1" value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} placeholder={t('travel.notePlaceholder')} aria-label={t('travel.note')} />

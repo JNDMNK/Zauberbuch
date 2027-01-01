@@ -1,3 +1,4 @@
+import type { MapJourneyDto } from './route';
 import { tvViewSchema, type TvView } from './tvView';
 import { z } from 'zod';
 import type { MapHazard } from './hazards';
@@ -385,6 +386,8 @@ export interface StoryMapDto {
   boards: MapBoardDto[];
   /** offene Schadensvorschläge durch Lava und Säure – nur für den DM */
   hazards: MapHazard[];
+  /** laufende Reise, deren Weg auf dieser Karte eingezeichnet ist */
+  journey: MapJourneyDto | null;
   building: string;
   floor: number;
   floorLabel: string;

@@ -13,6 +13,7 @@ import {
   weatherEffect,
   type JourneyDay,
   type JourneyDto,
+  type RoutePoint,
   type Terrain,
   type TravelPace,
   type TravelStateDto,
@@ -27,6 +28,7 @@ import { publishToStory } from '../lib/events';
 import { parseSheet, saveSheet } from './party';
 import { loadCalendar, saveCalendar } from './calendar';
 import { updateAmbience } from '../lib/ambience';
+import { daysOf, routeOf } from '../lib/journeys';
 
 /**
  * Reise-Modus je Geschichte (Infotafel → Welt → Reisen): DMs legen Reisen an und lassen Tage vergehen; Spieler sehen
@@ -46,16 +48,7 @@ async function access(req: Request, storyId: string, manage = false) {
   return { story, isDm: role === 'dm' };
 }
 
-const daysOf = (j: Journey): JourneyDay[] => {
-  try {
-    const v = JSON.parse(j.days);
-    return Array.isArray(v) ? v : [];
-  } catch {
-    return [];
-  }
-};
-
-const toDto = (j: Journey, isDm: boolean): JourneyDto => ({
+const toDto = (j: Journey & { map: { shown: boolean } | null }, isDm: boolean): JourneyDto => ({
   id: j.id,
   name: j.name,
   from: j.from,
@@ -70,13 +63,16 @@ const toDto = (j: Journey, isDm: boolean): JourneyDto => ({
   showWeather: j.showWeather,
   public: j.public,
   active: j.active,
+  mapId: isDm || j.map?.shown ? j.mapId : null,
+  route: isDm ? routeOf(j) : [],
+  routeAhead: j.routeAhead,
   days: daysOf(j).map((d) => (isDm ? d : { ...d, encounter: null, encounterRoll: 0 })),
   createdAt: j.createdAt.toISOString(),
 });
 
 async function state(storyId: string, isDm: boolean, archived: boolean): Promise<TravelStateDto> {
   const [journeys, chars, party] = await Promise.all([
-    prisma.journey.findMany({ where: { storyId, ...(isDm ? {} : { public: true }) }, orderBy: [{ active: 'desc' }, { createdAt: 'desc' }] }),
+    prisma.journey.findMany({ where: { storyId, ...(isDm ? {} : { public: true }) }, include: { map: { select: { shown: true } } }, orderBy: [{ active: 'desc' }, { createdAt: 'desc' }] }),
     prisma.character.findMany({ where: { storyId }, select: { name: true, data: true }, orderBy: { name: 'asc' } }),
     prisma.partyItem.findMany({ where: { storyId }, select: { name: true, qty: true } }),
   ]);
@@ -92,7 +88,17 @@ async function state(storyId: string, isDm: boolean, archived: boolean): Promise
   };
 }
 
-const changed = (storyId: string) => publishToStory(storyId, { type: 'travel', storyId });
+/** der Weg steckt auch in den Karten, deshalb laden offene Karten und die Tisch-Anzeige mit neu */
+const changed = (storyId: string) => {
+  publishToStory(storyId, { type: 'travel', storyId });
+  publishToStory(storyId, { type: 'maps', storyId });
+};
+
+/** Eingaben für die Datenbank; die Karte muss zur Geschichte gehören */
+async function columns<T extends { mapId?: string | null; route?: RoutePoint[] }>(storyId: string, { route, ...rest }: T) {
+  if (rest.mapId && !(await prisma.storyMap.count({ where: { id: rest.mapId, storyId } }))) throw notFound('map_not_found', 'Map not found');
+  return { ...rest, ...(route && { route: JSON.stringify(route) }) };
+}
 
 travelRouter.get('/stories/:storyId', async (req, res) => {
   const { story, isDm } = await access(req, String(req.params.storyId));
@@ -102,9 +108,10 @@ travelRouter.get('/stories/:storyId', async (req, res) => {
 travelRouter.post('/stories/:storyId', async (req, res) => {
   const { story } = await access(req, String(req.params.storyId), true);
   const input = validate(journeyInputSchema, req.body);
+  const data = await columns(story.id, input);
   // nur eine laufende Reise je Geschichte
   await prisma.journey.updateMany({ where: { storyId: story.id, active: true }, data: { active: false } });
-  const j = await prisma.journey.create({ data: { storyId: story.id, ...input } });
+  const j = await prisma.journey.create({ data: { storyId: story.id, ...data } });
   changed(story.id);
   res.status(201).json({ id: j.id, state: await state(story.id, true, false) });
 });
@@ -119,8 +126,9 @@ async function journeyAccess(req: Request, id: string) {
 travelRouter.patch('/:id', async (req, res) => {
   const j = await journeyAccess(req, String(req.params.id));
   const input = validate(journeyUpdateSchema, req.body);
+  const data = await columns(j.storyId, input);
   if (input.active) await prisma.journey.updateMany({ where: { storyId: j.storyId, active: true, id: { not: j.id } }, data: { active: false } });
-  await prisma.journey.update({ where: { id: j.id }, data: input });
+  await prisma.journey.update({ where: { id: j.id }, data });
   changed(j.storyId);
   res.json(await state(j.storyId, true, false));
 });
