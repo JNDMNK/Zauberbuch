@@ -404,6 +404,10 @@ model Encounter {
   undos           EncounterUndo[]
   /// laufende Rettungswurf-Anforderung (JSON), leer = keine
   saveRequest     String      @default("")
+  /// geplante Ereignisse (JSON, siehe shared/src/combatEvents.ts), nur für den DM
+  events          String      @default("[]")
+  /// was davon eingetreten ist (JSON je Ereignis)
+  eventState      String      @default("{}")
 
   @@index([storyId])
 }

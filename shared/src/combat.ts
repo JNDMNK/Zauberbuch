@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { DAMAGE_TYPES, type DamageType } from './enums';
 import type { Advancement } from './lifestyle';
 import { damageDiceSchema } from './schemas';
+import type { CombatEventDto } from './combatEvents';
 import { limitedAbilitiesSchema, type LimitedAbility } from './abilities';
 
 /**
@@ -94,6 +95,8 @@ export type CombatNotice =
   | { type: 'initiative'; rolls: InitiativeRoll[] }
   /** Aufladung zu Zugbeginn: W6 gegen die Zahl der Fähigkeit */
   | { type: 'recharge'; name: string; ability: string; roll: number; success: boolean }
+  /** geplantes Ereignis eingetreten; names = von selbst dazugekommene Monster */
+  | { type: 'event'; name: string; names: string[] }
   | { type: 'deathSave'; name: string; roll: number; result: DeathSaveResult; successes: number; failures: number };
 
 /** Todesrettungswurf: Ergebnis eines Wurfs */
@@ -343,6 +346,8 @@ export interface EncounterDto extends EncounterSummaryDto {
   turnCombatantId: string | null;
   mapId: string | null;
   combatants: CombatantDto[];
+  /** geplante Ereignisse (nur DM, sonst leer) */
+  events: CombatEventDto[];
   /** laufende Rettungswurf-Anforderung */
   saveRequest: SaveRequestDto | null;
   /** letzte Aktion, die der DM zurücknehmen kann */
@@ -369,7 +374,7 @@ export function compareByName(a: Pick<CombatantDto, 'name'>, b: Pick<CombatantDt
 
 // ---------------------------------------------------------------- Kampf-Protokoll
 
-export type CombatLogKind = 'loot' | 'death_save' | 'xp' | 'turn' | 'damage' | 'heal' | 'down' | 'condition_on' | 'condition_off' | 'expired' | 'concentration_check' | 'concentration_lost' | 'concentration_save' | 'wild_shape_ended' | 'initiative' | 'join' | 'leave' | 'end' | 'resume' | 'note' | 'undo' | 'recharge';
+export type CombatLogKind = 'loot' | 'death_save' | 'xp' | 'turn' | 'damage' | 'heal' | 'down' | 'condition_on' | 'condition_off' | 'expired' | 'concentration_check' | 'concentration_lost' | 'concentration_save' | 'wild_shape_ended' | 'initiative' | 'join' | 'leave' | 'end' | 'resume' | 'note' | 'undo' | 'recharge' | 'event';
 
 export interface CombatLogDto {
   id: string;
@@ -413,7 +418,7 @@ export interface CombatLogDto {
 }
 
 /** Aktionen, die der DM zurücknehmen kann */
-export type UndoKind = 'hp' | 'save' | 'turn' | 'edit' | 'add' | 'remove' | 'initiative' | 'deathSave' | 'encounter' | 'award';
+export type UndoKind = 'hp' | 'save' | 'turn' | 'edit' | 'add' | 'remove' | 'initiative' | 'deathSave' | 'encounter' | 'award' | 'event';
 export interface CombatUndoDto {
   id: string;
   kind: UndoKind;

@@ -1,7 +1,7 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import { Router, type Request } from 'express';
 import { z } from 'zod';
-import type { Character, CombatLog, Combatant, Encounter, EncounterTemplate, Prisma, Story, User } from '@prisma/client';
+import type { Character, CombatLog, Combatant, Encounter, EncounterTemplate, MonsterTemplate, Prisma, Story, User } from '@prisma/client';
 import {
   monsterInitiativeBonus,
   startFoesSchema,
@@ -22,6 +22,9 @@ import {
   normalizeConditions,
   tickConditions,
   type CombatNotice,
+  eventPassed,
+  nextDueEvent,
+  resetEvents,
   type ConditionEntry,
   MAX_COMBATANTS,
   addCharactersSchema,
@@ -73,6 +76,7 @@ import {
 import { distributeLoot } from './party';
 import { requestConcentration } from './rollRequests';
 import { recordDiceStat } from './dice';
+import { eventDtos, eventRoutes, eventStateOf, eventsOf, fireEvent, logHappened, type Arrivals, type EventTools, type Happened } from './combatEvents';
 import { encounterMapChanged } from '../lib/ambience';
 import { foesOf, freeFoes, moveToStarts, removeEncounterTokens, showTokens, syncEncounterTokens } from '../lib/mapCombat';
 import { currentGameNight, presentIds } from '../lib/gameNight';
@@ -428,6 +432,7 @@ function toEncounterDto(req: Request, e: EncounterFull): EncounterDto {
     turnCombatantId: seen(req, e.combatants).some((c) => c.id === e.turnCombatantId) ? e.turnCombatantId : null,
     mapId: e.mapId,
     combatants: seen(req, e.combatants).map((c) => toCombatantDto(req, c)),
+    events: isDm(req) ? eventDtos(e) : [],
     saveRequest: saveRequestDto(req, e),
     undo: null,
     advancement: e.story.advancement === 'milestone' ? 'milestone' : 'xp',
@@ -562,7 +567,9 @@ combatRouter.patch('/encounters/:id', async (req, res) => {
   // Karte gewechselt oder gelöst: Figuren dieses Kampfs von der bisherigen Karte nehmen
   if (input.mapId !== undefined && e.mapId && e.mapId !== input.mapId) await removeEncounterTokens(e.mapId, e.id);
   await withUndo(e.id, 'encounter', '', async () => {
-    await prisma.encounter.update({ where: { id: e.id }, data: input });
+    // Runden zurückgesetzt: geplante Ereignisse stehen wieder aus
+    const again = input.turnCombatantId === null && input.round !== undefined ? { eventState: JSON.stringify(resetEvents(eventStateOf(e), new Set(e.combatants.map((c) => c.id)))) } : {};
+    await prisma.encounter.update({ where: { id: e.id }, data: { ...input, ...again } });
     if (input.ended !== undefined && input.ended !== e.ended) await logCombat(e.id, input.ended ? 'end' : 'resume', {}, { round: e.round });
   });
   if (input.mapId) await syncEncounterTokens(e.id);
@@ -589,49 +596,66 @@ combatRouter.post('/encounters/:id/turn', async (req, res) => {
   await sendEncounter(req, res, id, await withUndo(id, 'turn', '', () => changeTurn(req, id, direction)));
 });
 
-async function changeTurn(req: Request, id: string, direction: 1 | -1): Promise<CombatNotice[]> {
-  const e = await loadEncounter(req, id, { manage: true });
+/**
+ * Reihenfolge und wer als Nächstes dran ist (beim Umlauf in der nächsten bzw. vorherigen Runde); ändert nichts.
+ * after = gerade eingetretenes Ereignis: wer damit dazukam, handelt nicht rückwirkend davor.
+ */
+function findTurn(req: Request, e: EncounterFull, direction: 1 | -1, after?: ReturnType<typeof nextDueEvent>) {
   const order = e.combatants
     .map((c) => ({ c, dto: toCombatantDto(req, c) }))
     .sort((a, b) => compareByInitiative(a.dto, b.dto));
   const eligible = order.filter(({ c, dto }) => !(c.kind !== 'character' && dto.status === 'down'));
   if (eligible.length === 0) throw badRequest('no_combatants', 'No active combatants');
 
+  const late = (c: Combatant, round: number) => !after || eventPassed(after.event, after.round, { round, initiative: c.initiative });
   let round = e.round;
-  const notices: CombatNotice[] = [];
   const pos = order.findIndex(({ c }) => c.id === e.turnCombatantId);
-  let next: string;
-  if (pos === -1) {
-    // Noch kein Zug (oder Teilnehmer entfernt): vorwärts beim Ersten beginnen, rückwärts beim Letzten
-    next = (direction === 1 ? eligible[0] : eligible[eligible.length - 1]).c.id;
-  } else {
-    // Ausgehend von der Position in der Gesamtreihenfolge den nächsten aktiven Teilnehmer suchen;
-    // beim Umlauf beginnt eine neue Runde (rückwärts: vorherige Runde)
-    const n = order.length;
-    let k = pos;
-    for (let step = 0; step < n; step++) {
-      k += direction;
-      if (k >= n) {
-        k = 0;
-        round++;
-      } else if (k < 0) {
-        k = n - 1;
-        round = Math.max(1, round - 1);
-      }
-      if (eligible.includes(order[k])) break;
+  // Noch kein Zug (oder Teilnehmer entfernt): vorwärts beim Ersten beginnen, rückwärts beim Letzten
+  if (pos === -1) return { order, eligible, pos, round, next: direction === 1 ? (eligible.find((o) => late(o.c, round)) ?? eligible[0]) : eligible[eligible.length - 1] };
+  // Ausgehend von der Position in der Gesamtreihenfolge den nächsten aktiven Teilnehmer suchen;
+  // beim Umlauf beginnt eine neue Runde (rückwärts: vorherige Runde)
+  const n = order.length;
+  let k = pos;
+  for (let step = 0; step < n; step++) {
+    k += direction;
+    if (k >= n) {
+      k = 0;
+      round++;
+    } else if (k < 0) {
+      k = n - 1;
+      round = Math.max(1, round - 1);
     }
-    next = order[k].c.id;
-    // Vorwärts endet der Zug des bisherigen Teilnehmers: Dauer seiner Zustände läuft ab
-    if (direction === 1) {
-      const ended = order[pos];
-      const { kept, expired } = tickConditions(parseConditions(ended.c.conditions));
-      if (kept.length + expired.length > 0) await prisma.combatant.update({ where: { id: ended.c.id }, data: { conditions: JSON.stringify(kept) } });
-      // sein vorgeplanter Zug ist damit erledigt
-      if (ended.c.turnPlan) await prisma.combatant.update({ where: { id: ended.c.id }, data: { turnPlan: '' } });
-      for (const x of expired) {
-        notices.push({ type: 'expired', name: ended.dto.name, condition: x.condition, note: x.note });
-        await logCombat(e.id, 'expired', { name: ended.dto.name, condition: x.condition, note: x.note }, { round, secret: ended.c.hidden });
-      }
+    if (eligible.includes(order[k]) && late(order[k].c, round)) break;
+  }
+  return { order, eligible, pos, round, next: order[k] };
+}
+
+async function changeTurn(req: Request, id: string, direction: 1 | -1): Promise<CombatNotice[]> {
+  let e = await loadEncounter(req, id, { manage: true });
+  let turn = findTurn(req, e, direction);
+  // geplante Ereignisse auf dem Weg dorthin; dazugekommene Monster können selbst die Nächsten sein
+  const happened: Happened[] = [];
+  while (direction === 1 && !e.ended) {
+    const from = turn.pos === -1 ? null : { round: e.round, initiative: turn.order[turn.pos].c.initiative };
+    const due = nextDueEvent(eventsOf(e), eventStateOf(e), from, { round: turn.round, initiative: turn.next.c.initiative });
+    if (!due) break;
+    happened.push(await fireEvent(eventTools, e, due.event, due.round));
+    e = await loadEncounter(req, id, { manage: true });
+    turn = findTurn(req, e, direction, due);
+  }
+  const { order, eligible, pos, round } = turn;
+  const next = turn.next.c.id;
+  const notices: CombatNotice[] = happened.map((h) => h.notice);
+  // Vorwärts endet der Zug des bisherigen Teilnehmers: Dauer seiner Zustände läuft ab
+  if (pos !== -1 && direction === 1) {
+    const ended = order[pos];
+    const { kept, expired } = tickConditions(parseConditions(ended.c.conditions));
+    if (kept.length + expired.length > 0) await prisma.combatant.update({ where: { id: ended.c.id }, data: { conditions: JSON.stringify(kept) } });
+    // sein vorgeplanter Zug ist damit erledigt
+    if (ended.c.turnPlan) await prisma.combatant.update({ where: { id: ended.c.id }, data: { turnPlan: '' } });
+    for (const x of expired) {
+      notices.push({ type: 'expired', name: ended.dto.name, condition: x.condition, note: x.note });
+      await logCombat(e.id, 'expired', { name: ended.dto.name, condition: x.condition, note: x.note }, { round, secret: ended.c.hidden });
     }
   }
   await prisma.encounter.update({ where: { id: e.id }, data: { turnCombatantId: next, round } });
@@ -639,6 +663,8 @@ async function changeTurn(req: Request, id: string, direction: 1 | -1): Promise<
   if (direction === 1) await prisma.combatant.update({ where: { id: next }, data: { turnState: JSON.stringify(FRESH_TURN), legendaryUsed: 0 } });
   const cur = order.find((o) => o.c.id === next)!;
   await logCombat(e.id, 'turn', { name: cur.dto.name, back: direction === -1 }, { round, secret: cur.c.hidden });
+  await logHappened(eventTools, e.id, round, happened);
+  if (happened.some((h) => h.arrivals)) await syncEncounterTokens(e.id);
   if (direction === 1) notices.push(...(await rollRecharge(cur.c, round)));
   // Ansage: wer ist dran, wer folgt (Handy des Spielers vibriert, Tisch-Anzeige blendet groß ein)
   if (!e.ended) {
@@ -906,6 +932,10 @@ async function joinParty(e: Encounter & { combatants: Combatant[] }, initiative:
   return initiative ? requestInitiative(e.id, storyId) : 0;
 }
 
+/** Gruppe mit den heutigen Werten aus der Monster-Datenbank */
+const groupOf = (t: MonsterTemplate, opts: { count: number; hidden: boolean; allied?: boolean }): EncounterTemplateGroup =>
+  encounterTemplateGroupSchema.extend({ count: z.number() }).parse({ name: t.name, ac: t.ac, hpMax: t.hp, initiativeBonus: monsterInitiativeBonus(t.stats), cr: monsterStatsSchema.parse(safeJson(t.stats)).cr.slice(0, 10), attack: t.attack, description: t.description, damageDice: t.damageDice, damageType: t.damageType, templateId: t.id, ...opts, hideStats: !opts.allied });
+
 /** Laufende Kämpfe auf einer Karte (DM), der jüngste zuerst: dorthin lassen sich wartende Monster dazuholen */
 combatRouter.get('/maps/:mapId/running', async (req, res) => {
   const map = await dmMap(req);
@@ -942,10 +972,7 @@ combatRouter.post('/maps/:mapId/foes', async (req, res) => {
     for (const f of foes) kinds.set(`${f.templateId}:${f.hidden}`, [...(kinds.get(`${f.templateId}:${f.hidden}`) ?? []), f]);
     // verborgene zuletzt, sonst verriete den Spielern eine Lücke in den Nummern, dass jemand fehlt
     const lists = [...kinds.values()].sort((a, b) => Number(a[0].hidden) - Number(b[0].hidden));
-    const groups = lists.map((l) => {
-      const t = templates.get(l[0].templateId)!;
-      return encounterTemplateGroupSchema.extend({ count: z.number() }).parse({ name: t.name, count: l.length, ac: t.ac, hpMax: t.hp, initiativeBonus: monsterInitiativeBonus(t.stats), cr: monsterStatsSchema.parse(safeJson(t.stats)).cr.slice(0, 10), hidden: l[0].hidden, attack: t.attack, description: t.description, damageDice: t.damageDice, damageType: t.damageType, templateId: t.id });
-    });
+    const groups = lists.map((l) => groupOf(templates.get(l[0].templateId)!, { count: l.length, hidden: l[0].hidden }));
     const add = async (e: Encounter & { combatants: Combatant[] }) => {
       const { ids } = await addGroups(e, groups);
       const at = new Map(lists.flat().map((f, n) => [f.id, ids[n]]));
@@ -1130,8 +1157,8 @@ combatRouter.post('/encounters/:id/template', async (req, res) => {
 async function addTemplate(e: { id: string; round: number; combatants: { name: string }[] }, t: EncounterTemplate): Promise<InitiativeRoll[]> {
   return (await addGroups(e, templateDto(t).groups)).rolls;
 }
-/** ids = die neuen Teilnehmer in der Reihenfolge der Gruppen */
-async function addGroups(e: { id: string; round: number; combatants: { name: string }[] }, groups: EncounterTemplateGroup[]): Promise<{ rolls: InitiativeRoll[]; ids: string[] }> {
+/** ids = die neuen Teilnehmer in der Reihenfolge der Gruppen; ohne `log` protokolliert der Aufrufer (`logArrivals`) */
+async function addGroups(e: { id: string; round: number; combatants: { name: string }[] }, groups: EncounterTemplateGroup[], log = true): Promise<Arrivals> {
   const total = groups.reduce((n, g) => n + g.count, 0);
   if (e.combatants.length + total > MAX_COMBATANTS) throw badRequest('too_many_combatants', `At most ${MAX_COMBATANTS} combatants`);
   const known = new Map((await prisma.monsterTemplate.findMany({ where: { id: { in: groups.flatMap((g) => (g.templateId ? [g.templateId] : [])) } }, select: { id: true, stats: true } })).map((x) => [x.id, x.stats]));
@@ -1178,9 +1205,15 @@ async function addGroups(e: { id: string; round: number; combatants: { name: str
     }
   }
   await prisma.combatant.createMany({ data });
-  await logJoin(e.id, e.round, data.map((d) => ({ name: d.name ?? '', hidden: !!d.hidden })), rolls.map((r, i) => ({ ...r, hidden: !!data[i].hidden })));
-  return { rolls, ids: data.map((d) => d.id) };
+  const added = { rolls, ids: data.map((d) => d.id), joined: data.map((d) => ({ name: d.name ?? '', hidden: !!d.hidden })) };
+  if (log) await logArrivals(e.id, e.round, added);
+  return added;
 }
+const logArrivals = (id: string, round: number, a: Arrivals) => logJoin(id, round, a.joined, a.rolls.map((r, i) => ({ ...r, hidden: a.joined[i].hidden })));
+
+/** Geplante Ereignisse: eigene Routen in combatEvents.ts */
+const eventTools: EventTools = { load: loadEncounter, send: sendEncounter, group: groupOf, add: (e, groups) => addGroups(e, groups, false), logJoin: logArrivals };
+eventRoutes(combatRouter, eventTools);
 
 /** Vorlage in einen Kampf übernehmen: alle Gruppen mit einzeln gewürfelter Initiative */
 combatRouter.post('/encounters/:id/template/:templateId', async (req, res) => {

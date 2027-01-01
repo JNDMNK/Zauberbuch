@@ -1842,6 +1842,23 @@ ab und hakt die Aktion ab. Der Plan endet mit dem Zug.
 
 Den Plan sehen nur der Spieler selbst und der DM, nicht die Mitspieler und nicht die Tisch-Anzeige.
 
+### Ereignisse vorausplanen
+
+Der DM legt vorher fest, was wann passiert: vor dem Start mit **„Ereignisse planen“**, im laufenden Kampf unter
+**„Runde ▾“**. Ein Ereignis tritt **zu Beginn einer Runde** ein oder **nach einer Initiative** (nach allen mit diesem
+Wert), einmalig oder **in jeder Runde** ab der gewählten. **„Hortaktion“** füllt das Formular passend vor: jede Runde
+nach Initiative 20.
+
+Ein Ereignis ist eine Erinnerung mit Notiz oder bringt **Monster aus der Monster-Datenbank** mit, auf Wunsch verborgen
+oder verbündet. Sie **kommen von selbst** dazu, mit gewürfelter Initiative und auf der verknüpften Karte an den
+Startplätzen, oder die App **erinnert nur** und der DM tippt **„Dazuholen“**. Ihre Werte stammen vom Zeitpunkt des
+Eintreffens. Neue handeln frühestens nach dem Ereignis, das sie gebracht hat.
+
+Was fällig ist, steht in einem Kasten über dem Kampf, bis der DM **„Erledigt“** tippt. Planung, Kasten und
+Protokolleintrag sehen nur DMs, Spieler und Tisch-Anzeige sehen höchstens die neuen Monster. „Rückgängig“ nimmt mit dem
+Zug auch das Ereignis und seine Monster zurück. Nach „Runden zurücksetzen“ steht alles wieder aus, außer Verstärkung,
+die noch im Kampf ist. Begegnungsvorlagen speichern geplante Ereignisse nicht mit.
+
 ### Tastenkürzel in der Kampfhilfe
 
 Der DM steuert den Kampf auch per Tastatur (Übersicht über das Tastatur-Symbol neben „Nächster Zug“ oder mit `?`):
@@ -2561,6 +2578,7 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `GET`/`POST /api/story-tools/stories/:storyId/factions` · `PUT`/`DELETE /api/story-tools/factions/:id` · `GET`/`POST /api/story-tools/stories/:storyId/plans` · `PUT`/`DELETE /api/story-tools/plans/:id` · `POST /api/story-tools/plans/:id/steps/:stepId/start` · `GET /api/story-tools/stories/:storyId/chronicle` | Mitglied (Fraktionen ändern, Pläne: DM) | Fraktionen `{ name, description, reputation (−3…3), public }`; Sitzungspläne `{ title, steps: [{ id, kind, refId, text, done, scene?, combat?: { templateId, mapId, initiative } }], current }`; `start` legt den Kampf eines Kampf-Schritts an bzw. öffnet ihn; Chronik aus Sitzungsberichten, erfüllten Quests, beendeten Kämpfen und vergangenen Ereignissen. Quests haben zusätzlich `objectives`, `nextQuestId` und `reputation: [{ factionId, delta }]` |
 | `GET`/`POST /api/roll-requests/stories/:storyId` · `POST /api/roll-requests/:id/roll` · `DELETE /api/roll-requests/:id` | Mitglied (Anfordern/Abschließen: DM; Würfeln: eigene Charaktere oder DM) | Gruppenwurf `{ kind: check\|save, skill?, ability?, dc?, label, hidden, characterIds }`; Wurf `{ characterId, total? }` – ohne `total` würfelt der Server, mit `total` gilt der eingetragene Wert (gilt ebenso für `…/save-request/roll`). Live-Ereignis `roll_request` |
 | `POST /api/combat/encounters/:id/initiative-request` · `POST /api/combat/combatants/:id/initiative-roll` | DM · Besitzer des Charakters oder DM | Initiative anfordern (Live-Ereignis `initiative_request`, Antwort mit `requested`); Initiative würfeln oder `{ total }` eintragen |
+| `POST /api/combat/encounters/:id/events` · `PUT`/`DELETE …/events/:eventId` · `POST …/events/:eventId/done` · `POST …/events/:eventId/arrive` | DM | Geplante Ereignisse: anlegen und ändern `{ title, note, round, initiative, repeat, monsters: [{ templateId, name, count, hidden, allied }], auto }` (`initiative: null` = Rundenbeginn), löschen, abhaken, Monster dazuholen |
 | `GET /api/combat/templates` · `POST /api/combat/encounters/:id/template` · `POST /api/combat/encounters/:id/template/:templateId` · `DELETE /api/combat/templates/:templateId` | DM (eigene Vorlagen) | Begegnungsvorlagen: auflisten, Gegner des Kampfs speichern `{ name }` (gleicher Name überschreibt), Vorlage in einen Kampf übernehmen (Initiative gewürfelt), löschen |
 | `POST /api/combat/random-encounter` | DM der Geschichte | `{ storyId, terrain, difficulty: low\|moderate\|high, levels?, builtin, database }` → `{ levels, poolSize, suggestions: [{ groups: [{ name, count, cr, ac, hp, init, templateId? }], totalXp, rating }] }` |
 | `GET /api/characters/:id/give-targets` · `POST /api/characters/:id/give` | Besitzer/Mitbearbeiter des Gebers | Empfänger der Geschichte; Übergabe `{ index, name?, qty, toCharacterId, note? }` (Verlauf der Gruppenkasse `item_give`, Benachrichtigung `item_given`) |
@@ -2701,7 +2719,7 @@ Browsern durch: Kampf (Schaden, Zugwechsel mit Ansage beim Spieler), Karte mit N
 nach dem Aufdecken an), Charakterbogen (automatisch speichern, nach Neuladen erhalten), Einladung per E-Mail (der
 Testserver schreibt Mails mit `SMTP_HOST=json` und `MAIL_OUTBOX_DIR` als `mails.jsonl`, der Test öffnet den Link und
 setzt das Passwort) sowie Laden und Reise. `e2e/gamenight.spec.ts` spielt einen ganzen Spielabend vom Start bis
-zum Sitzungsbericht. `e2e/sight.spec.ts` prüft die geraden Sichtkanten durch ein Fenster, `e2e/daylight.spec.ts` das Tageslicht in Räumen, `e2e/map-mood.spec.ts` Licht, Dächer, gleitende Figuren und Wetter nur draußen, `e2e/editor-simple.spec.ts` Antippen, Suche, Favoriten und Handy-Bedienung im Karten-Editor und das kurze Menü selbst gebauter Karten, `e2e/roofs.spec.ts` das Dach einzelner Gebäude im Editor, `e2e/clocks.spec.ts` Fortschrittsuhren bei DM, Spieler und auf der Tisch-Anzeige, `e2e/letters.spec.ts` Briefe vom Editor bis ins Inventar, `e2e/openings.spec.ts` breite Türen, Tore und Fenster, `e2e/starts-hidden.spec.ts` Startplätze, verborgene Gegner und Aufladung, `e2e/foes.spec.ts` Monster im Editor und den Kampfstart aus dem Raum, `e2e/tools.spec.ts` Sichtlinie, Rückgängig, Meilensteine, Monster-Baukasten, Werteblock einfügen,
+zum Sitzungsbericht. `e2e/sight.spec.ts` prüft die geraden Sichtkanten durch ein Fenster, `e2e/daylight.spec.ts` das Tageslicht in Räumen, `e2e/map-mood.spec.ts` Licht, Dächer, gleitende Figuren und Wetter nur draußen, `e2e/editor-simple.spec.ts` Antippen, Suche, Favoriten und Handy-Bedienung im Karten-Editor und das kurze Menü selbst gebauter Karten, `e2e/roofs.spec.ts` das Dach einzelner Gebäude im Editor, `e2e/clocks.spec.ts` Fortschrittsuhren bei DM, Spieler und auf der Tisch-Anzeige, `e2e/letters.spec.ts` Briefe vom Editor bis ins Inventar, `e2e/openings.spec.ts` breite Türen, Tore und Fenster, `e2e/starts-hidden.spec.ts` Startplätze, verborgene Gegner und Aufladung, `e2e/combat-events.spec.ts` geplante Ereignisse im Kampf, `e2e/foes.spec.ts` Monster im Editor und den Kampfstart aus dem Raum, `e2e/tools.spec.ts` Sichtlinie, Rückgängig, Meilensteine, Monster-Baukasten, Werteblock einfügen,
 Vorbereitungs-Check und Papierkorb. `e2e/mobile.spec.ts` prüft auf Handybreite, dass nichts seitlich übersteht,
 kein Titel neben Knöpfe gequetscht wird und Aufklappmenüs im Bild bleiben. Außerdem
 müssen Leiste, Kopfzeile, Fenster und Chat die sicheren Ränder des iPhones einhalten. In GitHub Actions läuft der Job „Browser-Tests“ für jeden neuen Stand einmal; das Image

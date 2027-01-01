@@ -46,6 +46,8 @@ export function logText(t: TFunction, e: CombatLogDto, forPlayers = false): stri
       return t('combatLog.leave', { name: d.name });
     case 'recharge':
       return t(d.success ? 'combatLog.recharged' : 'combatLog.notRecharged', { name: d.name, ability: d.ability, roll: d.roll });
+    case 'event':
+      return t('combatLog.event', { name: d.name });
     case 'end':
       return t('combatLog.end');
     case 'resume':
