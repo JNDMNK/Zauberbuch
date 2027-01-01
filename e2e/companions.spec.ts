@@ -48,6 +48,8 @@ test('Begleiter: Schalter im Bogen, Initiative, Angriff und TP durch den Spieler
   await pl.getByTestId('turn-alert-now').getByRole('button').click();
   await shot(pl, 'spieler');
 
+  // der Zughinweis kommt vor der neuen Kampfliste an
+  await expect(card('Wolf').getByTestId('turn-tracker')).toBeVisible();
   await card('Wolf').getByRole('button', { name: /Biss/ }).click();
   await pl.getByRole('dialog').getByRole('button', { name: 'Angriff & Schaden würfeln' }).click();
   await pl.getByRole('dialog').getByRole('button', { name: 'Schließen' }).last().click();
