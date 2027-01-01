@@ -62,6 +62,8 @@ export const mapTokenSchema = z.object({
   size: z.number().int().min(1).max(4).default(1),
   /** Teilnehmer eines verknüpften Kampfs */
   combatantId: z.string().min(1).max(64).nullable().default(null),
+  /** Begleiter eines Charakters: dessen Spieler zieht die Figur (rid = Zeile im Bogen) */
+  companion: z.object({ characterId: z.string().min(1).max(64), rid: z.string().min(1).max(40) }).optional(),
   /** Lichtquelle: helles Licht in Metern (dämmriges reicht noch einmal so weit), 0 = keine */
   light: z.number().min(0).max(36).default(0),
   /** Dunkelsicht in Metern für freie Figuren (Charaktere: aus dem Bogen) */

@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { prisma } from '../lib/prisma';
 import { logger } from '../lib/logger';
 import { applyMapAmbience, mapAmbienceChanged } from '../lib/ambience';
+import { withSheetValues } from '../lib/companions';
 import { requestTrapSave } from './rollRequests';
 import { requestedWidth, sizedImage } from '../lib/imageSizes';
 import { validate } from '../lib/validate';
@@ -224,6 +225,10 @@ function playerWalls(m: StoryMap) {
     .map(({ lock: _lock, ...w }) => (w.secret && !w.open ? { ...w, kind: 'wall' as const, locked: false, secret: false } : { ...w, secret: false }));
 }
 
+/** Charakter, dessen Spieler die Figur zieht: er selbst oder der, zu dem der Begleiter gehört */
+const playedBy = (t: MapToken) => t.characterId ?? t.companion?.characterId ?? null;
+const ownToken = (t: MapToken, own: Set<string>) => own.has(playedBy(t) ?? '');
+
 const tokensOf = (m: StoryMap): MapToken[] => {
   try {
     return z.array(mapTokenSchema).parse(JSON.parse(m.tokens));
@@ -261,7 +266,7 @@ function tokensFor(m: StoryMap, dm: boolean, own: Set<string>, vis: Sight | null
   const cells = decodeFog(m.fog, m.cols * m.rows);
   const g = gridOf(m);
   return tokensOf(m)
-    .map((t) => ({ ...t, mine: !!t.characterId && own.has(t.characterId) }))
+    .map((t) => ({ ...t, mine: ownToken(t, own) }))
     .filter((t) => {
       if (dm || t.mine) return true;
       if (!t.visible) return false;
@@ -338,7 +343,7 @@ function glowsOf(m: StoryMap): MapGlow[] {
 }
 const needsLight = (m: StoryMap) => (m.lighting || 'bright') !== 'bright' || (m.indoor && wallsOf(m).length > 0);
 const lightKey = (m: StoryMap, dm: boolean, vis: Sight | null) =>
-  sha([version(m), m.indoor, m.roofs, m.lights, sha(m.plan ?? ''), JSON.stringify(tokensOf(m).filter((t) => t.light || t.characterId).map((t) => [t.x, t.y, t.light, !!t.characterId])), dm ? 'dm' : `${m.fogEnabled}:${m.fog}:${m.fogDetail}:${vis ? JSON.stringify(vis.area) : ''}`].join('|'));
+  sha([version(m), m.indoor, m.roofs, m.lights, sha(m.plan ?? ''), JSON.stringify(tokensOf(m).filter((t) => t.light || playedBy(t)).map((t) => [t.x, t.y, t.light, !!playedBy(t)])), dm ? 'dm' : `${m.fogEnabled}:${m.fog}:${m.fogDetail}:${vis ? JSON.stringify(vis.area) : ''}`].join('|'));
 const lightImages = remember<Promise<Buffer>>(60);
 const lightFor = (m: StoryMap, dm: boolean, vis: Sight | null) =>
   lightImages(lightKey(m, dm, vis), () => {
@@ -373,13 +378,14 @@ const lampsOf = (m: StoryMap): LightSource[] => [...tokensOf(m).filter((t) => (t
 /** Sicht: who = 'party' (alle Charakterfiguren) oder die eigenen Charaktere eines Spielers */
 async function visibilityOf(m: StoryMap, who: 'party' | Set<string>): Promise<Sight> {
   const tokens = tokensOf(m);
-  const viewers = tokens.filter((t) => t.characterId && (who === 'party' || who.has(t.characterId)));
-  const dv = await darkvisionOf([...new Set(viewers.map((t) => t.characterId!))]);
+  // Begleiter sehen mit, Dunkelsicht haben sie nur laut Figur
+  const viewers = tokens.filter((t) => playedBy(t) && (who === 'party' || ownToken(t, who)));
+  const dv = await darkvisionOf([...new Set(viewers.flatMap((t) => (t.characterId ? [t.characterId] : [])))]);
   const args: Parameters<typeof computeVisibility> = [
     gridOf(m),
     wallsOf(m),
     (m.lighting as Lighting) || 'bright',
-    viewers.map((t) => ({ x: t.x, y: t.y, darkvision: Math.max(dv.get(t.characterId!) ?? 0, t.darkvision ?? 0) })),
+    viewers.map((t) => ({ x: t.x, y: t.y, darkvision: Math.max(dv.get(t.characterId ?? '') ?? 0, t.darkvision ?? 0) })),
     lampsOf(m),
     daylightOf(m),
     reliefIn(m),
@@ -1043,7 +1049,7 @@ mapsRouter.put('/:id/tokens/:tokenId', async (req, res) => {
   const token = tokens.find((t) => t.id === req.params.tokenId);
   if (!token) throw notFound();
   const own = await ownCharacterIds(req.user!.id);
-  if (!dm && !(token.characterId && own.has(token.characterId))) throw forbidden();
+  if (!dm && !ownToken(token, own)) throw forbidden();
   const updated = await prisma.storyMap.update({ where: { id: m.id }, data: { tokens: JSON.stringify(tokens.map((t) => (t.id === token.id ? { ...t, x, y } : t))) } });
   const explored = await updateExplored(updated);
   // Zug-Tracker: Bewegung des Teilnehmers, der gerade am Zug ist, mitzählen
@@ -1149,10 +1155,10 @@ async function triggerTraps(m: StoryMap, token: MapToken, to: { x: number; y: nu
 
 /** Gegner, deren Reichweite (1,5 m) die Figur gerade verlassen hat – ohne Besiegte und ohne verbrauchte Reaktion */
 async function opportunityAttackers(m: StoryMap, tokens: MapToken[], mover: MapToken, to: { x: number; y: number }) {
-  const enc = await prisma.encounter.findFirst({ where: { mapId: m.id, ended: false, combatants: { some: { id: mover.combatantId! } } }, select: { combatants: { select: { id: true, kind: true, hpCurrent: true, turnState: true } } } });
+  const enc = await prisma.encounter.findFirst({ where: { mapId: m.id, ended: false, combatants: { some: { id: mover.combatantId! } } }, select: { combatants: { include: { master: { select: { data: true } } } } } });
   if (!enc) return [];
   const g = gridOf(m);
-  const byId = new Map(enc.combatants.map((c) => [c.id, c]));
+  const byId = new Map(enc.combatants.map((c) => [c.id, withSheetValues(c)]));
   const me = byId.get(mover.combatantId!);
   if (!me) return [];
   const side = (k: string) => (k === 'monster' ? 'foe' : 'friend');
@@ -1418,11 +1424,11 @@ mapsRouter.post('/:id/links/:linkId/travel', async (req, res) => {
   const enc = encounterId ? await prisma.encounter.findFirst({ where: { id: encounterId, storyId: m.storyId }, select: { id: true, combatants: { select: { id: true } } } }) : null;
   if (encounterId && !enc) throw notFound();
   const encIds = new Set(enc?.combatants.map((c) => c.id) ?? []);
-  const moves = (t: MapToken) => (party && !!t.characterId) || (!!t.combatantId && encIds.has(t.combatantId));
+  const moves = (t: MapToken) => (party && !!playedBy(t)) || (!!t.combatantId && encIds.has(t.combatantId));
   const source = tokensOf(m);
   const moving = source.filter(moves);
   // auf der Zielkarte: frühere Figuren derselben Charaktere/Teilnehmer ersetzen
-  const sameAs = (a: MapToken, b: MapToken) => (a.characterId && a.characterId === b.characterId) || (a.combatantId && a.combatantId === b.combatantId);
+  const sameAs = (a: MapToken, b: MapToken) => (a.characterId && a.characterId === b.characterId) || (a.combatantId && a.combatantId === b.combatantId) || (a.companion && a.companion.characterId === b.companion?.characterId && a.companion.rid === b.companion.rid);
   const kept = tokensOf(target).filter((t) => !moving.some((mv) => sameAs(t, mv)));
   const g = gridOf(target);
   const taken = new Set<string>();

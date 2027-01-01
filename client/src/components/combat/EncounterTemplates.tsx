@@ -15,7 +15,7 @@ export function EncounterTemplatesDialog({ enc, onClose, onDone }: { enc: Encoun
   const [list, setList] = useState<EncounterTemplateDto[] | null>(null);
   const [name, setName] = useState(enc.name);
   const [busy, setBusy] = useState(false);
-  const foes = enc.combatants.filter((c) => c.kind !== 'character');
+  const foes = enc.combatants.filter((c) => c.kind !== 'character' && !c.companion);
   useEffect(() => {
     api.encounterTemplates().then((r) => setList(r.templates), (err) => (toast.error(errorMessage(t, err)), setList([])));
   }, [t, toast]);
