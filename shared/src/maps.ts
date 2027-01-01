@@ -8,6 +8,7 @@ import type { Relief } from './relief';
 import type { MapGlow, MapNature } from './mood';
 import type { LetterKind } from './letters';
 import type { MapFoe } from './foes';
+import type { ZoneSight } from './mapZones';
 
 /**
  * Karten je Geschichte: Bild (aus den DM-Notizen hochgeladen), Markierungen und Nebel des Krieges als Raster
@@ -63,6 +64,8 @@ export const mapTokenSchema = z.object({
   size: z.number().int().min(1).max(4).default(1),
   /** Teilnehmer eines verknüpften Kampfs */
   combatantId: z.string().min(1).max(64).nullable().default(null),
+  /** NPC aus dem Verzeichnis, dessen Bild die Figur trägt */
+  npcId: z.string().min(1).max(64).nullable().default(null),
   /** Begleiter eines Charakters: dessen Spieler zieht die Figur (rid = Zeile im Bogen) */
   companion: z.object({ characterId: z.string().min(1).max(64), rid: z.string().min(1).max(40) }).optional(),
   /** Lichtquelle: helles Licht in Metern (dämmriges reicht noch einmal so weit), 0 = keine */
@@ -214,16 +217,7 @@ export interface MapBoardDto {
   players: boolean;
 }
 
-/** für alle sichtbare Zauber-Schablone (Ursprung/Ziel in Bildkoordinaten) */
-export const mapTemplateShareSchema = z.object({
-  shape: z.enum(['sphere', 'cone', 'line', 'cube']),
-  size: z.number().min(1).max(100),
-  ox: unit,
-  oy: unit,
-  tx: unit,
-  ty: unit,
-  label: z.string().trim().max(60).default(''),
-});
+/** für alle sichtbare Zauber-Schablone (Ursprung/Ziel in Bildkoordinaten), Regeln in mapZones.ts */
 export interface MapTemplateDto {
   id: string;
   shape: 'sphere' | 'cone' | 'line' | 'cube';
@@ -233,6 +227,12 @@ export interface MapTemplateDto {
   tx: number;
   ty: number;
   label: string;
+  /** verbleibende Runden im Kampf, null = bis sie jemand entfernt */
+  rounds: number | null;
+  /** Figur, mit der die Fläche wandert (Spieler: nur, wenn sie die Figur sehen) */
+  follow: string | null;
+  /** nimmt sie die Sicht? */
+  sight: ZoneSight;
   by: string;
   byName: string;
 }
@@ -326,7 +326,7 @@ export interface StoryMapDto {
   fogDetail: string;
   markers: MapMarker[];
   /** mine = gehört einem eigenen Charakter (darf bewegt werden) */
-  /** portraitUrl: Vorschaubild des Charakterbilds aus dem Bogen (falls vorhanden) */
+  /** portraitUrl: Vorschaubild aus Bogen, NPC-Verzeichnis oder Monster-Datenbank (falls vorhanden) */
   tokens: (MapToken & { mine: boolean; portraitUrl?: string })[];
   /** DMs: alle; Spieler: nur Türen im aufgedeckten Bereich */
   walls: MapWall[];
@@ -378,6 +378,8 @@ export interface StoryMapDto {
   starts: MapStart[];
   /** beim Bauen aufgestellte Monster – nur für den DM */
   foes: MapFoe[];
+  /** nur DM: Bilder der wartenden Monster (Vorlage → Adresse) */
+  foeFaces: Record<string, string>;
   /** Briefe und Zettel (Spieler: nur im aufgedeckten Bereich, ohne Überschrift) */
   letters: MapLetterDto[];
   /** verbundene Hebel (Spieler: nur solche, die sie umlegen dürfen, im aufgedeckten Bereich) */

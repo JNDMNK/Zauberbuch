@@ -2,8 +2,10 @@ import { useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { SourceBadge } from './sources/SourceFields';
-import { CircleHelp, Coins, Gem, Sparkles, UserRound, Weight } from 'lucide-react';
+import { CircleHelp, Coins, FlaskConical, Gem, Sparkles, UserRound, Weight, Zap } from 'lucide-react';
 import { localized, type MagicItemDto } from '@zauberbuch/shared';
+import { formatDice } from '../lib/damage';
+import { asLocale } from '../lib/spellText';
 import { Modal } from './Modal';
 import { Markdown } from './Markdown';
 
@@ -12,9 +14,9 @@ const ACCENT = { '--accent': '#7c3aed' } as CSSProperties;
 /**
  * Karte eines magischen Gegenstands (Verwaltung und Charakterbogen) – wie die Zauberkarten: Name und Textvorschau,
  * ein Klick auf die Karte zeigt den Gegenstand vollständig im Vordergrund. `actions` (z. B. Bearbeiten/Löschen)
- * stehen auf der Karte und in der Detailansicht, `footer` (z. B. Weitergeben) nur in der Detailansicht.
+ * und `use` (Ladungen, Trinken) stehen auf der Karte und in der Detailansicht, `footer` (z. B. Weitergeben) nur in der Detailansicht.
  */
-export function ItemCard({ item: raw, actions, footer, attuned = false }: { item: MagicItemDto; actions?: ReactNode; footer?: ReactNode; attuned?: boolean }) {
+export function ItemCard({ item: raw, actions, use, footer, attuned = false }: { item: MagicItemDto; actions?: ReactNode; use?: ReactNode; footer?: ReactNode; attuned?: boolean }) {
   const { t, i18n } = useTranslation();
   // Name und Beschreibung in der gewählten Sprache
   const item = { ...raw, name: localized(raw.name, raw.nameEn, i18n.language), description: localized(raw.description, raw.descriptionEn, i18n.language) };
@@ -50,8 +52,9 @@ export function ItemCard({ item: raw, actions, footer, attuned = false }: { item
             <p className="text-sm italic text-parchment-700 dark:text-parchment-400">{none}</p>
           )}
         </div>
+        {use && <div className="relative z-10 mt-3 flex flex-wrap items-center gap-3 self-start px-4 print:hidden">{use}</div>}
         <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-parchment-300/70 px-4 py-3 text-sm dark:border-night-700">
-          <ItemMeta item={item} />
+          <ItemMeta item={item} counted={!!use} />
           <SourceBadge sourceId={item.sourceId} />
           <Holders item={item} compact />
         </div>
@@ -87,6 +90,7 @@ export function ItemCard({ item: raw, actions, footer, attuned = false }: { item
                 ✦
               </div>
               {item.description ? <Markdown links className="break-words">{item.description}</Markdown> : <p className="italic text-parchment-700 dark:text-parchment-400">{none}</p>}
+              {use && <div className="flex flex-wrap items-center gap-3">{use}</div>}
               {seen.name && (
                 <div className="rounded-lg border border-dashed border-amber-600/60 p-3 text-sm">
                   <p className="font-semibold">{t(item.unknown ? 'items.playersSee' : 'items.playersSaw', { name: seen.name })}</p>
@@ -133,7 +137,7 @@ function ItemBadges({ item, attuned, className = '' }: { item: MagicItemDto; att
   );
 }
 
-function ItemMeta({ item, labels = false }: { item: MagicItemDto; labels?: boolean }) {
+function ItemMeta({ item, labels = false, counted = false }: { item: MagicItemDto; labels?: boolean; /** übrige Ladungen stehen schon auf der Karte */ counted?: boolean }) {
   const { t, i18n } = useTranslation();
   return (
     <>
@@ -149,6 +153,21 @@ function ItemMeta({ item, labels = false }: { item: MagicItemDto; labels?: boole
           <Weight className="h-4 w-4 text-parchment-700 dark:text-parchment-400" aria-hidden />
           {labels ? <span className="sheet-label !inline">{t('items.weight')}:</span> : <span className="sr-only">{t('items.weight')}:</span>}
           <span className="tabular-nums">{item.weight.toLocaleString(i18n.language)} lb</span>
+        </span>
+      )}
+      {item.charges > 0 && !counted && (
+        <span className="flex items-center gap-1.5" title={t('items.charges')}>
+          <Zap className="h-4 w-4 text-parchment-700 dark:text-parchment-400" aria-hidden />
+          <span className="tabular-nums">{t('items.chargesCount', { count: item.charges })}</span>
+          {labels && <span className="text-parchment-700 dark:text-parchment-400">({item.chargesReset === 'none' ? t('items.chargesNever') : t(`items.chargesBack.${item.chargesReset}`, { n: item.chargesRegain ? formatDice(item.chargesRegain, asLocale(i18n.language), t) : t('items.chargesAll') })})</span>}
+        </span>
+      )}
+      {item.healDice && (
+        <span className="flex items-center gap-1.5" title={t('items.healDice')}>
+          <FlaskConical className="h-4 w-4 text-parchment-700 dark:text-parchment-400" aria-hidden />
+          <span className="tabular-nums">
+            {formatDice(item.healDice, asLocale(i18n.language), t)} {t('damageType.healing')}
+          </span>
         </span>
       )}
     </>

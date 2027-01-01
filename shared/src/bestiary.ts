@@ -158,7 +158,14 @@ export const hpRangeSchema = z
   .transform((v) => (v === '' ? null : v));
 
 /** DM-Vorlage: LP sind Pflicht (werden im Kampf als LP-Maximum übernommen) */
-export const monsterTemplateSchema = z.object({ ...base, hp: z.number().int().min(0).max(9999) }).superRefine(checkDamage);
+export const monsterTemplateSchema = z.object({
+  ...base,
+  hp: z.number().int().min(0).max(9999),
+  /** Bild als Data-URL; null entfernt es, fehlt es, bleibt das bisherige */
+  image: z.string().max(1_500_000).regex(/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/, 'avatar_invalid').nullable().optional(),
+  /** neuer Eintrag als Kopie: Bild dieser Vorlage übernehmen */
+  imageFrom: z.string().min(1).max(64).nullable().optional(),
+}).superRefine(checkDamage);
 export type MonsterTemplateInput = z.input<typeof monsterTemplateSchema>;
 
 /** Spieler-Eintrag: RK optional, LP als Zahl oder Bereich (z. B. „10-15“) */
@@ -187,6 +194,7 @@ interface EntryBase {
 
 export interface MonsterTemplateDto extends EntryBase {
   hp: number;
+  imageUrl: string | null;
 }
 
 export interface BestiaryEntryDto extends EntryBase {

@@ -1,4 +1,5 @@
 import { abilityModifier, type CharacterSheet } from './character';
+import { rechargeItems, type ChargedItem } from './charges';
 
 /**
  * Kurze und lange Rast nach den Grundregeln (SRD 5.1):
@@ -6,6 +7,7 @@ import { abilityModifier, type CharacterSheet } from './character';
  *   zurücksetzen; Hexenmeister (Paktmagie) erhalten ihre Zauberplätze zurück.
  * - Lange Rast: volle Trefferpunkte, temporäre TP und Todesrettungswürfe zurücksetzen, die Hälfte der Trefferwürfel
  *   (mindestens 1) zurück, alle Zauberplätze und alle Ressourcen mit kurzer/langer Rast zurück.
+ * - Magische Gegenstände bekommen Ladungen zurück, wie es am Gegenstand steht.
  */
 
 export type SheetResource = CharacterSheet['resources'][number];
@@ -75,7 +77,16 @@ export interface RestResult {
   hitDiceRegained: number;
   resourcesReset: string[];
   slotsRestored: boolean;
+  /** Gegenstände, die Ladungen zurückbekommen haben */
+  recharged: { name: string; gained: number }[];
 }
+
+/** Magische Gegenstände des Bogens und der Würfel für ihre Ladungen */
+export interface RestItems {
+  items: ChargedItem[];
+  die: (sides: number) => number;
+}
+const NO_ITEMS: RestItems = { items: [], die: () => 1 };
 
 /** Gruppen-Rast (DM): Vorschau je Charakter */
 export interface RestCharacterDto {
@@ -88,6 +99,8 @@ export interface RestCharacterDto {
   hitDiceRegained: number;
   slotsRestored: boolean;
   resourcesReset: string[];
+  /** magische Gegenstände, die Ladungen zurückbekommen */
+  recharged: string[];
   /** drei gescheiterte Todesrettungswürfe: rastet nur mit, wenn der DM es ankreuzt */
   dead: boolean;
 }
@@ -102,7 +115,7 @@ export interface PartyRestDto {
  * Kurze Rast; rolls = ausgegebene Trefferwürfel (ohne Modifikator): Zahl (Würfel der größten verfügbaren Art) oder
  * { die, value } bei gemischten Trefferwürfeln.
  */
-export function shortRest(sheet: CharacterSheet, rolls: (number | { die: number; value: number })[]): RestResult {
+export function shortRest(sheet: CharacterSheet, rolls: (number | { die: number; value: number })[], { items, die: throwDie }: RestItems = NO_ITEMS): RestResult {
   const next = structuredClone(sheet);
   const pools = hitDicePools(sheet);
   const used: number[] = [];
@@ -122,10 +135,12 @@ export function shortRest(sheet: CharacterSheet, rolls: (number | { die: number;
   next.resources = next.resources.map((r) => (r.reset === 'short' && r.used > 0 ? (resourcesReset.push(r.name), { ...r, used: 0 }) : r));
   const slotsRestored = isWarlock(sheet) && next.spellcasting.slots.some((s) => s.used > 0);
   if (slotsRestored) next.spellcasting.slots = next.spellcasting.slots.map((s) => ({ ...s, used: 0 }));
-  return { sheet: next, hpGained: next.combat.hpCurrent - before, hitDiceSpent: used.length, hitDiceRegained: 0, resourcesReset, slotsRestored };
+  const { itemCharges, recharged } = rechargeItems(sheet, items, 'short', throwDie);
+  next.itemCharges = itemCharges;
+  return { sheet: next, hpGained: next.combat.hpCurrent - before, hitDiceSpent: used.length, hitDiceRegained: 0, resourcesReset, slotsRestored, recharged };
 }
 
-export function longRest(sheet: CharacterSheet): RestResult {
+export function longRest(sheet: CharacterSheet, { items, die }: RestItems = NO_ITEMS): RestResult {
   const next = structuredClone(sheet);
   const hd = parseHitDice(sheet);
   const before = next.combat.hpCurrent;
@@ -151,7 +166,9 @@ export function longRest(sheet: CharacterSheet): RestResult {
   next.spellcasting.slots = next.spellcasting.slots.map((s) => ({ ...s, used: 0 }));
   // Schlaf beendet die Konzentration
   next.spellcasting.concentration = null;
-  return { sheet: next, hpGained: next.combat.hpCurrent - before, hitDiceSpent: 0, hitDiceRegained: Math.max(0, regained), resourcesReset, slotsRestored };
+  const { itemCharges, recharged } = rechargeItems(sheet, items, 'long', die);
+  next.itemCharges = itemCharges;
+  return { sheet: next, hpGained: next.combat.hpCurrent - before, hitDiceSpent: 0, hitDiceRegained: Math.max(0, regained), resourcesReset, slotsRestored, recharged };
 }
 
 /** Klassenressourcen nach SRD; key = Übersetzungsschlüssel, max für die angegebene Stufe */

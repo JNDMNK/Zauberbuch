@@ -2,6 +2,7 @@ import type { MapGrid, MapWall } from './maps';
 import { METERS_PER_CELL, blocksSight } from './maps';
 import type { Daylight } from './daylight';
 import { perHeight, type Relief } from './relief';
+import type { Veil } from './mapZones';
 
 /**
  * Sicht auf Karten (SRD 5.1): helles und dämmriges Licht → sichtbar, soweit die Sichtlinie reicht; Dunkelheit → nur mit
@@ -115,12 +116,15 @@ function beyondSlants(idx: Index, i: number, j: number): P[] {
   return out;
 }
 
-/** Sichtbare Felder für eine Gruppe von Betrachtern; `day` = Tageslicht in Räumen (daylight.ts), sonst gilt `lighting` überall; `relief` = Höhenstufen (relief.ts) */
-export function computeVisibility(g: MapGrid, walls: MapWall[], lighting: Lighting, viewers: Viewer[], lights: LightSource[], day: Daylight | null = null, relief: Relief | null = null): boolean[] {
+/** Sichtbare Felder für eine Gruppe von Betrachtern; `day` = Tageslicht in Räumen (daylight.ts), sonst gilt `lighting` überall; `relief` = Höhenstufen (relief.ts); `veil` = Nebelwolken und Dunkelheit (mapZones.ts) */
+export function computeVisibility(g: MapGrid, walls: MapWall[], lighting: Lighting, viewers: Viewer[], lights: LightSource[], day: Daylight | null = null, relief: Relief | null = null, veil: Veil | null = null): boolean[] {
   const out = new Array<boolean>(g.cols * g.rows).fill(false);
   if (viewers.length === 0) return out;
   const idxAt = perHeight(g, walls, relief, (w) => blockerIndex(g, w));
+  // Nebel hält nur Blicke auf, nicht das Licht
+  const eyeAt = veil ? perHeight(g, [...walls, ...veil.walls], relief, (w) => blockerIndex(g, w)) : idxAt;
   const vs = viewers.map((v) => ({ p: toCell(g, v.x, v.y), dv: v.darkvision / METERS_PER_CELL }));
+  const blind = (p: P) => !!veil?.cells.has(Math.floor(p.y) * g.cols + Math.floor(p.x));
   const ls = lights.filter((l) => l.bright > 0).map((l) => ({ p: toCell(g, l.x, l.y), r: (l.bright * 2) / METERS_PER_CELL }));
   // Beleuchtung je Feld (nur nötig, wo es dunkel sein kann)
   const canBeDark = lighting === 'dark' || !!day;
@@ -132,8 +136,8 @@ export function computeVisibility(g: MapGrid, walls: MapWall[], lighting: Lighti
   };
   const slantCache = new Map<number, P[]>();
   for (const v of vs) {
-    const idx = idxAt(v.p);
-    const range = lighting === 'dark' && !day ? Math.max(v.dv, ...ls.map((l) => Math.hypot(l.p.x - v.p.x, l.p.y - v.p.y) + l.r)) : MAX_RANGE_CELLS;
+    const idx = eyeAt(v.p);
+    const range = blind(v.p) ? 0 : lighting === 'dark' && !day ? Math.max(v.dv, ...ls.map((l) => Math.hypot(l.p.x - v.p.x, l.p.y - v.p.y) + l.r)) : MAX_RANGE_CELLS;
     const r = Math.min(MAX_RANGE_CELLS, Math.ceil(range) + 1);
     const i0 = Math.max(0, Math.floor(v.p.x - r));
     const i1 = Math.min(g.cols - 1, Math.ceil(v.p.x + r));
@@ -151,6 +155,7 @@ export function computeVisibility(g: MapGrid, walls: MapWall[], lighting: Lighti
           out[idxCell] = true;
           continue;
         }
+        if (veil && (veil.cells.has(idxCell) || blind(v.p))) continue;
         const needsLight = canBeDark && dist > v.dv + 0.5;
         if ((!needsLight || litCentre(idxCell, c)) && lineOfSight(idx, v.p, c)) {
           out[idxCell] = true;

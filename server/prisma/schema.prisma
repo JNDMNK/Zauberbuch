@@ -406,6 +406,10 @@ model Encounter {
   undos           EncounterUndo[]
   /// laufende Rettungswurf-Anforderung (JSON), leer = keine
   saveRequest     String      @default("")
+  /// geplante Ereignisse (JSON, siehe shared/src/combatEvents.ts), nur für den DM
+  events          String      @default("[]")
+  /// was davon eingetreten ist (JSON je Ereignis)
+  eventState      String      @default("{}")
 
   @@index([storyId])
 }
@@ -475,6 +479,8 @@ model Combatant {
    */
   templateId      String?
   template        MonsterTemplate? @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  /// NPC aus dem Verzeichnis der Geschichte, dessen Bild die Figur trägt (gelöscht = kein Bild)
+  npcId           String?
   createdAt       DateTime         @default(now())
 
   @@index([encounterId])
@@ -541,8 +547,18 @@ model MonsterTemplate {
   updatedAt   DateTime @updatedAt
 
   combatants Combatant[]
+  image      MonsterImage?
 
   @@index([name])
+}
+
+/// Bild eines Monsters (Data-URL), eigene Tabelle, damit Listen es nicht mitladen
+model MonsterImage {
+  templateId String          @id
+  template   MonsterTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  data       String
+  /// Kennung des Inhalts für die Bildadresse
+  hash       String
 }
 
 /**
@@ -634,6 +650,13 @@ model MagicItem {
   unknownNameEn        String     @default("")
   unknownDescription   String     @default("")
   unknownDescriptionEn String     @default("")
+  /// Ladungen (0 = keine); wie viele verbraucht sind, steht im Bogen des Besitzers (itemCharges)
+  charges       Int               @default(0)
+  /// Ladungen, die bei der Rast zurückkommen: „1d6+1“, „1“ oder leer = alle
+  chargesRegain String            @default("")
+  chargesReset  String            @default("long") // long | short | none
+  /// Heiltrank: Würfel der Heilung (leer = lässt sich nicht trinken)
+  healDice      String            @default("")
   reveals       MagicItemReveal[]
 
   @@index([name])
@@ -842,7 +865,7 @@ model StoryMap {
   walls      String      @default("[]")
   /// Übergänge zu anderen Karten (Treppen, Türen): JSON [{ id, x, y, label, targetMapId, tx, ty }]
   links      String      @default("[]")
-  /// für alle sichtbare Zauber-Schablonen: JSON [{ id, shape, size, ox, oy, tx, ty, by, byName }]
+  /// für alle sichtbare Zauber-Schablonen: JSON [{ id, shape, size, ox, oy, tx, ty, label, by, byName, rounds, follow, sight, … }] (server/src/lib/mapZones.ts)
   templates  String      @default("[]")
   /// schwieriges Gelände: Zellen als Base64-Bitfolge
   terrain    String      @default("")
@@ -877,10 +900,28 @@ model StoryMap {
   plan       String      @default("")
   containers MapContainer[]
   journeys   Journey[]
+  strokes    MapStroke[]
   createdAt  DateTime    @default(now())
   updatedAt  DateTime    @updatedAt
 
   @@index([storyId])
+}
+
+/// Strich einer Zeichnung auf einer Karte (shared/mapDrawing.ts); eigene Tabelle, damit Zeichnen das Kartenbild nicht neu lädt
+model MapStroke {
+  id        String   @id
+  mapId     String
+  map       StoryMap @relation(fields: [mapId], references: [id], onDelete: Cascade)
+  userId    String
+  username  String
+  color     String
+  thick     Boolean  @default(false)
+  arrow     Boolean  @default(false)
+  /// JSON [x, y, x, y, …] in Anteilen des Bildes
+  points    String
+  createdAt DateTime @default(now())
+
+  @@index([mapId])
 }
 
 /// Behälter auf einer Karte (Truhe, Fass …) mit Münzen und Gegenständen; der DM öffnet ihn für einzelne Charaktere

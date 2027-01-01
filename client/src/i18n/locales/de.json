@@ -506,6 +506,7 @@
     "party_character_forbidden": "Das ist nicht dein Charakter.",
     "party_nothing_to_split": "Zu wenig Münzen zum Aufteilen.",
     "party_item_invalid": "Gegenstand nicht gefunden.",
+    "item_not_drinkable": "Dieser Gegenstand lässt sich nicht trinken.",
     "item_not_unknown": "Für diesen Gegenstand ist nicht hinterlegt, was Spieler vorher sehen.",
     "party_inventory_full": "Das Inventar des Charakters ist voll.",
     "chat_reply_invalid": "Auf diese Nachricht kann hier nicht geantwortet werden.",
@@ -571,6 +572,7 @@
     "letter_have": "Dieser Charakter hat den Brief schon.",
     "letter_empty": "Schreibe einen Text oder wähle ein Bild.",
     "map_plan_size": "Die Karte hat inzwischen eine andere Größe. Lade die Seite neu, dein Entwurf bleibt erhalten.",
+    "too_many_strokes": "Auf der Karte ist zu viel gezeichnet. Wischt erst etwas weg.",
     "too_many_clocks": "Höchstens 30 Uhren je Geschichte sind möglich.",
     "foes_gone": "Diese Monster sind schon im Kampf.",
     "foes_missing": "Die Werteblöcke dieser Monster gibt es nicht mehr. Ersetze sie im Karten-Editor.",
@@ -1116,7 +1118,8 @@
       "concentrationKept": "{{name}} hält die Konzentration{{spell}}: {{total}} gegen SG {{dc}}.",
       "concentrationFailed": "{{name}} verliert die Konzentration{{spell}}: {{total}} gegen SG {{dc}}.",
       "recharged": "{{name}}: {{ability}} ist wieder aufgeladen (W6: {{roll}}).",
-      "notRecharged": "{{name}}: {{ability}} lädt nicht auf (W6: {{roll}})."
+      "notRecharged": "{{name}}: {{ability}} lädt nicht auf (W6: {{roll}}).",
+      "zoneExpired": "{{name}} ist abgelaufen."
     },
     "initiativeBonus": "Initiativebonus",
     "initiativeBonusShort": "Ini +",
@@ -1202,7 +1205,10 @@
       "name": "Name der Fähigkeit",
       "limit": "Wie oft",
       "remove": "{{name}} entfernen"
-    }
+    },
+    "npc": "NPC aus dem Verzeichnis",
+    "npcNone": "– keiner –",
+    "npcHint": "Name und Bild kommen vom NPC, die Werte trägst du ein oder nimmst sie aus der Datenbank."
   },
   "notifications": {
     "title": "Benachrichtigungen",
@@ -1364,7 +1370,12 @@
       "sourcePlaceholder": "z. B. Monsterhandbuch"
     },
     "playerDatabase": "Spieler-Datenbank",
-    "damage": "Schaden"
+    "damage": "Schaden",
+    "image": "Bild des Monsters",
+    "imageChoose": "Bild auswählen",
+    "imageChange": "Anderes Bild",
+    "imageRemove": "Bild entfernen",
+    "imageHint": "Erscheint auf der Figur, in der Kampfliste und auf dem Fernseher. Spieler sehen es, sobald sie dem Monster begegnen."
   },
   "storyView": {
     "title": "Ansicht",
@@ -1504,7 +1515,39 @@
     "hide": "Wieder verbergen",
     "hideTitle": "Wieder verbergen?",
     "hideText": "Die Spieler der Geschichte sehen dann statt „{{name}}“ wieder nur „{{unknown}}“.",
-    "hideDone": "Spieler sehen wieder nur „{{unknown}}“"
+    "hideDone": "Spieler sehen wieder nur „{{unknown}}“",
+    "charges": "Ladungen",
+    "chargesCount_one": "{{count}} Ladung",
+    "chargesCount_other": "{{count}} Ladungen",
+    "chargesLeft": "Ladungen: {{left}}/{{count}}",
+    "chargesAll": "alle",
+    "chargesNever": "kommen nicht zurück",
+    "chargesBack": {
+      "long": "lange Rast: {{n}}",
+      "short": "jede Rast: {{n}}"
+    },
+    "chargesReset": "Kommen zurück",
+    "chargesResets": {
+      "long": "nach langer Rast",
+      "short": "nach jeder Rast",
+      "none": "nie"
+    },
+    "chargesRegain": "Wie viele",
+    "chargesHint": "Für Zauberstäbe u. Ä. Jeder Besitzer streicht seine Ladungen im Bogen ab. „Wie viele“ ist eine Zahl oder ein Wurf wie 1W6+1, leer heißt alle.",
+    "healDice": "Heilung beim Trinken",
+    "healPlaceholder": "z. B. 8W4+8",
+    "healHint": "Nur für Heiltränke: Im Bogen erscheint dann „Trinken“. Der Trank ist danach verbraucht."
+  },
+  "potion": {
+    "drink": "Trinken",
+    "drinkName": "Trinken: {{name}}",
+    "title": "{{name}} trinken",
+    "hint": "Die App würfelt die Heilung, trägt sie ein und nimmt den Trank aus dem Bogen.",
+    "hpForm": "Trefferpunkte der Gestalt ({{form}})",
+    "full": "Die Trefferpunkte sind schon voll.",
+    "dead": "Nach drei gescheiterten Todesrettungswürfen hilft kein Heiltrank mehr.",
+    "healed": "+{{count}} Trefferpunkte, jetzt {{hp}}",
+    "gone": "„{{name}}“ ist nicht mehr da."
   },
   "catalog": {
     "title": "Gegenstände",
@@ -2357,6 +2400,7 @@
     "spendDie": "Trefferwürfel ausgeben (W{{die}})",
     "undoRolls": "Würfe zurücknehmen",
     "willReset": "Wieder voll: {{list}}",
+    "willRecharge": "Ladungen zurück: {{list}}",
     "nothingResets": "Keine Ressourcen mit „kurzer Rast“ verbraucht.",
     "finish": "Rast beenden",
     "longHp": "Trefferpunkte wieder voll ({{hp}}), temporäre TP und Todesrettungswürfe zurückgesetzt",
@@ -2372,6 +2416,7 @@
       "hdRegained_one": "{{count}} Trefferwürfel zurück",
       "hdRegained_other": "{{count}} Trefferwürfel zurück",
       "slots": "Zauberplätze zurück",
+      "charges": "Ladungen: {{list}}",
       "resources": "wieder voll: {{list}}"
     },
     "resources": "Ressourcen",
@@ -2750,10 +2795,12 @@
     "concentrationKeptHidden": "{{name}} hält die Konzentration",
     "concentrationFailedHidden": "{{name}} scheitert an der Konzentration",
     "loadOlder": "Ältere Einträge laden",
+    "event": "Ereignis: {{name}}",
     "undo": "↩ Zurückgenommen: {{what}}",
     "recharged": "{{name}}: {{ability}} ist wieder aufgeladen (W6: {{roll}})",
     "notRecharged": "{{name}}: {{ability}} lädt nicht auf (W6: {{roll}})",
-    "secretHint": "Nur du siehst diesen Eintrag"
+    "secretHint": "Nur du siehst diesen Eintrag",
+    "zoneExpired": "{{name}} läuft ab"
   },
   "xp": {
     "button": "EP verteilen",
@@ -2936,6 +2983,7 @@
       "marker": "Markierung",
       "token": "Figur",
       "ping": "Ping",
+      "draw": "Zeichnen",
       "grid": "Raster anpassen",
       "measure": "Messen",
       "walls": "Mauern & Türen",
@@ -2996,10 +3044,30 @@
     "token": "Figur",
     "tokenNew": "Neue Figur",
     "tokenEdit": "Figur bearbeiten",
-    "tokenCharacter": "Charakter",
+    "tokenCharacter": "Wer ist das?",
     "tokenFree": "Freie Figur (Monster, NPC …)",
     "tokenCharacterHint": "Figuren von Charakteren darf deren Spieler selbst bewegen.",
     "tokenLabelPlaceholder": "Name, z. B. „Ork 1“",
+    "draw": {
+      "shape": "Form",
+      "pen": "Stift",
+      "arrow": "Pfeil",
+      "thick": "Dick",
+      "undo": "Rückgängig",
+      "wipeMine": "Meine wegwischen",
+      "wipe": "Zeichnung wegwischen",
+      "wipeHint": "Entfernt alles Gezeichnete bei allen",
+      "hint": "Auf der Karte ziehen. Alle sehen es sofort.",
+      "hintHidden": "Die Karte ist nicht freigegeben: Spieler sehen die Zeichnung erst danach.",
+      "colors": {
+        "red": "Rot",
+        "blue": "Blau",
+        "green": "Grün",
+        "yellow": "Gelb",
+        "white": "Weiß",
+        "black": "Schwarz"
+      }
+    },
     "pingHint": "Klicke auf die Karte, um allen eine Stelle zu zeigen.",
     "tokenHint": "Klicke auf die Karte, um eine Figur aufzustellen. Figuren lassen sich ziehen, ein Klick bearbeitet sie.",
     "showGrid": "Raster",
@@ -3117,7 +3185,7 @@
     "editTools": "Bearbeiten",
     "settings": "Karten-Einstellungen",
     "show": "Zeigen",
-    "shortcutsHint": "Tastenkürzel: V Ansehen · P Ping · M Messen · T Schablone; DM: A Aufdecken · H Verdecken · N Markierung (in der Vorbereitung zusätzlich F Figur · W Mauern · U Übergang · G Gelände · L Licht · Q Brief · B Behälter · R Raster).",
+    "shortcutsHint": "Tastenkürzel: V Ansehen · P Ping · D Zeichnen · M Messen · T Schablone; DM: A Aufdecken · H Verdecken · N Markierung (in der Vorbereitung zusätzlich F Figur · W Mauern · U Übergang · G Gelände · L Licht · Q Brief · B Behälter · R Raster).",
     "link": {
       "link": "Übergang",
       "add": "Übergang anlegen",
@@ -3166,7 +3234,7 @@
     },
     "sharedTemplate": {
       "share": "Für alle zeigen",
-      "shareHint": "Die Schablone erscheint bei allen (auch auf der Tisch-Anzeige), bis sie entfernt wird.",
+      "shareHint": "Die Schablone erscheint bei allen (auch auf der Tisch-Anzeige), bis sie abläuft oder entfernt wird.",
       "shared": "Schablone für alle sichtbar",
       "remove": "Schablone entfernen",
       "removeAll": "Geteilte entfernen ({{count}})"
@@ -3321,7 +3389,9 @@
       "distance": "Entfernung {{m}} m",
       "swap": "Tauschen",
       "clear": "Neu wählen",
-      "cliff": "steht höher"
+      "cliff": "steht höher",
+      "zone": "Nebel oder Dunkelheit",
+      "inZone": "sieht das Ziel nicht (Nebel oder Dunkelheit)"
     },
     "new": "Neue Karte",
     "builder": {
@@ -4372,7 +4442,30 @@
       "again": "Wieder aufstellen",
       "search": "Monster suchen"
     },
-    "doorHintLocked": "Klick zeigt das Schloss"
+    "doorHintLocked": "Klick zeigt das Schloss",
+    "tokenCharacters": "Charaktere",
+    "tokenNpcs": "NPCs",
+    "tokenNpcHint": "Die Figur trägt das Bild aus dem NPC-Verzeichnis. Spieler sehen es, sobald sie die Figur sehen, auch wenn der NPC noch nicht freigegeben ist.",
+    "zone": {
+      "name": "Name",
+      "namePlaceholder": "z. B. Nebelwolke",
+      "edit": "Dauer, Figur und Sicht ändern",
+      "rounds": "Runden",
+      "roundsHint": "So viele Runden bleibt die Fläche im Kampf, danach verschwindet sie von selbst. Leer: bis sie jemand entfernt.",
+      "left_one": "noch {{count}} Runde",
+      "left_other": "noch {{count}} Runden",
+      "follow": "Wandert mit",
+      "followHint": "Die Fläche bewegt sich mit dieser Figur. Eine Kugel hat sie in der Mitte.",
+      "stays": "bleibt liegen",
+      "sight": "Sicht",
+      "sightHint": "Nebel und Dunkelheit: Niemand sieht hinein, hindurch oder heraus, auch nicht mit Dunkelsicht. Dunkelheit löscht Lichtquellen in der Fläche.",
+      "sights": {
+        "clear": "bleibt frei",
+        "fog": "Nebel",
+        "dark": "Dunkelheit"
+      },
+      "needsAutoFog": "Die Sicht nimmt sie nur mit automatischem Nebel (im Zahnrad), sonst ist sie nur zu sehen."
+    }
   },
   "recap": {
     "button": "Sitzungsbericht",
@@ -5393,6 +5486,58 @@
     "rollHint": "Angriff und Schaden würfeln (Ziel: die fliehende Figur) und die Reaktion abhaken",
     "markHint": "Kein Angriff im Werteblock – nur die Reaktion abhaken"
   },
+  "combatEvents": {
+    "button": "Ereignisse planen",
+    "buttonCount": "Ereignisse ({{count}})",
+    "title": "Ereignisse im Kampf",
+    "hint": "Nur du siehst die Planung. Spieler sehen höchstens die Monster, die dazukommen.",
+    "empty": "Noch nichts geplant.",
+    "add": "Ereignis planen",
+    "lair": "Hortaktion",
+    "lairTitle": "Hortaktion",
+    "edit": "Ereignis bearbeiten",
+    "name": "Was passiert?",
+    "namePlaceholder": "z. B. Verstärkung, Decke stürzt ein",
+    "note": "Notiz für dich",
+    "notePlaceholder": "z. B. Rettungswurf GES SG 15, sonst 2W6 Wuchtschaden",
+    "round": "Runde",
+    "fromRound": "Ab Runde",
+    "when": "Zeitpunkt",
+    "atStart": "Zu Beginn der Runde",
+    "atInitiative": "Nach Initiative",
+    "initiative": "Initiative",
+    "initiativeHint": "Kommt nach allen mit dieser Initiative, wie im Regelwerk bei Hortaktionen.",
+    "repeat": "In jeder Runde wiederholen",
+    "monsters": "Monster dazu",
+    "pickMonster": "Aus der Monster-Datenbank wählen …",
+    "noMonsters": "Die Monster-Datenbank ist noch leer.",
+    "count": "Anzahl {{name}}",
+    "hidden": "verborgen",
+    "hiddenHint": "Spieler erfahren nichts davon, bis du aufdeckst",
+    "ally": "verbündet",
+    "removeMonster": "{{name}} entfernen",
+    "auto": "Kommen von selbst dazu",
+    "remind": "Nur erinnern, ich hole sie per Knopf",
+    "save": "Speichern",
+    "whenRound": "Runde {{round}}",
+    "whenInit": "Runde {{round}}, nach Initiative {{initiative}}",
+    "everyRound": "Jede Runde ab {{round}}",
+    "everyInit": "Jede Runde ab {{round}}, nach Initiative {{initiative}}",
+    "autoShort": "kommt von selbst",
+    "happened": "Eingetreten in Runde {{round}}",
+    "past": "Liegt schon zurück und tritt nicht mehr ein",
+    "box": "Fällige Ereignisse",
+    "done": "Erledigt",
+    "arrive": "Dazuholen",
+    "arriveNow": "Jetzt dazuholen",
+    "arrivedNames": "Neu im Kampf: {{names}}",
+    "waiting": "Warten auf dich: {{names}}",
+    "problemFull": "Der Kampf ist voll. Entferne Teilnehmer, dann kannst du sie dazuholen.",
+    "problemMissing": "Nicht alle Monster stehen noch in der Monster-Datenbank.",
+    "toastDue": "Ereignis: {{title}}",
+    "toastArrived": "{{title}}: {{names}} im Kampf",
+    "confirmDelete": "„{{title}}“ löschen?"
+  },
   "encTemplates": {
     "menu": "Vorlagen …",
     "title": "Begegnungsvorlagen",
@@ -5968,6 +6113,7 @@
     "done": "Zurückgenommen: {{what}}",
     "more": "{{what}} (+{{count}} weitere)",
     "kinds": {
+      "event": "Ereignis: {{name}}",
       "hp": "LP von {{name}}",
       "save": "Rettungswurf {{name}}",
       "turn": "Zugwechsel",

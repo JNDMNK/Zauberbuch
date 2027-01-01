@@ -15,7 +15,7 @@ import type { RsvpStatus, SeriesDto, EncounterSuggestion, RandomDifficulty, Terr
   GameNightDto,
   GameNightPrepareDto,
   GameNightStartInput, ChronicleEntryDto, MapLink, MapPlan,
-  DoorKeyDto, DoorLockUpdate, DoorLockViewDto, DoorUnlockInput, DoorUnlockResult, OwnThing, OwnThingDto, RoomTemplate, RoomTemplateDto, MapLight, LootInput, DisplaySettingsDto, DisplayState, MapBoardViewDto, QuestBoardDto, QuestOfferInput, QuestDto, QuestInput, MapToken, RemoteBackupDto, RemoteBackupSettingsInput, AuthSessionDto, ChangelogEntryDto, ServerStatusDto, NpcDto, NpcInput, SessionRecapDto, SessionRecapSessionDto, StoryMapDto, CalendarConfig, CalendarDto, CalendarEventInput, GameDate, CharacterVersionDto, SheetPatch, CombatLogDto, PasskeyDto, TotpSetupDto, PartyRestDto, PartyStateDto, ShopsStateDto, TravelStateDto, CalendarFeedDto, JourneyInput, JourneyDay, ShopInput, ShopItemInput, ShopBuyInput, ShopSellInput, PartyCoinsInput, PartyItemInput, HandoutDto, HandoutInput, MapLetter, LetterAdminDto, LetterDto, LetterInput, MapLetterViewDto, CombatNotice, AutoBackupSettings, BackupFileDto, PollAnswer, PollDto, PollInput, DiceRollDto, DiceStatsDto, DiceStatsRange, DmScreenDto, ServerRollInput, CharacterNoteDto, CharacterNoteInput, ChatMessageDto, ChatGroupInput, ChatMessageInput, ChatStoryDto } from '@zauberbuch/shared';
+  MapStroke, MapStrokeDto, MapTemplateEdit, DoorKeyDto, DoorLockUpdate, DoorLockViewDto, DoorUnlockInput, DoorUnlockResult, OwnThing, OwnThingDto, RoomTemplate, RoomTemplateDto, MapLight, LootInput, DisplaySettingsDto, DisplayState, MapBoardViewDto, QuestBoardDto, QuestOfferInput, QuestDto, QuestInput, MapToken, RemoteBackupDto, RemoteBackupSettingsInput, AuthSessionDto, ChangelogEntryDto, ServerStatusDto, NpcDto, NpcInput, SessionRecapDto, SessionRecapSessionDto, StoryMapDto, CalendarConfig, CalendarDto, CalendarEventInput, GameDate, CharacterVersionDto, SheetPatch, CombatLogDto, PasskeyDto, TotpSetupDto, PartyRestDto, PartyStateDto, ShopsStateDto, TravelStateDto, CalendarFeedDto, JourneyInput, JourneyDay, ShopInput, ShopItemInput, ShopBuyInput, ShopSellInput, PartyCoinsInput, PartyItemInput, HandoutDto, HandoutInput, MapLetter, LetterAdminDto, LetterDto, LetterInput, MapLetterViewDto, CombatEventInput, CombatNotice, AutoBackupSettings, BackupFileDto, PollAnswer, PollDto, PollInput, DiceRollDto, DiceStatsDto, DiceStatsRange, DmScreenDto, ServerRollInput, CharacterNoteDto, CharacterNoteInput, ChatMessageDto, ChatGroupInput, ChatMessageInput, ChatStoryDto } from '@zauberbuch/shared';
 import type {
   MapContainerDto,
   PlanResize,
@@ -403,6 +403,11 @@ export const api = {
   /** Figuren auf die Startplätze der Karte stellen */
   placeOnStarts: (id: string) => request<{ encounter: EncounterDto }>('POST', `/api/combat/encounters/${id}/place`),
   encounterTurn: (id: string, direction: 1 | -1) => request<{ encounter: EncounterDto; notices?: CombatNotice[] }>('POST', `/api/combat/encounters/${id}/turn`, { direction }),
+  /** geplantes Ereignis anlegen (ohne eventId) oder ändern */
+  saveCombatEvent: (id: string, eventId: string | null, data: CombatEventInput) => request<{ encounter: EncounterDto; notices?: CombatNotice[] }>(eventId ? 'PUT' : 'POST', `/api/combat/encounters/${id}/events${eventId ? `/${eventId}` : ''}`, data),
+  deleteCombatEvent: (id: string, eventId: string) => request<{ encounter: EncounterDto; notices?: CombatNotice[] }>('DELETE', `/api/combat/encounters/${id}/events/${eventId}`),
+  /** abhaken bzw. Monster des Ereignisses dazuholen */
+  combatEvent: (id: string, eventId: string, what: 'done' | 'arrive') => request<{ encounter: EncounterDto; notices?: CombatNotice[] }>('POST', `/api/combat/encounters/${id}/events/${eventId}/${what}`),
   addCombatCharacters: (id: string, characterIds: string[]) => request<{ encounter: EncounterDto }>('POST', `/api/combat/encounters/${id}/characters`, { characterIds }),
   randomEncounter: (input: { storyId: string; terrain: Terrain; difficulty: RandomDifficulty; builtin: boolean; database: boolean; levels?: number[] }) => request<{ levels: number[]; poolSize: number; suggestions: EncounterSuggestion[] }>('POST', '/api/combat/random-encounter', input),
   encounterTemplates: () => request<{ templates: EncounterTemplateDto[] }>('GET', '/api/combat/templates'),
@@ -582,10 +587,16 @@ export const api = {
   mapSight: (id: string, from: string, to: string, signal?: AbortSignal) => request<{ sight: SightDto }>('GET', `/api/maps/${id}/sight?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`, undefined, signal),
   applyHazard: (id: string, hazardId: string, amount: number) => request<{ map: StoryMapDto; notices: CombatNotice[] }>('POST', `/api/maps/${id}/hazards/${hazardId}/apply`, { amount }),
   dismissHazard: (id: string, hazardId: string) => request<{ map: StoryMapDto }>('DELETE', `/api/maps/${id}/hazards/${hazardId}`),
+  mapDrawings: (id: string) => request<{ strokes: MapStrokeDto[] }>('GET', `/api/map-drawings/${id}`),
+  liveStroke: (id: string, stroke: MapStroke) => request<void>('POST', `/api/map-drawings/${id}/live`, stroke),
+  addStroke: (id: string, stroke: MapStroke) => request<{ stroke: MapStrokeDto }>('POST', `/api/map-drawings/${id}`, stroke),
+  removeStroke: (id: string, strokeId: string) => request<void>('DELETE', `/api/map-drawings/${id}/strokes/${strokeId}`),
+  wipeDrawings: (id: string, who: 'all' | 'mine') => request<void>('DELETE', `/api/map-drawings/${id}?who=${who}`),
   pingMap: (id: string, x: number, y: number) => request<void>('POST', `/api/maps/${id}/ping`, { x, y }),
   updateMap: (id: string, input: { name?: string; shown?: boolean; fogEnabled?: boolean; fog?: string; fogPainted?: string; markers?: StoryMapDto['markers']; starts?: StoryMapDto['starts']; tokens?: MapToken[]; walls?: StoryMapDto['walls']; autoFog?: boolean; lighting?: StoryMapDto['lighting']; indoor?: boolean; roofs?: boolean; tvView?: StoryMapDto['tvView']; skies?: StoryMapDto['skies']; links?: MapLink[]; lights?: MapLight[]; traps?: StoryMapDto['traps']; notes?: StoryMapDto['notes']; letters?: MapLetter[]; terrain?: string; building?: string; floor?: number; floorLabel?: string; soundId?: string | null; weather?: StoryMapDto['weather'] }) => request<{ map: StoryMapDto }>('PUT', `/api/maps/${id}`, input),
   travelMap: (id: string, linkId: string, input: { party: boolean; encounterId?: string | null }) => request<{ map: StoryMapDto; moved: number }>('POST', `/api/maps/${id}/links/${linkId}/travel`, input),
-  shareTemplate: (id: string, input: { shape: string; size: number; ox: number; oy: number; tx: number; ty: number; label?: string }) => request<{ map: StoryMapDto }>('POST', `/api/maps/${id}/templates`, input),
+  updateTemplate: (id: string, templateId: string, input: MapTemplateEdit) => request<{ map: StoryMapDto }>('PUT', `/api/maps/${id}/templates/${templateId}`, input),
+  shareTemplate: (id: string, input: { shape: string; size: number; ox: number; oy: number; tx: number; ty: number } & MapTemplateEdit) => request<{ map: StoryMapDto }>('POST', `/api/maps/${id}/templates`, input),
   addMapPin: (id: string, input: { x: number; y: number; label: string; color: string; shared: boolean }) => request<{ map: StoryMapDto }>('POST', `/api/maps/${id}/pins`, input),
   updateMapPin: (id: string, pinId: string, input: { x: number; y: number; label: string; color: string; shared: boolean }) => request<{ map: StoryMapDto }>('PUT', `/api/maps/${id}/pins/${pinId}`, input),
   deleteMapPin: (id: string, pinId: string) => request<{ map: StoryMapDto }>('DELETE', `/api/maps/${id}/pins/${pinId}`),
@@ -667,6 +678,7 @@ export const api = {
   dmNoteEncounter: (id: string) => request<{ encounterId: string }>('POST', `/api/dm-notes/${id}/encounter`),
   deleteItem: (id: string) => request<void>('DELETE', `/api/items/${id}`),
   characterItems: (characterId: string) => request<CharacterItemsDto>('GET', `/api/items/character/${characterId}`),
+  consumeItem: (id: string, characterId: string) => request<void>('POST', `/api/items/${id}/consume`, { characterId }),
   transferItem: (id: string, fromCharacterId: string, toCharacterId: string | null) => request<void>('POST', `/api/items/${id}/transfer`, { fromCharacterId, toCharacterId }),
 
   // Gegenstands-Datenbank

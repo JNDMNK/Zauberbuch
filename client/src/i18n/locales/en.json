@@ -506,6 +506,7 @@
     "party_character_forbidden": "That's not your character.",
     "party_nothing_to_split": "Not enough coins to split.",
     "party_item_invalid": "Item not found.",
+    "item_not_drinkable": "This item cannot be drunk.",
     "item_not_unknown": "This item has no name for players to see before it is revealed.",
     "party_inventory_full": "The character's inventory is full.",
     "chat_reply_invalid": "You can’t reply to this message here.",
@@ -571,6 +572,7 @@
     "letter_have": "This character already has the letter.",
     "letter_empty": "Write some text or choose an image.",
     "map_plan_size": "The map has a different size by now. Reload the page, your draft is kept.",
+    "too_many_strokes": "There is too much drawn on this map. Wipe something first.",
     "too_many_clocks": "At most 30 clocks per story.",
     "foes_gone": "These monsters are already fighting.",
     "foes_missing": "The stat blocks of these monsters no longer exist. Replace them in the map editor.",
@@ -1116,7 +1118,8 @@
       "concentrationKept": "{{name}} keeps concentration{{spell}}: {{total}} vs DC {{dc}}.",
       "concentrationFailed": "{{name}} loses concentration{{spell}}: {{total}} vs DC {{dc}}.",
       "recharged": "{{name}}: {{ability}} has recharged (d6: {{roll}}).",
-      "notRecharged": "{{name}}: {{ability}} does not recharge (d6: {{roll}})."
+      "notRecharged": "{{name}}: {{ability}} does not recharge (d6: {{roll}}).",
+      "zoneExpired": "{{name}} has ended."
     },
     "initiativeBonus": "Initiative bonus",
     "initiativeBonusShort": "Init +",
@@ -1202,7 +1205,10 @@
       "name": "Ability name",
       "limit": "How often",
       "remove": "Remove {{name}}"
-    }
+    },
+    "npc": "NPC from the directory",
+    "npcNone": "– none –",
+    "npcHint": "Name and picture come from the NPC; enter the stats yourself or take them from the database."
   },
   "notifications": {
     "title": "Notifications",
@@ -1364,7 +1370,12 @@
       "sourcePlaceholder": "e.g. Monster Manual"
     },
     "playerDatabase": "Player database",
-    "damage": "Damage"
+    "damage": "Damage",
+    "image": "Monster picture",
+    "imageChoose": "Choose picture",
+    "imageChange": "Change picture",
+    "imageRemove": "Remove picture",
+    "imageHint": "Shown on the token, in the combat list and on the TV. Players see it once they meet the monster."
   },
   "storyView": {
     "title": "View",
@@ -1504,7 +1515,39 @@
     "hide": "Hide again",
     "hideTitle": "Hide again?",
     "hideText": "The players of the story will only see “{{unknown}}” instead of “{{name}}” again.",
-    "hideDone": "Players only see “{{unknown}}” again"
+    "hideDone": "Players only see “{{unknown}}” again",
+    "charges": "Charges",
+    "chargesCount_one": "{{count}} charge",
+    "chargesCount_other": "{{count}} charges",
+    "chargesLeft": "Charges: {{left}}/{{count}}",
+    "chargesAll": "all",
+    "chargesNever": "do not come back",
+    "chargesBack": {
+      "long": "long rest: {{n}}",
+      "short": "any rest: {{n}}"
+    },
+    "chargesReset": "Come back",
+    "chargesResets": {
+      "long": "after a long rest",
+      "short": "after any rest",
+      "none": "never"
+    },
+    "chargesRegain": "How many",
+    "chargesHint": "For wands and the like. Each holder ticks off their own charges on the sheet. “How many” is a number or a roll such as 1d6+1; empty means all.",
+    "healDice": "Healing when drunk",
+    "healPlaceholder": "e.g. 8d4+8",
+    "healHint": "Healing potions only: the sheet then shows “Drink”. The potion is used up afterwards."
+  },
+  "potion": {
+    "drink": "Drink",
+    "drinkName": "Drink: {{name}}",
+    "title": "Drink {{name}}",
+    "hint": "The app rolls the healing, adds it to your hit points and removes the potion from the sheet.",
+    "hpForm": "Hit points of the form ({{form}})",
+    "full": "Your hit points are already full.",
+    "dead": "After three failed death saves, a healing potion no longer helps.",
+    "healed": "+{{count}} hit points, now {{hp}}",
+    "gone": "“{{name}}” is no longer there."
   },
   "catalog": {
     "title": "Items",
@@ -2357,6 +2400,7 @@
     "spendDie": "Spend a Hit Die (d{{die}})",
     "undoRolls": "Undo rolls",
     "willReset": "Refilled: {{list}}",
+    "willRecharge": "Charges regained: {{list}}",
     "nothingResets": "No short-rest resources used.",
     "finish": "Finish rest",
     "longHp": "Hit points full again ({{hp}}), temporary HP and death saves reset",
@@ -2372,6 +2416,7 @@
       "hdRegained_one": "{{count}} Hit Die regained",
       "hdRegained_other": "{{count}} Hit Dice regained",
       "slots": "spell slots restored",
+      "charges": "charges: {{list}}",
       "resources": "refilled: {{list}}"
     },
     "resources": "Resources",
@@ -2750,10 +2795,12 @@
     "concentrationKeptHidden": "{{name}} keeps concentration",
     "concentrationFailedHidden": "{{name}} fails the concentration check",
     "loadOlder": "Load older entries",
+    "event": "Event: {{name}}",
     "undo": "↩ Undone: {{what}}",
     "recharged": "{{name}}: {{ability}} has recharged (d6: {{roll}})",
     "notRecharged": "{{name}}: {{ability}} does not recharge (d6: {{roll}})",
-    "secretHint": "Only you see this entry"
+    "secretHint": "Only you see this entry",
+    "zoneExpired": "{{name}} ends"
   },
   "xp": {
     "button": "Award XP",
@@ -2936,6 +2983,7 @@
       "marker": "Marker",
       "token": "Token",
       "ping": "Ping",
+      "draw": "Draw",
       "grid": "Adjust grid",
       "measure": "Measure",
       "walls": "Walls & doors",
@@ -2996,10 +3044,30 @@
     "token": "Token",
     "tokenNew": "New token",
     "tokenEdit": "Edit token",
-    "tokenCharacter": "Character",
+    "tokenCharacter": "Who is this?",
     "tokenFree": "Free token (monster, NPC …)",
     "tokenCharacterHint": "Players may move the tokens of their own characters.",
     "tokenLabelPlaceholder": "Name, e.g. “Orc 1”",
+    "draw": {
+      "shape": "Shape",
+      "pen": "Pen",
+      "arrow": "Arrow",
+      "thick": "Thick",
+      "undo": "Undo",
+      "wipeMine": "Wipe mine",
+      "wipe": "Wipe drawing",
+      "wipeHint": "Removes everything drawn, for everyone",
+      "hint": "Drag on the map. Everyone sees it right away.",
+      "hintHidden": "The map is not shared: players only see the drawing once it is.",
+      "colors": {
+        "red": "Red",
+        "blue": "Blue",
+        "green": "Green",
+        "yellow": "Yellow",
+        "white": "White",
+        "black": "Black"
+      }
+    },
     "pingHint": "Click the map to point out a spot to everyone.",
     "tokenHint": "Click the map to place a token. Drag tokens to move them, click to edit.",
     "showGrid": "Grid",
@@ -3117,7 +3185,7 @@
     "editTools": "Edit",
     "settings": "Map settings",
     "show": "Show",
-    "shortcutsHint": "Shortcuts: V View · P Ping · M Measure · T Template; DM: A Reveal · H Hide · N Marker (when preparing also F Token · W Walls · U Transition · G Terrain · L Light · Q Letter · B Container · R Grid).",
+    "shortcutsHint": "Shortcuts: V View · P Ping · D Draw · M Measure · T Template; DM: A Reveal · H Hide · N Marker (when preparing also F Token · W Walls · U Transition · G Terrain · L Light · Q Letter · B Container · R Grid).",
     "link": {
       "link": "Transition",
       "add": "Add transition",
@@ -3166,7 +3234,7 @@
     },
     "sharedTemplate": {
       "share": "Show to everyone",
-      "shareHint": "The template appears for everyone (also on the table display) until removed.",
+      "shareHint": "The template appears for everyone (including the table display) until it expires or is removed.",
       "shared": "Template visible to everyone",
       "remove": "Remove template",
       "removeAll": "Remove shared ({{count}})"
@@ -3321,7 +3389,9 @@
       "distance": "distance {{m}} m",
       "swap": "Swap",
       "clear": "Pick again",
-      "cliff": "stands higher"
+      "cliff": "stands higher",
+      "zone": "Fog or darkness",
+      "inZone": "can’t see the target (fog or darkness)"
     },
     "new": "New map",
     "builder": {
@@ -4372,7 +4442,30 @@
       "again": "Put back",
       "search": "Search monsters"
     },
-    "doorHintLocked": "Click shows the lock"
+    "doorHintLocked": "Click shows the lock",
+    "tokenCharacters": "Characters",
+    "tokenNpcs": "NPCs",
+    "tokenNpcHint": "The token wears the picture from the NPC directory. Players see it as soon as they see the token, even if the NPC has not been revealed yet.",
+    "zone": {
+      "name": "Name",
+      "namePlaceholder": "e.g. Fog Cloud",
+      "edit": "Change duration, figure and sight",
+      "rounds": "Rounds",
+      "roundsHint": "The area stays for this many rounds of combat, then disappears by itself. Empty: until someone removes it.",
+      "left_one": "{{count}} round left",
+      "left_other": "{{count}} rounds left",
+      "follow": "Moves with",
+      "followHint": "The area moves with this figure. A sphere is centred on it.",
+      "stays": "stays in place",
+      "sight": "Sight",
+      "sightHint": "Fog and darkness: nobody can see in, through or out, not even with darkvision. Darkness puts out light sources inside the area.",
+      "sights": {
+        "clear": "unaffected",
+        "fog": "Fog",
+        "dark": "Darkness"
+      },
+      "needsAutoFog": "It only blocks sight with automatic fog (gear menu), otherwise it is just visible."
+    }
   },
   "recap": {
     "button": "Session recap",
@@ -5393,6 +5486,58 @@
     "rollHint": "Roll attack and damage (target: the fleeing token) and mark the reaction",
     "markHint": "No attack in the stat block – only mark the reaction"
   },
+  "combatEvents": {
+    "button": "Plan events",
+    "buttonCount": "Events ({{count}})",
+    "title": "Combat events",
+    "hint": "Only you can see what is planned. Players see at most the monsters that arrive.",
+    "empty": "Nothing planned yet.",
+    "add": "Plan an event",
+    "lair": "Lair action",
+    "lairTitle": "Lair action",
+    "edit": "Edit event",
+    "name": "What happens?",
+    "namePlaceholder": "e.g. reinforcements, the ceiling collapses",
+    "note": "Note for you",
+    "notePlaceholder": "e.g. DEX save DC 15 or 2d6 bludgeoning damage",
+    "round": "Round",
+    "fromRound": "From round",
+    "when": "Timing",
+    "atStart": "At the start of the round",
+    "atInitiative": "After initiative",
+    "initiative": "Initiative",
+    "initiativeHint": "Comes after everyone with this initiative, as the rules say for lair actions.",
+    "repeat": "Repeat every round",
+    "monsters": "Monsters that join",
+    "pickMonster": "Choose from the monster database …",
+    "noMonsters": "The monster database is still empty.",
+    "count": "Number of {{name}}",
+    "hidden": "hidden",
+    "hiddenHint": "Players learn nothing about it until you reveal it",
+    "ally": "allied",
+    "removeMonster": "Remove {{name}}",
+    "auto": "Join on their own",
+    "remind": "Only remind me, I add them with a button",
+    "save": "Save",
+    "whenRound": "Round {{round}}",
+    "whenInit": "Round {{round}}, after initiative {{initiative}}",
+    "everyRound": "Every round from {{round}}",
+    "everyInit": "Every round from {{round}}, after initiative {{initiative}}",
+    "autoShort": "joins on its own",
+    "happened": "Happened in round {{round}}",
+    "past": "Already in the past, will not happen anymore",
+    "box": "Events due",
+    "done": "Done",
+    "arrive": "Add to combat",
+    "arriveNow": "Add now",
+    "arrivedNames": "New in combat: {{names}}",
+    "waiting": "Waiting for you: {{names}}",
+    "problemFull": "The combat is full. Remove combatants, then you can add them.",
+    "problemMissing": "Some of these monsters are no longer in the monster database.",
+    "toastDue": "Event: {{title}}",
+    "toastArrived": "{{title}}: {{names}} joined",
+    "confirmDelete": "Delete “{{title}}”?"
+  },
   "encTemplates": {
     "menu": "Templates …",
     "title": "Encounter templates",
@@ -5968,6 +6113,7 @@
     "done": "Undone: {{what}}",
     "more": "{{what}} (+{{count}} more)",
     "kinds": {
+      "event": "Event: {{name}}",
       "hp": "{{name}}’s HP",
       "save": "Saving throw {{name}}",
       "turn": "Turn change",

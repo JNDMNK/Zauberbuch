@@ -56,6 +56,7 @@ function PartyRestDialog({ storyId, onClose, onDone }: { storyId: string; onClos
       c.hitDiceRegained ? t('rest.summary.hdRegained', { count: c.hitDiceRegained }) : '',
       c.slotsRestored ? t('rest.summary.slots') : '',
       c.resourcesReset.length ? t('rest.summary.resources', { list: c.resourcesReset.join(', ') }) : '',
+      c.recharged.length ? t('rest.summary.charges', { list: c.recharged.join(', ') }) : '',
     ].filter(Boolean);
   return (
     <Modal open title={t('partyRest.title')} onClose={onClose} size="max-w-lg">

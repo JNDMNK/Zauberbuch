@@ -6,6 +6,7 @@ import { MAX_MONSTER_DESCRIPTION, hpRangeSchema, mergeStatBlock, monsterStatsSch
 import { DamageInput, checkDamage, type DamageState } from '../components/DamageInput';
 import { DamageValue } from '../components/DamageValue';
 import { api } from '../lib/api';
+import { withWidth } from '../lib/imageSize';
 import { errorMessage } from '../lib/errors';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -18,6 +19,8 @@ import { StatBlock, useMonsterSubtitle } from '../components/bestiary/StatBlock'
 import { MonsterBuilder } from '../components/bestiary/MonsterBuilder';
 import { StatBlockPaste } from '../components/bestiary/StatBlockPaste';
 import { StatBlockForm } from '../components/bestiary/StatBlockForm';
+import { MonsterImageField } from '../components/bestiary/MonsterImageField';
+import { Face } from '../components/Face';
 
 /** Gemeinsame Form beider Datenbanken */
 interface Entry {
@@ -31,6 +34,10 @@ interface Entry {
   damageDice: string | null;
   damageType: DamageType | null;
   stats: MonsterStats;
+  /** nur DM-Datenbank */
+  imageUrl?: string | null;
+  /** Kopie: Vorlage, deren Bild übernommen wird */
+  imageFrom?: string;
   createdBy: BestiaryUserRef | null;
   updatedBy: BestiaryUserRef | null;
   createdAt: string;
@@ -46,6 +53,9 @@ interface EntryInput {
   damageDice: string | null;
   damageType: DamageType | null;
   stats: MonsterStats;
+  /** nur DM-Datenbank: neues Bild, null = entfernen, undefined = lassen */
+  image?: string | null;
+  imageFrom?: string;
 }
 
 /** DM-Datenbank (gemeinsam, im Kontext einer Geschichte mit DM-Rolle) oder Spieler-Datenbank der Geschichte */
@@ -201,7 +211,7 @@ function EntryList({ source, storyName }: { source: Source; storyName: string })
   /** Vorhandenen Eintrag als Grundlage für einen neuen nehmen (ohne ID = wird neu angelegt) */
   const copy = (e: Entry) => {
     setViewing(null);
-    setEditing({ ...e, id: '', name: t('builder.copyName', { name: e.name }).slice(0, 80) });
+    setEditing({ ...e, id: '', imageFrom: e.imageUrl ? e.id : undefined, name: t('builder.copyName', { name: e.name }).slice(0, 80) });
   };
 
   const remove = async () => {
@@ -273,6 +283,7 @@ function EntryList({ source, storyName }: { source: Source; storyName: string })
             return (
               <li key={e.id} className="parchment relative flex flex-col gap-2 p-4 transition hover:-translate-y-0.5 hover:shadow-cardhover">
                 <div className="flex items-start gap-2">
+                  {e.imageUrl && <Face src={withWidth(e.imageUrl, 480)} className="h-14 w-14" />}
                   <div className="min-w-0 flex-1">
                     <h3 className="break-words font-display text-lg font-bold leading-tight">
                       <button
@@ -382,6 +393,7 @@ function EntryDialog({ open, entry, hpRequired, onClose, onSave }: { open: boole
   const [description, setDescription] = useState('');
   const [damage, setDamage] = useState<DamageState>({ dice: '', type: '' });
   const [stats, setStats] = useState<MonsterStats>(() => monsterStatsSchema.parse({}));
+  const [image, setImage] = useState<string | null | undefined>(undefined);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     if (!open) return;
@@ -392,6 +404,7 @@ function EntryDialog({ open, entry, hpRequired, onClose, onSave }: { open: boole
     setAttack(entry?.attack ?? '');
     setDescription(entry?.description ?? '');
     setStats(entry?.stats ?? monsterStatsSchema.parse({}));
+    setImage(undefined);
   }, [open, entry]);
   const num = (v: string, len: number) => v.replace(/\D/g, '').slice(0, len);
 
@@ -423,6 +436,7 @@ function EntryDialog({ open, entry, hpRequired, onClose, onSave }: { open: boole
         damageDice: dmg.value?.dice ?? null,
         damageType: dmg.value?.type ?? null,
         stats,
+        ...(hpRequired && { image, imageFrom: entry?.imageFrom }),
       });
     } catch (err) {
       toast.error(errorMessage(t, err));
@@ -441,6 +455,7 @@ function EntryDialog({ open, entry, hpRequired, onClose, onSave }: { open: boole
           </label>
           <input id="b-name" className="input" value={name} maxLength={80} required autoFocus onChange={(e) => setName(e.target.value)} placeholder={t('combat.monsterPlaceholder')} />
         </div>
+        {hpRequired && <MonsterImageField src={image === undefined ? (entry?.imageUrl ?? null) : image} onChange={setImage} />}
         {hpRequired && (
           <MonsterBuilder
             stats={stats}

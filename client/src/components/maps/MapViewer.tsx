@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Bomb, Flag, VenetianMask, Mail, Package, StickyNote, Sun, BrickWall, Brush, CircleUser, DoorClosed, DoorOpen, Eraser, Fence, Grid3x3, Lock, Ruler, Eye, EyeOff, Hand, Hammer, MapPin, Minus, ScanEye, Plus, Presentation, Pencil, Radio, Signpost, Mountain, Flame, Pin, Users, Scan, Settings2, Shapes, Trash2, X } from 'lucide-react';
+import { Bomb, Flag, VenetianMask, Mail, Package, StickyNote, Sun, BrickWall, Brush, CircleUser, DoorClosed, DoorOpen, Eraser, Fence, Grid3x3, Lock, Ruler, Eye, EyeOff, Hand, Hammer, MapPin, Minus, ScanEye, Plus, Presentation, Pencil, PenLine, Radio, Signpost, Mountain, Flame, Pin, Users, Scan, Settings2, Shapes, Trash2, X } from 'lucide-react';
 import { useLiveEvent, useLiveEventRaw } from '../../hooks/useLiveEvents';
-import { foeGroups, derivePlan, isPlanPart, MAX_MAP_LETTERS, MAX_STARTS, START_SIDES, type StartSide, type MapLetter, MAP_COLORS, METERS_PER_CELL, gridDistance, cellAt, cellRect, cellIndexAt, findRooms, toCell, decodeFog, encodeFog, gridOf, snapToGrid, reachableCells, reliefOf, templateCells, templateOrigin, templatePath, tokenCells, tokenDistanceM, TEMPLATE_SHAPES, TEMPLATE_DEFAULT_SIZE, spellArea, spellRangeMeters, type TemplateShape, type MapGrid, type MapMarker, type MapToken, type MapWall, type MapBoardDto, type MapLeverDto, type MapLink, type MapTrap, type MapNote, type DisplaySettingsDto, type DisplayState, type Condition, type StoryMapDto } from '@zauberbuch/shared';
+import { type MapStrokeDto, spellRounds, spellSight, foeGroups, derivePlan, isPlanPart, MAX_MAP_LETTERS, MAX_STARTS, START_SIDES, type StartSide, type MapLetter, MAP_COLORS, METERS_PER_CELL, gridDistance, cellAt, cellRect, cellIndexAt, findRooms, toCell, decodeFog, encodeFog, gridOf, snapToGrid, reachableCells, reliefOf, templateCells, templateOrigin, templatePath, tokenCells, tokenDistanceM, TEMPLATE_SHAPES, TEMPLATE_DEFAULT_SIZE, spellArea, spellRangeMeters, type TemplateShape, type MapGrid, type MapMarker, type NpcAttitude, type MapToken, type MapWall, type MapBoardDto, type MapLeverDto, type MapLink, type MapTrap, type MapNote, type DisplaySettingsDto, type DisplayState, type Condition, type StoryMapDto } from '@zauberbuch/shared';
 import { api } from '../../lib/api';
 import { errorMessage } from '../../lib/errors';
 import { useToast } from '../../context/ToastContext';
@@ -22,7 +22,9 @@ import { MoodLayer } from './MoodLayer';
 import { useStoredFlag } from '../../hooks/useStoredFlag';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { CONDITION_ICONS } from './conditionIcons';
-import { LeversLayer, LightsLayer, LinkDialog, LinksLayer, NoteDialog, NotesLayer, PinDialog, PinsLayer, type PinDraft, SharedTemplates, FoesLayer, StartsLayer, TemplateShapes, TerrainOverlay, TrapDialog, TrapsLayer } from './MapLayers';
+import { useStoryNpcs } from '../npcs/useStoryNpcs';
+import { PLAIN_ZONE, ZoneFields, ZonesLayer, type ZoneOptions } from './Zones';
+import { LeversLayer, LightsLayer, LinkDialog, LinksLayer, NoteDialog, NotesLayer, PinDialog, PinsLayer, type PinDraft, FoesLayer, StartsLayer, TemplateShapes, TerrainOverlay, TrapDialog, TrapsLayer } from './MapLayers';
 import { ContainerDialog, ContainersLayer, newContainer, showContainer, useContainers, type EditContainer } from './Containers';
 import { LettersLayer } from '../letters/LettersLayer';
 import { PlaceLetterDialog } from '../letters/LetterForms';
@@ -32,6 +34,7 @@ import { RouteLayer } from '../travel/RouteLayer';
 import { TvFrameLayer, TvViewMenu } from './TvFrame';
 import { useTvLayout } from './useTvLayout';
 import { SightLineLayer, SightPanel, useSight, type SightPick } from './SightLine';
+import { DrawBar, DrawLayer, useDrawings, useDrawStyle, WipeButton } from './Drawing';
 import { useAuth } from '../../context/AuthContext';
 export { gridBoxStyle };
 
@@ -46,7 +49,7 @@ const PIN_CLS: Record<MapMarker['color'], string> = {
 
 const TALL_PAD = '3.5rem';
 const ZOOM_STEPS = [0.25, 0.5, 0.75, 1, 1.5, 2, 2.5, 3, 3.5, 4];
-type Tool = 'container' | 'view' | 'reveal' | 'hide' | 'marker' | 'token' | 'ping' | 'grid' | 'measure' | 'walls' | 'template' | 'link' | 'terrain' | 'light' | 'trap' | 'note' | 'letter' | 'pin' | 'sight' | 'start';
+type Tool = 'container' | 'view' | 'reveal' | 'hide' | 'marker' | 'token' | 'ping' | 'grid' | 'measure' | 'walls' | 'template' | 'link' | 'terrain' | 'light' | 'trap' | 'note' | 'letter' | 'pin' | 'sight' | 'start' | 'draw';
 const LIGHT_SIZES = [1.5, 6, 9, 12];
 const TEMPLATE_SIZES = [1.5, 3, 4.5, 6, 9, 12, 18, 30];
 type WallMode = 'wall' | 'door' | 'secret' | 'window' | 'room' | 'erase' | 'sky';
@@ -90,6 +93,8 @@ export function MapViewer({
   onOpenMap,
   onTraveled,
   encounterId,
+  loadDrawings,
+  drawingsKey = 0,
 }: {
   map: StoryMapDto;
   manage: boolean;
@@ -119,6 +124,9 @@ export function MapViewer({
   onTraveled?: (m: StoryMapDto) => void;
   /** verknüpfter Kampf (Übergang: Kampf zieht mit) */
   encounterId?: string;
+  /** Tisch-Anzeige: Zeichnungen über den geheimen Link laden; drawingsKey ändert sich nach einem Verbindungsabbruch */
+  loadDrawings?: (mapId: string) => Promise<MapStrokeDto[]>;
+  drawingsKey?: number;
   /** selbst gebaute Karte im Karten-Editor öffnen */
   onBuild?: () => void;
 }) {
@@ -220,6 +228,8 @@ export function MapViewer({
   const [marker, setMarker] = useState<MapMarker | null>(null);
   const [openPin, setOpenPin] = useState<string | null>(null);
   const [tokenEdit, setTokenEdit] = useState<MapToken | null>(null);
+  const drawings = useDrawings(map.id, `${map.cols}x${map.rows}:${drawingsKey}`, loadDrawings);
+  const drawStyle = useDrawStyle();
   const [pings, setPings] = useState<Ping[]>([]);
   /** gerade gezogene Figur (Position lokal, gespeichert beim Loslassen) */
   const [drag, setDrag] = useState<{ id: string; x: number; y: number; moved: boolean } | null>(null);
@@ -254,6 +264,8 @@ export function MapViewer({
   /** Zauber-Schablone (nur lokal): Form, Größe, Ursprung und Zielpunkt */
   const [tplShape, setTplShape] = useState<TemplateShape>('sphere');
   const [tplSize, setTplSize] = useState(TEMPLATE_DEFAULT_SIZE.sphere);
+  /** soll die Schablone nach dem Teilen bleiben: Name, Dauer, Figur, Sicht */
+  const [zone, setZone] = useState<ZoneOptions>(PLAIN_ZONE);
   /** Zauber-Zielhilfe: Zauber der eigenen Charaktere, Reichweite als Ring um die eigene Figur */
   const [ownSpells, setOwnSpells] = useState<{ name: string; slug: string; level: number }[] | null>(null);
   const [rangeRing, setRangeRing] = useState<{ tokenId: string; meters: number; name: string } | null>(null);
@@ -265,12 +277,14 @@ export function MapViewer({
     setOwnSpells(lists.flat().filter((sp) => sp.slug && sp.name.trim()).map((sp) => ({ name: sp.name, slug: sp.slug!, level: sp.level })).sort((a, b) => a.level - b.level || a.name.localeCompare(b.name)));
   };
   const aimSpell = async (slug: string) => {
-    if (!slug) return setRangeRing(null);
+    if (!slug) return (setRangeRing(null), setZone(PLAIN_ZONE));
     try {
       const { spell } = await api.spell(slug);
       const tr = spell.translations[i18n.language as 'de' | 'en'] ?? spell.translations.de ?? spell.translations.en;
       const area = spellArea([tr?.rangeText, spell.range, tr?.description]);
       if (area) (setTplShape(area.shape), setTplSize(area.size), setTpl(null));
+      const { de, en } = spell.translations;
+      setZone({ label: (tr?.name ?? '').slice(0, 60), rounds: spellRounds(tr?.durationText, spell.duration), follow: null, sight: spellSight([de?.name, en?.name], [de?.description, en?.description]) });
       const meters = spellRangeMeters(tr?.rangeText || spell.range);
       const tok = ownTokens[0];
       setRangeRing(tok && meters ? { tokenId: tok.id, meters, name: tr?.name ?? slug } : null);
@@ -638,7 +652,7 @@ export function MapViewer({
     if (!manage) return;
     if (tool === 'token') {
       const { x, y } = relPos(e.clientX, e.clientY);
-      setTokenEdit({ id: `t${Date.now().toString(36)}`, ...snapToGrid(g, x, y, 1), label: '', color: 'blue', characterId: null, visible: true, size: 1, combatantId: null, light: 0, darkvision: 0 });
+      setTokenEdit({ id: `t${Date.now().toString(36)}`, ...snapToGrid(g, x, y, 1), label: '', color: 'blue', characterId: null, visible: true, size: 1, combatantId: null, npcId: null, light: 0, darkvision: 0 });
       return;
     }
     if (tool === 'reveal' || tool === 'hide') {
@@ -760,6 +774,7 @@ export function MapViewer({
   const primaryTools: ToolDef[] = [
     ['view', Hand, t('maps.tools.view'), 'V'],
     ['ping', Radio, t('maps.tools.ping'), 'P'],
+    ['draw', PenLine, t('maps.tools.draw'), 'D'],
     ['measure', Ruler, t('maps.tools.measure'), 'M'],
     ['template', Shapes, t('maps.tools.template'), 'T'],
     ['sight', ScanEye, t('maps.tools.sight'), 'S'],
@@ -819,15 +834,17 @@ export function MapViewer({
   // Leiste schmal (z. B. Karte neben den Kampfkarten auf dem Laptop): kleinere Knöpfe, Beschriftung nur am aktiven Werkzeug
   const controlsRef = useRef<HTMLDivElement>(null);
   const [narrow, setNarrow] = useState(false);
+  /** genug Platz für alle Beschriftungen in einer Zeile; sonst rücken die Werkzeuge zusammen und „Ganze Karte“ ist ein Symbol */
+  const [roomy, setRoomy] = useState(true);
   useEffect(() => {
     const el = controlsRef.current;
     if (!el || typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(([e]) => setNarrow(e.contentRect.width > 0 && e.contentRect.width < 900));
+    const ro = new ResizeObserver(([e]) => (setNarrow(e.contentRect.width > 0 && e.contentRect.width < 900), setRoomy(e.contentRect.width >= 1180)));
     ro.observe(el);
     return () => ro.disconnect();
   }, [tall]);
   const toolBtn = ([k, Icon, label, key]: ToolDef) => (
-    <button key={k} type="button" aria-pressed={tool === k} disabled={toolDisabled(k)} onClick={() => setTool(k)} title={`${label} (${key})`} aria-label={label} className={`flex items-center gap-1 ${narrow ? 'px-2 py-0.5 text-xs' : 'px-2.5 py-1'} disabled:opacity-40 ${tool === k ? 'bg-parchment-800 text-parchment-50 dark:bg-parchment-300 dark:text-ink' : 'hover:bg-parchment-200 dark:hover:bg-night-700'}`}>
+    <button key={k} type="button" aria-pressed={tool === k} disabled={toolDisabled(k)} onClick={() => setTool(k)} title={`${label} (${key})`} aria-label={label} className={`flex items-center gap-1 ${narrow ? 'px-2 py-0.5 text-xs' : roomy ? 'px-2.5 py-1' : 'px-2 py-1'} disabled:opacity-40 ${tool === k ? 'bg-parchment-800 text-parchment-50 dark:bg-parchment-300 dark:text-ink' : 'hover:bg-parchment-200 dark:hover:bg-night-700'}`}>
       <Icon className={narrow ? 'h-3.5 w-3.5' : 'h-4 w-4'} />
       <span className={narrow && tool !== k ? 'sr-only' : 'hidden sm:inline'}>{label}</span>
     </button>
@@ -843,7 +860,7 @@ export function MapViewer({
           icon={<ActiveMoreIcon className="h-4 w-4" />}
           active={!!activeMore}
           labelClass={narrow && !activeMore ? 'sr-only' : 'hidden sm:inline'}
-          buttonClass={`rounded-r-full border-l border-parchment-500/60 ${narrow ? 'px-2 py-0.5 text-xs' : 'px-2.5 py-1'} dark:border-night-700 ${activeMore ? 'bg-parchment-800 text-parchment-50 dark:bg-parchment-300 dark:text-ink' : 'hover:bg-parchment-200 dark:hover:bg-night-700'}`}
+          buttonClass={`rounded-r-full border-l border-parchment-500/60 ${narrow ? 'px-2 py-0.5 text-xs' : roomy ? 'px-2.5 py-1' : 'px-2 py-1'} dark:border-night-700 ${activeMore ? 'bg-parchment-800 text-parchment-50 dark:bg-parchment-300 dark:text-ink' : 'hover:bg-parchment-200 dark:hover:bg-night-700'}`}
         >
           {(close) => (
             <>
@@ -1048,13 +1065,28 @@ export function MapViewer({
         )}
         {rangeRing && <span className="text-xs text-indigo-800 dark:text-indigo-300">{t('maps.aim.range', { name: rangeRing.name, m: rangeRing.meters.toLocaleString() })}</span>}
         <span className="ml-2">{hint(tpl ? (tplHit.length ? t('maps.templateHit', { names: tplHit.map((x) => x.label).join(', '), n: tplHit.length }) : t('maps.templateNone')) : t(`maps.templateHints.${tplShape}`))}</span>
-        {tpl && !display && (
+        {/* immer da, nicht erst nach dem Ablegen: sonst rutscht die Karte beim Aufziehen unter dem Zeiger weg */}
+        {!display && (
+          <ZoneFields
+            value={zone}
+            tokens={map.tokens}
+            autoFog={map.autoFog && map.fogEnabled}
+            onChange={(v) => {
+              setZone((z) => ({ ...z, ...v }));
+              // eine Kugel um eine Figur hat sie in der Mitte
+              const tk = v.follow && tplShape === 'sphere' ? map.tokens.find((x) => x.id === v.follow) : undefined;
+              if (tk) setTpl({ origin: { x: tk.x, y: tk.y }, target: { x: tk.x, y: tk.y } });
+            }}
+          />
+        )}
+        {!display && (
           <button
             type="button"
+            disabled={!tpl}
             className="btn-secondary !px-2 !py-0.5 text-xs"
             onClick={() =>
-              void api.shareTemplate(map.id, { shape: tplShape, size: tplSize, ox: tpl.origin.x, oy: tpl.origin.y, tx: tpl.target.x, ty: tpl.target.y }).then(
-                (r) => (onChange?.(r.map), setTpl(null), toast.success(t('maps.sharedTemplate.shared'))),
+              tpl && void api.shareTemplate(map.id, { shape: tplShape, size: tplSize, ox: tpl.origin.x, oy: tpl.origin.y, tx: tpl.target.x, ty: tpl.target.y, ...zone, label: zone.label.trim() }).then(
+                (r) => (onChange?.(r.map), setTpl(null), setZone(PLAIN_ZONE), toast.success(t('maps.sharedTemplate.shared'))),
                 (err) => toast.error(errorMessage(t, err)),
               )
             }
@@ -1133,6 +1165,8 @@ export function MapViewer({
       hint(t('maps.link.hint'))
     ) : tool === 'pin' ? (
       hint(t('maps.pins.hint'))
+    ) : tool === 'draw' ? (
+      <DrawBar style={drawStyle} drawings={drawings} manage={manage} shown={map.shown} />
     ) : tool === 'ping' ? (
       hint(t('maps.pingHint'))
     ) : tool === 'measure' ? (
@@ -1157,7 +1191,7 @@ export function MapViewer({
           </button>
           <button type="button" aria-pressed={fit} className={`flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs ${fit ? 'border-parchment-800 bg-parchment-800 text-parchment-50 dark:border-parchment-300 dark:bg-parchment-300 dark:text-ink' : 'border-parchment-500/60 dark:border-night-700'}`} onClick={() => (setFit(!fit), setZoom(1))} title={t('maps.zoomHint')}>
             <Scan className="h-3.5 w-3.5" />
-            <span className={narrow ? 'sr-only' : 'hidden sm:inline'}>{t('maps.fit')}</span>
+            <span className={roomy ? 'hidden sm:inline' : 'sr-only'}>{t('maps.fit')}</span>
           </button>
           {showMenu}
           {settings}
@@ -1216,9 +1250,11 @@ export function MapViewer({
       {manage && !display && storyId && map.boards.length > 0 && <BoardBar storyId={storyId} map={map} />}
       {reading && <BoardDialog mapId={map.id} thingId={reading} onClose={() => setReading(null)} />}
       <div className="relative">
+        {manage && !display && <WipeButton drawings={drawings} className={`right-3 top-3 ${tall ? 'sm:hidden' : ''}`} />}
         {!display && tall && (
           <div className="absolute inset-x-2 top-2 z-30 hidden sm:block rounded-xl border border-parchment-400/60 bg-parchment-50/90 p-1.5 shadow-lg backdrop-blur-sm dark:border-night-700 dark:bg-night-900/90" data-testid="floating-toolbar">
             {controls}
+            {manage && <WipeButton drawings={drawings} className="right-0 top-full mt-2" />}
           </div>
         )}
       <div ref={scroller} data-map-scroll="" className={display ? 'relative w-full overflow-hidden' : `overflow-auto rounded-lg border border-parchment-400/60 bg-black/5 dark:border-night-700 ${tall ? 'sm:pt-14' : ''}`} style={display ? { height: fitHeight } : { maxHeight: maxH }}>
@@ -1253,7 +1289,7 @@ export function MapViewer({
           {display && map.dry && <div className="pointer-events-none absolute" style={gridBoxStyle(g)} data-dry-box="" />}
           {showGrid && map.calibrated && tool !== 'grid' && <GridLines g={g} />}
           <TerrainOverlay map={map} cells={terrainCells} all={tool === 'terrain'} />
-          <SharedTemplates map={map} userId={user?.id ?? null} manage={manage} onRemove={(id) => void api.removeTemplate(map.id, id).then((r) => onChange?.(r.map), (err) => toast.error(errorMessage(t, err)))} />
+          <ZonesLayer map={map} userId={user?.id ?? null} manage={manage} display={display} still={still} moving={drag ?? dropped} onEdit={(id, v) => void api.updateTemplate(map.id, id, v).then((r) => onChange?.(r.map), (err) => toast.error(errorMessage(t, err)))} onRemove={(id) => void api.removeTemplate(map.id, id).then((r) => onChange?.(r.map), (err) => toast.error(errorMessage(t, err)))} />
           {reach && (
             <div className="pointer-events-none absolute z-[4] grid" style={gridBoxStyle(g)} aria-hidden="true" data-testid="map-overlay">
               {Array.from({ length: count }, (_, i) => (
@@ -1371,7 +1407,7 @@ export function MapViewer({
           {!display && <ContainersLayer map={map} list={chests.list} manage={manage} active={tool === 'view' || tool === 'container'} editing={manage && tool === 'container'} onOpen={(c) => (manage ? setChestEdit(c) : showContainer(c.id))} onMoved={chests.reload} />}
           {/* im Kampf stehen dort schon die Figuren */}
           {manage && !display && !battle && <StartsLayer map={map} className={tool === 'start' ? '' : 'opacity-50'} />}
-          {foes && map.foes.length > 0 && <FoesLayer map={map} picked={foeGroup && new Set(foeGroup.foes.map((f) => f.id))} onOpen={tool === 'view' ? setFoeOpen : undefined} />}
+          {foes && map.foes.length > 0 && <FoesLayer map={map} faces={map.foeFaces} picked={foeGroup && new Set(foeGroup.foes.map((f) => f.id))} onOpen={tool === 'view' ? setFoeOpen : undefined} />}
           {foeGroup && foeBox && (
             <div className="pointer-events-none absolute z-[3] rounded border-2 border-dashed border-amber-300 bg-amber-300/15" style={{ left: `${foeBox.x * 100}%`, top: `${foeBox.y * 100}%`, width: `${foeBox.w * 100}%`, height: `${foeBox.h * 100}%` }}>
               <MapPopover beside label={foeGroup.title || t(foeGroup.room === null ? 'maps.foe.here' : 'maps.foe.inRoom')} gap={8} className="w-72" onClose={() => setFoeOpen(null)}>
@@ -1415,6 +1451,7 @@ export function MapViewer({
             const r = (rangeRing.meters / METERS_PER_CELL + (tok.size ?? 1) / 2) * g.cell;
             return <span className="pointer-events-none absolute z-[3] -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-dashed border-indigo-500 bg-indigo-500/10" style={{ left: `${tok.x * 100}%`, top: `${tok.y * 100}%`, width: `${r * 200}%`, aspectRatio: '1' }} aria-hidden="true" data-testid="range-ring" />;
           })()}
+          <DrawLayer mapId={map.id} aspect={imgAspect} drawings={drawings} style={tool === 'draw' && !display ? drawStyle : null} />
           {pings.map((p) => (
             <div key={p.id} className="pointer-events-none absolute z-30 -translate-x-1/2 -translate-y-1/2" style={{ left: `${p.x * 100}%`, top: `${p.y * 100}%` }} aria-hidden="true">
               <span className="map-ping block h-16 w-16 rounded-full border-4 border-yellow-300" />
@@ -1464,7 +1501,7 @@ export function MapViewer({
       {letterEdit && (manage ? storyId && <PlaceLetterDialog storyId={storyId} mark={letterEdit} onClose={() => setLetterEdit(null)} onSave={(letterId) => saveLetters(upsert(map.letters as MapLetter[], { ...letterEdit, letterId }))} onRemove={() => saveLetters(map.letters.filter((x) => x.id !== letterEdit.id))} /> : <MapLetterDialog mapId={map.id} markId={letterEdit.id} onClose={() => setLetterEdit(null)} />)}
       {linkEdit && <LinkDialog map={map} maps={maps} link={linkEdit} onClose={() => setLinkEdit(null)} onSave={(l, back) => void saveLink(l, back)} onDelete={() => (void save({ links: stripLinks(map.links).filter((x) => x.id !== linkEdit.id) }), setLinkEdit(null))} />}
       {marker && <MarkerDialog marker={marker} onClose={() => setMarker(null)} onSave={saveMarker} />}
-      {tokenEdit && <TokenDialog token={tokenEdit} isNew={!map.tokens.some((x) => x.id === tokenEdit.id)} characters={characters} onClose={() => setTokenEdit(null)} onSave={saveToken} onDelete={() => removeToken(tokenEdit.id)} />}
+      {tokenEdit && <TokenDialog token={tokenEdit} isNew={!map.tokens.some((x) => x.id === tokenEdit.id)} characters={characters} storyId={storyId} onClose={() => setTokenEdit(null)} onSave={saveToken} onDelete={() => removeToken(tokenEdit.id)} />}
     </div>
   );
 }
@@ -1519,9 +1556,13 @@ export function FogOverlay({ map }: { map: StoryMapDto }) {
   );
 }
 
-function TokenDialog({ token, isNew, characters, onClose, onSave, onDelete }: { token: MapToken; isNew: boolean; characters: { id: string; name: string }[]; onClose: () => void; onSave: (t: MapToken) => void; onDelete: () => void }) {
+/** Farbe der Figur nach Haltung des NPCs */
+const NPC_COLORS: Record<NpcAttitude, MapToken['color']> = { friendly: 'green', hostile: 'red', neutral: 'amber', unknown: 'amber' };
+
+function TokenDialog({ token, isNew, characters, storyId, onClose, onSave, onDelete }: { token: MapToken; isNew: boolean; characters: { id: string; name: string }[]; storyId?: string; onClose: () => void; onSave: (t: MapToken) => void; onDelete: () => void }) {
   const { t } = useTranslation();
   const [tk, setTk] = useState(token);
+  const npcs = useStoryNpcs(storyId);
   return (
     <Modal open onClose={onClose} title={t(isNew ? 'maps.tokenNew' : 'maps.tokenEdit')} size="max-w-md">
       <form
@@ -1535,20 +1576,33 @@ function TokenDialog({ token, isNew, characters, onClose, onSave, onDelete }: { 
           <span className="label">{t('maps.tokenCharacter')}</span>
           <select
             className="input"
-            value={tk.characterId ?? ''}
+            value={tk.characterId ? `c:${tk.characterId}` : tk.npcId ? `n:${tk.npcId}` : ''}
             onChange={(e) => {
-              const c = characters.find((x) => x.id === e.target.value);
-              setTk({ ...tk, characterId: c?.id ?? null, label: c ? c.name.slice(0, 40) : tk.label, color: c ? 'blue' : tk.color });
+              const c = characters.find((x) => `c:${x.id}` === e.target.value), n = npcs.find((x) => `n:${x.id}` === e.target.value);
+              setTk({ ...tk, characterId: c?.id ?? null, npcId: n?.id ?? null, label: (c ?? n)?.name.slice(0, 40) || tk.label, color: c ? 'blue' : n ? NPC_COLORS[n.attitude] : tk.color });
             }}
           >
             <option value="">{t('maps.tokenFree')}</option>
-            {characters.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name || '—'}
-              </option>
-            ))}
+            {characters.length > 0 && (
+              <optgroup label={t('maps.tokenCharacters')}>
+                {characters.map((c) => (
+                  <option key={c.id} value={`c:${c.id}`}>
+                    {c.name || '—'}
+                  </option>
+                ))}
+              </optgroup>
+            )}
+            {npcs.length > 0 && (
+              <optgroup label={t('maps.tokenNpcs')}>
+                {npcs.map((n) => (
+                  <option key={n.id} value={`n:${n.id}`}>
+                    {n.name}
+                  </option>
+                ))}
+              </optgroup>
+            )}
           </select>
-          <span className="mt-1 block text-xs text-parchment-700 dark:text-parchment-400">{t('maps.tokenCharacterHint')}</span>
+          <span className="mt-1 block text-xs text-parchment-700 dark:text-parchment-400">{t(tk.npcId ? 'maps.tokenNpcHint' : 'maps.tokenCharacterHint')}</span>
         </label>
         <input className="input" value={tk.label} maxLength={40} autoFocus onChange={(e) => setTk({ ...tk, label: e.target.value })} placeholder={t('maps.tokenLabelPlaceholder')} aria-label={t('maps.label')} />
         <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t('maps.color')}>

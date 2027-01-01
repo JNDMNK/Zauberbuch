@@ -6,6 +6,7 @@ import { conflict, notFound } from './errors';
 import { logCombat } from './combatLog';
 import { freeFoes, showTokens, syncEncounterTokens } from './mapCombat';
 import { publishToStory, publishToUsers } from './events';
+import { revertZones, storedZones, type StoredZone } from './mapZones';
 
 /**
  * Letzte Aktion im Kampf rückgängig machen (nur DM). Vor und nach jeder Aktion wird der Kampf verglichen und nur der
@@ -14,7 +15,7 @@ import { publishToStory, publishToUsers } from './events';
  */
 const KEEP = 20;
 
-const ENCOUNTER_FIELDS = ['round', 'turnCombatantId', 'ended', 'saveRequest'] as const;
+const ENCOUNTER_FIELDS = ['round', 'turnCombatantId', 'ended', 'saveRequest', 'eventState'] as const;
 const FIXED = new Set(['id', 'encounterId', 'createdAt']);
 /** Felder im Bogen, die der Kampf ändert; `num` = bei späterer Änderung anteilig zurückrechnen */
 const SHEET_FIELDS: Record<string, { get: (s: CharacterSheet) => unknown; set: (s: CharacterSheet, v: never) => void; num?: (s: CharacterSheet) => number }> = {
@@ -52,6 +53,8 @@ interface Diff {
   added: string[];
   /** Figuren entfernter Teilnehmer auf der verknüpften Karte */
   tokens: MapToken[];
+  /** Zauberflächen der Karte, falls sich ihre Dauer geändert hat oder abgelaufen ist (fehlt bei älteren Einträgen) */
+  zones?: { mapId: string; before: StoredZone[]; after: StoredZone[] };
   logs: string[];
   /** erster Eintrag für die Beschriftung */
   entry: CombatUndoDto['entry'];
@@ -80,7 +83,7 @@ const parseTokens = (raw: string): MapToken[] => {
 async function snapshot(encounterId: string) {
   const e = await prisma.encounter.findUnique({
     where: { id: encounterId },
-    include: { combatants: { include: { character: { select: { id: true, data: true } }, master: { select: { id: true, data: true } } } }, logs: { select: { id: true } }, map: { select: { tokens: true } } },
+    include: { combatants: { include: { character: { select: { id: true, data: true } }, master: { select: { id: true, data: true } } } }, logs: { select: { id: true } }, map: { select: { id: true, tokens: true, templates: true } } },
   });
   if (!e) return null;
   const rolls = await prisma.rollRequest.findMany({ where: { storyId: e.storyId, purpose: `concentration:${e.id}` }, select: { id: true, entries: true } });
@@ -98,6 +101,7 @@ async function snapshot(encounterId: string) {
     logs: new Set(e.logs.map((l) => l.id)),
     rolls: new Map(rolls.map((r) => [r.id, r.entries])),
     tokens: e.map ? parseTokens(e.map.tokens) : [],
+    zones: e.map ? { mapId: e.map.id, raw: e.map.templates } : null,
   };
 }
 type Snapshot = NonNullable<Awaited<ReturnType<typeof snapshot>>>;
@@ -125,6 +129,11 @@ async function diffOf(a: Snapshot, b: Snapshot): Promise<Diff | null> {
     const after = b.sheets.get(id);
     const ch = after ? changesBetween(before, after) : {};
     if (Object.keys(ch).length) d.sheets[id] = ch;
+  }
+  if (a.zones && a.zones.mapId === b.zones?.mapId && a.zones.raw !== b.zones.raw) {
+    const before = storedZones(a.zones.raw), after = storedZones(b.zones.raw);
+    const then = new Map(after.map((x) => [x.id, x.rounds]));
+    if (before.some((x) => then.get(x.id) !== x.rounds)) d.zones = { mapId: a.zones.mapId, before, after };
   }
   if (![d.encounter, d.combatants, d.sheets].some((x) => Object.keys(x).length) && !d.removed.length && !d.added.length) return null;
   d.logs = [...b.logs].filter((id) => !a.logs.has(id));
@@ -251,6 +260,7 @@ export async function undoLast(encounterId: string, undoId: string): Promise<voi
       const back = d.tokens.filter((t) => again.some((c) => c.id === t.combatantId) && !list.some((x) => x.id === t.id));
       if (back.length) await prisma.storyMap.update({ where: { id: e.mapId }, data: { tokens: JSON.stringify([...list, ...back]) } });
     }
+    if (d.zones) await revertZones(e.storyId, d.zones.mapId, d.zones.before, d.zones.after);
     if (e.mapId && d.added.length) await freeFoes([e.mapId], d.added);
     if (e.mapId && (d.added.length || again.length)) await syncEncounterTokens(encounterId);
     // verborgen oder wieder verborgen: Figur ausblenden, und der Name steht nur im Protokoll des DMs
@@ -258,7 +268,7 @@ export async function undoLast(encounterId: string, undoId: string): Promise<voi
     const flipped = Object.keys(d.combatants).filter((id) => 'hidden' in d.combatants[id]);
     for (const hidden of [true, false]) await showTokens(encounterId, now.filter((c) => c.hidden === hidden && flipped.includes(c.id)).map((c) => c.id), !hidden);
     const affected = new Set([...Object.keys(d.combatants), ...again.map((c) => c.id)]);
-    const secret = !!d.secret || now.some((c) => c.hidden && affected.has(c.id)) || d.added.some((id) => present.get(id)?.hidden);
+    const secret = u.kind === 'event' || !!d.secret || now.some((c) => c.hidden && affected.has(c.id)) || d.added.some((id) => present.get(id)?.hidden);
     await logCombat(encounterId, 'undo', { name: u.name, ...d.entry?.data, undone: d.entry?.kind ?? (u.kind as UndoKind) }, { hidden: d.entry?.hidden, secret });
     for (const id of touched) {
       const c = await prisma.character.findUnique({ where: { id }, select: { userId: true, editors: { select: { userId: true } } } });

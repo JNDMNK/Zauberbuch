@@ -1,5 +1,71 @@
 [
   {
+    "version": "2.32.0",
+    "date": "2027-01-01",
+    "de": [
+      "Karten: Mit „Zeichnen“ skizzieren alle Pfeile und Pläne, live auch auf dem Fernseher",
+      "Der DM wischt die Zeichnung mit einem Klick weg, Spieler ihre eigenen Striche"
+    ],
+    "en": [
+      "Maps: everyone can sketch arrows and plans with “Draw”, live on the TV as well",
+      "The DM wipes the drawing with one click, players wipe their own strokes"
+    ]
+  },
+  {
+    "version": "2.31.0",
+    "date": "2027-01-01",
+    "de": [
+      "Zauberflächen bleiben auf Wunsch mehrere Runden und laufen im Kampf von selbst ab",
+      "Flächen können mit einer Figur mitwandern",
+      "Nebel und Dunkelheit nehmen die Sicht, Dunkelheit löscht auch Lichter darin"
+    ],
+    "en": [
+      "Spell areas on the map can stay for a number of rounds and expire by themselves in combat",
+      "Areas can move along with a figure",
+      "Fog and darkness block sight, darkness also puts out lights inside it"
+    ]
+  },
+  {
+    "version": "2.30.0",
+    "date": "2027-01-01",
+    "de": [
+      "Kampf als DM: Ereignisse vorausplanen, je Runde oder Initiative, auch wiederholt",
+      "Monster kommen dann von selbst dazu oder die App erinnert, etwa an eine Hortaktion"
+    ],
+    "en": [
+      "Combat for DMs: plan events ahead by round or initiative, also repeating",
+      "Monsters then join on their own or the app reminds you, such as of a lair action"
+    ]
+  },
+  {
+    "version": "2.29.0",
+    "date": "2027-01-01",
+    "de": [
+      "Magische Gegenstände haben Ladungen, die der Besitzer im Bogen abstreicht",
+      "Ladungen kommen bei der Rast zurück, auch mit „Lange Rast für alle“",
+      "Heiltränke: „Trinken“ würfelt, heilt und nimmt den Trank aus dem Bogen"
+    ],
+    "en": [
+      "Magic items have charges that their holder ticks off on the sheet",
+      "Charges come back after a rest, including “Long rest for all”",
+      "Healing potions: “Drink” rolls, heals and removes the potion from the sheet"
+    ]
+  },
+  {
+    "version": "2.28.0",
+    "date": "2027-01-01",
+    "de": [
+      "Monster bekommen in der Monster-Datenbank ein Bild, Figuren auf der Karte tragen es",
+      "Figuren und Kampfteilnehmer lassen sich mit einem NPC verknüpfen und zeigen dann sein Bild",
+      "Bilder von Charakteren, Monstern und NPCs auch in der Kampfliste und auf dem Fernseher"
+    ],
+    "en": [
+      "Monsters can have a picture in the monster database, shown on their map tokens",
+      "Tokens and combatants can be linked to an NPC and then show that NPC's picture",
+      "Pictures of characters, monsters and NPCs also in the combat list and on the TV"
+    ]
+  },
+  {
     "version": "2.27.0",
     "date": "2027-01-01",
     "de": [

@@ -275,6 +275,8 @@ export const characterSheetSchema = z.object({
     .max(30)
     .catch([])
     .default([]),
+  /** Verbrauchte Ladungen magischer Gegenstände; rid = MagicItem.id, ohne Eintrag ist der Gegenstand voll */
+  itemCharges: z.array(z.object({ rid: z.string().min(1).max(64), used: int(0, 99, 0) })).max(100).catch([]).default([]),
   companions: z.array(companionSchema).max(10).catch([]).default([]),
   wildShape: wildShapeSchema.catch(() => wildShapeSchema.parse({})).prefault({}),
   /** Verschossene Munition seit dem letzten Einsammeln (Name → Anzahl) */
@@ -367,6 +369,7 @@ export function mergeSheets(base: CharacterSheet, mine: CharacterSheet, theirs: 
     attacks: s.attacks.slice(0, 50),
     resources: s.resources.slice(0, 30),
     companions: s.companions.slice(0, 10),
+    itemCharges: s.itemCharges.slice(0, 100),
     spellcasting: { ...s.spellcasting, spells: s.spellcasting.spells.slice(0, 300) },
     personality: cutTexts(s.personality),
     features: cutTexts(s.features),

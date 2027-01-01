@@ -1,8 +1,9 @@
+import { Face } from '../components/Face';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Maximize, Minimize, Pin, Skull } from 'lucide-react';
-import { compareByInitiative, type CombatantDto, type DisplayDto, type DisplayRollDto, type LetterDto } from '@zauberbuch/shared';
+import { compareByInitiative, type CombatantDto, type DisplayDto, type DisplayRollDto, type LetterDto, type MapStrokeDto } from '@zauberbuch/shared';
 import { emitLiveEvent, type LiveEvent } from '../hooks/useLiveEvents';
 import { useEffectPlayer } from '../hooks/useEffectPlayer';
 import { useAuth } from '../context/AuthContext';
@@ -40,6 +41,7 @@ export function DisplayPage() {
     setTurn({ name: e.name, nextName: e.nextName, round: e.round, key });
     window.setTimeout(() => setTurn((x) => (x?.key === key ? null : x)), 5000);
   }, []);
+  const [reconnects, setReconnects] = useState(0);
   const base = `/api/display/t/${encodeURIComponent(token)}`;
   // kurze Geräusche über der Musik; jeder Klick auf der Seite (z. B. „Vollbild“) gibt den Ton frei
   const effects = useEffectPlayer((id) => `${base}/effects/${id}`);
@@ -67,7 +69,13 @@ export function DisplayPage() {
     }
   }, [base]);
 
-  // Live-Verbindung: Signale laden nach; Pings gehen direkt an die Karte
+  const loadDrawings = useCallback(async (mapId: string) => {
+    const r = await fetch(`${base}/maps/${mapId}/drawings`, { credentials: 'omit', cache: 'no-store' });
+    if (!r.ok) throw new Error(String(r.status));
+    return ((await r.json()) as { strokes: MapStrokeDto[] }).strokes;
+  }, [base]);
+
+  // Live-Verbindung: Signale laden nach; Pings und Zeichnungen gehen direkt an die Karte
   const timer = useRef<number | null>(null);
   useEffect(() => {
     void load();
@@ -80,11 +88,14 @@ export function DisplayPage() {
     let ready = false;
     const open = () => {
       es = new EventSource(`${base}/events`);
-      es.addEventListener('ready', () => (ready ? soon() : (ready = true)));
+      es.addEventListener('ready', () => {
+        if (ready) (soon(), setReconnects((n) => n + 1));
+        ready = true;
+      });
       es.addEventListener('change', (m) => {
         try {
           const e = JSON.parse((m as MessageEvent<string>).data) as LiveEvent;
-          if (e.type === 'map_ping') {
+          if (e.type === 'map_ping' || e.type === 'map_draw') {
             if (!viaSession.current) emitLiveEvent(e);
           } else if (e.type === 'display_roll') addRoll(e.roll);
           else if (e.type === 'display_sound') {
@@ -179,12 +190,12 @@ export function DisplayPage() {
             </header>
           )}
           <main className="min-h-0 flex-1 px-3 pb-3">
-            {data.state.kind === 'map' && data.map && <MapViewer key={data.map.id} map={data.map} manage={false} display fitHeight={heading ? 'calc(100vh - 3.75rem - var(--sat) - var(--sab))' : 'calc(100vh - 0.75rem - var(--sat) - var(--sab))'} />}
+            {data.state.kind === 'map' && data.map && <MapViewer key={data.map.id} map={data.map} manage={false} display loadDrawings={loadDrawings} drawingsKey={reconnects} fitHeight={heading ? 'calc(100vh - 3.75rem - var(--sat) - var(--sab))' : 'calc(100vh - 0.75rem - var(--sat) - var(--sab))'} />}
             {data.state.kind === 'combat' && enc && (
               <div className={`flex h-full gap-4 ${data.map ? '' : 'items-center justify-center'}`}>
                 {data.map && (
                   <div className="min-w-0 flex-1">
-                    <MapViewer key={data.map.id} map={data.map} manage={false} display combat={combatInfo} fitHeight="calc(100vh - 3.75rem - var(--sat) - var(--sab))" />
+                    <MapViewer key={data.map.id} map={data.map} manage={false} display loadDrawings={loadDrawings} drawingsKey={reconnects} combat={combatInfo} fitHeight="calc(100vh - 3.75rem - var(--sat) - var(--sab))" />
                   </div>
                 )}
                 <InitiativeList list={enc.combatants} activeId={enc.turnCombatantId} large={!data.map} />
@@ -307,6 +318,7 @@ function InitiativeList({ list, activeId, large }: { list: CombatantDto[]; activ
           <li key={c.id} className={`rounded-lg border-2 px-3 py-2 ${active ? 'border-red-500 bg-red-900/40 shadow-[0_0_24px_rgba(239,68,68,0.45)]' : 'border-white/10 bg-white/5'} ${down ? 'opacity-50' : ''}`} aria-current={active ? 'true' : undefined}>
             <div className="flex items-center gap-3">
               <span className="w-8 text-center font-bold tabular-nums text-parchment-300">{c.initiative ?? '–'}</span>
+              {c.portraitUrl && <Face src={c.portraitUrl} className={large ? 'h-14 w-14' : 'h-10 w-10'} />}
               <span className={`min-w-0 flex-1 truncate font-semibold ${c.kind === 'character' ? 'text-sky-300' : c.kind === 'ally' ? 'text-emerald-300' : 'text-red-300'}`}>{c.name}</span>
               {down && <Skull className="h-5 w-5" aria-label={t('combat.status.down')} />}
             </div>

@@ -380,6 +380,8 @@ aktuellen Stand (Stufe, EP, Attribute, TP, RK, Trefferwürfel, Münzen, Inventar
   Rast je Würfelart einen eigenen Knopf mit dem Vorrat („2/3 W10 · 0/2 W8“) – man wählt also, welchen Würfel man
   ausgibt. „Verbleibend“ wird dann je Art gespeichert („2W10 + 1W8“); eine einfache Zahl gilt weiter (große Würfel
   zählen zuerst). Die lange Rast gibt zuerst die großen Würfel zurück.
+- **Ladungen** magischer Gegenstände kommen bei der Rast zurück, wie es am [Gegenstand](#magische-gegenstände) steht; den
+  Wurf (z. B. 1W6+1) macht die App. Das gilt auch für „Lange Rast für alle“.
 - Danach fasst ein Hinweis zusammen, was sich geändert hat.
 - **Lange Rast für alle (DM):** Der Knopf steht im DM-Bereich im **Überblick** bei der Gruppe und im
   [Kampagnenkalender](#kampagnenkalender). Der Dialog zeigt je Charakter, was er zurückbekommt; wer nicht mitrastet,
@@ -471,6 +473,10 @@ anderen Zeilen gesperrt.
   Geschichte des Bogens vor – ohne zugeordnete Geschichte aus der Standard-Datenbank. Beim Übernehmen wird der Text als
   „Name · Schaden · Beschreibung“ eingetragen, das Gewicht ins Gewichtsfeld übernommen und die Zeile mit der Karte
   verknüpft (Knopf neben dem Namen öffnet sie).
+- **Heiltränke trinken:** Heiltränke im Inventar haben den Knopf **„Trinken“**. Nach einer Bestätigung würfelt die App die
+  Heilung (in einer Geschichte im gemeinsamen Würfelverlauf), trägt sie bis zum Maximum ein und nimmt einen Trank aus dem
+  Inventar. Wer bei 0 lag, steht wieder auf; in Tiergestalt heilt die Gestalt. Als Heiltrank zählt eine Zeile, die mit
+  einem heilenden Eintrag verknüpft ist, genau so heißt oder die Heilung im Text nennt („Omas Trank · 1W8 Heilung“).
 
 ### Magische Gegenstände
 
@@ -498,6 +504,13 @@ anderen Zeilen gesperrt.
   den drei Auswahllisten „Eingestimmte magische Gegenstände“ des Charakters; Gegenstände ohne Haken bleiben nur im
   Reiter „Magische Gegenstände“. Eingestimmte Gegenstände sind auf ihrer Karte markiert. (Beim Update auf diese Version
   bekommen bereits vorhandene Gegenstände den Haken, damit bestehende Einstimmungen erhalten bleiben.)
+- **Ladungen:** Zauberstäbe u. Ä. bekommen eine Zahl an Ladungen (bis 99), dazu wann sie zurückkommen (nach langer Rast,
+  nach jeder Rast, nie) und wie viele (Zahl, Wurf wie 1W6+1 oder leer für alle). Im Bogen streicht der Besitzer sie auf der
+  Karte ab. Jeder Besitzer zählt für sich; beim Weitergeben wandert der Stand mit, zurück beim DM ist der Gegenstand
+  wieder voll.
+- **Magische Heiltränke:** Steht bei „Heilung beim Trinken“ ein Wurf (z. B. 8W4+8), zeigt die Karte im Bogen den Knopf
+  **„Trinken“**; danach ist der Trank verbraucht. Solange ein Gegenstand unbekannt ist, sehen Spieler weder Ladungen noch
+  Heilung.
 - **Unbekannte Gegenstände:** Mit dem Haken **„Für Spieler erst unbekannt“** legt der DM fest, was Spieler vorerst sehen,
   z. B. „verzierter Ring“ und auf Wunsch eine Beschreibung. Name, Wirkung, Wert, Quelle und Einstimmung bleiben
   verborgen, im Bogen, in Truhen, in der Gruppenkasse, in Beute-Nachrichten und im Kampf-Protokoll. Das Gewicht stimmt
@@ -867,7 +880,7 @@ großem Bild.
 
 ### Karten mit Nebel des Krieges
 
-**Werkzeugleiste (eine Zeile):** links **Ansehen, Ping, Messen, Schablone, Sichtlinie, Notiz-Nadel** (für alle); die DM-Werkzeuge liegen im
+**Werkzeugleiste (eine Zeile):** links **Ansehen, Ping, Zeichnen, Messen, Schablone, Sichtlinie, Notiz-Nadel** (für alle); die DM-Werkzeuge liegen im
 Dropdown – unter Infotafel → Karten **„Bearbeiten“** (Aufdecken, Verdecken, Markierung, Figur, Mauern & Türen, Raster
 anpassen und mehr), in der Kampfhilfe nur **„Nebel & Markierung“** (Aufdecken, Verdecken, Markierung; Raster, Mauern und freie
 Figuren richtet man in der Vorbereitung ein). Rechts Zoom und **„Ganze Karte“**, **„Zeigen“** (Den Spielern zeigen,
@@ -880,7 +893,7 @@ Zusatzoptionen (Pinsel, Mauer-Art, Schablonen-Form) erscheinen nur beim gewählt
 in der Kampfhilfe schwebt die Leiste über der Karte (auf dem Handy steht sie darüber). Auf schmalen Bildschirmen zeigen
 Werkzeuge und Menüs nur Symbole (Beschriftung als Tooltip), damit nichts über den Rand ragt. Die **Namen der Figuren**
 stehen auf dem Handy nur bei der eigenen Figur, der Figur am Zug und dem gewählten Ziel; jede andere zeigt ihren Namen
-(samt Abstand) für 3 Sekunden, wenn man sie antippt – so überlappen die Schilder auf kleinen Karten nicht. **Tastenkürzel:** V Ansehen · P Ping · M Messen · T Schablone · S Sichtlinie;
+(samt Abstand) für 3 Sekunden, wenn man sie antippt – so überlappen die Schilder auf kleinen Karten nicht. **Tastenkürzel:** V Ansehen · P Ping · D Zeichnen · M Messen · T Schablone · S Sichtlinie;
 DM: A Aufdecken · H Verdecken · N Markierung, in der Vorbereitung zusätzlich F Figur · W Mauern · Q Brief · B Behälter · R Raster.
 
 Die offene Karte steht in der Adresse: Nach dem Neuladen und nach einem Wechsel in einen anderen Bereich ist sie wieder da.
@@ -1115,6 +1128,14 @@ Bogens); fremde Figuren sind für sie fest. Figuren im Nebel sehen Spieler nicht
 **Ping:** Mit dem Werkzeug **„Ping“** (für alle) klickt man auf eine Stelle – bei allen, die die Karte offen haben,
 pulsiert dort kurz ein Ring mit dem eigenen Namen. Auf nicht freigegebenen Karten sehen nur DMs den Ping.
 
+**Gemeinsam zeichnen:** Mit **„Zeichnen“** (Taste D, für alle) skizziert jeder Pfeile und Pläne auf die Karte: **Stift**
+für freie Linien oder **Pfeil** für gerade Pfeile, sechs Farben, dünn oder dick. Alle, die die Karte offen haben, und die
+Tisch-Anzeige sehen den Strich schon beim Ziehen, mit dem Namen daneben. Auf dem Handy zeichnet ein Finger, zwei zoomen.
+Die Zeichnung bleibt stehen, auch nach dem Neuladen, bis jemand sie entfernt: **„Rückgängig“** nimmt den eigenen letzten
+Strich zurück, Spieler wischen ihre eigenen weg, der DM mit **„Zeichnung wegwischen“** in der Ecke der Karte alles auf
+einmal. Auf nicht freigegebenen Karten sehen nur DMs die Zeichnung, nach der Freigabe alle. Gezeichnetes liegt über dem
+Nebel. Kopien einer Karte und der Geschichten-Export enthalten es nicht, Papierkorb und Gesamtsicherung schon.
+
 **Mauern, Türen und Fenster:** Mit **„Mauern & Türen“** zeichnet der DM die Wände der Karte nach – Grundlage für die
 Sichtberechnung. Arten: **Mauer** (Linienzug: Punkte nacheinander anklicken, Doppelklick/Rechtsklick/Esc beendet),
 **Tür** und **Fenster** (je zwei Klicks), **Raum** (Rahmen ziehen = vier Mauern) und **Löschen** (Linie anklicken).
@@ -1212,9 +1233,24 @@ entfernen. Private Nadeln bleiben auch für den DM unsichtbar.
 stellt Form und Größe der Schablone aus dem Zaubertext ein (z. B. Feuerball → Kugel 6 m, Kältekegel → Kegel 18 m) und
 zeigt die Reichweite als gestrichelten Ring um die eigene Figur.
 
-**Gemeinsame Schablonen:** Eine gelegte Zauber-Schablone lässt sich mit **„Für alle zeigen“** teilen – sie erscheint bei
-allen (auch auf der Tisch-Anzeige) mit Namen dessen, der sie gelegt hat, bis sie entfernt wird (Spieler: eigene, DM:
-jede oder alle auf einmal).
+**Gemeinsame Schablonen und Zauberflächen, die bleiben:** Eine gelegte Zauber-Schablone lässt sich mit **„Für alle
+zeigen“** teilen. Sie erscheint bei allen (auch auf der Tisch-Anzeige) mit dem Namen dessen, der sie gelegt hat, bis sie
+abläuft oder entfernt wird (Spieler: eigene, DM: jede oder alle auf einmal). Vor dem Teilen stellt man ein, was die Wahl
+„Aus Zauber …“ schon aus dem Zaubertext vorgibt; später ändert es ein Klick auf das Namensschild:
+
+- **Runden:** So lange bleibt die Fläche im Kampf, das Schild zählt mit. Eine Runde vergeht jedes Mal, wenn die Reihe
+  wieder bei dem ankommt, in dessen Zug sie entstand (auch wenn er besiegt ist). Das Ablaufen steht im Protokoll,
+  „Rückgängig“ holt sie zurück. Endet der Kampf, verschwinden Flächen mit Dauer. Leer = bis sie jemand entfernt. Ab einer
+  Stunde Wirkungsdauer bleibt das Feld leer.
+- **Wandert mit:** Die Fläche bewegt sich mit dieser Figur, auch über Übergänge auf eine andere Karte, und verschwindet mit
+  ihr. Eine Kugel hat die Figur in der Mitte. Spieler können nur Figuren wählen, die sie sehen.
+- **Sicht:** Durch **Nebel** und **Dunkelheit** sieht niemand hinein, hindurch oder heraus, auch nicht mit Dunkelsicht; wer
+  darin steht, sieht nur sein eigenes Feld. Dunkelheit löscht außerdem Fackeln und Laternen in der Fläche. Das gilt für den
+  automatischen Nebel und das Werkzeug „Sichtlinie“; ohne automatischen Nebel ist die Fläche nur zu sehen. Ausnahmen wie
+  Teufelssicht oder Wahrer Blick kennt die App nicht. Es zählt die gezeichnete Form, auch wenn sie über eine Mauer reicht.
+
+Wandert eine Fläche mit einer Figur, die der DM verborgen hat, sehen Spieler weder sie noch ihre Wirkung, bis die Figur
+aufgedeckt ist. Steht die Figur sichtbar, aber außer Sicht, erscheint die Fläche erst, wenn jemand bis an ihren Rand sieht.
 
 **Schwieriges Gelände:** Mit **„Gelände“** (Taste G, auf hochgeladenen Karten) malt der DM Geröll, Sumpf oder Unterholz (schraffiert). Wo der gebaute Boden es schon zeigt (Wasser, Eis, Geröll …),
 entfällt die Schraffur, außer der DM malt gerade Gelände. Jeder Schritt
@@ -1227,7 +1263,7 @@ plus gleich weit dämmriges). Sie zählen bei Dunkelheit für die Sicht der Grup
 auch im gelben Schein, den der DM sieht; durch Fenster, offene Türen, niedrige Mauern, Ruinen, Zäune, Gitter und
 Energiewände fällt es hindurch.
 
-**Charakterbild auf der Figur:** Hat ein Charakter im Bogen ein Bild (Hintergrund → Charakterbild), zeigt seine Figur
+**Bilder auf den Figuren:** Monster und NPCs siehe [Bilder für Monster und NPCs](#bilder-für-monster-und-npcs). Hat ein Charakter im Bogen ein Bild (Hintergrund → Charakterbild), zeigt seine Figur
 auf der Karte dieses Bild als rundes Vorschaubild statt des Namenskürzels – auch auf der Tisch-Anzeige. Rahmen und
 Markierungen (am Zug, Ziel, eigene Figur, Zustandsbalken) bleiben; besiegte Figuren zeigen weiter den Totenkopf.
 
@@ -1242,7 +1278,7 @@ beim gewählten Ziel immer. Das Werkzeug **„Schablone“** (für alle) legt Za
 Donnerwoge 4,5 m). Die Fläche
 erscheint orange als echte Form (Kreis, Kegel, Balken, Quadrat), betroffene Figuren werden hervorgehoben und mit Namen
 aufgelistet. Getroffen ist eine Figur, wenn die Mitte eines ihrer Felder in der Fläche liegt.
-Schablonen sind nur lokal sichtbar.
+Die anderen sehen sie erst nach „Für alle zeigen“.
 
 **Sichtlinie und Deckung:** Das Werkzeug **„Sichtlinie“** (Taste S, für alle) prüft zwei Figuren: erst anklicken, wer
 schaut oder angreift, dann das Ziel. Eine farbige Linie und die Zeile darunter zeigen für **beide Richtungen**, ob die
@@ -1890,6 +1926,23 @@ ab und hakt die Aktion ab. Der Plan endet mit dem Zug.
 
 Den Plan sehen nur der Spieler selbst und der DM, nicht die Mitspieler und nicht die Tisch-Anzeige.
 
+### Ereignisse vorausplanen
+
+Der DM legt vorher fest, was wann passiert: vor dem Start mit **„Ereignisse planen“**, im laufenden Kampf unter
+**„Runde ▾“**. Ein Ereignis tritt **zu Beginn einer Runde** ein oder **nach einer Initiative** (nach allen mit diesem
+Wert), einmalig oder **in jeder Runde** ab der gewählten. **„Hortaktion“** füllt das Formular passend vor: jede Runde
+nach Initiative 20.
+
+Ein Ereignis ist eine Erinnerung mit Notiz oder bringt **Monster aus der Monster-Datenbank** mit, auf Wunsch verborgen
+oder verbündet. Sie **kommen von selbst** dazu, mit gewürfelter Initiative und auf der verknüpften Karte an den
+Startplätzen, oder die App **erinnert nur** und der DM tippt **„Dazuholen“**. Ihre Werte stammen vom Zeitpunkt des
+Eintreffens. Neue handeln frühestens nach dem Ereignis, das sie gebracht hat.
+
+Was fällig ist, steht in einem Kasten über dem Kampf, bis der DM **„Erledigt“** tippt. Planung, Kasten und
+Protokolleintrag sehen nur DMs, Spieler und Tisch-Anzeige sehen höchstens die neuen Monster. „Rückgängig“ nimmt mit dem
+Zug auch das Ereignis und seine Monster zurück. Nach „Runden zurücksetzen“ steht alles wieder aus, außer Verstärkung,
+die noch im Kampf ist. Begegnungsvorlagen speichern geplante Ereignisse nicht mit.
+
 ### Tastenkürzel in der Kampfhilfe
 
 Der DM steuert den Kampf auch per Tastatur (Übersicht über das Tastatur-Symbol neben „Nächster Zug“ oder mit `?`):
@@ -1993,6 +2046,21 @@ Der bisherige Angriff mit Schaden bleibt als „Kurzangriff für den Kampf“ er
   Mitspieler dürfen Einträge anlegen, ergänzen und löschen (RK/LP dürfen leer bleiben, LP auch als Bereich wie
   „10-15“, wenn die Gruppe nur schätzen kann); angezeigt wird, wer einen
   Eintrag angelegt und zuletzt geändert hat. Die Dungeon Master der Geschichte können sie **nur lesen**.
+
+### Bilder für Monster und NPCs
+
+In der DM-Monster-Datenbank bekommt jedes Monster mit **„Bild auswählen“** ein Bild (JPG, PNG, WebP, GIF; im Browser
+verkleinert). Alle Figuren und Kampfteilnehmer aus diesem Eintrag tragen es, auch in schon laufenden Kämpfen: auf der Karte,
+in der Initiative-Leiste, in der Kampfliste und auf der Tisch-Anzeige. Auch beim Bauen aufgestellte Monster zeigen es dem DM.
+Der Werteblock zeigt das ganze Bild, „Als Vorlage kopieren“ nimmt es mit.
+
+**NPCs** bringen ihr Bild aus dem [NPC-Verzeichnis](#npc-verzeichnis) mit: beim Aufstellen einer Figur unter **„Wer ist das?“**
+oder im Kampf beim Hinzufügen von Monstern und Verbündeten unter **„NPC aus dem Verzeichnis“** auswählen. Das Bild des NPCs geht
+dem des Werteblocks vor. Ändert sich das Bild im Verzeichnis, ändert es sich auf der Figur.
+
+Spieler bekommen ein Bild erst zu sehen, wenn sie der Figur oder dem Gegner begegnen; verborgene Gegner und Figuren bleiben es.
+Die Datenbank und das Verzeichnis selbst öffnet das nicht für sie. In [Begegnungsvorlagen](#gruppenwurf-und-eigene-würfe) bleibt das
+Monsterbild erhalten, die Verknüpfung mit einem NPC nicht.
 
 ### Werteblock einfügen
 
@@ -2580,6 +2648,7 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `POST /api/combat/encounters/:id/xp` | DM/Admin | EP verteilen `{ awards: [{ characterId, xp }], end? }` |
 | `PATCH /api/combat/combatants/:id` · `POST …/hp` · `DELETE …` | DM/Admin | Initiative, Zustände (`conditions`: Namen oder `{ condition, rounds?, note? }`), Monster-/NPC-Werte; `{ delta }` Schaden/Heilung. Antworten von `…/hp` und `…/turn` enthalten `notices` (abgelaufene Zustände, Konzentrationswurf) |
 | `GET`/`POST /api/bestiary/dm?storyId=` · `GET`/`PUT`/`DELETE /api/bestiary/dm/:id?storyId=` | DM der angegebenen Geschichte | DM-Datenbank (Vorlagen) |
+| `GET /api/bestiary/images/:templateId?w=` | DM | Bild eines Monsters; gesetzt über `image` (Data-URL, `null` = entfernen, fehlt = bleibt) oder `imageFrom` (Kopie) beim Speichern |
 | `GET`/`POST /api/bestiary/stories/:storyId` · `PUT`/`DELETE /api/bestiary/entries/:id` | Mitspieler (DM/Admin nur `GET`) | Spieler-Datenbank je Geschichte |
 | `GET /api/combat/encounters/:id/candidates` | DM der Geschichte | Charakterbögen für „Spieler hinzufügen“ |
 | `GET/POST /api/characters/:id/notes` · `PUT/DELETE …/notes/:noteId` | Besitzer/Mitbearbeiter (DM: freigegebene lesen) | Persönliche Notizen |
@@ -2599,6 +2668,7 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `GET /api/dm-notes/images/:id?w=` · `GET /api/maps/:id/image?w=` · `GET /api/display/t/:token/maps/:id/image?w=` | wie das Bild | verkleinerte Fassung (Breitenstufen 480/960/1600/2560, WebP); kleinere Bilder kommen unverändert |
 | `GET /api/maps/:id/light` · `GET /api/display/t/:token/maps/:id/light` | wie das Bild | Lichtstimmung als kleines PNG (12 Punkte je Feld), das der Browser über die Karte multipliziert; für Spieler nur dort, wo sie gerade hinsehen |
 | `GET /api/display/t/:token` · `…/events` · `…/maps/:id/image` · `…/handouts/:id/image` · `…/letters/:id/image` · `…/scene/:imageId` · `…/portraits/:characterId` | ohne Anmeldung (Link) | Inhalt der Tisch-Anzeige (Karte mit Gruppen-Sicht, Kampf wie für Spieler, Handout), Live-Signale (SSE) und Bilder – nur des gerade gezeigten Inhalts |
+| `GET /api/maps/faces/combatant/:id` · `GET /api/maps/faces/npc/:id` · `GET /api/display/t/:token/faces/…` | Mitglied, sobald Gegner oder Figur für es sichtbar ist (Link: nur was der Fernseher gerade zeigt) | Bild eines Kampfteilnehmers oder NPCs als Vorschaubild (WebP, 320 px); Adressen stehen als `portraitUrl` an Figuren und Kampfteilnehmern |
 | `GET /api/maps/portraits/:characterId` | Mitglied der Geschichte des Charakters | Charakterbild als Vorschaubild (WebP, 160 px) für Figuren; Figuren im Karten-DTO tragen dafür `portraitUrl` |
 | `GET`/`POST /api/quests/stories/:storyId` · `PUT`/`DELETE /api/quests/:id` · `POST /api/quests/:id/offer` · `…/withdraw` · `…/reveal` · `…/respond` · `POST /api/quests/stories/:storyId/boards` · `PUT`/`DELETE /api/quests/boards/:id` | Mitglied (Antworten: Spieler mit Angebot; sonst DM) | Quests mit Entwurf, Brett (`boardId`), Angebot `{ characterId?, until? }` (an alle bzw. geheim an einen Charakter, Frist als Spielwelt-Datum), Antwort `{ accept, reason? }`; Bretter `{ name, description, open }` – beim Öffnen kommen ignorierte Zettel zurück. Live-Ereignisse `quest_offer`/`quest_board` öffnen das Angebot bzw. Brett bei den Spielern; `POST /api/quests/:id/reward` `{ loot?, xp: [{ characterId, xp }] }` (DM) verteilt die Belohnung und schließt ab |
 | `GET /api/search?q=…&locale=de\|en` | angemeldet | Schnellsuche (ab 2 Zeichen): `{ hits: [{ kind: spell\|character\|story\|npc\|map\|quest\|wiki, id, title, subtitle, link }] }`, je Bereich bis zu 6 Treffer, nur Sichtbares |
@@ -2609,6 +2679,7 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `GET`/`POST /api/story-tools/stories/:storyId/factions` · `PUT`/`DELETE /api/story-tools/factions/:id` · `GET`/`POST /api/story-tools/stories/:storyId/plans` · `PUT`/`DELETE /api/story-tools/plans/:id` · `POST /api/story-tools/plans/:id/steps/:stepId/start` · `GET /api/story-tools/stories/:storyId/chronicle` | Mitglied (Fraktionen ändern, Pläne: DM) | Fraktionen `{ name, description, reputation (−3…3), public }`; Sitzungspläne `{ title, steps: [{ id, kind, refId, text, done, scene?, combat?: { templateId, mapId, initiative } }], current }`; `start` legt den Kampf eines Kampf-Schritts an bzw. öffnet ihn; Chronik aus Sitzungsberichten, erfüllten Quests, beendeten Kämpfen und vergangenen Ereignissen. Quests haben zusätzlich `objectives`, `nextQuestId` und `reputation: [{ factionId, delta }]` |
 | `GET`/`POST /api/roll-requests/stories/:storyId` · `POST /api/roll-requests/:id/roll` · `DELETE /api/roll-requests/:id` | Mitglied (Anfordern/Abschließen: DM; Würfeln: eigene Charaktere oder DM) | Gruppenwurf `{ kind: check\|save, skill?, ability?, dc?, label, hidden, characterIds }`; Wurf `{ characterId, total? }` – ohne `total` würfelt der Server, mit `total` gilt der eingetragene Wert (gilt ebenso für `…/save-request/roll`). Live-Ereignis `roll_request` |
 | `POST /api/combat/encounters/:id/initiative-request` · `POST /api/combat/combatants/:id/initiative-roll` | DM · Besitzer des Charakters oder DM | Initiative anfordern (Live-Ereignis `initiative_request`, Antwort mit `requested`); Initiative würfeln oder `{ total }` eintragen |
+| `POST /api/combat/encounters/:id/events` · `PUT`/`DELETE …/events/:eventId` · `POST …/events/:eventId/done` · `POST …/events/:eventId/arrive` | DM | Geplante Ereignisse: anlegen und ändern `{ title, note, round, initiative, repeat, monsters: [{ templateId, name, count, hidden, allied }], auto }` (`initiative: null` = Rundenbeginn), löschen, abhaken, Monster dazuholen |
 | `GET /api/combat/templates` · `POST /api/combat/encounters/:id/template` · `POST /api/combat/encounters/:id/template/:templateId` · `DELETE /api/combat/templates/:templateId` | DM (eigene Vorlagen) | Begegnungsvorlagen: auflisten, Gegner des Kampfs speichern `{ name }` (gleicher Name überschreibt), Vorlage in einen Kampf übernehmen (Initiative gewürfelt), löschen |
 | `POST /api/combat/random-encounter` | DM der Geschichte | `{ storyId, terrain, difficulty: low\|moderate\|high, levels?, builtin, database }` → `{ levels, poolSize, suggestions: [{ groups: [{ name, count, cr, ac, hp, init, templateId? }], totalXp, rating }] }` |
 | `GET /api/characters/:id/give-targets` · `POST /api/characters/:id/give` | Besitzer/Mitbearbeiter des Gebers | Empfänger der Geschichte; Übergabe `{ index, name?, qty, toCharacterId, note? }` (Verlauf der Gruppenkasse `item_give`, Benachrichtigung `item_given`) |
@@ -2619,8 +2690,9 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `PUT /api/maps/:id` `{ soundId, weather }` | DM | Geräuschkulisse (Audiodatei der Geschichte oder `null`) und Wetter (`keep` = unverändert) der Karte – wirken sofort, wenn die Tisch-Anzeige die Karte zeigt (auch im Kampf), sonst sobald sie dort erscheint |
 | `POST /api/maps/:id/hazards/:hazardId/apply` · `DELETE /api/maps/:id/hazards/:hazardId` | DM | Schadensvorschlag durch Lava oder Säure anwenden `{ amount }` → `{ map, notices }` oder verwerfen; offene Vorschläge stehen als `hazards` im Karten-DTO (nur DM), der Schaden je Karte als `hazards` im Bauplan |
 | `POST /api/maps/:id/pins` · `PUT`/`DELETE /api/maps/:id/pins/:pinId` | Mitglied (Karte freigegeben) | Notiz-Nadeln `{ x, y, label, color, shared }`; ändern nur der Besitzer, löschen Besitzer oder DM (geteilte); `pins` im Karten-DTO enthält eigene und geteilte Nadeln |
-| `POST /api/maps/:id/templates` · `DELETE /api/maps/:id/templates[/:templateId]` · `POST /api/maps/:id/links/:linkId/travel` | Mitglied (Reise: DM) | Geteilte Schablonen `{ shape, size, ox, oy, tx, ty, label? }` (Spieler entfernen eigene, DM alle); Reise über einen Übergang `{ party, encounterId? }`. Übergänge `links`, Lichter `lights` und Gelände `terrain` (Bitfolge) ändert der DM über `PUT /api/maps/:id` |
+| `POST /api/maps/:id/templates` · `PUT /api/maps/:id/templates/:templateId` · `DELETE /api/maps/:id/templates[/:templateId]` · `POST /api/maps/:id/links/:linkId/travel` | Mitglied (Reise: DM) | Geteilte Schablonen `{ shape, size, ox, oy, tx, ty, label?, rounds?, follow?, sight? }` (`sight`: `clear`, `fog`, `dark`; `PUT` ändert `label`, `rounds`, `follow`, `sight`; Spieler ändern und entfernen eigene, DM alle); Reise über einen Übergang `{ party, encounterId? }`. Übergänge `links`, Lichter `lights` und Gelände `terrain` (Bitfolge) ändert der DM über `PUT /api/maps/:id` |
 | `POST /api/combat/encounters/:id/save-request` · `…/save-request/roll` · `…/save-request/apply` · `DELETE …/save-request` · `POST /api/combat/combatants/:id/turn-state` | DM (Würfeln: Spieler für eigenen Charakter; Zug-Tracker: auch Besitzer) | Rettungswurf `{ ability, dc, label?, combatantIds }` → `saveRequest` im Kampf; würfeln `{ combatantId }`; anwenden `{ damage, halfOnSuccess }`. Zug-Tracker `{ action?, bonus?, reaction? }`, Bewegung zählt beim Figurenzug. `POST /api/combat/combatants/:id/hp` gilt jetzt auch für Spielercharaktere (DM). Legendäre Aktionen/Resistenzen über `PATCH /api/combat/combatants/:id` |
+| `GET`/`POST`/`DELETE /api/map-drawings/:mapId` · `POST /api/map-drawings/:mapId/live` · `DELETE /api/map-drawings/:mapId/strokes/:strokeId` | Mitglied | Zeichnungen auf einer Karte: Strich `{ id, color, thick?, arrow?, points: [x, y, …] }` (Anteile des Bildes, höchstens 500 Punkte, 300 Striche je Karte); `/live` zeigt einen entstehenden Strich, ohne zu speichern; `DELETE …?who=all\|mine` wischt alles (DM) oder die eigenen weg. Live-Ereignis `map_draw` |
 | `GET`/`POST /api/maps/stories/:storyId` · `PUT`/`DELETE /api/maps/:id` · `POST /api/maps/:id/present` | Mitglied (ändern: DM) | Karten: anlegen `{ name, imageUrl, cols, rows }` (Bild aus dem DM-Notizen-Upload), ändern `{ name?, shown?, fogEnabled?, fog?, fogPainted?, markers?, roofs? }` (Nebel als Base64-Bitfeld, `fogPainted` = mit dem Pinsel übermalte Felder, Markierungen `{ id, x, y, label, color, visible, note }`). Spieler erhalten nur freigegebene Karten und sichtbare Markierungen in aufgedeckten Bereichen ohne Notizen; `GET /api/maps/:id/image` liefert Spielern das Bild mit eingebranntem Nebel (JPEG), DMs das Original. Figuren `tokens: [{ id, x, y, label, color, characterId, visible }]` über `PUT /api/maps/:id`; `PUT /api/maps/:id/tokens/:tokenId` `{ x, y }` bewegt (DM oder Besitzer des Charakters); `POST /api/maps/:id/ping` `{ x, y }`; `PUT /api/maps/:id/grid` `{ cell, offsetX, offsetY, aspect }` kalibriert das Raster (Bildbreiten); Mauern `walls: [{ id, x1, y1, x2, y2, kind: wall\|door\|window, open, locked }]` über `PUT /api/maps/:id`, `PUT /api/maps/:id/doors/:wallId` `{ open, locked? }` öffnet Türen (Spieler: nur unverschlossene, sichtbare); `autoFog`, `lighting: bright\|dim\|dark` und Figuren-Felder `light`/`darkvision` (m) über `PUT /api/maps/:id` – die Antwort enthält `visible` (aktuell sichtbare Zellen; Spieler: eigene Figuren, DM: ganze Gruppe); Spieler erhalten `walls` nur im aufgedeckten Bereich. Kampfteilnehmer (`GET /api/combat/encounters/:id`) enthalten `speed` (m; Monster nur für den DM) |
 | `GET /api/quests/maps/:mapId/boards/:thingId` | DM; Spieler, wenn freigegeben und die eigene Figur höchstens 2 Felder entfernt steht | Verknüpftes schwarzes Brett einer selbst gebauten Karte mit seinen Zetteln lesen |
 | `POST /api/maps/:id/duplicate` | DM | Karte kopieren `{ name, loot }` (`loot` = Inhalt der Behälter mitnehmen, Standard ja), liefert die Kopie |
@@ -2674,8 +2746,8 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `GET /api/catalog?storyId=` | angemeldet | Wirksame Gegenstands-Datenbank (Standard bzw. Geschichte) |
 | `POST /api/catalog/standard` · `PUT`/`DELETE /api/catalog/:id` | Moderator/Admin | Standard-Datenbank bzw. eigene Einträge bearbeiten (`{ category, name, description?, weight?, value?, ac?, strength?, damageDice?, damageType? }`) |
 | `GET`/`POST /api/catalog/stories/:storyId` · `PUT`/`DELETE …/override/:baseId` · `POST …/hide/:baseId` | Moderator/Admin | Liste einer Geschichte: anpassen, zurücksetzen, ausblenden, eigene Einträge |
-| `GET /api/items/stories` · `GET`/`POST /api/items` · `PUT`/`DELETE /api/items/:id` · `PUT /api/items/:id/holders` | Moderator/Admin, alle DMs (Besitzer nur in eigenen Geschichten) | Allgemeine Datenbank (`{ name, description?, weight?, value?, attunement?, storyId?, holderIds? }`; Besitzer `{ storyId, holderIds }`) |
-| `GET /api/items/character/:characterId` · `POST /api/items/:id/transfer` | Besitzer/Mitbearbeiter (lesen auch DM) | Gegenstände eines Bogens; `{ fromCharacterId, toCharacterId \| null }` |
+| `GET /api/items/stories` · `GET`/`POST /api/items` · `PUT`/`DELETE /api/items/:id` · `PUT /api/items/:id/holders` | Moderator/Admin, alle DMs (Besitzer nur in eigenen Geschichten) | Allgemeine Datenbank (`{ name, description?, weight?, value?, attunement?, charges?, chargesRegain?, chargesReset?, healDice?, storyId?, holderIds? }`; Besitzer `{ storyId, holderIds }`) |
+| `GET /api/items/character/:characterId` · `POST /api/items/:id/transfer` · `POST /api/items/:id/consume` | Besitzer/Mitbearbeiter (lesen auch DM) | Gegenstände eines Bogens; `{ fromCharacterId, toCharacterId \| null }`; Heiltrank verbrauchen `{ characterId }` |
 | `GET /api/notifications` · `POST /api/notifications/read` · `DELETE /api/notifications` | User | Eigene Benachrichtigungen |
 | `GET /api/users` | Admin | Benutzerliste |
 | `POST /api/users` | Admin | `{ username, email?, password, role? }` – Benutzer anlegen; mit `{ invite: true, email }` ohne Passwort, Einladungs-Mail (Antwort `inviteSent`); `stories: [{ storyId, role: player\|dm }]` nimmt gleich in Geschichten auf |
@@ -2749,7 +2821,7 @@ Browsern durch: Kampf (Schaden, Zugwechsel mit Ansage beim Spieler), Karte mit N
 nach dem Aufdecken an), Charakterbogen (automatisch speichern, nach Neuladen erhalten), Einladung per E-Mail (der
 Testserver schreibt Mails mit `SMTP_HOST=json` und `MAIL_OUTBOX_DIR` als `mails.jsonl`, der Test öffnet den Link und
 setzt das Passwort) sowie Laden und Reise. `e2e/gamenight.spec.ts` spielt einen ganzen Spielabend vom Start bis
-zum Sitzungsbericht. `e2e/sight.spec.ts` prüft die geraden Sichtkanten durch ein Fenster, `e2e/daylight.spec.ts` das Tageslicht in Räumen, `e2e/map-mood.spec.ts` Licht, Dächer, gleitende Figuren und Wetter nur draußen, `e2e/editor-simple.spec.ts` Antippen, Suche, Favoriten und Handy-Bedienung im Karten-Editor und das kurze Menü selbst gebauter Karten, `e2e/roofs.spec.ts` das Dach einzelner Gebäude im Editor, `e2e/clocks.spec.ts` Fortschrittsuhren bei DM, Spieler und auf der Tisch-Anzeige, `e2e/letters.spec.ts` Briefe vom Editor bis ins Inventar, `e2e/openings.spec.ts` breite Türen, Tore und Fenster, `e2e/starts-hidden.spec.ts` Startplätze, verborgene Gegner und Aufladung, `e2e/foes.spec.ts` Monster im Editor und den Kampfstart aus dem Raum, `e2e/tools.spec.ts` Sichtlinie, Rückgängig, Meilensteine, Monster-Baukasten, Werteblock einfügen,
+zum Sitzungsbericht. `e2e/charges.spec.ts` prüft Ladungen und Heiltränke, `e2e/sight.spec.ts` prüft die geraden Sichtkanten durch ein Fenster, `e2e/daylight.spec.ts` das Tageslicht in Räumen, `e2e/map-mood.spec.ts` Licht, Dächer, gleitende Figuren und Wetter nur draußen, `e2e/editor-simple.spec.ts` Antippen, Suche, Favoriten und Handy-Bedienung im Karten-Editor und das kurze Menü selbst gebauter Karten, `e2e/roofs.spec.ts` das Dach einzelner Gebäude im Editor, `e2e/clocks.spec.ts` Fortschrittsuhren bei DM, Spieler und auf der Tisch-Anzeige, `e2e/letters.spec.ts` Briefe vom Editor bis ins Inventar, `e2e/openings.spec.ts` breite Türen, Tore und Fenster, `e2e/starts-hidden.spec.ts` Startplätze, verborgene Gegner und Aufladung, `e2e/combat-events.spec.ts` geplante Ereignisse im Kampf, `e2e/foes.spec.ts` Monster im Editor und den Kampfstart aus dem Raum, `e2e/tools.spec.ts` Sichtlinie, Rückgängig, Meilensteine, Monster-Baukasten, Werteblock einfügen,
 Vorbereitungs-Check und Papierkorb. `e2e/mobile.spec.ts` prüft auf Handybreite, dass nichts seitlich übersteht,
 kein Titel neben Knöpfe gequetscht wird und Aufklappmenüs im Bild bleiben. Außerdem
 müssen Leiste, Kopfzeile, Fenster und Chat die sicheren Ränder des iPhones einhalten. In GitHub Actions läuft der Job „Browser-Tests“ für jeden neuen Stand einmal; das Image

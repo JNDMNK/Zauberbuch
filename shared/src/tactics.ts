@@ -112,7 +112,7 @@ export function templateOrigin(g: MapGrid, shape: TemplateShape, x: number, y: n
 const HALF_CONE = Math.atan(0.5);
 
 /** Ursprung, Länge und Richtung einer Schablone in Rasterkoordinaten */
-function templateFrame(g: MapGrid, origin: P, target: P, sizeM: number) {
+export function templateFrame(g: MapGrid, origin: P, target: P, sizeM: number) {
   const o = toCell(g, origin.x, origin.y);
   const tg = toCell(g, target.x, target.y);
   const len = Math.hypot(tg.x - o.x, tg.y - o.y);

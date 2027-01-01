@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { DAMAGE_TYPES, type DamageType } from './enums';
 import type { Advancement } from './lifestyle';
 import { damageDiceSchema } from './schemas';
+import type { CombatEventDto } from './combatEvents';
 import type { BeastAttack, SheetCompanion } from './character';
 import { limitedAbilitiesSchema, type LimitedAbility } from './abilities';
 
@@ -86,6 +87,8 @@ export const concentrationDc = (damage: number) => Math.max(10, Math.floor(Math.
 /** Hinweise des Servers nach einer Aktion (für den DM als Meldung) */
 export type CombatNotice =
   | { type: 'expired'; name: string; condition: Condition; note: string }
+  /** Zauberfläche auf der Karte abgelaufen (name leer: shape nennen) */
+  | { type: 'zoneExpired'; name: string; shape: 'sphere' | 'cone' | 'line' | 'cube' }
   | { type: 'concentrationCheck'; name: string; dc: number; note: string }
   | { type: 'concentrationLost'; name: string; note: string }
   /** Tiergestalt auf 0 TP: Rückverwandlung (note = Name der Gestalt) */
@@ -95,6 +98,8 @@ export type CombatNotice =
   | { type: 'initiative'; rolls: InitiativeRoll[] }
   /** Aufladung zu Zugbeginn: W6 gegen die Zahl der Fähigkeit */
   | { type: 'recharge'; name: string; ability: string; roll: number; success: boolean }
+  /** geplantes Ereignis eingetreten; names = von selbst dazugekommene Monster */
+  | { type: 'event'; name: string; names: string[] }
   | { type: 'deathSave'; name: string; roll: number; result: DeathSaveResult; successes: number; failures: number };
 
 /** Todesrettungswurf: Ergebnis eines Wurfs */
@@ -158,6 +163,8 @@ export const addMonsterSchema = z.object({
   damageType: z.enum(DAMAGE_TYPES).optional().nullable().default(null),
   /** Vorlage aus der DM-Datenbank (Werteblock im Kampf öffnen) */
   templateId: z.string().min(1).max(64).nullable().optional().default(null),
+  /** NPC aus dem Verzeichnis der Geschichte: sein Bild kommt auf die Figur */
+  npcId: z.string().min(1).max(64).nullable().optional().default(null),
   /** Zusätzlich als Vorlage in der DM-Datenbank speichern */
   saveAsTemplate: z.boolean().optional().default(false),
 }).superRefine((v, ctx) => {
@@ -327,6 +334,8 @@ export interface CombatantDto {
   abilities: LimitedAbility[];
   /** Taktik-Notiz (nur DM, sonst null) */
   tactics?: string | null;
+  /** Bild aus Bogen, NPC-Verzeichnis oder Monster-Datenbank */
+  portraitUrl?: string;
   /** Begleiter eines Spielercharakters (kind = ally): Werte aus dessen Bogen */
   companion?: CombatCompanionDto | null;
   /** Spielercharakter: Begleiter im Bogen, die man holen oder wegschicken kann (nur Besitzer und DM, sonst leer) */
@@ -363,6 +372,8 @@ export interface EncounterDto extends EncounterSummaryDto {
   turnCombatantId: string | null;
   mapId: string | null;
   combatants: CombatantDto[];
+  /** geplante Ereignisse (nur DM, sonst leer) */
+  events: CombatEventDto[];
   /** laufende Rettungswurf-Anforderung */
   saveRequest: SaveRequestDto | null;
   /** letzte Aktion, die der DM zurücknehmen kann */
@@ -393,7 +404,7 @@ export function compareByName(a: Pick<CombatantDto, 'name'>, b: Pick<CombatantDt
 
 // ---------------------------------------------------------------- Kampf-Protokoll
 
-export type CombatLogKind = 'loot' | 'death_save' | 'xp' | 'turn' | 'damage' | 'heal' | 'down' | 'condition_on' | 'condition_off' | 'expired' | 'concentration_check' | 'concentration_lost' | 'concentration_save' | 'wild_shape_ended' | 'initiative' | 'join' | 'leave' | 'end' | 'resume' | 'note' | 'undo' | 'recharge';
+export type CombatLogKind = 'loot' | 'death_save' | 'xp' | 'turn' | 'damage' | 'heal' | 'down' | 'condition_on' | 'condition_off' | 'expired' | 'concentration_check' | 'concentration_lost' | 'concentration_save' | 'wild_shape_ended' | 'initiative' | 'join' | 'leave' | 'end' | 'resume' | 'note' | 'undo' | 'recharge' | 'event' | 'zone_expired';
 
 export interface CombatLogDto {
   id: string;
@@ -412,6 +423,8 @@ export interface CombatLogDto {
     note?: string;
     /** Aufladung: Name der Fähigkeit */
     ability?: string;
+    /** Zauberfläche ohne Namen: ihre Form */
+    shape?: 'sphere' | 'cone' | 'line' | 'cube';
     text?: string;
     author?: string;
     back?: boolean;
@@ -437,7 +450,7 @@ export interface CombatLogDto {
 }
 
 /** Aktionen, die der DM zurücknehmen kann */
-export type UndoKind = 'hp' | 'save' | 'turn' | 'edit' | 'add' | 'remove' | 'initiative' | 'deathSave' | 'encounter' | 'award';
+export type UndoKind = 'hp' | 'save' | 'turn' | 'edit' | 'add' | 'remove' | 'initiative' | 'deathSave' | 'encounter' | 'award' | 'event';
 export interface CombatUndoDto {
   id: string;
   kind: UndoKind;

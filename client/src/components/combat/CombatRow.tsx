@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronDown, Handshake, PawPrint, ScrollText, Shield, Skull, UserRound, VenetianMask } from 'lucide-react';
 import type { CombatantDto } from '@zauberbuch/shared';
+import { Face } from '../Face';
 import { BAR_CLS, InitiativeBadge } from './CombatantCard';
 
 /** so viele Zustände stehen mit Namen in der Zeile, weitere als Zahl */
@@ -38,6 +39,7 @@ export function CombatRow({ c, targeted, onOpen, onInitiative }: { c: CombatantD
           </span>
         )}
         <Icon className={`h-4 w-4 shrink-0 ${ally ? 'text-sky-800 dark:text-sky-300' : character ? 'text-emerald-800 dark:text-emerald-400' : 'text-red-800 dark:text-red-400'}`} aria-label={t(ally ? 'combat.ally' : character ? 'combat.player' : 'combat.monster')} />
+        {c.portraitUrl && <Face src={c.portraitUrl} className="h-7 w-7" />}
         <span className="flex min-w-0 flex-1 items-center gap-1.5 font-display font-bold">
           <span className={`truncate ${defeated ? 'line-through' : ''}`}>{c.name}</span>
           {c.hidden && <VenetianMask className="h-4 w-4 shrink-0 text-violet-800 dark:text-violet-300" aria-label={t('combat.hidden.badge')} />}
