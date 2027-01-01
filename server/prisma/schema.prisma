@@ -900,10 +900,28 @@ model StoryMap {
   plan       String      @default("")
   containers MapContainer[]
   journeys   Journey[]
+  strokes    MapStroke[]
   createdAt  DateTime    @default(now())
   updatedAt  DateTime    @updatedAt
 
   @@index([storyId])
+}
+
+/// Strich einer Zeichnung auf einer Karte (shared/mapDrawing.ts); eigene Tabelle, damit Zeichnen das Kartenbild nicht neu lädt
+model MapStroke {
+  id        String   @id
+  mapId     String
+  map       StoryMap @relation(fields: [mapId], references: [id], onDelete: Cascade)
+  userId    String
+  username  String
+  color     String
+  thick     Boolean  @default(false)
+  arrow     Boolean  @default(false)
+  /// JSON [x, y, x, y, …] in Anteilen des Bildes
+  points    String
+  createdAt DateTime @default(now())
+
+  @@index([mapId])
 }
 
 /// Behälter auf einer Karte (Truhe, Fass …) mit Münzen und Gegenständen; der DM öffnet ihn für einzelne Charaktere

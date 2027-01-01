@@ -25,6 +25,7 @@ import { applyHp, setHidden } from './combat';
 import { syncContainers } from '../lib/containers';
 import { faceThumb, npcOnShownMap, portraitThumb, sendFace, withTokenFaces } from '../lib/faces';
 import { attached, changeZones, placedZones, storedZones, travellingZones, zoneClock, zoneDto, type StoredZone } from '../lib/mapZones';
+import { moveStrokes } from '../lib/mapStrokes';
 import { randomBytes } from 'node:crypto';
 import { lightImage, remember, roofOverlay, type ClosedRoof } from '../lib/mapMood';
 import { DEFAULT_TV_VIEW, tvViewSchema, type TvView, buildingsOf, glowOf, glowRadius, natureOf, roofedCells, roofedRooms, roughFloor, toCell, type MapGlow, type Roofed } from '@zauberbuch/shared';
@@ -710,6 +711,7 @@ function resizeMap(m: StoryMap, old: MapPlan, to: MapPlan, by: PlanResize) {
       const [{ x, y }] = f.pull([c]);
       await prisma.mapContainer.update({ where: { id: c.id }, data: { x, y, updatedAt: c.updatedAt } });
     }
+    await moveStrokes(m.id, (p) => f.pull([p])[0]);
     for (const other of await prisma.storyMap.findMany({ where: { storyId: m.storyId, id: { not: m.id }, links: { contains: m.id } } })) {
       const next = linksOf(other).map((k) => {
         if (k.targetMapId !== m.id) return k;

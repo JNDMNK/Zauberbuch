@@ -1,5 +1,17 @@
 [
   {
+    "version": "2.32.0",
+    "date": "2027-01-01",
+    "de": [
+      "Karten: Mit „Zeichnen“ skizzieren alle Pfeile und Pläne, live auch auf dem Fernseher",
+      "Der DM wischt die Zeichnung mit einem Klick weg, Spieler ihre eigenen Striche"
+    ],
+    "en": [
+      "Maps: everyone can sketch arrows and plans with “Draw”, live on the TV as well",
+      "The DM wipes the drawing with one click, players wipe their own strokes"
+    ]
+  },
+  {
     "version": "2.31.0",
     "date": "2027-01-01",
     "de": [

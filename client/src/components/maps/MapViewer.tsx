@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Bomb, Flag, VenetianMask, Mail, Package, StickyNote, Sun, BrickWall, Brush, CircleUser, DoorClosed, DoorOpen, Eraser, Fence, Grid3x3, Lock, Ruler, Eye, EyeOff, Hand, Hammer, MapPin, Minus, ScanEye, Plus, Presentation, Pencil, Radio, Signpost, Mountain, Flame, Pin, Users, Scan, Settings2, Shapes, Trash2, X } from 'lucide-react';
+import { Bomb, Flag, VenetianMask, Mail, Package, StickyNote, Sun, BrickWall, Brush, CircleUser, DoorClosed, DoorOpen, Eraser, Fence, Grid3x3, Lock, Ruler, Eye, EyeOff, Hand, Hammer, MapPin, Minus, ScanEye, Plus, Presentation, Pencil, PenLine, Radio, Signpost, Mountain, Flame, Pin, Users, Scan, Settings2, Shapes, Trash2, X } from 'lucide-react';
 import { useLiveEvent, useLiveEventRaw } from '../../hooks/useLiveEvents';
-import { spellRounds, spellSight, foeGroups, derivePlan, isPlanPart, MAX_MAP_LETTERS, MAX_STARTS, START_SIDES, type StartSide, type MapLetter, MAP_COLORS, METERS_PER_CELL, gridDistance, cellAt, cellRect, cellIndexAt, findRooms, toCell, decodeFog, encodeFog, gridOf, snapToGrid, reachableCells, reliefOf, templateCells, templateOrigin, templatePath, tokenCells, tokenDistanceM, TEMPLATE_SHAPES, TEMPLATE_DEFAULT_SIZE, spellArea, spellRangeMeters, type TemplateShape, type MapGrid, type MapMarker, type NpcAttitude, type MapToken, type MapWall, type MapBoardDto, type MapLeverDto, type MapLink, type MapTrap, type MapNote, type DisplaySettingsDto, type DisplayState, type Condition, type StoryMapDto } from '@zauberbuch/shared';
+import { type MapStrokeDto, spellRounds, spellSight, foeGroups, derivePlan, isPlanPart, MAX_MAP_LETTERS, MAX_STARTS, START_SIDES, type StartSide, type MapLetter, MAP_COLORS, METERS_PER_CELL, gridDistance, cellAt, cellRect, cellIndexAt, findRooms, toCell, decodeFog, encodeFog, gridOf, snapToGrid, reachableCells, reliefOf, templateCells, templateOrigin, templatePath, tokenCells, tokenDistanceM, TEMPLATE_SHAPES, TEMPLATE_DEFAULT_SIZE, spellArea, spellRangeMeters, type TemplateShape, type MapGrid, type MapMarker, type NpcAttitude, type MapToken, type MapWall, type MapBoardDto, type MapLeverDto, type MapLink, type MapTrap, type MapNote, type DisplaySettingsDto, type DisplayState, type Condition, type StoryMapDto } from '@zauberbuch/shared';
 import { api } from '../../lib/api';
 import { errorMessage } from '../../lib/errors';
 import { useToast } from '../../context/ToastContext';
@@ -34,6 +34,7 @@ import { RouteLayer } from '../travel/RouteLayer';
 import { TvFrameLayer, TvViewMenu } from './TvFrame';
 import { useTvLayout } from './useTvLayout';
 import { SightLineLayer, SightPanel, useSight, type SightPick } from './SightLine';
+import { DrawBar, DrawLayer, useDrawings, useDrawStyle, WipeButton } from './Drawing';
 import { useAuth } from '../../context/AuthContext';
 export { gridBoxStyle };
 
@@ -48,7 +49,7 @@ const PIN_CLS: Record<MapMarker['color'], string> = {
 
 const TALL_PAD = '3.5rem';
 const ZOOM_STEPS = [0.25, 0.5, 0.75, 1, 1.5, 2, 2.5, 3, 3.5, 4];
-type Tool = 'container' | 'view' | 'reveal' | 'hide' | 'marker' | 'token' | 'ping' | 'grid' | 'measure' | 'walls' | 'template' | 'link' | 'terrain' | 'light' | 'trap' | 'note' | 'letter' | 'pin' | 'sight' | 'start';
+type Tool = 'container' | 'view' | 'reveal' | 'hide' | 'marker' | 'token' | 'ping' | 'grid' | 'measure' | 'walls' | 'template' | 'link' | 'terrain' | 'light' | 'trap' | 'note' | 'letter' | 'pin' | 'sight' | 'start' | 'draw';
 const LIGHT_SIZES = [1.5, 6, 9, 12];
 const TEMPLATE_SIZES = [1.5, 3, 4.5, 6, 9, 12, 18, 30];
 type WallMode = 'wall' | 'door' | 'secret' | 'window' | 'room' | 'erase' | 'sky';
@@ -92,6 +93,8 @@ export function MapViewer({
   onOpenMap,
   onTraveled,
   encounterId,
+  loadDrawings,
+  drawingsKey = 0,
 }: {
   map: StoryMapDto;
   manage: boolean;
@@ -121,6 +124,9 @@ export function MapViewer({
   onTraveled?: (m: StoryMapDto) => void;
   /** verknüpfter Kampf (Übergang: Kampf zieht mit) */
   encounterId?: string;
+  /** Tisch-Anzeige: Zeichnungen über den geheimen Link laden; drawingsKey ändert sich nach einem Verbindungsabbruch */
+  loadDrawings?: (mapId: string) => Promise<MapStrokeDto[]>;
+  drawingsKey?: number;
   /** selbst gebaute Karte im Karten-Editor öffnen */
   onBuild?: () => void;
 }) {
@@ -222,6 +228,8 @@ export function MapViewer({
   const [marker, setMarker] = useState<MapMarker | null>(null);
   const [openPin, setOpenPin] = useState<string | null>(null);
   const [tokenEdit, setTokenEdit] = useState<MapToken | null>(null);
+  const drawings = useDrawings(map.id, `${map.cols}x${map.rows}:${drawingsKey}`, loadDrawings);
+  const drawStyle = useDrawStyle();
   const [pings, setPings] = useState<Ping[]>([]);
   /** gerade gezogene Figur (Position lokal, gespeichert beim Loslassen) */
   const [drag, setDrag] = useState<{ id: string; x: number; y: number; moved: boolean } | null>(null);
@@ -766,6 +774,7 @@ export function MapViewer({
   const primaryTools: ToolDef[] = [
     ['view', Hand, t('maps.tools.view'), 'V'],
     ['ping', Radio, t('maps.tools.ping'), 'P'],
+    ['draw', PenLine, t('maps.tools.draw'), 'D'],
     ['measure', Ruler, t('maps.tools.measure'), 'M'],
     ['template', Shapes, t('maps.tools.template'), 'T'],
     ['sight', ScanEye, t('maps.tools.sight'), 'S'],
@@ -825,15 +834,17 @@ export function MapViewer({
   // Leiste schmal (z. B. Karte neben den Kampfkarten auf dem Laptop): kleinere Knöpfe, Beschriftung nur am aktiven Werkzeug
   const controlsRef = useRef<HTMLDivElement>(null);
   const [narrow, setNarrow] = useState(false);
+  /** genug Platz für alle Beschriftungen in einer Zeile; sonst rücken die Werkzeuge zusammen und „Ganze Karte“ ist ein Symbol */
+  const [roomy, setRoomy] = useState(true);
   useEffect(() => {
     const el = controlsRef.current;
     if (!el || typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(([e]) => setNarrow(e.contentRect.width > 0 && e.contentRect.width < 900));
+    const ro = new ResizeObserver(([e]) => (setNarrow(e.contentRect.width > 0 && e.contentRect.width < 900), setRoomy(e.contentRect.width >= 1180)));
     ro.observe(el);
     return () => ro.disconnect();
   }, [tall]);
   const toolBtn = ([k, Icon, label, key]: ToolDef) => (
-    <button key={k} type="button" aria-pressed={tool === k} disabled={toolDisabled(k)} onClick={() => setTool(k)} title={`${label} (${key})`} aria-label={label} className={`flex items-center gap-1 ${narrow ? 'px-2 py-0.5 text-xs' : 'px-2.5 py-1'} disabled:opacity-40 ${tool === k ? 'bg-parchment-800 text-parchment-50 dark:bg-parchment-300 dark:text-ink' : 'hover:bg-parchment-200 dark:hover:bg-night-700'}`}>
+    <button key={k} type="button" aria-pressed={tool === k} disabled={toolDisabled(k)} onClick={() => setTool(k)} title={`${label} (${key})`} aria-label={label} className={`flex items-center gap-1 ${narrow ? 'px-2 py-0.5 text-xs' : roomy ? 'px-2.5 py-1' : 'px-2 py-1'} disabled:opacity-40 ${tool === k ? 'bg-parchment-800 text-parchment-50 dark:bg-parchment-300 dark:text-ink' : 'hover:bg-parchment-200 dark:hover:bg-night-700'}`}>
       <Icon className={narrow ? 'h-3.5 w-3.5' : 'h-4 w-4'} />
       <span className={narrow && tool !== k ? 'sr-only' : 'hidden sm:inline'}>{label}</span>
     </button>
@@ -849,7 +860,7 @@ export function MapViewer({
           icon={<ActiveMoreIcon className="h-4 w-4" />}
           active={!!activeMore}
           labelClass={narrow && !activeMore ? 'sr-only' : 'hidden sm:inline'}
-          buttonClass={`rounded-r-full border-l border-parchment-500/60 ${narrow ? 'px-2 py-0.5 text-xs' : 'px-2.5 py-1'} dark:border-night-700 ${activeMore ? 'bg-parchment-800 text-parchment-50 dark:bg-parchment-300 dark:text-ink' : 'hover:bg-parchment-200 dark:hover:bg-night-700'}`}
+          buttonClass={`rounded-r-full border-l border-parchment-500/60 ${narrow ? 'px-2 py-0.5 text-xs' : roomy ? 'px-2.5 py-1' : 'px-2 py-1'} dark:border-night-700 ${activeMore ? 'bg-parchment-800 text-parchment-50 dark:bg-parchment-300 dark:text-ink' : 'hover:bg-parchment-200 dark:hover:bg-night-700'}`}
         >
           {(close) => (
             <>
@@ -1154,6 +1165,8 @@ export function MapViewer({
       hint(t('maps.link.hint'))
     ) : tool === 'pin' ? (
       hint(t('maps.pins.hint'))
+    ) : tool === 'draw' ? (
+      <DrawBar style={drawStyle} drawings={drawings} manage={manage} shown={map.shown} />
     ) : tool === 'ping' ? (
       hint(t('maps.pingHint'))
     ) : tool === 'measure' ? (
@@ -1178,7 +1191,7 @@ export function MapViewer({
           </button>
           <button type="button" aria-pressed={fit} className={`flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs ${fit ? 'border-parchment-800 bg-parchment-800 text-parchment-50 dark:border-parchment-300 dark:bg-parchment-300 dark:text-ink' : 'border-parchment-500/60 dark:border-night-700'}`} onClick={() => (setFit(!fit), setZoom(1))} title={t('maps.zoomHint')}>
             <Scan className="h-3.5 w-3.5" />
-            <span className={narrow ? 'sr-only' : 'hidden sm:inline'}>{t('maps.fit')}</span>
+            <span className={roomy ? 'hidden sm:inline' : 'sr-only'}>{t('maps.fit')}</span>
           </button>
           {showMenu}
           {settings}
@@ -1237,9 +1250,11 @@ export function MapViewer({
       {manage && !display && storyId && map.boards.length > 0 && <BoardBar storyId={storyId} map={map} />}
       {reading && <BoardDialog mapId={map.id} thingId={reading} onClose={() => setReading(null)} />}
       <div className="relative">
+        {manage && !display && <WipeButton drawings={drawings} className={`right-3 top-3 ${tall ? 'sm:hidden' : ''}`} />}
         {!display && tall && (
           <div className="absolute inset-x-2 top-2 z-30 hidden sm:block rounded-xl border border-parchment-400/60 bg-parchment-50/90 p-1.5 shadow-lg backdrop-blur-sm dark:border-night-700 dark:bg-night-900/90" data-testid="floating-toolbar">
             {controls}
+            {manage && <WipeButton drawings={drawings} className="right-0 top-full mt-2" />}
           </div>
         )}
       <div ref={scroller} data-map-scroll="" className={display ? 'relative w-full overflow-hidden' : `overflow-auto rounded-lg border border-parchment-400/60 bg-black/5 dark:border-night-700 ${tall ? 'sm:pt-14' : ''}`} style={display ? { height: fitHeight } : { maxHeight: maxH }}>
@@ -1436,6 +1451,7 @@ export function MapViewer({
             const r = (rangeRing.meters / METERS_PER_CELL + (tok.size ?? 1) / 2) * g.cell;
             return <span className="pointer-events-none absolute z-[3] -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-dashed border-indigo-500 bg-indigo-500/10" style={{ left: `${tok.x * 100}%`, top: `${tok.y * 100}%`, width: `${r * 200}%`, aspectRatio: '1' }} aria-hidden="true" data-testid="range-ring" />;
           })()}
+          <DrawLayer mapId={map.id} aspect={imgAspect} drawings={drawings} style={tool === 'draw' && !display ? drawStyle : null} />
           {pings.map((p) => (
             <div key={p.id} className="pointer-events-none absolute z-30 -translate-x-1/2 -translate-y-1/2" style={{ left: `${p.x * 100}%`, top: `${p.y * 100}%` }} aria-hidden="true">
               <span className="map-ping block h-16 w-16 rounded-full border-4 border-yellow-300" />

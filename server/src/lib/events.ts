@@ -1,7 +1,7 @@
 import type { Response } from 'express';
 import { prisma } from './prisma';
 import { logger } from './logger';
-import type { DisplayRollDto, EffectName } from '@zauberbuch/shared';
+import type { DisplayRollDto, EffectName, MapStrokeDto } from '@zauberbuch/shared';
 
 /**
  * Live-Aktualisierung per Server-Sent Events.
@@ -40,6 +40,8 @@ export type LiveEvent =
   | { type: 'clocks'; storyId: string }
   | { type: 'quests'; storyId: string }
   | { type: 'map_ping'; storyId: string; mapId: string; x: number; y: number; by: string; userId: string }
+  /** Zeichnung auf einer Karte: live = entsteht gerade, add = fertiger Strich, remove = weggewischte Striche */
+  | { type: 'map_draw'; storyId: string; mapId: string; live?: MapStrokeDto; add?: MapStrokeDto; remove?: string[] }
   /** Karte bei den Spielern groß öffnen */
   | { type: 'map_show'; storyId: string; mapId: string; by: string }
   /** Bogen geändert (Mitbearbeiter, Gruppenkasse, Kampf …) – offene Bögen übernehmen die Änderungen; updatedAt = dieser Stand */
@@ -92,7 +94,7 @@ interface DisplayClient {
 }
 const displays = new Set<DisplayClient>();
 /** Ereignisse, die eine Tisch-Anzeige bekommt (nur Signale; Inhalte lädt sie über ihren Link nach) */
-const DISPLAY_EVENTS = new Set<LiveEvent['type']>(['maps', 'combat', 'map_ping', 'display', 'quests', 'display_roll', 'display_sound', 'dice', 'turn', 'clocks']);
+const DISPLAY_EVENTS = new Set<LiveEvent['type']>(['maps', 'combat', 'map_ping', 'map_draw', 'display', 'quests', 'display_roll', 'display_sound', 'dice', 'turn', 'clocks']);
 
 function openStream(res: Response) {
   res.status(200);
@@ -135,8 +137,9 @@ export const displayCount = (storyId: string) => [...displays].filter((d) => d.s
 
 export function publishToDisplays(storyId: string, event: LiveEvent) {
   if (!DISPLAY_EVENTS.has(event.type)) return;
-  // Pings ohne Benutzerkennung weitergeben
-  const safe = event.type === 'map_ping' ? { ...event, userId: '' } : event.type === 'turn' ? { ...event, userId: null, nextUserId: null } : event;
+  const anonymous = (s?: MapStrokeDto) => s && { ...s, userId: '' };
+  // Pings und Zeichnungen ohne Benutzerkennung weitergeben
+  const safe = event.type === 'map_draw' ? { ...event, live: anonymous(event.live), add: anonymous(event.add) } : event.type === 'map_ping' ? { ...event, userId: '' } : event.type === 'turn' ? { ...event, userId: null, nextUserId: null } : event;
   const payload = `event: change\ndata: ${JSON.stringify(safe)}\n\n`;
   for (const d of displays) {
     if (d.storyId !== storyId) continue;

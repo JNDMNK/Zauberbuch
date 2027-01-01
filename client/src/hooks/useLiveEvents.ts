@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import type { DisplayRollDto, EffectName } from '@zauberbuch/shared';
+import type { DisplayRollDto, EffectName, MapStrokeDto } from '@zauberbuch/shared';
 import { useAuth } from '../context/AuthContext';
 
 /**
@@ -35,6 +35,8 @@ export type LiveEvent =
   | { type: 'relations'; storyId: string }
   | { type: 'quests'; storyId: string }
   | { type: 'map_ping'; storyId: string; mapId: string; x: number; y: number; by: string; userId: string }
+  /** Zeichnung auf einer Karte: live = entsteht gerade, add = fertiger Strich, remove = weggewischte Striche */
+  | { type: 'map_draw'; storyId: string; mapId: string; live?: MapStrokeDto; add?: MapStrokeDto; remove?: string[] }
   | { type: 'map_show'; storyId: string; mapId: string; by: string }
   | { type: 'character'; characterId: string; updatedAt?: string }
   | { type: 'character_notes'; characterId: string }
