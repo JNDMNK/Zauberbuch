@@ -5810,7 +5810,28 @@
     "distanceKm": "Strecke (km)",
     "distanceMi": "Strecke (Meilen)",
     "formHint": "Normales Tempo: 36 km pro Tag, schnell 45 km, langsam 27 km. Je Tag wird eine Ration pro Charakter abgezogen (erst aus dem eigenen, dann aus dem gemeinsamen Inventar), der Kampagnenkalender läuft einen Tag weiter.",
-    "start": "Reise beginnen"
+    "start": "Reise beginnen",
+    "route": {
+      "title": "Weg auf der Karte",
+      "draw": "Weg auf Karte einzeichnen",
+      "edit": "Weg ändern",
+      "open": "Karte öffnen",
+      "ahead": "Spieler sehen auch den Weg, der noch vor ihnen liegt",
+      "map": "Karte",
+      "pickMap": "Karte wählen …",
+      "noMaps": "Es gibt noch keine Karte. Lade zuerst unter „Karten“ eine Weltkarte hoch oder baue eine.",
+      "hint": "Start antippen, dann Punkt für Punkt bis zum Ziel, oder den Weg mit gedrückter Taste (am Tablet mit dem Finger) frei zeichnen. Punkte lassen sich verschieben. Die Strecke der Reise verteilt sich gleichmäßig auf den Weg.",
+      "notShown": "Diese Karte ist noch nicht für Spieler freigegeben.",
+      "show": "Freigeben",
+      "fog": "Auf dieser Karte liegt Nebel. Spieler und Fernseher sehen den Weg, aber nicht die Landschaft darunter.",
+      "point": "Wegpunkt {{n}}",
+      "undo": "Rückgängig",
+      "removePoint": "Punkt entfernen",
+      "clear": "Neu zeichnen",
+      "remove": "Weg von der Karte nehmen",
+      "party": "Die Gruppe",
+      "encounter": "Begegnung: {{names}}. Unter „Reisen“ als Kampf anlegen."
+    }
   },
   "calendarFeed": {
     "button": "Kalender abonnieren",

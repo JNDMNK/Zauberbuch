@@ -15,6 +15,7 @@ import { requireAuth } from '../middleware/auth';
 import { storyRole } from '../lib/stories';
 import { moveToTrash } from '../lib/trash';
 import { publishToDisplays, publishToStory, showRollOnDisplay } from '../lib/events';
+import { moveRoutes, withJourney } from '../lib/journeys';
 import { inTurn } from '../lib/inTurn';
 import { foesOf, freeSpot, occupy, startsOf } from '../lib/mapCombat';
 import { damageCharacter, hazardOnMove, hazardTarget, hazardsOf, takeHazard } from '../lib/hazards';
@@ -484,7 +485,7 @@ async function withLetterTitles(dto: StoryMapDto, storyId: string, dm: boolean):
   return { ...dto, letters: dto.letters.filter((l) => byId.has(l.letterId)).map((l) => ({ ...l, kind: byId.get(l.letterId)!.kind as LetterKind, ...(dm ? { title: byId.get(l.letterId)!.title } : { letterId: '' }) })) };
 }
 
-const toDto = async (m: StoryMap, dm: boolean, own: Set<string> = new Set(), vis: Sight | null = null, userId = '') => withLetterTitles(await withBoardNames(await withLinkNames(await withPortraits(baseDto(m, dm, own, vis, userId), '/api/maps'), m.storyId, dm), m.storyId), m.storyId, dm);
+const toDto = async (m: StoryMap, dm: boolean, own: Set<string> = new Set(), vis: Sight | null = null, userId = '') => withJourney(await withLetterTitles(await withBoardNames(await withLinkNames(await withPortraits(baseDto(m, dm, own, vis, userId), '/api/maps'), m.storyId, dm), m.storyId), m.storyId, dm), dm);
 
 const baseDto = (m: StoryMap, dm: boolean, own: Set<string> = new Set(), vis: Sight | null = null, userId = ''): StoryMapDto => {
   const covered = dm ? new Set<number>() : coveredBy(closedRoofs(m, vis), vis);
@@ -534,6 +535,7 @@ const baseDto = (m: StoryMap, dm: boolean, own: Set<string> = new Set(), vis: Si
   boards: boardsOf(outside, dm),
   hazards: dm ? hazardsOf(m).filter((h) => tokensOf(m).some((t) => t.id === h.tokenId)) : [],
   pins: pinsFor(m, userId),
+  journey: null,
   building: m.building,
   floor: m.floor,
   floorLabel: m.floorLabel,
@@ -704,6 +706,7 @@ function resizeMap(m: StoryMap, old: MapPlan, to: MapPlan, by: PlanResize) {
     lights: JSON.stringify(f.drop(lightsOf(m))),
   };
   const others = async () => {
+    await moveRoutes(m.id, f.pull);
     for (const c of await prisma.mapContainer.findMany({ where: { mapId: m.id }, select: { id: true, x: true, y: true, updatedAt: true } })) {
       const [{ x, y }] = f.pull([c]);
       await prisma.mapContainer.update({ where: { id: c.id }, data: { x, y, updatedAt: c.updatedAt } });
@@ -974,7 +977,7 @@ async function playerImage(m: StoryMap, vis: Sight | null): Promise<{ type: stri
 /** Karte für die Tisch-Anzeige: wie für Spieler, Sicht aller Spielerfiguren; Bild über den Anzeige-Link */
 export async function displayMapDto(m: StoryMap, base: string): Promise<StoryMapDto> {
   const vis = m.autoFog && m.fogEnabled ? await visibilityOf(m, 'party') : null;
-  const dto = await withLetterTitles(await withLinkNames(await withPortraits(baseDto(m, false, new Set(), vis), base), m.storyId, false), m.storyId, false);
+  const dto = await withJourney(await withLetterTitles(await withLinkNames(await withPortraits(baseDto(m, false, new Set(), vis), base), m.storyId, false), m.storyId, false), false);
   return { ...dto, tvView: tvViewOf(m), boards: [], lightUrl: dto.lightUrl && `${base}/maps/${m.id}/light${dto.lightUrl.slice(dto.lightUrl.indexOf('?'))}`, imageUrl: `${base}/maps/${m.id}/image${dto.imageUrl.slice(dto.imageUrl.indexOf('?'))}` };
 }
 

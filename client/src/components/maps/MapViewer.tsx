@@ -28,6 +28,7 @@ import { LettersLayer } from '../letters/LettersLayer';
 import { PlaceLetterDialog } from '../letters/LetterForms';
 import { MapLetterDialog } from '../letters/LetterView';
 import { BoardBar, BoardDialog, BoardsLayer } from './Boards';
+import { RouteLayer } from '../travel/RouteLayer';
 import { TvFrameLayer, TvViewMenu } from './TvFrame';
 import { useTvLayout } from './useTvLayout';
 import { SightLineLayer, SightPanel, useSight, type SightPick } from './SightLine';
@@ -235,7 +236,7 @@ export function MapViewer({
   };
   const stage = useRef<HTMLDivElement>(null);
   /** Tisch-Anzeige: welcher Ausschnitt zu sehen ist; solange alles im Nebel liegt, steht der Hinweis in der Mitte der Karte */
-  const tv = useTvLayout({ on: display, map, aspect: imgAspect, combat, whole: map.fogEnabled && !map.fogDetail && !cells.some(Boolean), still, pane: scroller, stage });
+  const tv = useTvLayout({ on: display, map, aspect: imgAspect, combat, /* unterwegs zählt der Weg, nicht wo auf der Karte Figuren stehen */ whole: (!combat && !!map.journey && map.tvView.mode === 'auto') || map.fogEnabled && !map.fogDetail && !cells.some(Boolean), still, pane: scroller, stage });
   const tvWidth = tv ? tv.width * (window.devicePixelRatio || 1) : 0;
   useEffect(() => setHiWidth((w) => Math.max(w, Math.round(tvWidth))), [tvWidth]);
   // stark vergrößert auf dem Fernseher: das Bild in voller Auflösung
@@ -1301,6 +1302,7 @@ export function MapViewer({
             style={{ touchAction: tool !== 'view' ? 'none' : 'pan-x pan-y' }}
           />
           {manage && !display && storyId && map.tvView.mode === 'frame' && tool !== 'grid' && <TvFrameLayer map={map} aspect={imgAspect} stage={stage} active={tool === 'view'} onSave={(frame) => save({ tvView: { mode: 'frame', frame } })} onWhole={() => void save({ tvView: { ...map.tvView, mode: 'all' } })} />}
+          {map.journey && !combat && tool !== 'grid' && <RouteLayer journey={map.journey} aspect={imgAspect} still={still} active={tool === 'view' && !display} manage={manage} tvWidth={tv?.width} />}
           {map.tokens.map((tk) => {
             const dragged = drag?.id === tk.id, pos = dragged ? drag : dropped?.id === tk.id ? dropped : tk;
             const glide = still || dragged ? 0 : glideMs(tk.id, pos);

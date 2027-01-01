@@ -1,5 +1,19 @@
 [
   {
+    "version": "2.25.0",
+    "date": "2027-01-01",
+    "de": [
+      "Reisen: Der DM zeichnet den Weg auf einer Karte ein, z. B. der Weltkarte",
+      "Die Gruppe wandert mit jedem Reisetag sichtbar weiter, auch auf dem Fernseher",
+      "Spieler sehen auf Wunsch nur den Weg, der schon hinter ihnen liegt"
+    ],
+    "en": [
+      "Travel: DMs draw the route on a map, such as the world map",
+      "The party visibly moves on with every day of travel, on the TV too",
+      "If you like, players only see the part of the route already behind them"
+    ]
+  },
+  {
     "version": "2.24.1",
     "date": "2026-12-28",
     "de": [

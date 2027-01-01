@@ -868,6 +868,7 @@ model StoryMap {
   /// Bauplan einer selbst gebauten Karte (JSON, shared/mapPlan.ts); leer = hochgeladenes Bild
   plan       String      @default("")
   containers MapContainer[]
+  journeys   Journey[]
   createdAt  DateTime    @default(now())
   updatedAt  DateTime    @updatedAt
 
@@ -1748,12 +1749,19 @@ model Journey {
   showWeather     Boolean  @default(false)
   public          Boolean  @default(true)
   active          Boolean  @default(true)
+  /// Karte mit dem eingezeichneten Weg: JSON [{ x, y }] (shared/route.ts)
+  mapId           String?
+  map             StoryMap? @relation(fields: [mapId], references: [id], onDelete: SetNull)
+  route           String   @default("[]")
+  /// Spieler sehen auch den Weg, der noch vor ihnen liegt
+  routeAhead      Boolean  @default(true)
   /// JSON: JourneyDay[]
   days            String   @default("[]")
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
   @@index([storyId])
+  @@index([mapId])
 }
 
 /// Kalender-Abo (iCal) eines Benutzers für eine Geschichte: geheimer Link, Spielabende und festgelegte Termine
