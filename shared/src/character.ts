@@ -149,6 +149,8 @@ export const companionSchema = z.object({
     .prefault({}),
   attacks: z.array(beastAttackSchema).max(6).catch([]).default([]),
   notes: text(1000),
+  /** betritt jeden Kampf zusammen mit dem Charakter (eigene Figur und Initiative) */
+  fights: bool(),
 });
 
 /** Tiergestalt (Druide): eigene TP, KÖR/GES/KON und Angriffe der Gestalt; geistige Werte bleiben die des Charakters */

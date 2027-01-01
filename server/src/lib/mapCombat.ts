@@ -4,6 +4,7 @@ import type { StoryMap } from '@prisma/client';
 import { prisma } from './prisma';
 import { badRequest } from './errors';
 import { publishToStory } from './events';
+import { companionSize, isCompanionToken, withSheetValues } from './companions';
 import { updateExplored } from '../routes/maps';
 
 const parseTokens = (raw: string): MapToken[] => {
@@ -131,10 +132,13 @@ function placer(m: StoryMap, taken: Set<string>) {
   };
 }
 
+/** Begleiter zuletzt: ihr Platz richtet sich nach dem ihres Charakters */
+const companionsLast = <T extends { masterId: string | null }>(l: T[]) => [...l].sort((a, b) => Number(!!a.masterId) - Number(!!b.masterId));
+
 /** Alle Figuren eines Kampfs auf die Startplätze ihrer Seite stellen; ohne Plätze bleibt eine Seite, wo sie ist */
 export async function moveToStarts(encounterId: string) {
   await syncEncounterTokens(encounterId);
-  const e = await prisma.encounter.findUnique({ where: { id: encounterId }, include: { map: true, combatants: { orderBy: { createdAt: 'asc' }, select: { id: true, kind: true } } } });
+  const e = await prisma.encounter.findUnique({ where: { id: encounterId }, include: { map: true, combatants: { orderBy: { createdAt: 'asc' }, select: { id: true, kind: true, characterId: true, masterId: true } } } });
   const sides = new Set(e?.map ? startsOf(e.map).map((s) => s.side) : []);
   const spots = e?.map ? foeSpots(e.map) : new Map<string, { x: number; y: number }>();
   if (!e?.map || (!sides.size && !e.combatants.some((c) => spots.has(c.id)))) throw badRequest('no_starts', 'The map has no start places');
@@ -144,16 +148,20 @@ export async function moveToStarts(encounterId: string) {
   const taken = new Set<string>();
   for (const t of tokens) if (!side.has(t.combatantId ?? '')) occupy(g, t, taken);
   const place = placer(e.map, taken);
-  const at = new Map(e.combatants.flatMap((c) => {
+  const at = new Map<string, { x: number; y: number }>();
+  for (const c of companionsLast(e.combatants)) {
     const t = side.has(c.id) && tokens.find((x) => x.combatantId === c.id);
-    return t ? [[t.id, place(side.get(c.id)!, t.size, spots.get(c.id))] as const] : [];
-  }));
+    if (!t) continue;
+    // Begleiter stehen bei ihrem Charakter
+    const hero = c.masterId ? tokens.find((x) => x.characterId === c.masterId) : undefined;
+    at.set(t.id, place(side.get(c.id)!, t.size, hero ? { x: hero.x, y: hero.y, ...at.get(hero.id) } : spots.get(c.id)));
+  }
   await updateExplored(await prisma.storyMap.update({ where: { id: e.map.id }, data: { tokens: JSON.stringify(tokens.map((t) => ({ ...t, ...at.get(t.id) }))) } }));
   publishToStory(e.storyId, { type: 'maps', storyId: e.storyId });
 }
 
 /** Figur eines Teilnehmers, der den Kampf verlässt: Stand der Charakter schon vorher auf der Karte, bleibt er dort (eigens aufgestellte heißen „c“ + Teilnehmer) */
-const released = (t: MapToken): MapToken[] => (t.characterId && t.id !== `c${t.combatantId}` ? [{ ...t, combatantId: null }] : []);
+const released = (t: MapToken): MapToken[] => ((t.characterId || t.companion) && t.id !== `c${t.combatantId}` ? [{ ...t, combatantId: null }] : []);
 
 /** Figuren zu verborgenen bzw. aufgedeckten Teilnehmern passend aus- oder einblenden */
 export async function showTokens(encounterId: string, combatantIds: string[], visible: boolean) {
@@ -173,9 +181,10 @@ export async function showTokens(encounterId: string, combatantIds: string[], vi
 export async function syncEncounterTokens(encounterId: string) {
   const e = await prisma.encounter.findUnique({
     where: { id: encounterId },
-    include: { map: true, combatants: { include: { character: { select: { id: true, name: true, data: true } }, template: { select: { stats: true } } }, orderBy: { createdAt: 'asc' } } },
+    include: { map: true, combatants: { include: { character: { select: { id: true, name: true, data: true } }, template: { select: { stats: true } }, master: { select: { data: true } } }, orderBy: { createdAt: 'asc' } } },
   });
   if (!e?.map) return;
+  const combatants = companionsLast(e.combatants.map(withSheetValues));
   const g = gridOf(e.map);
   const tokens = parseTokens(e.map.tokens);
   // Figuren gelöschter Teilnehmer entfernen (freie Figuren und Teilnehmer anderer Kämpfe bleiben)
@@ -185,16 +194,16 @@ export async function syncEncounterTokens(encounterId: string) {
   // steht ein Charakter schon auf der Karte (erkundet, aus einem beendeten Kampf), kämpft er von dort aus weiter
   const busy = new Set((await prisma.combatant.findMany({ where: { id: { in: referenced }, encounter: { ended: false } }, select: { id: true } })).map((c) => c.id));
   const joined = new Set(kept.map((t) => t.combatantId));
-  for (const c of e.combatants) {
-    if (c.kind !== 'character' || !c.characterId || joined.has(c.id)) continue;
-    const n = kept.findIndex((t) => t.characterId === c.characterId && (!t.combatantId || !busy.has(t.combatantId)));
+  for (const c of combatants) {
+    if ((!c.characterId && !c.masterId) || joined.has(c.id)) continue;
+    const n = kept.findIndex((t) => (c.masterId ? isCompanionToken(t, c) : t.characterId === c.characterId) && (!t.combatantId || !busy.has(t.combatantId)));
     if (n >= 0) kept[n] = { ...kept[n], combatantId: c.id };
   }
   const taken = new Set<string>(), spots = foeSpots(e.map);
   for (const t of kept) occupy(g, t, taken);
   const place = placer(e.map, taken);
   const have = new Set(kept.map((t) => t.combatantId).filter(Boolean));
-  for (const c of e.combatants) {
+  for (const c of combatants) {
     if (have.has(c.id)) continue;
     let name = c.name;
     let size = 1;
@@ -211,8 +220,11 @@ export async function syncEncounterTokens(encounterId: string) {
         size = 1;
       }
     }
-    const pos = place(sideOf(c.kind), size, spots.get(c.id));
-    kept.push({ id: `c${c.id}`, ...pos, label: (name || '—').slice(0, 40), color: c.kind === 'character' ? 'blue' : c.kind === 'ally' ? 'green' : 'red', characterId: c.kind === 'character' ? c.characterId : null, visible: !c.hidden, size, combatantId: c.id, light: 0, darkvision: 0 });
+    if (c.masterId) size = companionSize(c.companion);
+    // Begleiter stehen neben ihrem Charakter
+    const hero = c.masterId ? kept.find((t) => t.characterId === c.masterId) : undefined;
+    const pos = place(sideOf(c.kind), size, hero ? { x: hero.x, y: hero.y } : spots.get(c.id));
+    kept.push({ id: `c${c.id}`, ...pos, label: (name || '—').slice(0, 40), color: c.kind === 'character' ? 'blue' : c.kind === 'ally' ? 'green' : 'red', characterId: c.kind === 'character' ? c.characterId : null, visible: !c.hidden, size, combatantId: c.id, light: 0, darkvision: 0, ...(c.masterId ? { companion: { characterId: c.masterId, rid: c.companionRid } } : {}) });
   }
   // automatischer Nebel: was die neuen Figuren sehen, ist gleich erkundet
   await updateExplored(await prisma.storyMap.update({ where: { id: e.map.id }, data: { tokens: JSON.stringify(kept) } }));
