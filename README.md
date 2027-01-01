@@ -193,14 +193,14 @@ kann weder herabgestuft noch gelöscht werden.
 
 Unter **Charakterbogen** legt jeder Benutzer beliebig viele Charaktere an (bis zu 50). 
 **Assistent für neue Charaktere** („Neuer Charakter (Assistent)“, daneben weiterhin „Leerer Bogen“): führt in
-neun Schritten zu einem fertig ausgefüllten Bogen der Stufe 1 – **Geschichte** (eigene Geschichten oder „Ohne
+neun Schritten (zehn bei Klassen, die schon auf Stufe 1 zaubern) zu einem fertig ausgefüllten Bogen der Stufe 1 – **Geschichte** (eigene Geschichten oder „Ohne
 Geschichte“; die aktive Geschichte ist vorausgewählt, der Charakter wird ihr direkt zugeordnet, und es gelten ihre
 Quellen und Sprachen – Sprachen des Volks, die es in der Geschichte nicht gibt, werden mit Hinweis weggelassen) → Name → **Volk** (mit Unterart) → **Klasse** (mit
 Unterklasse, wenn sie schon auf Stufe 1 gewählt wird, z. B. Klerikerdomäne) → **Hintergrund** (optional) →
 **Attributswerte** (Standardreihe 15/14/13/12/10/8, Punktekauf mit 27 Punkten oder Würfeln 4W6/eigene Werte;
 Erhöhung wahlweise nach Volk – Regeln 2014, inkl. „zwei weitere deiner Wahl“ – oder nach Hintergrund – Regeln
 2024, +2/+1 oder +1/+1/+1) → **Fertigkeiten, Sprachen, Werkzeuge** (Klassenwahl „Zwei aus …“, feste Fertigkeiten des
-Hintergrunds, Sprachen und Werkzeuge „deiner Wahl“ aus Wiki bzw. Gegenstands-Datenbank) → **Ausrüstung** →
+Hintergrunds, Sprachen und Werkzeuge „deiner Wahl“ aus Wiki bzw. Gegenstands-Datenbank) → **Zauber** (siehe „Zauber wählen“) → **Ausrüstung** →
 **Zusammenfassung**. Im Schritt **Ausrüstung** wird die Startausrüstung von Klasse und Hintergrund aus dem Wiki-Text
 erkannt: Auswahlen erscheinen als Optionen – in einer Zeile („(a) … oder (b) …“, „a) … oder b) …“, „A: … B: …“,
 „Rapier oder Kurzschwert“) oder untereinander („A) Rapier“ / „B) Kurzschwert“, auch als verschachtelte bzw.
@@ -233,6 +233,22 @@ Barbar 3), die **Attributswerterhöhung** (+2 / +1+1, max. 20) oder ein **Talent
 eine Attributswerterhöhung vorsieht (eine höhere Konstitution erhöht die TP rückwirkend), **Zauberplätze** nach den
 SRD-Tabellen (Voll-, Halbzauberer, Paktmagie), Übungsbonus und EP für die nächste Stufe. Neue Merkmale werden an „Klassenmerkmale“ angehängt, ein Talent an
 „Weitere Merkmale“.
+
+**Zauber wählen:** Assistent und Stufenaufstieg bieten die Zauber der Klasse aus der Zauberbibliothek an (in einer
+Geschichte nur aus deren Quellen), nach Grad sortiert, mit Suche und Beschreibung (ⓘ). Wählbar sind nur Grade, für die
+die Klasse auf ihrer Stufe Zauberplätze hat, und höchstens so viele Zauber, wie nach SRD erlaubt sind:
+
+- **Barde, Zauberer, Hexenmeister, Waldläufer:** bekannte Zauber. Beim Aufstieg lässt sich zusätzlich **ein** bekannter
+  Zauber austauschen. Barden ab Stufe 10 können „Auch Zauber anderer Klassen“ einblenden (Magische Geheimnisse).
+- **Kleriker, Druide, Paladin, Magieschmied:** vorbereitete Zauber (Attributsmodifikator + Stufe bzw. halbe Stufe). Steht
+  ein Zauber schon unvorbereitet im Bogen, wird er vorbereitet statt doppelt eingetragen.
+- **Magier:** sechs Zauber im Zauberbuch, je Stufe zwei weitere, und daraus die vorbereiteten.
+- **Eigene Klassen:** keine feste Anzahl, es gelten ihre Zauberlisten, Zauberplätze und Zaubertricks aus dem Wiki.
+
+Zaubertricks kommen nach der Klassentabelle hinzu. Beim Aufstieg zählt, was schon im Bogen steht (ohne Bonuszauber); wer
+früher weniger gewählt hat, kann es nachholen. Bei mehreren zauberwirkenden Klassen zählt nur der Zuwachs der
+aufsteigenden Klasse. Die Wahl ist freiwillig: Fehlende Zauber lassen sich später im Reiter „Zauber“ ergänzen, ebenso
+Bonuszauber und das Mystische Arkanum des Hexenmeisters.
 
 **Multiclassing:** Oben im Dialog wählst du, **welche Klasse aufsteigt** – eine vorhandene oder „Neue Klasse
 hinzunehmen“. „Klasse & Stufe“ enthält dann alle Klassen, z. B. „Kleriker (Domäne des Lebens) 4 / Magier 1“
@@ -692,7 +708,7 @@ Lore. Jede **Geschichte** (Kampagne) hat ihre eigene Tafel, sodass mehrere Grupp
   „Alle Quellen“ (Standard, keine Einschränkung) oder eine Auswahl der Quellen aus Verwaltung → Quellen plus
   **„Homebrew / ohne Quelle“** (eigene Zauber und Einträge ohne Quellenangabe). Die Auswahl wirkt in der
   Geschichten-Ansicht (Zauberliste, Zauberbuch, Wiki) sowie im Charakter-Assistenten, im Charakterbogen
-  (Zaubervorschläge) und im Stufenaufstieg (Unterklassen, Talente) von Charakteren dieser Geschichte.
+  (Zaubervorschläge) und im Stufenaufstieg (Unterklassen, Talente, Zauber) von Charakteren dieser Geschichte.
   Beim Ändern der Quellen werden die Einstellungen der Geschichte automatisch angepasst: Sprachen und Götter aus dem
   Wiki sowie Werkzeuge der Gegenstands-Datenbank eines abgewählten Buchs werden abgewählt, die eines neu gewählten
   Buchs angewählt (Hinweis mit der Anzahl). Eigene Einträge bleiben erhalten; einzelne Optionen lassen sich danach
@@ -776,6 +792,19 @@ Mit **„Einen Tag reisen“** vergeht ein Reisetag:
 - der **Kampagnenkalender** läuft einen Tag weiter.
 
 Spieler sehen öffentliche Reisen mit Fortschritt, Wetter und Vorräten. Der letzte Tag lässt sich zurücknehmen.
+
+**Weg auf der Karte:** Mit **„Weg auf Karte einzeichnen“** wählt der DM eine Karte (z. B. die Weltkarte) und zeichnet den Weg
+ein: Punkt für Punkt antippen oder mit gedrückter Taste bzw. dem Finger frei ziehen. Ein Tipp auf die Linie setzt einen Punkt
+dazwischen, Punkte lassen sich verschieben und entfernen. Die Strecke der Reise verteilt sich gleichmäßig auf den Weg.
+
+- Auf der Karte wandert die **Gruppe** (roter Kreis mit Fußspuren) mit jedem Reisetag ein Stück weiter, beim DM, bei den
+  Spielern und auf der **Tisch-Anzeige**. Zelte markieren die Nachtlager, die noch offene Strecke ist gestrichelt.
+- Ein Klick auf die Gruppe zeigt den Stand der Reise; der DM lässt dort auch gleich den nächsten Tag vergehen.
+- Ohne **„Spieler sehen auch den Weg, der noch vor ihnen liegt“** sehen Spieler nur das Zurückgelegte, kein Ziel.
+- Spieler sehen den Weg nur, wenn Karte und Reise für sie sichtbar sind. Der Weg liegt über dem Nebel; damit auch die Landschaft
+  zu sehen ist, bietet das Fenster an, den Nebel der Karte auszuschalten.
+- Es erscheint immer nur die laufende Reise. Im Kampf ist der Weg ausgeblendet.
+
 ### Kampagnenkalender
 
 Unter **Infotafel → Kalender** führt jede Geschichte ihr **Spielwelt-Datum** mit Uhrzeit („1. März 1492 NR, Freitag ·
@@ -2620,7 +2649,7 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `GET /api/calendar/stories/:storyId` · `PUT …/config` · `PUT …/date` · `GET …/rest` · `POST …/advance` · `POST …/events` · `PUT`/`DELETE /api/calendar/events/:id` | Mitglied (ändern: DM) | Kampagnenkalender: Monate/Wochentage `{ months: [{ name, days }], weekdays, yearSuffix }`, Datum `{ year, month, day, hour }`, Zeit vergehen `{ hours, rest?, characterIds? }` (mit `characterIds` füllt die lange Rast diese Bögen auf, Vorschau über `…/rest`), Ereignis `{ title, description?, year, month, day, yearly?, public?, kind? }` |
 | `GET /api/party/stories/:storyId` · `POST …/coins` · `POST …/split` · `POST …/items` · `PATCH`/`DELETE /api/party/items/:id` · `POST …/take` | Mitglied der Geschichte | Gruppenkasse: Münzen `{ delta: { pp, gp, ep, sp, cp }, characterId?, note? }` (positiv = einzahlen), aufteilen `{ characterIds }`, Gegenstand `{ name, qty, weight, note }` oder `{ characterId, index, qty }` (aus dem Bogen), nehmen `{ characterId, qty }` |
 | `GET`/`POST /api/shops/stories/:storyId` · `PATCH`/`DELETE /api/shops/:id` · `POST /api/shops/:id/items` · `PATCH`/`DELETE /api/shops/items/:id` · `POST /api/shops/items/:id/buy` · `POST /api/shops/:id/sell` | Mitglied (Verwalten: DM) | Läden: Laden `{ name, description, open, priceFactor, buyback }`, Waren `{ items: [{ name, priceCp, stock, weight, ref }] }`, kaufen `{ characterId, qty, payFrom: character \| party }`, verkaufen `{ characterId, index, qty }` |
-| `GET`/`POST /api/travel/stories/:storyId` · `PATCH`/`DELETE /api/travel/:id` · `POST`/`DELETE /api/travel/:id/day` | Mitglied (Verwalten: DM) | Reise-Modus: Reise `{ name, from, to, distance (km), pace, terrain, difficult, encounterChance, rations, showWeather, public }`, Reisetag `{ note? }` (Wetter, Begegnung, Rationen, Kalender), letzten Tag zurücknehmen |
+| `GET`/`POST /api/travel/stories/:storyId` · `PATCH`/`DELETE /api/travel/:id` · `POST`/`DELETE /api/travel/:id/day` | Mitglied (Verwalten: DM) | Reise-Modus: Reise `{ name, from, to, distance (km), pace, terrain, difficult, encounterChance, rations, showWeather, public, mapId?, route: [{ x, y }], routeAhead }`, Reisetag `{ note? }` (Wetter, Begegnung, Rationen, Kalender), letzten Tag zurücknehmen |
 | `GET`/`POST /api/handouts/stories/:storyId` · `GET /api/handouts/:id` · `POST …/show` · `DELETE /api/handouts/:id` | Mitglied (anlegen/zeigen/löschen: DM) | Handouts: `{ title, body?, imageUrl? (/api/dm-notes/images/…), recipientIds? }` – leere Empfängerliste = alle |
 | `GET`/`POST /api/letters/stories/:storyId` · `PUT`/`DELETE /api/letters/:id` · `POST /api/letters/:id/give` | DM | Briefe und Zettel: `{ title, body?, imageUrl?, kind?: letter\|note, sender?, stays?, note? }`; übergeben mit `{ characterIds, from? }` |
 | `GET /api/letters/:id` | DM; wer ihn im Inventar oder in der Gruppenkasse hat | Brief wieder öffnen |

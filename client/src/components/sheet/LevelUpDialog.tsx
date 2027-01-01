@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ArrowBigUpDash, Dices } from 'lucide-react';
-import { ABILITIES, MULTICLASS_PREREQS, MULTICLASS_PROFICIENCIES, classKey, formatClassLevels, meetsPrereq, multiclassSlots, parseClassLevels, sourceAllowed, abilityModifier, formatModifier, proficiencyBonusForLevel, type Ability, type MulticlassKey, type WikiEntryDto } from '@zauberbuch/shared';
+import { ABILITIES, clampSpellChoice, emptySpellChoice, hasSpellChoice, spellChoiceRules, MULTICLASS_PREREQS, MULTICLASS_PROFICIENCIES, classKey, formatClassLevels, meetsPrereq, multiclassSlots, parseClassLevels, sourceAllowed, abilityModifier, formatModifier, proficiencyBonusForLevel, type Ability, type MulticlassKey, type WikiEntryDto } from '@zauberbuch/shared';
 import { api } from '../../lib/api';
 import { errorMessage } from '../../lib/errors';
 import { Modal } from '../Modal';
 import { Alert, PageSpinner } from '../ui';
 import { Markdown } from '../Markdown';
+import { SpellPicker } from '../SpellPicker';
 import { spellClassOf, useSpellClass } from '../wiki/ClassSpells';
 import type { ClassEntry } from '../../lib/characterWizard';
 import { applyLevelUp, averageHp, conBonusFor, detectClass, hitDie, isAsi, nextHitDice, resolveCaster, xpForLevel } from '../../lib/levelUp';
@@ -30,7 +31,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
  */
 export function LevelUpDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { t } = useTranslation();
-  const { sheet, set, sources, milestone } = useSheet();
+  const { sheet, set, sources, milestone, storyId } = useSheet();
   const [wiki, setWiki] = useState<WikiEntryDto[] | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [hpMode, setHpMode] = useState<HpMode>('average');
@@ -45,6 +46,7 @@ export function LevelUpDialog({ open, onClose }: { open: boolean; onClose: () =>
   const [target, setTarget] = useState<number | 'new'>(0);
   const [newClassId, setNewClassId] = useState('');
   const [ignorePrereq, setIgnorePrereq] = useState(false);
+  const [spellPicks, setSpellPicks] = useState(emptySpellChoice);
 
   useEffect(() => {
     if (!open) return;
@@ -59,8 +61,11 @@ export function LevelUpDialog({ open, onClose }: { open: boolean; onClose: () =>
     setTarget(0);
     setNewClassId('');
     setIgnorePrereq(false);
+    setSpellPicks(emptySpellChoice());
     if (!wiki) api.wiki().then((r) => setWiki(r.entries), setError);
   }, [open, wiki]);
+  // andere Klasse, andere Zauberliste
+  useEffect(() => setSpellPicks(emptySpellChoice()), [target, newClassId]);
 
   const classes = useMemo(() => (wiki ?? []).filter((e): e is ClassEntry => e.kind === 'class'), [wiki]);
   // Talente und Unterklassen nur aus den Quellen der Geschichte des Bogens
@@ -137,6 +142,23 @@ export function LevelUpDialog({ open, onClose }: { open: boolean; onClose: () =>
   // Zauberwirken im Bogen ergänzen, wenn es noch fehlt (z. B. Paladin/Waldläufer, die erst ab Stufe 2 zaubern)
   const caster = casterInfo.ability && slotsAfter?.some((v) => v > 0) ? { className: sheet.spellcasting.className || cls?.name || '', ability: casterInfo.ability } : null;
   const casterAbilityNew = caster && sheet.spellcasting.ability === 'none' ? caster.ability : null;
+  // Zauber der aufsteigenden Klasse wählen: Anzahl nach ihrer neuen Klassenstufe und dem Attribut nach der Erhöhung
+  const severalCasters = partsAfter.filter((p) => casterOf(p).type).length > 1;
+  const castAbility = (!severalCasters && sheet.spellcasting.ability !== 'none' ? sheet.spellcasting.ability : null) ?? casterInfo.ability;
+  const spellRules = casterInfo.type
+    ? spellChoiceRules({
+        classKey: casterInfo.srdKey,
+        classLevel: k,
+        mod: castAbility ? abilityModifier(Math.min(20, sheet.abilities[castAbility] + (increase[castAbility] ?? 0))) : 0,
+        modBefore: castAbility ? abilityModifier(sheet.abilities[castAbility]) : 0,
+        slots: casterInfo.slots(k),
+        cantrips: casterInfo.cantrips(k),
+        cantripsBefore: classLevelBefore > 0 ? casterInfo.cantrips(classLevelBefore) : 0,
+        sheetSpells: sheet.spellcasting.spells,
+        severalCasters,
+      })
+    : null;
+  const spellChoice = spellRules && hasSpellChoice(spellRules) ? { rules: spellRules, choice: clampSpellChoice(spellRules, spellPicks) } : null;
   const xpNeeded = xpForLevel(n);
   // Klassentabelle der aufsteigenden Klasse: bekannte Zaubertricks und eigene Spalten (nur Hinweis)
   const tableChanges: [string, string, string][] = [];
@@ -170,6 +192,7 @@ export function LevelUpDialog({ open, onClose }: { open: boolean; onClose: () =>
       feat: asi && asiMode === 'feat' ? feat.trim() : null,
       slots: slotsAfter && slotChanges.length ? slotsAfter : null,
       caster,
+      spells: spellChoice,
       die,
       proficiencies: newProfs ? { armor: newProfs.armor, weapons: newProfs.weapons, notes: newProfs.extras.map((x) => t(`levelUp.mcExtra.${x}`)) } : null,
     });
@@ -401,6 +424,22 @@ export function LevelUpDialog({ open, onClose }: { open: boolean; onClose: () =>
               </div>
             )}
           </Section>
+
+          {spellChoice && (
+            <Section title={t('spellChoice.title')}>
+              <SpellPicker
+                key={`${target}-${newClassId}`}
+                rules={spellChoice.rules}
+                choice={spellChoice.choice}
+                onChange={setSpellPicks}
+                lists={casterInfo.lists}
+                wikiClassId={cls?.id}
+                storyId={storyId}
+                sheetSpells={sheet.spellcasting.spells}
+                otherClasses={spellChoice.rules.kind === 'free' || (casterInfo.srdKey === 'bard' && k >= 10)}
+              />
+            </Section>
+          )}
 
           <Section title={t('levelUp.other')}>
             <table className="w-full text-sm">

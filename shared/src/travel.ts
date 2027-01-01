@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { patchSchema } from './patch';
 import { TERRAINS, type EncounterSuggestion, type Terrain } from './randomEncounter';
 import type { WeatherKind } from './display';
+import { routeSchema, type RoutePoint } from './route';
 
 /**
  * Reise-Modus: Der DM legt eine Reise an (Strecke, Tempo, Gelände) und lässt Tag für Tag vergehen. Je Tag: Strecke
@@ -73,6 +74,11 @@ export const journeyInputSchema = z.object({
   showWeather: z.boolean().optional().default(false),
   /** Spieler sehen die Reise */
   public: z.boolean().optional().default(true),
+  /** Karte, auf der der Weg eingezeichnet ist */
+  mapId: z.string().max(40).nullable().optional().default(null),
+  route: routeSchema.optional().default([]),
+  /** Spieler sehen auf der Karte auch den Weg, der noch vor ihnen liegt */
+  routeAhead: z.boolean().optional().default(true),
 });
 export type JourneyInput = z.input<typeof journeyInputSchema>;
 export const journeyUpdateSchema = patchSchema(journeyInputSchema).extend({ active: z.boolean().optional() }).refine((v) => Object.values(v).some((x) => x !== undefined), { message: 'Nothing to update' });
@@ -110,6 +116,11 @@ export interface JourneyDto {
   showWeather: boolean;
   public: boolean;
   active: boolean;
+  /** Karte mit dem eingezeichneten Weg (Spieler: nur, wenn sie freigegeben ist) */
+  mapId: string | null;
+  /** eingezeichneter Weg – nur für den DM */
+  route: RoutePoint[];
+  routeAhead: boolean;
   days: JourneyDay[];
   createdAt: string;
 }
