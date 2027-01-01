@@ -137,12 +137,14 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, map
   const [monsters, setMonsters] = useState<MonsterTemplateDto[] | null>(null);
   const [monster, setMonster] = useState<string | null>(null);
   const [ambush, setAmbush] = useState(false);
+  // auch für die Bilder schon aufgestellter Monster
+  const hasFoes = !!plan.foes?.length;
   useEffect(() => {
-    if (tool !== 'place' || spot !== 'monster' || monsters) return;
+    if (((tool !== 'place' || spot !== 'monster') && !hasFoes) || monsters) return;
     let on = true;
     api.monsterTemplates(storyId).then((r) => on && (setMonsters(r.templates), setMonster((m) => m ?? r.templates[0]?.id ?? null)), (err) => on && (setMonsters([]), toast.error(errorMessage(t, err))));
     return () => void (on = false);
-  }, [storyId, tool, spot, monsters]);
+  }, [storyId, tool, spot, hasFoes, monsters]);
   /** offener Dialog einer (neuen) Falle, Notiz oder eines Briefs */
   const [trapEdit, setTrapEdit] = useState<MapTrap | null>(null);
   const [noteEdit, setNoteEdit] = useState<MapNote | null>(null);
@@ -1578,7 +1580,7 @@ export function MapBuilder({ storyId, initial, base, draftKey, name, indoor, map
               // nur Anzeige: getippt und gezogen wird auf der Zeichenfläche
               <div inert className={`pointer-events-none absolute ${tool === 'pick' || tool === 'mark' || tool === 'place' || tool === 'erase' ? '' : 'opacity-60'}`} style={{ left: view.x, top: view.y, width: plan.cols * view.k, height: plan.rows * view.k }}>
                 <StartsLayer map={{ ...planGrid(plan), starts: shown.starts ?? [] }} />
-                <FoesLayer used map={{ ...planGrid(plan), foes: shown.foes ?? [] }} />
+                <FoesLayer used faces={Object.fromEntries((monsters ?? []).flatMap((m) => (m.imageUrl ? [[m.id, m.imageUrl]] : [])))} map={{ ...planGrid(plan), foes: shown.foes ?? [] }} />
                 <TrapsLayer map={{ ...planGrid(plan), traps: shown.traps ?? [] }} editing onEdit={() => {}} />
                 <NotesLayer map={{ notes: shown.notes ?? [] }} editing onEdit={() => {}} />
                 <PlanLetters letters={shown.letters ?? []} about={(id) => post?.letters.find((l) => l.id === id)} />

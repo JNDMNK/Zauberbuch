@@ -62,6 +62,8 @@ export const mapTokenSchema = z.object({
   size: z.number().int().min(1).max(4).default(1),
   /** Teilnehmer eines verknüpften Kampfs */
   combatantId: z.string().min(1).max(64).nullable().default(null),
+  /** NPC aus dem Verzeichnis, dessen Bild die Figur trägt */
+  npcId: z.string().min(1).max(64).nullable().default(null),
   /** Lichtquelle: helles Licht in Metern (dämmriges reicht noch einmal so weit), 0 = keine */
   light: z.number().min(0).max(36).default(0),
   /** Dunkelsicht in Metern für freie Figuren (Charaktere: aus dem Bogen) */
@@ -323,7 +325,7 @@ export interface StoryMapDto {
   fogDetail: string;
   markers: MapMarker[];
   /** mine = gehört einem eigenen Charakter (darf bewegt werden) */
-  /** portraitUrl: Vorschaubild des Charakterbilds aus dem Bogen (falls vorhanden) */
+  /** portraitUrl: Vorschaubild aus Bogen, NPC-Verzeichnis oder Monster-Datenbank (falls vorhanden) */
   tokens: (MapToken & { mine: boolean; portraitUrl?: string })[];
   /** DMs: alle; Spieler: nur Türen im aufgedeckten Bereich */
   walls: MapWall[];
@@ -375,6 +377,8 @@ export interface StoryMapDto {
   starts: MapStart[];
   /** beim Bauen aufgestellte Monster – nur für den DM */
   foes: MapFoe[];
+  /** nur DM: Bilder der wartenden Monster (Vorlage → Adresse) */
+  foeFaces: Record<string, string>;
   /** Briefe und Zettel (Spieler: nur im aufgedeckten Bereich, ohne Überschrift) */
   letters: MapLetterDto[];
   /** verbundene Hebel (Spieler: nur solche, die sie umlegen dürfen, im aufgedeckten Bereich) */

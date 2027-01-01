@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'rea
 import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ChevronUp, Star, BookOpen, Eye, EyeOff, Handshake, Heart, Minus, Pencil, Plus, ScrollText, Shield, Skull, Swords, Tags, Trash2, UserRound, X , Brain, PawPrint, VenetianMask } from 'lucide-react';
+import { Face } from '../Face';
 import { DamageInput, checkDamage, type DamageState } from '../DamageInput';
 import { DamageValue } from '../DamageValue';
 import { CONDITIONS, MAX_ABILITIES, crToXp, type LimitedAbility, type CombatantDto, type CombatantUpdate, type Condition, type ConditionEntry, type HealthStatus } from '@zauberbuch/shared';
@@ -80,6 +81,7 @@ export function CombatantCard({ c, active, manage, onUpdate, onHp, onRemove, onO
       )}
       <div className="flex items-start gap-3">
         <InitiativeBadge value={c.initiative} manage={manage} onChange={(initiative) => onUpdate({ initiative })} />
+        {c.portraitUrl && <Face src={c.portraitUrl} className="h-12 w-12" />}
         <div className="min-w-0 flex-1">
           <h3 className="flex items-center gap-1.5 break-words font-display text-lg font-bold leading-tight">
             {isAlly ? (

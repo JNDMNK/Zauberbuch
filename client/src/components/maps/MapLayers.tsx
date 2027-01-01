@@ -383,7 +383,7 @@ export function StartsLayer({ map, className = '' }: { map: MapGrid & Pick<Story
 }
 
 /** Monster, die auf ihren Kampf warten (nur DM). Ohne onOpen reine Anzeige; used = auch die, die schon im Kampf waren */
-export function FoesLayer({ map, picked, used, onOpen, className = '' }: { map: MapGrid & Pick<StoryMapDto, 'foes'>; picked?: Set<string>; used?: boolean; onOpen?: (id: string) => void; className?: string }) {
+export function FoesLayer({ map, faces = {}, picked, used, onOpen, className = '' }: { map: MapGrid & Pick<StoryMapDto, 'foes'>; /** Vorlage → Bild */ faces?: Record<string, string>; picked?: Set<string>; used?: boolean; onOpen?: (id: string) => void; className?: string }) {
   const { t } = useTranslation();
   const g = gridOf(map);
   return (
@@ -400,8 +400,9 @@ export function FoesLayer({ map, picked, used, onOpen, className = '' }: { map: 
           style={{ left: `${f.x * 100}%`, top: `${f.y * 100}%`, width: `${g.cell * f.size * 88}%`, containerType: 'inline-size' }}
           data-testid="foe"
         >
-          <span className={`flex aspect-square w-full items-center justify-center rounded-full border-2 bg-red-900/75 font-bold text-white shadow ${f.hidden ? 'border-dashed' : ''} ${picked?.has(f.id) ? 'border-amber-300 ring-2 ring-amber-300' : 'border-red-200'}`} style={{ fontSize: '42cqw' }}>
-            {f.hidden ? <EyeOff className="h-1/2 w-1/2" /> : f.name.slice(0, 2).toUpperCase()}
+          <span className={`relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-full border-2 bg-red-900/75 font-bold text-white shadow ${f.hidden ? 'border-dashed' : ''} ${picked?.has(f.id) ? 'border-amber-300 ring-2 ring-amber-300' : 'border-red-200'}`} style={{ fontSize: '42cqw' }}>
+            {faces[f.templateId] && <img src={withWidth(faces[f.templateId], 480)} alt="" draggable={false} className={`absolute inset-0 h-full w-full object-cover ${f.hidden ? 'opacity-50' : ''}`} />}
+            {f.hidden ? <EyeOff className="relative h-1/2 w-1/2" /> : !faces[f.templateId] && f.name.slice(0, 2).toUpperCase()}
           </span>
           <span className="pointer-events-none absolute left-1/2 top-full z-10 hidden -translate-x-1/2 whitespace-nowrap rounded bg-black/70 px-1 text-[10px] font-semibold text-white sm:block">{f.name}</span>
         </button>

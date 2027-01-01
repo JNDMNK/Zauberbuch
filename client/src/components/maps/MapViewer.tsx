@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as
 import { useTranslation } from 'react-i18next';
 import { Bomb, Flag, VenetianMask, Mail, Package, StickyNote, Sun, BrickWall, Brush, CircleUser, DoorClosed, DoorOpen, Eraser, Fence, Grid3x3, Lock, Ruler, Eye, EyeOff, Hand, Hammer, MapPin, Minus, ScanEye, Plus, Presentation, Pencil, Radio, Signpost, Mountain, Flame, Pin, Users, Scan, Settings2, Shapes, Trash2, X } from 'lucide-react';
 import { useLiveEvent, useLiveEventRaw } from '../../hooks/useLiveEvents';
-import { foeGroups, derivePlan, isPlanPart, MAX_MAP_LETTERS, MAX_STARTS, START_SIDES, type StartSide, type MapLetter, MAP_COLORS, METERS_PER_CELL, gridDistance, cellAt, cellRect, cellIndexAt, findRooms, toCell, decodeFog, encodeFog, gridOf, snapToGrid, reachableCells, reliefOf, templateCells, templateOrigin, templatePath, tokenCells, tokenDistanceM, TEMPLATE_SHAPES, TEMPLATE_DEFAULT_SIZE, spellArea, spellRangeMeters, type TemplateShape, type MapGrid, type MapMarker, type MapToken, type MapWall, type MapBoardDto, type MapLeverDto, type MapLink, type MapTrap, type MapNote, type DisplaySettingsDto, type DisplayState, type Condition, type StoryMapDto } from '@zauberbuch/shared';
+import { foeGroups, derivePlan, isPlanPart, MAX_MAP_LETTERS, MAX_STARTS, START_SIDES, type StartSide, type MapLetter, MAP_COLORS, METERS_PER_CELL, gridDistance, cellAt, cellRect, cellIndexAt, findRooms, toCell, decodeFog, encodeFog, gridOf, snapToGrid, reachableCells, reliefOf, templateCells, templateOrigin, templatePath, tokenCells, tokenDistanceM, TEMPLATE_SHAPES, TEMPLATE_DEFAULT_SIZE, spellArea, spellRangeMeters, type TemplateShape, type MapGrid, type MapMarker, type NpcAttitude, type MapToken, type MapWall, type MapBoardDto, type MapLeverDto, type MapLink, type MapTrap, type MapNote, type DisplaySettingsDto, type DisplayState, type Condition, type StoryMapDto } from '@zauberbuch/shared';
 import { api } from '../../lib/api';
 import { errorMessage } from '../../lib/errors';
 import { useToast } from '../../context/ToastContext';
@@ -22,6 +22,7 @@ import { MoodLayer } from './MoodLayer';
 import { useStoredFlag } from '../../hooks/useStoredFlag';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { CONDITION_ICONS } from './conditionIcons';
+import { useStoryNpcs } from '../npcs/useStoryNpcs';
 import { LeversLayer, LightsLayer, LinkDialog, LinksLayer, NoteDialog, NotesLayer, PinDialog, PinsLayer, type PinDraft, SharedTemplates, FoesLayer, StartsLayer, TemplateShapes, TerrainOverlay, TrapDialog, TrapsLayer } from './MapLayers';
 import { ContainerDialog, ContainersLayer, newContainer, showContainer, useContainers, type EditContainer } from './Containers';
 import { LettersLayer } from '../letters/LettersLayer';
@@ -637,7 +638,7 @@ export function MapViewer({
     if (!manage) return;
     if (tool === 'token') {
       const { x, y } = relPos(e.clientX, e.clientY);
-      setTokenEdit({ id: `t${Date.now().toString(36)}`, ...snapToGrid(g, x, y, 1), label: '', color: 'blue', characterId: null, visible: true, size: 1, combatantId: null, light: 0, darkvision: 0 });
+      setTokenEdit({ id: `t${Date.now().toString(36)}`, ...snapToGrid(g, x, y, 1), label: '', color: 'blue', characterId: null, visible: true, size: 1, combatantId: null, npcId: null, light: 0, darkvision: 0 });
       return;
     }
     if (tool === 'reveal' || tool === 'hide') {
@@ -1369,7 +1370,7 @@ export function MapViewer({
           {!display && <ContainersLayer map={map} list={chests.list} manage={manage} active={tool === 'view' || tool === 'container'} editing={manage && tool === 'container'} onOpen={(c) => (manage ? setChestEdit(c) : showContainer(c.id))} onMoved={chests.reload} />}
           {/* im Kampf stehen dort schon die Figuren */}
           {manage && !display && !battle && <StartsLayer map={map} className={tool === 'start' ? '' : 'opacity-50'} />}
-          {foes && map.foes.length > 0 && <FoesLayer map={map} picked={foeGroup && new Set(foeGroup.foes.map((f) => f.id))} onOpen={tool === 'view' ? setFoeOpen : undefined} />}
+          {foes && map.foes.length > 0 && <FoesLayer map={map} faces={map.foeFaces} picked={foeGroup && new Set(foeGroup.foes.map((f) => f.id))} onOpen={tool === 'view' ? setFoeOpen : undefined} />}
           {foeGroup && foeBox && (
             <div className="pointer-events-none absolute z-[3] rounded border-2 border-dashed border-amber-300 bg-amber-300/15" style={{ left: `${foeBox.x * 100}%`, top: `${foeBox.y * 100}%`, width: `${foeBox.w * 100}%`, height: `${foeBox.h * 100}%` }}>
               <MapPopover beside label={foeGroup.title || t(foeGroup.room === null ? 'maps.foe.here' : 'maps.foe.inRoom')} gap={8} className="w-72" onClose={() => setFoeOpen(null)}>
@@ -1462,7 +1463,7 @@ export function MapViewer({
       {letterEdit && (manage ? storyId && <PlaceLetterDialog storyId={storyId} mark={letterEdit} onClose={() => setLetterEdit(null)} onSave={(letterId) => saveLetters(upsert(map.letters as MapLetter[], { ...letterEdit, letterId }))} onRemove={() => saveLetters(map.letters.filter((x) => x.id !== letterEdit.id))} /> : <MapLetterDialog mapId={map.id} markId={letterEdit.id} onClose={() => setLetterEdit(null)} />)}
       {linkEdit && <LinkDialog map={map} maps={maps} link={linkEdit} onClose={() => setLinkEdit(null)} onSave={(l, back) => void saveLink(l, back)} onDelete={() => (void save({ links: stripLinks(map.links).filter((x) => x.id !== linkEdit.id) }), setLinkEdit(null))} />}
       {marker && <MarkerDialog marker={marker} onClose={() => setMarker(null)} onSave={saveMarker} />}
-      {tokenEdit && <TokenDialog token={tokenEdit} isNew={!map.tokens.some((x) => x.id === tokenEdit.id)} characters={characters} onClose={() => setTokenEdit(null)} onSave={saveToken} onDelete={() => removeToken(tokenEdit.id)} />}
+      {tokenEdit && <TokenDialog token={tokenEdit} isNew={!map.tokens.some((x) => x.id === tokenEdit.id)} characters={characters} storyId={storyId} onClose={() => setTokenEdit(null)} onSave={saveToken} onDelete={() => removeToken(tokenEdit.id)} />}
     </div>
   );
 }
@@ -1517,9 +1518,13 @@ export function FogOverlay({ map }: { map: StoryMapDto }) {
   );
 }
 
-function TokenDialog({ token, isNew, characters, onClose, onSave, onDelete }: { token: MapToken; isNew: boolean; characters: { id: string; name: string }[]; onClose: () => void; onSave: (t: MapToken) => void; onDelete: () => void }) {
+/** Farbe der Figur nach Haltung des NPCs */
+const NPC_COLORS: Record<NpcAttitude, MapToken['color']> = { friendly: 'green', hostile: 'red', neutral: 'amber', unknown: 'amber' };
+
+function TokenDialog({ token, isNew, characters, storyId, onClose, onSave, onDelete }: { token: MapToken; isNew: boolean; characters: { id: string; name: string }[]; storyId?: string; onClose: () => void; onSave: (t: MapToken) => void; onDelete: () => void }) {
   const { t } = useTranslation();
   const [tk, setTk] = useState(token);
+  const npcs = useStoryNpcs(storyId);
   return (
     <Modal open onClose={onClose} title={t(isNew ? 'maps.tokenNew' : 'maps.tokenEdit')} size="max-w-md">
       <form
@@ -1533,20 +1538,33 @@ function TokenDialog({ token, isNew, characters, onClose, onSave, onDelete }: { 
           <span className="label">{t('maps.tokenCharacter')}</span>
           <select
             className="input"
-            value={tk.characterId ?? ''}
+            value={tk.characterId ? `c:${tk.characterId}` : tk.npcId ? `n:${tk.npcId}` : ''}
             onChange={(e) => {
-              const c = characters.find((x) => x.id === e.target.value);
-              setTk({ ...tk, characterId: c?.id ?? null, label: c ? c.name.slice(0, 40) : tk.label, color: c ? 'blue' : tk.color });
+              const c = characters.find((x) => `c:${x.id}` === e.target.value), n = npcs.find((x) => `n:${x.id}` === e.target.value);
+              setTk({ ...tk, characterId: c?.id ?? null, npcId: n?.id ?? null, label: (c ?? n)?.name.slice(0, 40) || tk.label, color: c ? 'blue' : n ? NPC_COLORS[n.attitude] : tk.color });
             }}
           >
             <option value="">{t('maps.tokenFree')}</option>
-            {characters.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name || '—'}
-              </option>
-            ))}
+            {characters.length > 0 && (
+              <optgroup label={t('maps.tokenCharacters')}>
+                {characters.map((c) => (
+                  <option key={c.id} value={`c:${c.id}`}>
+                    {c.name || '—'}
+                  </option>
+                ))}
+              </optgroup>
+            )}
+            {npcs.length > 0 && (
+              <optgroup label={t('maps.tokenNpcs')}>
+                {npcs.map((n) => (
+                  <option key={n.id} value={`n:${n.id}`}>
+                    {n.name}
+                  </option>
+                ))}
+              </optgroup>
+            )}
           </select>
-          <span className="mt-1 block text-xs text-parchment-700 dark:text-parchment-400">{t('maps.tokenCharacterHint')}</span>
+          <span className="mt-1 block text-xs text-parchment-700 dark:text-parchment-400">{t(tk.npcId ? 'maps.tokenNpcHint' : 'maps.tokenCharacterHint')}</span>
         </label>
         <input className="input" value={tk.label} maxLength={40} autoFocus onChange={(e) => setTk({ ...tk, label: e.target.value })} placeholder={t('maps.tokenLabelPlaceholder')} aria-label={t('maps.label')} />
         <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t('maps.color')}>

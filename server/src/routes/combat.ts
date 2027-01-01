@@ -76,6 +76,7 @@ import { recordDiceStat } from './dice';
 import { encounterMapChanged } from '../lib/ambience';
 import { foesOf, freeFoes, moveToStarts, removeEncounterTokens, showTokens, syncEncounterTokens } from '../lib/mapCombat';
 import { currentGameNight, presentIds } from '../lib/gameNight';
+import { withCombatFaces } from '../lib/faces';
 import { prisma } from '../lib/prisma';
 import { validate } from '../lib/validate';
 import { badRequest, forbidden, notFound, conflict } from '../lib/errors';
@@ -435,12 +436,15 @@ function toEncounterDto(req: Request, e: EncounterFull): EncounterDto {
   };
 }
 
+const withFaces = (e: EncounterFull, list: CombatantDto[], prefix: string) => withCombatFaces(list, new Map(e.combatants.flatMap((c) => (c.characterId ? [[c.id, c.characterId] as const] : []))), e.storyId, prefix);
+
 /** Kampf für die Tisch-Anzeige: Sicht eines unbeteiligten Spielers (keine DM-Werte, keine Bogen-Links) */
-export async function displayEncounterDto(id: string, storyId: string): Promise<EncounterDto | null> {
+export async function displayEncounterDto(id: string, storyId: string, base: string): Promise<EncounterDto | null> {
   const e = await prisma.encounter.findFirst({ where: { id, storyId }, include: fullInclude });
   if (!e) return null;
   const viewer = { user: { id: '', role: 'user' } } as unknown as Request;
-  return { ...toEncounterDto(viewer, e), canManage: false };
+  const dto = toEncounterDto(viewer, e);
+  return { ...dto, combatants: await withFaces(e, dto.combatants, base), canManage: false };
 }
 
 /** Geschichten, deren Kämpfe der Benutzer sehen darf */
@@ -465,7 +469,8 @@ async function sendEncounter(req: Request, res: import('express').Response, id: 
 }
 /** für den DM mit der letzten Aktion zum Rückgängigmachen */
 async function withUndoInfo(req: Request, e: EncounterFull): Promise<EncounterDto> {
-  return { ...toEncounterDto(req, e), undo: isDm(req) ? await undoDto(e.id) : null };
+  const dto = toEncounterDto(req, e);
+  return { ...dto, combatants: await withFaces(e, dto.combatants, '/api/maps'), undo: isDm(req) ? await undoDto(e.id) : null };
 }
 
 const safeJson = (raw: string): unknown => {
@@ -1033,6 +1038,7 @@ combatRouter.post('/encounters/:id/monsters', async (req, res) => {
     });
     templateId = tpl.id;
   }
+  const npcId = input.npcId && (await prisma.storyNpc.count({ where: { id: input.npcId, storyId: e.storyId, ownerId: null } })) ? input.npcId : null;
   // Initiative: fest vorgegeben, je Monster gewürfelt oder einmal für die Gruppe
   const rolls: InitiativeRoll[] = [];
   const groupRoll = rollD20();
@@ -1064,6 +1070,7 @@ combatRouter.post('/encounters/:id/monsters', async (req, res) => {
         damageDice: input.damageDice,
         damageType: input.damageType,
         templateId,
+        npcId,
       })),
     });
     await logJoin(e.id, e.round, names.map((name) => ({ name, hidden: input.hidden })), rolls.map((r) => ({ ...r, hidden: input.hidden })));

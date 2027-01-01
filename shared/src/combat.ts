@@ -157,6 +157,8 @@ export const addMonsterSchema = z.object({
   damageType: z.enum(DAMAGE_TYPES).optional().nullable().default(null),
   /** Vorlage aus der DM-Datenbank (Werteblock im Kampf öffnen) */
   templateId: z.string().min(1).max(64).nullable().optional().default(null),
+  /** NPC aus dem Verzeichnis der Geschichte: sein Bild kommt auf die Figur */
+  npcId: z.string().min(1).max(64).nullable().optional().default(null),
   /** Zusätzlich als Vorlage in der DM-Datenbank speichern */
   saveAsTemplate: z.boolean().optional().default(false),
 }).superRefine((v, ctx) => {
@@ -326,6 +328,8 @@ export interface CombatantDto {
   abilities: LimitedAbility[];
   /** Taktik-Notiz (nur DM, sonst null) */
   tactics?: string | null;
+  /** Bild aus Bogen, NPC-Verzeichnis oder Monster-Datenbank */
+  portraitUrl?: string;
 }
 
 export interface EncounterSummaryDto {

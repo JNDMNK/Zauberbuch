@@ -1,5 +1,19 @@
 [
   {
+    "version": "2.25.0",
+    "date": "2027-01-01",
+    "de": [
+      "Monster bekommen in der Monster-Datenbank ein Bild, Figuren auf der Karte tragen es",
+      "Figuren und Kampfteilnehmer lassen sich mit einem NPC verknüpfen und zeigen dann sein Bild",
+      "Bilder von Charakteren, Monstern und NPCs auch in der Kampfliste und auf dem Fernseher"
+    ],
+    "en": [
+      "Monsters can have a picture in the monster database, shown on their map tokens",
+      "Tokens and combatants can be linked to an NPC and then show that NPC's picture",
+      "Pictures of characters, monsters and NPCs also in the combat list and on the TV"
+    ]
+  },
+  {
     "version": "2.24.1",
     "date": "2026-12-28",
     "de": [

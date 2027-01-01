@@ -1202,7 +1202,10 @@
       "name": "Name der Fähigkeit",
       "limit": "Wie oft",
       "remove": "{{name}} entfernen"
-    }
+    },
+    "npc": "NPC aus dem Verzeichnis",
+    "npcNone": "– keiner –",
+    "npcHint": "Name und Bild kommen vom NPC, die Werte trägst du ein oder nimmst sie aus der Datenbank."
   },
   "notifications": {
     "title": "Benachrichtigungen",
@@ -1364,7 +1367,12 @@
       "sourcePlaceholder": "z. B. Monsterhandbuch"
     },
     "playerDatabase": "Spieler-Datenbank",
-    "damage": "Schaden"
+    "damage": "Schaden",
+    "image": "Bild des Monsters",
+    "imageChoose": "Bild auswählen",
+    "imageChange": "Anderes Bild",
+    "imageRemove": "Bild entfernen",
+    "imageHint": "Erscheint auf der Figur, in der Kampfliste und auf dem Fernseher. Spieler sehen es, sobald sie dem Monster begegnen."
   },
   "storyView": {
     "title": "Ansicht",
@@ -2994,7 +3002,7 @@
     "token": "Figur",
     "tokenNew": "Neue Figur",
     "tokenEdit": "Figur bearbeiten",
-    "tokenCharacter": "Charakter",
+    "tokenCharacter": "Wer ist das?",
     "tokenFree": "Freie Figur (Monster, NPC …)",
     "tokenCharacterHint": "Figuren von Charakteren darf deren Spieler selbst bewegen.",
     "tokenLabelPlaceholder": "Name, z. B. „Ork 1“",
@@ -4370,7 +4378,10 @@
       "again": "Wieder aufstellen",
       "search": "Monster suchen"
     },
-    "doorHintLocked": "Klick zeigt das Schloss"
+    "doorHintLocked": "Klick zeigt das Schloss",
+    "tokenCharacters": "Charaktere",
+    "tokenNpcs": "NPCs",
+    "tokenNpcHint": "Die Figur trägt das Bild aus dem NPC-Verzeichnis. Spieler sehen es, sobald sie die Figur sehen, auch wenn der NPC noch nicht freigegeben ist."
   },
   "recap": {
     "button": "Sitzungsbericht",

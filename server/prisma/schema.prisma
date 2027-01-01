@@ -468,6 +468,8 @@ model Combatant {
    */
   templateId      String?
   template        MonsterTemplate? @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  /// NPC aus dem Verzeichnis der Geschichte, dessen Bild die Figur trägt (gelöscht = kein Bild)
+  npcId           String?
   createdAt       DateTime         @default(now())
 
   @@index([encounterId])
@@ -533,8 +535,18 @@ model MonsterTemplate {
   updatedAt   DateTime @updatedAt
 
   combatants Combatant[]
+  image      MonsterImage?
 
   @@index([name])
+}
+
+/// Bild eines Monsters (Data-URL), eigene Tabelle, damit Listen es nicht mitladen
+model MonsterImage {
+  templateId String          @id
+  template   MonsterTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  data       String
+  /// Kennung des Inhalts für die Bildadresse
+  hash       String
 }
 
 /**

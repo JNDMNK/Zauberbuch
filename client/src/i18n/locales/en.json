@@ -1202,7 +1202,10 @@
       "name": "Ability name",
       "limit": "How often",
       "remove": "Remove {{name}}"
-    }
+    },
+    "npc": "NPC from the directory",
+    "npcNone": "– none –",
+    "npcHint": "Name and picture come from the NPC; enter the stats yourself or take them from the database."
   },
   "notifications": {
     "title": "Notifications",
@@ -1364,7 +1367,12 @@
       "sourcePlaceholder": "e.g. Monster Manual"
     },
     "playerDatabase": "Player database",
-    "damage": "Damage"
+    "damage": "Damage",
+    "image": "Monster picture",
+    "imageChoose": "Choose picture",
+    "imageChange": "Change picture",
+    "imageRemove": "Remove picture",
+    "imageHint": "Shown on the token, in the combat list and on the TV. Players see it once they meet the monster."
   },
   "storyView": {
     "title": "View",
@@ -2994,7 +3002,7 @@
     "token": "Token",
     "tokenNew": "New token",
     "tokenEdit": "Edit token",
-    "tokenCharacter": "Character",
+    "tokenCharacter": "Who is this?",
     "tokenFree": "Free token (monster, NPC …)",
     "tokenCharacterHint": "Players may move the tokens of their own characters.",
     "tokenLabelPlaceholder": "Name, e.g. “Orc 1”",
@@ -4370,7 +4378,10 @@
       "again": "Put back",
       "search": "Search monsters"
     },
-    "doorHintLocked": "Click shows the lock"
+    "doorHintLocked": "Click shows the lock",
+    "tokenCharacters": "Characters",
+    "tokenNpcs": "NPCs",
+    "tokenNpcHint": "The token wears the picture from the NPC directory. Players see it as soon as they see the token, even if the NPC has not been revealed yet."
   },
   "recap": {
     "button": "Session recap",

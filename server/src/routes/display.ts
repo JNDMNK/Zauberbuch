@@ -11,7 +11,8 @@ import { conflict, forbidden, notFound } from '../lib/errors';
 import { requireAuth } from '../middleware/auth';
 import { storyRole } from '../lib/stories';
 import { addDisplayClient, closeDisplayClients, displayCount, publishToDisplays, publishToStory } from '../lib/events';
-import { displayMapDto, displayMapImage, displayMapLight, lettersForDisplay, portraitThumb } from './maps';
+import { displayMapDto, displayMapImage, displayMapLight, lettersForDisplay } from './maps';
+import { faceThumb, npcOnShownMap, portraitThumb, sendFace } from '../lib/faces';
 import { displayEncounterDto } from './combat';
 import { requestedWidth } from '../lib/imageSizes';
 import { sendSound } from './sounds';
@@ -164,7 +165,7 @@ displayRouter.get('/t/:token', async (req, res) => {
     const snd = await prisma.storySound.findFirst({ where: { id: out.ambience.soundId, storyId: story.id }, select: { id: true, name: true } });
     if (snd) Object.assign(out.ambience, { soundUrl: `${base}/sounds/${snd.id}`, soundName: snd.name });
   }
-  if (state.kind === 'combat') out.encounter = await displayEncounterDto(state.id, story.id);
+  if (state.kind === 'combat') out.encounter = await displayEncounterDto(state.id, story.id, base);
   const mapId = await shownMapId(story.id, state);
   if (mapId) {
     const m = await prisma.storyMap.findFirst({ where: { id: mapId, storyId: story.id } });
@@ -223,18 +224,32 @@ displayRouter.get('/t/:token/maps/:mapId/light', async (req, res) => {
   res.send(img);
 });
 
-/** Charakterbild einer Figur auf der gerade gezeigten Karte */
+/** Bilder von Charakteren, Monstern und NPCs, die die Anzeige gerade zeigt (Karte oder Kampf) */
 displayRouter.get('/t/:token/portraits/:characterId', async (req, res) => {
   const story = await byToken(req);
+  const state = stateOf(story), cid = String(req.params.characterId);
+  const mapId = await shownMapId(story.id, state);
+  const shown =
+    (!!mapId && (await prisma.storyMap.count({ where: { id: mapId, storyId: story.id, tokens: { contains: `"characterId":"${cid}"` } } })) > 0) ||
+    (state.kind === 'combat' && (await prisma.combatant.count({ where: { characterId: cid, character: { storyId: story.id }, encounterId: state.id, encounter: { storyId: story.id } } })) > 0);
+  if (!shown) throw notFound();
+  sendFace(res, await portraitThumb(cid));
+});
+displayRouter.get('/t/:token/faces/combatant/:id', async (req, res) => {
+  const story = await byToken(req);
+  const state = stateOf(story), id = String(req.params.id);
+  const c = await prisma.combatant.findFirst({ where: { id, hidden: false, encounter: { storyId: story.id } }, select: { encounterId: true } });
+  const mapId = c && (await shownMapId(story.id, state));
+  const shown = !!c && ((state.kind === 'combat' && c.encounterId === state.id) || (!!mapId && (await prisma.storyMap.count({ where: { id: mapId, storyId: story.id, tokens: { contains: `"combatantId":"${id}"` } } })) > 0));
+  if (!shown) throw notFound();
+  sendFace(res, await faceThumb(story.id, 'combatant', id));
+});
+displayRouter.get('/t/:token/faces/npc/:id', async (req, res) => {
+  const story = await byToken(req);
+  const id = String(req.params.id);
   const mapId = await shownMapId(story.id, stateOf(story));
-  const m = mapId ? await prisma.storyMap.findFirst({ where: { id: mapId, storyId: story.id }, select: { tokens: true } }) : null;
-  const cid = String(req.params.characterId);
-  if (!m || !m.tokens.includes(`"characterId":"${cid}"`)) throw notFound();
-  const buf = await portraitThumb(cid);
-  if (!buf) throw notFound();
-  res.setHeader('Content-Type', 'image/webp');
-  res.setHeader('Cache-Control', 'private, max-age=31536000, immutable');
-  res.send(buf);
+  if (!mapId || !(await npcOnShownMap(story.id, id, mapId))) throw notFound();
+  sendFace(res, await faceThumb(story.id, 'npc', id));
 });
 
 async function sendStoryImage(res: import('express').Response, storyId: string, imageId: string | null | undefined) {

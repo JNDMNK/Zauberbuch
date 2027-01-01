@@ -4,6 +4,7 @@ import { SourceNameBadge } from '../sources/SourceFields';
 import { MONSTER_ABILITIES, abilityModifier, challengeInfo, type DamageType, type MonsterFeature, type MonsterStats } from '@zauberbuch/shared';
 import { Markdown } from '../Markdown';
 import { DamageValue } from '../DamageValue';
+import { withWidth } from '../../lib/imageSize';
 import { markRolls } from '../../lib/monsterRolls';
 
 export interface StatBlockEntry {
@@ -15,6 +16,7 @@ export interface StatBlockEntry {
   damageDice: string | null;
   damageType: DamageType | null;
   stats: MonsterStats;
+  imageUrl?: string | null;
 }
 
 const signed = (n: number) => (n >= 0 ? `+${n}` : `−${Math.abs(n)}`);
@@ -89,6 +91,7 @@ export function StatBlock({ entry, onRoll }: { entry: StatBlockEntry; onRoll?: S
       <article className="rounded-md border-y-4 border-[#c9ad6a] bg-[#fbf3dc] p-4 text-[15px] text-ink shadow-inner dark:border-[#6b5a33] dark:bg-[#26211b] dark:text-parchment-100 sm:p-5">
         <div className={`grid gap-x-8 ${hasRight ? 'lg:grid-cols-2' : ''}`}>
           <div>
+            {entry.imageUrl && <img src={withWidth(entry.imageUrl, 480)} alt="" className="float-right mb-2 ml-3 max-h-44 max-w-[45%] rounded object-contain" />}
             <h3 className="font-display text-3xl font-bold leading-tight text-[#7a200d] dark:text-[#f0a08c]">{entry.name}</h3>
             {subtitle(s) && <p className="italic">{subtitle(s)}</p>}
             <Rule />

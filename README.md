@@ -1195,7 +1195,7 @@ plus gleich weit dämmriges). Sie zählen bei Dunkelheit für die Sicht der Grup
 auch im gelben Schein, den der DM sieht; durch Fenster, offene Türen, niedrige Mauern, Ruinen, Zäune, Gitter und
 Energiewände fällt es hindurch.
 
-**Charakterbild auf der Figur:** Hat ein Charakter im Bogen ein Bild (Hintergrund → Charakterbild), zeigt seine Figur
+**Bilder auf den Figuren:** Monster und NPCs siehe [Bilder für Monster und NPCs](#bilder-für-monster-und-npcs). Hat ein Charakter im Bogen ein Bild (Hintergrund → Charakterbild), zeigt seine Figur
 auf der Karte dieses Bild als rundes Vorschaubild statt des Namenskürzels – auch auf der Tisch-Anzeige. Rahmen und
 Markierungen (am Zug, Ziel, eigene Figur, Zustandsbalken) bleiben; besiegte Figuren zeigen weiter den Totenkopf.
 
@@ -1946,6 +1946,21 @@ Der bisherige Angriff mit Schaden bleibt als „Kurzangriff für den Kampf“ er
   „10-15“, wenn die Gruppe nur schätzen kann); angezeigt wird, wer einen
   Eintrag angelegt und zuletzt geändert hat. Die Dungeon Master der Geschichte können sie **nur lesen**.
 
+### Bilder für Monster und NPCs
+
+In der DM-Monster-Datenbank bekommt jedes Monster mit **„Bild auswählen“** ein Bild (JPG, PNG, WebP, GIF; im Browser
+verkleinert). Alle Figuren und Kampfteilnehmer aus diesem Eintrag tragen es, auch in schon laufenden Kämpfen: auf der Karte,
+in der Initiative-Leiste, in der Kampfliste und auf der Tisch-Anzeige. Auch beim Bauen aufgestellte Monster zeigen es dem DM.
+Der Werteblock zeigt das ganze Bild, „Als Vorlage kopieren“ nimmt es mit.
+
+**NPCs** bringen ihr Bild aus dem [NPC-Verzeichnis](#npc-verzeichnis) mit: beim Aufstellen einer Figur unter **„Wer ist das?“**
+oder im Kampf beim Hinzufügen von Monstern und Verbündeten unter **„NPC aus dem Verzeichnis“** auswählen. Das Bild des NPCs geht
+dem des Werteblocks vor. Ändert sich das Bild im Verzeichnis, ändert es sich auf der Figur.
+
+Spieler bekommen ein Bild erst zu sehen, wenn sie der Figur oder dem Gegner begegnen; verborgene Gegner und Figuren bleiben es.
+Die Datenbank und das Verzeichnis selbst öffnet das nicht für sie. In [Begegnungsvorlagen](#gruppenwurf-und-eigene-würfe) bleibt das
+Monsterbild erhalten, die Verknüpfung mit einem NPC nicht.
+
 ### Werteblock einfügen
 
 Beim Anlegen oder Bearbeiten eines Eintrags der DM-Monster-Datenbank steht ganz oben **„Werteblock einfügen“**: den Text
@@ -2532,6 +2547,7 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `POST /api/combat/encounters/:id/xp` | DM/Admin | EP verteilen `{ awards: [{ characterId, xp }], end? }` |
 | `PATCH /api/combat/combatants/:id` · `POST …/hp` · `DELETE …` | DM/Admin | Initiative, Zustände (`conditions`: Namen oder `{ condition, rounds?, note? }`), Monster-/NPC-Werte; `{ delta }` Schaden/Heilung. Antworten von `…/hp` und `…/turn` enthalten `notices` (abgelaufene Zustände, Konzentrationswurf) |
 | `GET`/`POST /api/bestiary/dm?storyId=` · `GET`/`PUT`/`DELETE /api/bestiary/dm/:id?storyId=` | DM der angegebenen Geschichte | DM-Datenbank (Vorlagen) |
+| `GET /api/bestiary/images/:templateId?w=` | DM | Bild eines Monsters; gesetzt über `image` (Data-URL, `null` = entfernen, fehlt = bleibt) oder `imageFrom` (Kopie) beim Speichern |
 | `GET`/`POST /api/bestiary/stories/:storyId` · `PUT`/`DELETE /api/bestiary/entries/:id` | Mitspieler (DM/Admin nur `GET`) | Spieler-Datenbank je Geschichte |
 | `GET /api/combat/encounters/:id/candidates` | DM der Geschichte | Charakterbögen für „Spieler hinzufügen“ |
 | `GET/POST /api/characters/:id/notes` · `PUT/DELETE …/notes/:noteId` | Besitzer/Mitbearbeiter (DM: freigegebene lesen) | Persönliche Notizen |
@@ -2551,7 +2567,8 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON. Bis auf `/api/health`, `/a
 | `GET /api/dm-notes/images/:id?w=` · `GET /api/maps/:id/image?w=` · `GET /api/display/t/:token/maps/:id/image?w=` | wie das Bild | verkleinerte Fassung (Breitenstufen 480/960/1600/2560, WebP); kleinere Bilder kommen unverändert |
 | `GET /api/maps/:id/light` · `GET /api/display/t/:token/maps/:id/light` | wie das Bild | Lichtstimmung als kleines PNG (12 Punkte je Feld), das der Browser über die Karte multipliziert; für Spieler nur dort, wo sie gerade hinsehen |
 | `GET /api/display/t/:token` · `…/events` · `…/maps/:id/image` · `…/handouts/:id/image` · `…/letters/:id/image` · `…/scene/:imageId` · `…/portraits/:characterId` | ohne Anmeldung (Link) | Inhalt der Tisch-Anzeige (Karte mit Gruppen-Sicht, Kampf wie für Spieler, Handout), Live-Signale (SSE) und Bilder – nur des gerade gezeigten Inhalts |
-| `GET /api/maps/portraits/:characterId` | Mitglied der Geschichte des Charakters | Charakterbild als Vorschaubild (WebP, 160 px) für Figuren; Figuren im Karten-DTO tragen dafür `portraitUrl` |
+| `GET /api/maps/faces/combatant/:id` · `GET /api/maps/faces/npc/:id` · `GET /api/display/t/:token/faces/…` | Mitglied, sobald Gegner oder Figur für es sichtbar ist (Link: nur was der Fernseher gerade zeigt) | Bild eines Kampfteilnehmers oder NPCs als Vorschaubild (WebP, 320 px); Adressen stehen als `portraitUrl` an Figuren und Kampfteilnehmern |
+| `GET /api/maps/portraits/:characterId` | Mitglied der Geschichte des Charakters | Charakterbild als Vorschaubild (WebP, 320 px) für Figuren; Figuren im Karten-DTO tragen dafür `portraitUrl` |
 | `GET`/`POST /api/quests/stories/:storyId` · `PUT`/`DELETE /api/quests/:id` · `POST /api/quests/:id/offer` · `…/withdraw` · `…/reveal` · `…/respond` · `POST /api/quests/stories/:storyId/boards` · `PUT`/`DELETE /api/quests/boards/:id` | Mitglied (Antworten: Spieler mit Angebot; sonst DM) | Quests mit Entwurf, Brett (`boardId`), Angebot `{ characterId?, until? }` (an alle bzw. geheim an einen Charakter, Frist als Spielwelt-Datum), Antwort `{ accept, reason? }`; Bretter `{ name, description, open }` – beim Öffnen kommen ignorierte Zettel zurück. Live-Ereignisse `quest_offer`/`quest_board` öffnen das Angebot bzw. Brett bei den Spielern; `POST /api/quests/:id/reward` `{ loot?, xp: [{ characterId, xp }] }` (DM) verteilt die Belohnung und schließt ab |
 | `GET /api/search?q=…&locale=de\|en` | angemeldet | Schnellsuche (ab 2 Zeichen): `{ hits: [{ kind: spell\|character\|story\|npc\|map\|quest\|wiki, id, title, subtitle, link }] }`, je Bereich bis zu 6 Treffer, nur Sichtbares |
 | `GET /api/setup` · `PUT /api/setup` | Admin | Status des Einrichtungs-Assistenten (`done`, `initialPassword`, `users`, `stories`, `mail`, `autoBackup`, `remoteBackup`) bzw. `{ done }` setzen |

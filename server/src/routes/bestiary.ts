@@ -13,7 +13,9 @@ import { prisma } from '../lib/prisma';
 import { validate } from '../lib/validate';
 import { forbidden, notFound } from '../lib/errors';
 import { requireAuth } from '../middleware/auth';
-import { storyRole } from '../lib/stories';
+import { dmStoryIds, storyRole } from '../lib/stories';
+import { requestedWidth, sizedImage } from '../lib/imageSizes';
+import { hashOf, monsterImageUrl } from '../lib/faces';
 
 /**
  * Monster-Datenbanken.
@@ -45,7 +47,16 @@ function common(e: WithRefs<MonsterTemplate | BestiaryEntry>) {
     updatedAt: e.updatedAt.toISOString(),
   };
 }
-const toTemplateDto = (t: WithRefs<MonsterTemplate>): MonsterTemplateDto => ({ ...common(t), hp: t.hp });
+const tplInclude = { ...include, image: { select: { hash: true } } } satisfies Prisma.MonsterTemplateInclude;
+const toTemplateDto = (t: WithRefs<MonsterTemplate> & { image: { hash: string } | null }): MonsterTemplateDto => ({ ...common(t), hp: t.hp, imageUrl: t.image ? monsterImageUrl(t.id, t.image.hash) : null });
+
+/** Bild setzen, entfernen (null) oder lassen (undefined) */
+async function saveImage(templateId: string, image: string | null | undefined) {
+  if (image === null) await prisma.monsterImage.deleteMany({ where: { templateId } });
+  if (!image) return;
+  const row = { data: image, hash: hashOf(image) };
+  await prisma.monsterImage.upsert({ where: { templateId }, create: { templateId, ...row }, update: row });
+}
 const toEntryDto = (e: WithRefs<BestiaryEntry>): BestiaryEntryDto => ({ ...common(e), hp: e.hp, storyId: e.storyId });
 
 /** Werteblock aus der Datenbank lesen (fehlerhaftes JSON → leerer Block) */
@@ -65,18 +76,20 @@ const search = (q: unknown): Prisma.StringFilter | undefined => (typeof q === 's
 
 bestiaryRouter.get('/dm', requireStoryDm, async (req, res) => {
   const name = search(req.query.q);
-  const list = await prisma.monsterTemplate.findMany({ where: name ? { name } : {}, include, orderBy: { name: 'asc' } });
+  const list = await prisma.monsterTemplate.findMany({ where: name ? { name } : {}, include: tplInclude, orderBy: { name: 'asc' } });
   res.json({ templates: list.map(toTemplateDto) });
 });
 
 bestiaryRouter.post('/dm', requireStoryDm, async (req, res) => {
-  const input = validate(monsterTemplateSchema, req.body);
-  const t = await prisma.monsterTemplate.create({ data: { ...dbData(input), createdById: req.user!.id, updatedById: req.user!.id }, include });
-  res.status(201).json({ template: toTemplateDto(t) });
+  const { image, imageFrom, ...input } = validate(monsterTemplateSchema, req.body);
+  const copied = image === undefined && imageFrom ? (await prisma.monsterImage.findUnique({ where: { templateId: imageFrom } }))?.data : image;
+  const { id } = await prisma.monsterTemplate.create({ data: { ...dbData(input), createdById: req.user!.id, updatedById: req.user!.id } });
+  await saveImage(id, copied);
+  res.status(201).json({ template: toTemplateDto(await prisma.monsterTemplate.findUniqueOrThrow({ where: { id }, include: tplInclude })) });
 });
 
 bestiaryRouter.get('/dm/:id', requireStoryDm, async (req, res) => {
-  const t = await prisma.monsterTemplate.findUnique({ where: { id: String(req.params.id) }, include });
+  const t = await prisma.monsterTemplate.findUnique({ where: { id: String(req.params.id) }, include: tplInclude });
   if (!t) throw notFound();
   res.json({ template: toTemplateDto(t) });
 });
@@ -84,8 +97,9 @@ bestiaryRouter.get('/dm/:id', requireStoryDm, async (req, res) => {
 bestiaryRouter.put('/dm/:id', requireStoryDm, async (req, res) => {
   const id = String(req.params.id);
   if (!(await prisma.monsterTemplate.findUnique({ where: { id } }))) throw notFound();
-  const input = validate(monsterTemplateSchema, req.body);
-  const t = await prisma.monsterTemplate.update({ where: { id }, data: { ...dbData(input), updatedById: req.user!.id }, include });
+  const { image, imageFrom: _from, ...input } = validate(monsterTemplateSchema, req.body);
+  await saveImage(id, image);
+  const t = await prisma.monsterTemplate.update({ where: { id }, data: { ...dbData(input), updatedById: req.user!.id }, include: tplInclude });
   res.json({ template: toTemplateDto(t) });
 });
 
@@ -94,6 +108,21 @@ bestiaryRouter.delete('/dm/:id', requireStoryDm, async (req, res) => {
   if (!(await prisma.monsterTemplate.findUnique({ where: { id } }))) throw notFound();
   await prisma.monsterTemplate.delete({ where: { id } });
   res.status(204).end();
+});
+
+/** Bild eines Monsters: nur für Dungeon Master, Spieler bekommen es über Figur und Kampf */
+bestiaryRouter.get('/images/:templateId', async (req, res) => {
+  const templateId = String(req.params.templateId);
+  if (!(await dmStoryIds(req.user!)).length) throw notFound();
+  const meta = await prisma.monsterImage.findUnique({ where: { templateId }, select: { hash: true } });
+  const out = meta && (await sizedImage(`m:${meta.hash}`, requestedWidth(req.query.w), async () => {
+    const m = (await prisma.monsterImage.findUnique({ where: { templateId } }))?.data.match(/^data:(image\/(?:png|jpeg|webp));base64,(.+)$/);
+    return m ? { type: m[1], data: Buffer.from(m[2], 'base64') } : null;
+  }));
+  if (!out) throw notFound();
+  res.setHeader('Content-Type', out.type);
+  res.setHeader('Cache-Control', 'private, max-age=31536000, immutable');
+  res.send(out.data);
 });
 
 // ---------------------------------------------------------------- Spieler-Datenbank je Geschichte

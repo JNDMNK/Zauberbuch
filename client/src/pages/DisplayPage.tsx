@@ -1,3 +1,4 @@
+import { Face } from '../components/Face';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -307,6 +308,7 @@ function InitiativeList({ list, activeId, large }: { list: CombatantDto[]; activ
           <li key={c.id} className={`rounded-lg border-2 px-3 py-2 ${active ? 'border-red-500 bg-red-900/40 shadow-[0_0_24px_rgba(239,68,68,0.45)]' : 'border-white/10 bg-white/5'} ${down ? 'opacity-50' : ''}`} aria-current={active ? 'true' : undefined}>
             <div className="flex items-center gap-3">
               <span className="w-8 text-center font-bold tabular-nums text-parchment-300">{c.initiative ?? '–'}</span>
+              {c.portraitUrl && <Face src={c.portraitUrl} className={large ? 'h-14 w-14' : 'h-10 w-10'} />}
               <span className={`min-w-0 flex-1 truncate font-semibold ${c.kind === 'character' ? 'text-sky-300' : c.kind === 'ally' ? 'text-emerald-300' : 'text-red-300'}`}>{c.name}</span>
               {down && <Skull className="h-5 w-5" aria-label={t('combat.status.down')} />}
             </div>

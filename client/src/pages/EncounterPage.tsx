@@ -51,6 +51,7 @@ import { MapViewer, type TokenCombatInfo } from '../components/maps/MapViewer';
 import { HazardBox } from '../components/maps/HazardBox';
 import { ClockStrip } from '../components/clocks/ClockStrip';
 import { useCombatNotices } from '../components/combat/useCombatNotices';
+import { useStoryNpcs } from '../components/npcs/useStoryNpcs';
 import { StatBlock } from '../components/bestiary/StatBlock';
 import { DamageInput, checkDamage, type DamageState } from '../components/DamageInput';
 
@@ -1128,6 +1129,8 @@ function AddMonsterDialog({ open, encId, storyId, allied = false, onClose, onDon
   const [templates, setTemplates] = useState<MonsterTemplateDto[] | null>(null);
   const [filter, setFilter] = useState('');
   const [templateId, setTemplateId] = useState<string | null>(null);
+  const npcs = useStoryNpcs(storyId, open);
+  const [npcId, setNpcId] = useState('');
   const [name, setName] = useState('');
   const [count, setCount] = useState('1');
   const [ac, setAc] = useState('');
@@ -1147,6 +1150,7 @@ function AddMonsterDialog({ open, encId, storyId, allied = false, onClose, onDon
     if (!open) return;
     setFilter('');
     setTemplateId(null);
+    setNpcId('');
     setName('');
     setCount('1');
     setAc('');
@@ -1171,7 +1175,8 @@ function AddMonsterDialog({ open, encId, storyId, allied = false, onClose, onDon
 
   const applyTemplate = (tpl: MonsterTemplateDto) => {
     setTemplateId(tpl.id);
-    setName(tpl.name);
+    // ein gewählter NPC behält seinen Namen, die Werte kommen aus der Vorlage
+    if (!npcId) setName(tpl.name);
     setAc(tpl.ac === null ? '' : String(tpl.ac));
     setHp(String(tpl.hp));
     setIniBonus(String(monsterInitiativeBonus(tpl.stats)));
@@ -1205,6 +1210,7 @@ function AddMonsterDialog({ open, encId, storyId, allied = false, onClose, onDon
         damageDice: dmg.value?.dice ?? null,
         damageType: dmg.value?.type ?? null,
         templateId,
+        npcId: npcId || null,
         saveAsTemplate: save && !templateId,
       });
       if (save && !templateId) toast.success(t('bestiary.savedAsTemplate'));
@@ -1268,6 +1274,31 @@ function AddMonsterDialog({ open, encId, storyId, allied = false, onClose, onDon
           )}
         </section>
 
+        {npcs.length > 0 && (
+          <div>
+            <label htmlFor="m-npc" className="label">
+              {t('combat.npc')} <span className="font-normal text-parchment-700 dark:text-parchment-400">({t('board.optional')})</span>
+            </label>
+            <select
+              id="m-npc"
+              className="input"
+              value={npcId}
+              onChange={(e) => {
+                const n = npcs.find((x) => x.id === e.target.value);
+                setNpcId(n?.id ?? '');
+                if (n) setName(n.name.slice(0, 80));
+              }}
+            >
+              <option value="">{t('combat.npcNone')}</option>
+              {npcs.map((n) => (
+                <option key={n.id} value={n.id}>
+                  {n.name}
+                </option>
+              ))}
+            </select>
+            <p className="mt-1 text-xs text-parchment-700 dark:text-parchment-400">{t('combat.npcHint')}</p>
+          </div>
+        )}
         <div>
           <label htmlFor="m-name" className="label">
             {t('combat.monsterName')}

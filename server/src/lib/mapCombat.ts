@@ -212,7 +212,7 @@ export async function syncEncounterTokens(encounterId: string) {
       }
     }
     const pos = place(sideOf(c.kind), size, spots.get(c.id));
-    kept.push({ id: `c${c.id}`, ...pos, label: (name || '—').slice(0, 40), color: c.kind === 'character' ? 'blue' : c.kind === 'ally' ? 'green' : 'red', characterId: c.kind === 'character' ? c.characterId : null, visible: !c.hidden, size, combatantId: c.id, light: 0, darkvision: 0 });
+    kept.push({ id: `c${c.id}`, ...pos, label: (name || '—').slice(0, 40), color: c.kind === 'character' ? 'blue' : c.kind === 'ally' ? 'green' : 'red', characterId: c.kind === 'character' ? c.characterId : null, visible: !c.hidden, size, combatantId: c.id, npcId: null, light: 0, darkvision: 0 });
   }
   // automatischer Nebel: was die neuen Figuren sehen, ist gleich erkundet
   await updateExplored(await prisma.storyMap.update({ where: { id: e.map.id }, data: { tokens: JSON.stringify(kept) } }));

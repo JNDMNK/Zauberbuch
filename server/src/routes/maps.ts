@@ -21,6 +21,7 @@ import { damageCharacter, hazardOnMove, hazardTarget, hazardsOf, takeHazard } fr
 import { withUndo } from '../lib/combatUndo';
 import { applyHp, setHidden } from './combat';
 import { syncContainers } from '../lib/containers';
+import { faceThumb, npcOnShownMap, portraitThumb, sendFace, withTokenFaces } from '../lib/faces';
 import { randomBytes } from 'node:crypto';
 import { lightImage, remember, roofOverlay, type ClosedRoof } from '../lib/mapMood';
 import { DEFAULT_TV_VIEW, tvViewSchema, type TvView, buildingsOf, glowOf, glowRadius, natureOf, roofedCells, roofedRooms, roughFloor, toCell, type MapGlow, type Roofed } from '@zauberbuch/shared';
@@ -420,48 +421,6 @@ async function dtoFor(req: Request, m: StoryMap, dm: boolean, own?: Set<string>)
   return await toDto(m, false, mine, await visibilityOf(m, mine), req.user!.id);
 }
 
-// ---------------------------------------------------------------- Charakterbilder auf den Figuren
-
-/** Bild-Kennung (Hash) je Charakter mit Bild im Bogen */
-async function portraitHashes(ids: string[]): Promise<Map<string, string>> {
-  const out = new Map<string, string>();
-  if (!ids.length) return out;
-  const chars = await prisma.character.findMany({ where: { id: { in: ids }, data: { contains: '"portrait":"data:image/' } }, select: { id: true, data: true } });
-  for (const c of chars) {
-    const p = portraitOf(c.data);
-    if (p) out.set(c.id, createHash('sha1').update(p).digest('hex').slice(0, 12));
-  }
-  return out;
-}
-const portraitOf = (raw: string): string | null => {
-  const p = (safeParse(raw) as { portrait?: unknown }).portrait;
-  return typeof p === 'string' && /^data:image\/(png|jpeg|webp);base64,/.test(p) ? p : null;
-};
-
-/** Figuren mit Bild-Adresse versehen (prefix: /api/maps oder der Pfad der Tisch-Anzeige) */
-export async function withPortraits(dto: StoryMapDto, prefix: string): Promise<StoryMapDto> {
-  const hashes = await portraitHashes([...new Set(dto.tokens.map((t) => t.characterId).filter((x): x is string => !!x))]);
-  if (!hashes.size) return dto;
-  return { ...dto, tokens: dto.tokens.map((t) => (t.characterId && hashes.has(t.characterId) ? { ...t, portraitUrl: `${prefix}/portraits/${t.characterId}?v=${hashes.get(t.characterId)}` } : t)) };
-}
-
-const thumbs = new Map<string, Buffer>();
-/** Rundes Vorschaubild (WebP, 160 px) des Charakterbilds */
-export async function portraitThumb(characterId: string): Promise<Buffer | null> {
-  const c = await prisma.character.findUnique({ where: { id: characterId }, select: { data: true } });
-  const p = c ? portraitOf(c.data) : null;
-  if (!p) return null;
-  const key = `${characterId}:${createHash('sha1').update(p).digest('hex')}`;
-  let buf = thumbs.get(key);
-  if (!buf) {
-    buf = await sharp(Buffer.from(p.slice(p.indexOf(',') + 1), 'base64')).resize(160, 160, { fit: 'cover', position: 'attention' }).webp({ quality: 80 }).toBuffer();
-    for (const k of thumbs.keys()) if (k.startsWith(`${characterId}:`)) thumbs.delete(k);
-    thumbs.set(key, buf);
-    while (thumbs.size > 200) thumbs.delete(thumbs.keys().next().value!);
-  }
-  return buf;
-}
-
 /** Namen der Zielkarten für Übergänge (Spieler: nur Übergänge zu freigegebenen Karten) */
 async function withLinkNames(dto: StoryMapDto, storyId: string, dm: boolean): Promise<StoryMapDto> {
   if (!dto.links.length) return dto;
@@ -484,7 +443,7 @@ async function withLetterTitles(dto: StoryMapDto, storyId: string, dm: boolean):
   return { ...dto, letters: dto.letters.filter((l) => byId.has(l.letterId)).map((l) => ({ ...l, kind: byId.get(l.letterId)!.kind as LetterKind, ...(dm ? { title: byId.get(l.letterId)!.title } : { letterId: '' }) })) };
 }
 
-const toDto = async (m: StoryMap, dm: boolean, own: Set<string> = new Set(), vis: Sight | null = null, userId = '') => withLetterTitles(await withBoardNames(await withLinkNames(await withPortraits(baseDto(m, dm, own, vis, userId), '/api/maps'), m.storyId, dm), m.storyId), m.storyId, dm);
+const toDto = async (m: StoryMap, dm: boolean, own: Set<string> = new Set(), vis: Sight | null = null, userId = '') => withLetterTitles(await withBoardNames(await withLinkNames(await withTokenFaces(baseDto(m, dm, own, vis, userId), m.storyId, '/api/maps'), m.storyId, dm), m.storyId), m.storyId, dm);
 
 const baseDto = (m: StoryMap, dm: boolean, own: Set<string> = new Set(), vis: Sight | null = null, userId = ''): StoryMapDto => {
   const covered = dm ? new Set<number>() : coveredBy(closedRoofs(m, vis), vis);
@@ -530,6 +489,7 @@ const baseDto = (m: StoryMap, dm: boolean, own: Set<string> = new Set(), vis: Si
   letters: mapLetters(outside, dm),
   starts: dm ? startsOf(m) : [],
   foes: dm ? foesOf(m) : [],
+  foeFaces: {},
   levers: dm ? leversOf(m) : playerLevers(outside),
   boards: boardsOf(outside, dm),
   hazards: dm ? hazardsOf(m).filter((h) => tokensOf(m).some((t) => t.id === h.tokenId)) : [],
@@ -559,11 +519,21 @@ mapsRouter.get('/stories/:storyId', async (req, res) => {
 mapsRouter.get('/portraits/:characterId', async (req, res) => {
   const c = await prisma.character.findUnique({ where: { id: String(req.params.characterId) }, select: { storyId: true } });
   if (!c?.storyId || !(await storyRole(req.user!, c.storyId))) throw notFound();
-  const buf = await portraitThumb(String(req.params.characterId));
-  if (!buf) throw notFound();
-  res.setHeader('Content-Type', 'image/webp');
-  res.setHeader('Cache-Control', 'private, max-age=31536000, immutable');
-  res.send(buf);
+  sendFace(res, await portraitThumb(String(req.params.characterId)));
+});
+
+/** Bild eines Monsters oder NPCs: Spieler nur, wenn sie ihm schon begegnet sind */
+mapsRouter.get('/faces/combatant/:id', async (req, res) => {
+  const c = await prisma.combatant.findUnique({ where: { id: String(req.params.id) }, select: { id: true, hidden: true, encounter: { select: { storyId: true } } } });
+  const role = c && (await storyRole(req.user!, c.encounter.storyId));
+  if (!role || (role !== 'dm' && c.hidden)) throw notFound();
+  sendFace(res, await faceThumb(c.encounter.storyId, 'combatant', c.id));
+});
+mapsRouter.get('/faces/npc/:id', async (req, res) => {
+  const n = await prisma.storyNpc.findFirst({ where: { id: String(req.params.id), ownerId: null }, select: { id: true, storyId: true, revealed: true } });
+  const role = n && (await storyRole(req.user!, n.storyId));
+  if (!role || (role !== 'dm' && !n.revealed && !(await npcOnShownMap(n.storyId, n.id)))) throw notFound();
+  sendFace(res, await faceThumb(n.storyId, 'npc', n.id));
 });
 
 mapsRouter.post('/stories/:storyId', async (req, res) => {
@@ -974,7 +944,7 @@ async function playerImage(m: StoryMap, vis: Sight | null): Promise<{ type: stri
 /** Karte für die Tisch-Anzeige: wie für Spieler, Sicht aller Spielerfiguren; Bild über den Anzeige-Link */
 export async function displayMapDto(m: StoryMap, base: string): Promise<StoryMapDto> {
   const vis = m.autoFog && m.fogEnabled ? await visibilityOf(m, 'party') : null;
-  const dto = await withLetterTitles(await withLinkNames(await withPortraits(baseDto(m, false, new Set(), vis), base), m.storyId, false), m.storyId, false);
+  const dto = await withLetterTitles(await withLinkNames(await withTokenFaces(baseDto(m, false, new Set(), vis), m.storyId, base), m.storyId, false), m.storyId, false);
   return { ...dto, tvView: tvViewOf(m), boards: [], lightUrl: dto.lightUrl && `${base}/maps/${m.id}/light${dto.lightUrl.slice(dto.lightUrl.indexOf('?'))}`, imageUrl: `${base}/maps/${m.id}/image${dto.imageUrl.slice(dto.imageUrl.indexOf('?'))}` };
 }
 
