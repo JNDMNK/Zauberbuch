@@ -1542,7 +1542,7 @@
     "drink": "Trinken",
     "drinkName": "Trinken: {{name}}",
     "title": "{{name}} trinken",
-    "hint": "Die App würfelt die Heilung, trägt sie ein und nimmt den Trank aus dem Bogen.",
+    "hint": "Bleibt das Feld leer, würfelt die App die Heilung. Sie trägt sie ein und nimmt den Trank aus dem Bogen.",
     "hpForm": "Trefferpunkte der Gestalt ({{form}})",
     "full": "Die Trefferpunkte sind schon voll.",
     "dead": "Nach drei gescheiterten Todesrettungswürfen hilft kein Heiltrank mehr.",
@@ -2443,7 +2443,8 @@
       "arcaneRecovery": "Arkane Erholung"
     },
     "hitDiceLeftMixed": "Verbleibende Trefferwürfel: {{current}} von {{total}} ({{list}})",
-    "perDieMixed": "Je Würfel: Ergebnis {{mod}} (KON) – wähle, welche Würfelart du ausgibst."
+    "perDieMixed": "Je Würfel: Ergebnis {{mod}} (KON) – wähle, welche Würfelart du ausgibst.",
+    "ownHint": "Selbst gewürfelt? Augenzahl ohne Konstitutionsmodifikator eintragen."
   },
   "polls": {
     "tab": "Termine",
@@ -2839,7 +2840,9 @@
     "applyHalf": "halb (−{{amount}})",
     "applyHalfHint": "Halber Schaden, z. B. bei Resistenz",
     "pickTarget": "Ziel wählen (Figur auf der Karte oder Pfeiltasten), um den Schaden anzuwenden",
-    "applied": "−{{amount}} auf {{name}} angewendet"
+    "applied": "−{{amount}} auf {{name}} angewendet",
+    "own": "Monster selbst würfeln",
+    "ownHint": "An: Beim Klick auf Angriff oder Schaden trägst du dein Würfelergebnis ein, statt die App würfeln zu lassen."
   },
   "versions": {
     "title": "Versionen",
@@ -4810,7 +4813,8 @@
     "damageOnly": "Nur Schaden",
     "again": "Nochmal",
     "crit": "Kritischer Treffer – Schadenswürfel verdoppelt!",
-    "fumble": "Natürliche 1 – daneben."
+    "fumble": "Natürliche 1 – daneben.",
+    "ownHint": "Ergebnisse mit allen Boni, bei einem kritischen Treffer samt Zusatzwürfeln. Nicht getroffen: Schaden leer lassen."
   },
   "loot": {
     "button": "Beute",
@@ -5073,7 +5077,7 @@
     "who": "Wer würfelt?",
     "hint": "Monster würfeln sofort (Bonus aus dem Werteblock), Spieler bekommen die Aufforderung.",
     "preselect": "",
-    "preselectHint": "Vorausgewählt: alle in den geteilten Schablonen der Karte. Monster würfeln sofort, Spieler bekommen die Aufforderung.",
+    "preselectHint": "Vorausgewählt: alle in den geteilten Schablonen der Karte.",
     "send": "Anfordern",
     "heading": "Rettungswurf auf {{ability}}, SG {{dc}}",
     "roll": "Würfeln",
@@ -5095,7 +5099,9 @@
     "halfShort": "Erfolg: {{n}}",
     "autoBadge": "wird automatisch angewendet",
     "templateHits": "Schablone trifft: {{names}} → Rettungswurf + Schaden",
-    "templateHint": "Rettungswurf für alle in der geteilten Schablone anfordern und Schaden direkt mitgeben"
+    "templateHint": "Rettungswurf für alle in der geteilten Schablone anfordern und Schaden direkt mitgeben",
+    "ownMonsters": "Auch für Monster selbst würfeln",
+    "hintOwn": "Spieler bekommen die Aufforderung, die Würfe der Monster trägst du selbst ein."
   },
   "factions": {
     "tab": "Fraktionen",
@@ -5264,7 +5270,12 @@
     "own": "Wert",
     "ownLabel": "Selbst gewürfelt? Gesamtergebnis eintragen",
     "enter": "Eintragen",
-    "manual": "selbst gewürfelt"
+    "manual": "selbst gewürfelt",
+    "ownAttack": "Selbst gewürfelt? Angriff (Gesamtergebnis)",
+    "ownDamage": "Selbst gewürfelt? Schaden (Gesamtergebnis)",
+    "ownHealing": "Selbst gewürfelt? Heilung (Gesamtergebnis)",
+    "ownCharges": "Selbst gewürfelt? Ladungen für {{name}} ({{dice}})",
+    "ownDie": "Selbst gewürfelt? Augenzahl des W{{die}} eintragen, ohne Bonus"
   },
   "initiativeRequest": {
     "button_one": "Initiative von {{count}} Spieler anfordern",
@@ -5987,7 +5998,8 @@
       "remove": "Weg von der Karte nehmen",
       "party": "Die Gruppe",
       "encounter": "Begegnung: {{names}}. Unter „Reisen“ als Kampf anlegen."
-    }
+    },
+    "ownEncounter": "Begegnung selbst gewürfelt (W100)"
   },
   "calendarFeed": {
     "button": "Kalender abonnieren",

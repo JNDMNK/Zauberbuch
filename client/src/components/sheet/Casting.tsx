@@ -10,6 +10,7 @@ import { useToast } from '../../context/ToastContext';
 import { Modal } from '../Modal';
 import { useSheet } from './SheetContext';
 import { effectTime } from '../../lib/effectTime';
+import { OwnField, ownOk, parseOwn } from '../rolls/OwnRoll';
 
 export type RollMode = 'normal' | 'advantage' | 'disadvantage';
 export interface RollOut {
@@ -29,10 +30,10 @@ function die(sides: number) {
   return (buf[0] % sides) + 1;
 }
 
-/** Würfeln: in einer Geschichte auf dem Server (gemeinsamer Würfelverlauf), sonst im Browser */
-export async function roll(storyId: string | null, pool: Record<string, number>, modifier: number, mode: RollMode, label: string, characterName: string): Promise<RollOut> {
+/** Würfeln: in einer Geschichte auf dem Server (gemeinsamer Würfelverlauf), sonst im Browser; `own` = selbst gewürfeltes Gesamtergebnis */
+export async function roll(storyId: string | null, pool: Record<string, number>, modifier: number, mode: RollMode, label: string, characterName: string, own?: number): Promise<RollOut> {
   if (storyId) {
-    const r = (await api.serverRoll(storyId, { pool: pool as Record<'4' | '6' | '8' | '10' | '12' | '20' | '100', number>, modifier, mode, label, characterName, visibility: 'public' })).roll;
+    const r = (await api.serverRoll(storyId, { pool: pool as Record<'4' | '6' | '8' | '10' | '12' | '20' | '100', number>, modifier, mode, label, characterName, visibility: 'public', ...(own !== undefined && { own }) })).roll;
     return { label, expression: r.expression, total: r.total, dice: r.dice, modifier: r.modifier };
   }
   const dice: RollOut['dice'] = [];
@@ -48,6 +49,7 @@ export async function roll(storyId: string | null, pool: Record<string, number>,
     }
   }
   const expression = Object.entries(pool).map(([s, n]) => `${n}d${s}`).join(' + ') + (modifier ? (modifier > 0 ? ` + ${modifier}` : ` − ${Math.abs(modifier)}`) : '');
+  if (own !== undefined) return { label, expression, total: own, dice: [], modifier };
   return { label, expression, total: dice.reduce((n, d) => n + d.value, 0) + modifier, dice, modifier };
 }
 
@@ -87,6 +89,10 @@ export function CastDialog({ spell, info, onClose, onDone }: { spell: SheetSpell
   const [rollDamage, setRollDamage] = useState<boolean | null>(null);
   const doDamage = rollDamage ?? attackKind !== null;
   const [mode, setMode] = useState<RollMode>('normal');
+  // selbst gewürfelte Gesamtergebnisse; leer = die App würfelt
+  const [ownAttack, setOwnAttack] = useState('');
+  const [ownDamage, setOwnDamage] = useState('');
+  const ownValid = ownOk(ownAttack) && ownOk(ownDamage, 0);
   const [results, setResults] = useState<RollOut[] | null>(null);
   const [busy, setBusy] = useState(false);
   const atk = spellAttackBonus(sheet) ?? 0;
@@ -116,7 +122,7 @@ export function CastDialog({ spell, info, onClose, onDone }: { spell: SheetSpell
       let crit = false;
       let hit = true;
       if (wantAttack) {
-        const a = await roll(storyId, { '20': 1 }, atk, mode, `${spell.name} – ${t(attackKind === 'ranged' ? 'cast.rangedAttack' : 'cast.meleeAttack')}`, charName);
+        const a = await roll(storyId, { '20': 1 }, atk, mode, `${spell.name} – ${t(attackKind === 'ranged' ? 'cast.rangedAttack' : 'cast.meleeAttack')}`, charName, parseOwn(ownAttack) ?? undefined);
         const nat = a.dice.find((d) => d.sides === 20)?.value;
         crit = nat === 20;
         hit = nat !== 1;
@@ -124,7 +130,7 @@ export function CastDialog({ spell, info, onClose, onDone }: { spell: SheetSpell
       }
       if (damage && doDamage && hit) {
         const d = spellDamageRoll({ dice: damage.dice, level: spell.level, slotLevel: useSlot ? slot : spell.level, characterLevel: sheet.identity.level, abilityMod, higherLevels: text?.higherLevels, crit });
-        if (d) out.push(await roll(storyId, d.pool, d.modifier, 'normal', `${spell.name} – ${healing ? t('cast.healing') : `${t('cast.damage')} (${t(`damageType.${damage.type}`, { defaultValue: damage.type })})`}${crit ? ` – ${t('cast.crit')}` : ''}`, charName));
+        if (d) out.push(await roll(storyId, d.pool, d.modifier, 'normal', `${spell.name} – ${healing ? t('cast.healing') : `${t('cast.damage')} (${t(`damageType.${damage.type}`, { defaultValue: damage.type })})`}${crit ? ` – ${t('cast.crit')}` : ''}`, charName, parseOwn(ownDamage, 0) ?? undefined));
       }
       setResults(out);
     } catch (err) {
@@ -220,6 +226,7 @@ export function CastDialog({ spell, info, onClose, onDone }: { spell: SheetSpell
                 ))}
               </div>
             )}
+            {rollAttack && <OwnField label={t('rolls.ownAttack')} value={ownAttack} onChange={setOwnAttack} />}
           </div>
         )}
         {damage && preview && (
@@ -233,11 +240,12 @@ export function CastDialog({ spell, info, onClose, onDone }: { spell: SheetSpell
             </span>
           </label>
         )}
+        {damage && preview && doDamage && <OwnField label={t(healing ? 'rolls.ownHealing' : 'rolls.ownDamage')} value={ownDamage} onChange={setOwnDamage} min={0} />}
         <div className="flex justify-end gap-2">
           <button type="button" className="btn-secondary" onClick={onClose}>
             {t('common.cancel')}
           </button>
-          <button type="button" className="btn-primary" disabled={!canCast || busy} onClick={() => void cast()}>
+          <button type="button" className="btn-primary" disabled={!canCast || busy || !ownValid} onClick={() => void cast()}>
             {busy ? <Spinner className="h-4 w-4" /> : <Sparkles className="h-4 w-4" />}
             {attackKind && rollAttack ? t('cast.castAndRoll') : t('cast.cast')}
           </button>
@@ -310,8 +318,14 @@ export function RollResultCards({ results }: { results: RollOut[] }) {
           <p className="flex items-baseline gap-3">
             <span className="font-display text-4xl font-bold tabular-nums">{r.total}</span>
             <span className="text-sm text-parchment-700 dark:text-parchment-400">
-              {r.expression}: {r.dice.map((d) => (d.dropped !== undefined ? `${d.value} (${t('cast.dropped', { value: d.dropped })})` : d.value)).join(', ')}
-              {r.modifier ? ` ${r.modifier > 0 ? '+' : '−'} ${Math.abs(r.modifier)}` : ''}
+              {r.dice.length === 0 ? (
+                `${r.expression} (${t('rolls.manual')})`
+              ) : (
+                <>
+                  {r.expression}: {r.dice.map((d) => (d.dropped !== undefined ? `${d.value} (${t('cast.dropped', { value: d.dropped })})` : d.value)).join(', ')}
+                  {r.modifier ? ` ${r.modifier > 0 ? '+' : '−'} ${Math.abs(r.modifier)}` : ''}
+                </>
+              )}
             </span>
           </p>
         </div>

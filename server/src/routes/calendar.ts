@@ -95,17 +95,18 @@ calendarRouter.get('/stories/:storyId/rest', async (req, res) => {
 
 /**
  * Zeit vergehen lassen (Stunden, auch negativ zum Korrigieren), auf Wunsch als Rast der Gruppe. Lange Rast mit
- * characterIds: diese Charaktere rasten, ihre Bögen werden aufgefüllt; ohne enden nur die Effekte aller.
+ * characterIds: diese Charaktere rasten, ihre Bögen werden aufgefüllt; ohne enden nur die Effekte aller. charges:
+ * selbst gewürfelte Ladungen magischer Gegenstände, die übrigen würfelt der Server.
  */
 calendarRouter.post('/stories/:storyId/advance', async (req, res) => {
   const storyId = String(req.params.storyId);
   await access(req, storyId, true);
-  const { hours, rest, characterIds } = validate(
-    z.object({ hours: z.number().int().min(-24 * 3650).max(24 * 3650), rest: z.enum(['short', 'long']).optional(), characterIds: z.array(z.string()).max(200).optional() }).refine((x) => !x.characterIds || x.rest === 'long', { path: ['characterIds'] }),
+  const { hours, rest, characterIds, charges } = validate(
+    z.object({ hours: z.number().int().min(-24 * 3650).max(24 * 3650), rest: z.enum(['short', 'long']).optional(), characterIds: z.array(z.string()).max(200).optional(), charges: z.array(z.object({ characterId: z.string().max(64), itemId: z.string().max(64), total: z.number().int().min(0).max(999) })).max(500).optional() }).refine((x) => !x.characterIds || x.rest === 'long', { path: ['characterIds'] }),
     req.body,
   );
   // zuerst die Bögen: schlägt das fehl, ist auch keine Zeit vergangen
-  if (characterIds) await partyLongRest(storyId, characterIds, req.user!);
+  if (characterIds) await partyLongRest(storyId, characterIds, req.user!, charges);
   const { config, now } = await loadCalendar(storyId);
   const endedEffects = await saveCalendar(storyId, config, addHours(config, now, hours), req.user!.id, true);
   // Rast der ganzen Gruppe: beendet auch Effekte, die nur bis zur Rast halten

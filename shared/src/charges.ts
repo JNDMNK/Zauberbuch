@@ -56,14 +56,21 @@ export function withChargesLeft(sheet: Pick<CharacterSheet, 'itemCharges'>, item
 export const rechargeable = <T extends ChargedItem>(sheet: Pick<CharacterSheet, 'itemCharges'>, items: T[], kind: 'short' | 'long'): T[] =>
   items.filter((i) => i.charges > 0 && chargesLeft(sheet, i) < i.charges && (i.chargesReset === 'short' || (i.chargesReset === 'long' && kind === 'long')));
 
-/** Ladungen bei einer Rast auffüllen; die Würfel wirft `die` (1..Seiten) */
-export function rechargeItems(sheet: Pick<CharacterSheet, 'itemCharges'>, items: ChargedItem[], kind: 'short' | 'long', die: (sides: number) => number) {
+/** Davon die, deren Ladungen ausgewürfelt werden („1d6+1“, keine feste Zahl) */
+export const rolledRecharges = <T extends ChargedItem>(sheet: Pick<CharacterSheet, 'itemCharges'>, items: T[], kind: 'short' | 'long'): T[] =>
+  rechargeable(sheet, items, kind).filter((i) => /d/.test(i.chargesRegain));
+
+/** Selbst gewürfelte Ladungen je Gegenstand (Gesamtergebnis mit Bonus) */
+export type OwnCharges = Record<string, number>;
+
+/** Ladungen bei einer Rast auffüllen; die Würfel wirft `die` (1..Seiten), außer der Wert steht schon in `own` */
+export function rechargeItems(sheet: Pick<CharacterSheet, 'itemCharges'>, items: ChargedItem[], kind: 'short' | 'long', die: (sides: number) => number, own: OwnCharges = {}) {
   let itemCharges = sheet.itemCharges;
   const recharged: { name: string; gained: number }[] = [];
   for (const i of rechargeable(sheet, items, kind)) {
     const left = chargesLeft(sheet, i);
     const r = i.chargesRegain ? regainRoll(i.chargesRegain) : null;
-    const back = r ? Object.entries(r.pool).reduce((n, [sides, count]) => n + Array.from({ length: count }, () => die(Number(sides))).reduce((a, b) => a + b, 0), r.modifier) : i.charges;
+    const back = r && /d/.test(i.chargesRegain) && own[i.id] !== undefined ? own[i.id] : r ? Object.entries(r.pool).reduce((n, [sides, count]) => n + Array.from({ length: count }, () => die(Number(sides))).reduce((a, b) => a + b, 0), r.modifier) : i.charges;
     const gained = Math.min(i.charges - left, Math.max(0, back));
     itemCharges = withChargesLeft({ itemCharges }, i, left + gained);
     recharged.push({ name: i.name, gained });

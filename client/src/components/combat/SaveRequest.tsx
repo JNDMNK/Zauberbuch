@@ -10,7 +10,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useLiveEventRaw } from '../../hooks/useLiveEvents';
 import { Modal } from '../Modal';
 import { Spinner } from '../ui';
-import { RollOrEnter } from '../rolls/RollRequest';
+import { ownMonsterRolls, RollOrEnter, setOwnMonsterRolls } from '../rolls/OwnRoll';
 
 /** DM: Rettungswurf anfordern – Attribut, SG, Anlass, betroffene Teilnehmer (vorausgewählt: in geteilten Schablonen) */
 export function SaveRequestDialog({ enc, preselect, onClose, onDone }: { enc: EncounterDto; preselect: string[]; onClose: () => void; onDone: (e: EncounterDto) => void }) {
@@ -23,6 +23,7 @@ export function SaveRequestDialog({ enc, preselect, onClose, onDone }: { enc: En
   const [damage, setDamage] = useState('');
   const [half, setHalf] = useState(true);
   const [autoApply, setAutoApply] = useState(false);
+  const [ownMonsters, setOwnMonsters] = useState(ownMonsterRolls);
   const [busy, setBusy] = useState(false);
   return (
     <Modal open onClose={onClose} title={t('saves.request')} size="max-w-lg">
@@ -32,7 +33,7 @@ export function SaveRequestDialog({ enc, preselect, onClose, onDone }: { enc: En
           e.preventDefault();
           setBusy(true);
           try {
-            onDone((await api.saveRequest(enc.id, { ability, dc, label: label.trim(), combatantIds: [...picked], damage: damage.trim(), halfOnSuccess: half, autoApply: autoApply && !!damage.trim() })).encounter);
+            onDone((await api.saveRequest(enc.id, { ability, dc, label: label.trim(), combatantIds: [...picked], damage: damage.trim(), halfOnSuccess: half, autoApply: autoApply && !!damage.trim(), rollMonsters: !ownMonsters })).encounter);
           } catch (err) {
             toast.error(errorMessage(t, err));
           } finally {
@@ -84,7 +85,14 @@ export function SaveRequestDialog({ enc, preselect, onClose, onDone }: { enc: En
               </label>
             ))}
           </div>
-          <p className="mt-1 text-xs text-parchment-700 dark:text-parchment-400">{t(preselect.length ? 'saves.preselectHint' : 'saves.hint')}</p>
+          <label className="mt-2 flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={ownMonsters} onChange={(e) => (setOwnMonsters(e.target.checked), setOwnMonsterRolls(e.target.checked))} />
+            {t('saves.ownMonsters')}
+          </label>
+          <p className="mt-1 text-xs text-parchment-700 dark:text-parchment-400">
+            {preselect.length > 0 && `${t('saves.preselectHint')} `}
+            {t(ownMonsters ? 'saves.hintOwn' : 'saves.hint')}
+          </p>
         </fieldset>
         <div className="flex justify-end gap-2">
           <button type="button" className="btn-secondary" onClick={onClose}>

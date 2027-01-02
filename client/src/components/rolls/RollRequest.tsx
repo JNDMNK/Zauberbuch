@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Check, Dices, Eye, EyeOff, Send, Users, X } from 'lucide-react';
+import { Check, Eye, EyeOff, Send, Users, X } from 'lucide-react';
 import { ABILITIES, SKILL_KEYS, formatModifier, type RollCandidateDto, type RollRequestDto, type RollRequestKind } from '@zauberbuch/shared';
 import { api } from '../../lib/api';
 import { errorMessage } from '../../lib/errors';
@@ -9,36 +9,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useLiveEvent, useLiveEventRaw } from '../../hooks/useLiveEvents';
 import { Modal } from '../Modal';
 import { Spinner } from '../ui';
-
-/** „Würfeln“ oder selbst gewürfelten Wert eintragen – für alle Wurf-Aufforderungen */
-export function RollOrEnter({ onRoll, busy, size = 'sm' }: { onRoll: (total?: number) => void; busy: boolean; size?: 'sm' | 'md' }) {
-  const { t } = useTranslation();
-  const [value, setValue] = useState('');
-  const n = value.trim() === '' || value === '-' ? null : Number(value);
-  const small = size === 'sm';
-  return (
-    <span className="inline-flex flex-wrap items-center gap-1">
-      <button type="button" className={`btn-primary ${small ? '!px-2 !py-0.5 text-xs' : '!py-1'}`} disabled={busy} onClick={() => onRoll()}>
-        <Dices className={small ? 'h-3.5 w-3.5' : 'h-4 w-4'} />
-        {t('saves.roll')}
-      </button>
-      <span className="text-xs text-parchment-700 dark:text-parchment-400">{t('rolls.or')}</span>
-      <input
-        className={`input text-center ${small ? '!w-14 !px-1 !py-0.5 text-xs' : '!w-16 !py-1'}`}
-        inputMode="numeric"
-        value={value}
-        onChange={(e) => setValue(e.target.value.replace(/[^\d-]/g, '').slice(0, 3))}
-        onKeyDown={(e) => e.key === 'Enter' && n !== null && Number.isFinite(n) && onRoll(n)}
-        placeholder={t('rolls.own')}
-        aria-label={t('rolls.ownLabel')}
-        title={t('rolls.ownLabel')}
-      />
-      <button type="button" className={`btn-secondary ${small ? '!px-1.5 !py-0.5' : '!px-2 !py-1'}`} disabled={busy || n === null || !Number.isFinite(n)} onClick={() => n !== null && onRoll(n)} aria-label={t('rolls.enter')} title={t('rolls.enter')}>
-        <Check className={small ? 'h-3.5 w-3.5' : 'h-4 w-4'} />
-      </button>
-    </span>
-  );
-}
+import { RollOrEnter } from './OwnRoll';
 
 const whatOf = (t: (k: string) => string, r: Pick<RollRequestDto, 'kind' | 'skill' | 'ability'>) =>
   r.kind === 'check' ? (r.skill ? t(`sheet.skill.${r.skill}`) : `${t(`sheet.ability.${r.ability}`)}`) : `${t('rolls.saveOf')} ${t(`sheet.ability.${r.ability}`)}`;

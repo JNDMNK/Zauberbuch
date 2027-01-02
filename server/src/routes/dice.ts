@@ -78,7 +78,7 @@ export async function diceStats(storyId: string, range: DiceStatsDto['range']): 
       } catch {
         /* defekter Eintrag */
       }
-      add(r.userId, r.user.username, r.characterName.trim(), { rolls: 1, ...diceCounts(dice) });
+      if (dice.length) add(r.userId, r.user.username, r.characterName.trim(), { rolls: 1, ...diceCounts(dice) });
     }
   }
   const list: DiceStatsRow[] = [...rows.values()]
@@ -129,12 +129,15 @@ diceRouter.post('/stories/:storyId', async (req, res) => {
   if (dice.length > 60) throw badRequest('dice_too_many', 'Too many dice');
   let expression = parts.join(' + ');
   if (input.modifier) expression += ` ${input.modifier > 0 ? '+' : '−'} ${Math.abs(input.modifier)}`;
-  const total = dice.reduce((n, d) => n + d.value, 0) + input.modifier;
+  // selbst gewürfelt: nur das Gesamtergebnis ist bekannt, die Statistik zählt es nicht mit
+  const manual = input.own !== undefined;
+  const total = input.own ?? dice.reduce((n, d) => n + d.value, 0) + input.modifier;
+  if (manual) dice.length = 0;
   const roll = await prisma.diceRoll.create({
     data: { storyId, userId: req.user!.id, characterName: input.characterName, label: input.label, expression, mode: input.mode, modifier: input.modifier, dice: JSON.stringify(dice), total, visibility: input.visibility },
     include: { user: { select: { id: true, username: true } } },
   });
-  if (input.visibility === 'public') await recordDiceStat(storyId, req.user!.id, input.characterName, dice);
+  if (input.visibility === 'public' && !manual) await recordDiceStat(storyId, req.user!.id, input.characterName, dice);
   // ältere Würfe der Geschichte entfernen
   const old = await prisma.diceRoll.findMany({ where: { storyId }, orderBy: { createdAt: 'desc' }, skip: KEEP, select: { id: true } });
   if (old.length) await prisma.diceRoll.deleteMany({ where: { id: { in: old.map((o) => o.id) } } });

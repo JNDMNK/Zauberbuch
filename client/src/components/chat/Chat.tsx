@@ -834,9 +834,10 @@ function Conversation({
                       <p className="flex items-center gap-1.5 text-sm">
                         <Dices className="h-4 w-4" />
                         {m.dice.expression}
+                        {m.dice.dice.length === 0 && ` (${t('rolls.manual')})`}
                       </p>
                       <p className="font-display text-2xl font-bold tabular-nums">{m.dice.total}</p>
-                      {(m.dice.dice.length > 1 || m.dice.modifier !== 0 || m.dice.dice.some((d) => d.dropped !== undefined)) && (
+                      {m.dice.dice.length > 0 && (m.dice.dice.length > 1 || m.dice.modifier !== 0 || m.dice.dice.some((d) => d.dropped !== undefined)) && (
                       <p className="text-xs opacity-80">
                         {m.dice.dice.map((d, i) => (
                           <span key={i} className="mr-1.5">

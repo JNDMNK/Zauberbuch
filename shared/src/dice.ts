@@ -14,6 +14,8 @@ export const serverRollSchema = z.object({
   characterName: z.string().trim().max(100).default(''),
   /** public = für alle der Geschichte, dm = verdeckt (nur DMs und wer würfelt) */
   visibility: z.enum(['public', 'dm']).default('public'),
+  /** mit echten Würfeln geworfen: Gesamtergebnis mit allen Boni, der Server würfelt dann nicht */
+  own: z.number().int().min(-99).max(999).optional(),
 });
 export type ServerRollInput = z.input<typeof serverRollSchema>;
 
@@ -26,6 +28,7 @@ export interface DiceRollDto {
   expression: string;
   mode: 'normal' | 'advantage' | 'disadvantage';
   modifier: number;
+  /** Einzelwürfe; leer = selbst gewürfelt, nur das Gesamtergebnis ist bekannt */
   dice: { sides: number; value: number; dropped?: number }[];
   total: number;
   visibility: 'public' | 'dm';

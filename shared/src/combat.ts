@@ -105,7 +105,8 @@ export type CombatNotice =
 /** Todesrettungswurf: Ergebnis eines Wurfs */
 export type DeathSaveResult = 'success' | 'failure' | 'critFailure' | 'revived' | 'stable' | 'dead';
 export const deathSaveSchema = z.discriminatedUnion('action', [
-  z.object({ action: z.literal('roll') }),
+  /** own = Augenzahl des selbst gewürfelten W20 */
+  z.object({ action: z.literal('roll'), own: z.number().int().min(1).max(20).optional() }),
   z.object({ action: z.literal('set'), successes: z.number().int().min(0).max(3), failures: z.number().int().min(0).max(3) }),
 ]);
 
@@ -240,6 +241,8 @@ export const saveRequestSchema = z.object({
   halfOnSuccess: z.boolean().default(true),
   /** Schaden automatisch anwenden, sobald alle gewürfelt haben */
   autoApply: z.boolean().default(false),
+  /** false = der DM würfelt auch für Monster selbst und trägt die Ergebnisse ein */
+  rollMonsters: z.boolean().default(true),
 });
 export const saveApplySchema = z.object({
   damage: z.number().int().min(0).max(9999),

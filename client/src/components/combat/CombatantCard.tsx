@@ -9,6 +9,7 @@ import { CONDITIONS, MAX_ABILITIES, crToXp, type LimitedAbility, type CombatantD
 import { useWikiLinks } from '../wiki/WikiLinks';
 import { CompanionAttacks, CompanionChips } from './Companions';
 import { splitRolls } from '../../lib/monsterRolls';
+import { RollOrEnter } from '../rolls/OwnRoll';
 
 export const BAR_CLS: Record<HealthStatus, string> = {
   unharmed: 'bg-emerald-600',
@@ -41,7 +42,7 @@ interface Props {
   /** DM: Inspiration geben/entziehen (Spielercharaktere) */
   onInspire?: (value: boolean) => void;
   /** Todesrettungswurf würfeln bzw. Stand setzen (DM) */
-  onDeathSave?: (input: { action: 'roll' } | { action: 'set'; successes: number; failures: number }) => void;
+  onDeathSave?: (input: { action: 'roll'; own?: number } | { action: 'set'; successes: number; failures: number }) => void;
   /** Ziel der Tastenkürzel (Pfeiltasten) */
   targeted?: boolean;
   /** Zähler: bei Änderung Zustandsauswahl öffnen (Taste Z) */
@@ -654,9 +655,7 @@ function DeathSaves({ saves, canRoll, manage, onDeathSave }: { saves: { successe
         ) : (
           canRoll &&
           onDeathSave && (
-            <button type="button" className="btn-secondary !px-2 !py-0.5 text-xs" onClick={() => onDeathSave({ action: 'roll' })}>
-              🎲 {t('deathSaves.roll')}
-            </button>
+            <RollOrEnter busy={false} rollLabel={t('deathSaves.roll')} label={t('rolls.ownDie', { die: 20 })} min={1} max={20} onRoll={(own) => onDeathSave({ action: 'roll', ...(own !== undefined && { own }) })} />
           )
         )}
         {manage && onDeathSave && (saves.successes > 0 || saves.failures > 0) && (
