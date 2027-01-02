@@ -60,9 +60,9 @@ export interface RollResult {
 }
 
 /** Würfeln: mit Geschichte auf dem Server (Würfelverlauf, verdeckt oder offen), sonst im Browser */
-export async function rollMonster(storyId: string | null, roll: NonNullable<ReturnType<typeof parseRollHref>>, mode: RollMode, label: string, monster: string, visibility: 'dm' | 'public'): Promise<RollResult> {
+export async function rollMonster(storyId: string | null, roll: NonNullable<ReturnType<typeof parseRollHref>>, mode: RollMode, label: string, monster: string, visibility: 'dm' | 'public', own?: number): Promise<RollResult> {
   if (storyId) {
-    const r = (await api.serverRoll(storyId, { pool: roll.pool as Record<'20', number>, modifier: roll.modifier, mode: roll.kind === 'atk' ? mode : 'normal', label, characterName: monster, visibility })).roll;
+    const r = (await api.serverRoll(storyId, { pool: roll.pool as Record<'20', number>, modifier: roll.modifier, mode: roll.kind === 'atk' ? mode : 'normal', label, characterName: monster, visibility, ...(own !== undefined && { own }) })).roll;
     return { total: r.total, expression: r.expression, dice: r.dice };
   }
   const dice: RollResult['dice'] = [];
@@ -77,6 +77,7 @@ export async function rollMonster(storyId: string | null, roll: NonNullable<Retu
       } else dice.push({ sides, value: die(sides) });
     }
   const expression = Object.entries(roll.pool).map(([s, n]) => `${n}W${s}`).join(' + ') + (roll.modifier ? ` ${roll.modifier > 0 ? '+' : '−'} ${Math.abs(roll.modifier)}` : '');
+  if (own !== undefined) return { total: own, expression, dice: [] };
   return { total: dice.reduce((n, d) => n + d.value, 0) + roll.modifier, expression, dice };
 }
 

@@ -386,7 +386,8 @@ function Recap({ recap, storyName }: { recap: NonNullable<DisplayDto['recap']>; 
 /** Ein Wurf, groß eingeblendet */
 function RollCard({ roll }: { roll: DisplayRollDto }) {
   const { t } = useTranslation();
-  const [landed, setLanded] = useState(false);
+  // selbst gewürfelt: keine Einzelwürfel, gleich das Ergebnis zeigen
+  const [landed, setLanded] = useState(roll.dice.length === 0);
   if (!landed)
     return (
       <div className="flex flex-col items-center gap-2">
@@ -404,7 +405,8 @@ function RollCard({ roll }: { roll: DisplayRollDto }) {
       <p className="mt-2 text-base text-parchment-400">
         {roll.expression}
         {roll.mode !== 'normal' && ` · ${t(`dice.${roll.mode}`)}`}
-        {roll.dice.length <= 8 && ` · [${roll.dice.map((d) => (d.dropped !== undefined ? `${d.value}/${d.dropped}` : d.value)).join(', ')}]`}
+        {roll.dice.length === 0 && ` · ${t('rolls.manual')}`}
+        {roll.dice.length > 0 && roll.dice.length <= 8 && ` · [${roll.dice.map((d) => (d.dropped !== undefined ? `${d.value}/${d.dropped}` : d.value)).join(', ')}]`}
       </p>
       {nat === 20 && <p className="mt-1 text-lg font-bold text-emerald-300">{t('display.crit')}</p>}
       {nat === 1 && <p className="mt-1 text-lg font-bold text-red-400">{t('display.fumble')}</p>}

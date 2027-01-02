@@ -7,9 +7,9 @@ export const chatDiceSchema = z.object({
   total: z.number().int().min(-1000).max(100000),
   modifier: z.number().int().min(-100).max(100).default(0),
   mode: z.enum(['normal', 'advantage', 'disadvantage']).default('normal'),
+  /** leer = selbst gewürfelt, nur das Gesamtergebnis ist bekannt */
   dice: z
     .array(z.object({ sides: z.number().int().min(2).max(100), value: z.number().int().min(1).max(100), dropped: z.number().int().min(1).max(100).optional() }))
-    .min(1)
     .max(200),
 });
 export type ChatDice = z.infer<typeof chatDiceSchema>;

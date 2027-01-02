@@ -797,7 +797,7 @@ combatRouter.put('/combatants/:id/plan', async (req, res) => {
 /** Rettungswurf anfordern (DM): Monster würfeln sofort, Spieler bekommen die Aufforderung */
 combatRouter.post('/encounters/:id/save-request', async (req, res) => {
   const e = await loadEncounter(req, String(req.params.id), { manage: true });
-  const { ability, dc, label, combatantIds, damage: damageExpr, halfOnSuccess, autoApply } = validate(saveRequestSchema, req.body);
+  const { ability, dc, label, combatantIds, damage: damageExpr, halfOnSuccess, autoApply, rollMonsters } = validate(saveRequestSchema, req.body);
   // Schaden vorab: Zahl oder Würfelausdruck (der Server würfelt)
   let damage: StoredSave['damage'] = null;
   if (/^\d{1,4}$/.test(damageExpr)) damage = { expr: damageExpr, total: Number(damageExpr), rolls: [] };
@@ -810,7 +810,7 @@ combatRouter.post('/encounters/:id/save-request', async (req, res) => {
   const picked = e.combatants.filter((c) => combatantIds.includes(c.id));
   if (!picked.length) throw badRequest('invalid_combatant', 'Unknown combatant');
   const entries = picked.map((c) => {
-    if (playerOf(c)) return { combatantId: c.id, roll: null, bonus: null, total: null, success: null };
+    if (playerOf(c) || !rollMonsters) return { combatantId: c.id, roll: null, bonus: null, total: null, success: null };
     const bonus = monsterSaveBonus(c.template?.stats, ability);
     const roll = rollD20();
     return { combatantId: c.id, roll, bonus, total: roll + bonus, success: roll + bonus >= dc };
@@ -1395,17 +1395,19 @@ combatRouter.post('/combatants/:id/death-save', async (req, res) => {
     } else {
       if (sheet.combat.deathFailures >= 3) throw badRequest('death_save_dead', 'The character is dead');
       if (sheet.combat.hpCurrent > 0) throw badRequest('death_save_not_down', 'Only at 0 hit points');
-      const roll = randomInt(1, 21);
+      const roll = input.own ?? randomInt(1, 21);
+      // selbst gewürfelt: ohne Einzelwürfel im Verlauf, zählt nicht in die Würfelstatistik
+      const dice = input.own === undefined ? [{ sides: 20, value: roll }] : [];
       const r = applyDeathSave(roll, sheet.combat.deathSuccesses, sheet.combat.deathFailures);
       sheet.combat.deathSuccesses = r.successes;
       sheet.combat.deathFailures = r.failures;
       if (r.revived) sheet.combat.hpCurrent = 1;
       notices.push({ type: 'deathSave', name, roll, result: r.result, successes: r.successes, failures: r.failures });
       // im Würfelverlauf der Geschichte (öffentlich) und im Protokoll
-      await prisma.diceRoll.create({ data: { storyId: e.storyId, userId: req.user!.id, characterName: name, label: 'Todesrettungswurf', expression: '1W20', dice: JSON.stringify([{ sides: 20, value: roll }]), total: roll, visibility: 'public' } });
-      await recordDiceStat(e.storyId, req.user!.id, name, [{ sides: 20, value: roll }]);
+      await prisma.diceRoll.create({ data: { storyId: e.storyId, userId: req.user!.id, characterName: name, label: 'Todesrettungswurf', expression: '1W20', dice: JSON.stringify(dice), total: roll, visibility: 'public' } });
+      if (dice.length) await recordDiceStat(e.storyId, req.user!.id, name, dice);
       publishToStory(e.storyId, { type: 'dice', storyId: e.storyId });
-      void showRollOnDisplay(e.storyId, { id: `ds${Date.now()}`, name, label: 'Todesrettungswurf', expression: '1W20', mode: 'normal', dice: [{ sides: 20, value: roll }], total: roll, success: roll >= 10 });
+      void showRollOnDisplay(e.storyId, { id: `ds${Date.now()}`, name, label: 'Todesrettungswurf', expression: '1W20', mode: 'normal', dice, total: roll, success: roll >= 10 });
       await logCombat(e.id, 'death_save', { name, roll, result: r.result, successes: r.successes, failures: r.failures }, { round: e.round });
     }
     await prisma.character.update({ where: { id: character.id }, data: { data: JSON.stringify(sheet) } });

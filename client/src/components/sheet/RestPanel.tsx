@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BedDouble, Coffee, Dices, Plus, Sparkles, Trash2 } from 'lucide-react';
-import { abilityModifier, formatModifier, hitDicePools, localized, longRest, rechargeable, shortRest, suggestResources, type RestResult, type SheetResource } from '@zauberbuch/shared';
+import { BedDouble, Coffee, Plus, Sparkles, Trash2 } from 'lucide-react';
+import { abilityModifier, formatModifier, hitDicePools, localized, longRest, rechargeable, rolledRecharges, shortRest, suggestResources, type RestResult, type SheetResource } from '@zauberbuch/shared';
 import { api } from '../../lib/api';
 import { formatDice } from '../../lib/damage';
 import { asLocale } from '../../lib/spellText';
@@ -10,6 +10,7 @@ import { Modal } from '../Modal';
 import { useSheet } from './SheetContext';
 import { Box } from './fields';
 import { Pips } from './Pips';
+import { OwnField, ownOk, parseOwn, RollOrEnter } from '../rolls/OwnRoll';
 
 /** Fairer Würfel 1..sides */
 function rollDie(sides: number) {
@@ -64,6 +65,21 @@ function useChargesLine(kind: 'short' | 'long') {
   return list.length ? t('rest.willRecharge', { list: list.map((i) => (i.chargesRegain ? `${i.name} (${formatDice(i.chargesRegain, asLocale(i18n.language), t)})` : i.name)).join(', ') }) : null;
 }
 
+/** Selbst gewürfelte Ladungen eintragen; leere Felder würfelt die App */
+function useOwnCharges(kind: 'short' | 'long') {
+  const { sheet } = useSheet();
+  const { t, i18n } = useTranslation();
+  const [values, setValues] = useState<Record<string, string>>({});
+  const list = rolledRecharges(sheet, useChargedItems(), kind);
+  return {
+    ok: list.every((i) => ownOk(values[i.id] ?? '', 0)),
+    own: Object.fromEntries(list.flatMap((i) => (parseOwn(values[i.id] ?? '', 0) === null ? [] : [[i.id, parseOwn(values[i.id], 0)!]]))),
+    fields: list.map((i) => (
+      <OwnField key={i.id} min={0} label={t('rolls.ownCharges', { name: i.name, dice: formatDice(i.chargesRegain, asLocale(i18n.language), t) })} value={values[i.id] ?? ''} onChange={(v) => setValues((s) => ({ ...s, [i.id]: v }))} />
+    )),
+  };
+}
+
 /** Knöpfe „Kurze Rast“ und „Lange Rast“ unter Trefferwürfeln und Todesrettungswürfen */
 export function RestButtons() {
   const { t } = useTranslation();
@@ -100,6 +116,7 @@ function ShortRestDialog({ onClose }: { onClose: () => void }) {
   const mixed = pools.length > 1;
   const charged = useChargedItems();
   const charges = useChargesLine('short');
+  const ownCharges = useOwnCharges('short');
   const resets = sheet.resources.filter((r) => r.reset === 'short' && r.used > 0).map((r) => r.name);
   return (
     <Modal open onClose={onClose} title={t('rest.short')} size="max-w-md">
@@ -130,11 +147,16 @@ function ShortRestDialog({ onClose }: { onClose: () => void }) {
           )}
           <div className="mt-2 flex flex-wrap gap-2">
             {pools.map((p) => (
-              <button key={p.die} type="button" className="btn-primary !py-1 text-sm" disabled={leftOf(p.die) <= 0} onClick={() => setRolls((l) => [...l, { die: p.die, value: rollDie(p.die) }])}>
-                <Dices className="h-4 w-4" />
-                {t('rest.spendDie', { die: p.die })}
-                {mixed && <span className="text-xs opacity-80">({leftOf(p.die)})</span>}
-              </button>
+              <RollOrEnter
+                key={p.die}
+                size="md"
+                busy={leftOf(p.die) <= 0}
+                rollLabel={`${t('rest.spendDie', { die: p.die })}${mixed ? ` (${leftOf(p.die)})` : ''}`}
+                label={t('rolls.ownDie', { die: p.die })}
+                min={1}
+                max={p.die}
+                onRoll={(own) => setRolls((l) => [...l, { die: p.die, value: own ?? rollDie(p.die) }])}
+              />
             ))}
             {rolls.length > 0 && (
               <button type="button" className="btn-ghost !py-1 text-sm" onClick={() => setRolls([])}>
@@ -142,9 +164,11 @@ function ShortRestDialog({ onClose }: { onClose: () => void }) {
               </button>
             )}
           </div>
+          {left > 0 && <p className="mt-2 text-xs text-parchment-700 dark:text-parchment-400">{t('rest.ownHint')}</p>}
         </div>
         <p className="text-sm text-parchment-700 dark:text-parchment-400">{resets.length ? t('rest.willReset', { list: resets.join(', ') }) : t('rest.nothingResets')}</p>
         {charges && <p className="text-sm text-parchment-700 dark:text-parchment-400">{charges}</p>}
+        {ownCharges.fields}
         <div className="flex justify-end gap-2">
           <button type="button" className="btn-secondary" onClick={onClose}>
             {t('common.cancel')}
@@ -152,8 +176,9 @@ function ShortRestDialog({ onClose }: { onClose: () => void }) {
           <button
             type="button"
             className="btn-primary"
+            disabled={!ownCharges.ok}
             onClick={() => {
-              apply(shortRest(sheet, rolls, { items: charged, die: rollDie }), 'short');
+              apply(shortRest(sheet, rolls, { items: charged, die: rollDie, own: ownCharges.own }), 'short');
               onClose();
             }}
           >
@@ -172,6 +197,7 @@ function LongRestDialog({ onClose }: { onClose: () => void }) {
   const apply = useApplyRest();
   const charged = useChargedItems();
   const charges = useChargesLine('long');
+  const ownCharges = useOwnCharges('long');
   const preview = longRest(sheet);
   return (
     <Modal open onClose={onClose} title={t('rest.long')} size="max-w-md">
@@ -184,6 +210,7 @@ function LongRestDialog({ onClose }: { onClose: () => void }) {
           {preview.resourcesReset.length > 0 && <li>{t('rest.willReset', { list: preview.resourcesReset.join(', ') })}</li>}
           {charges && <li>{charges}</li>}
         </ul>
+        {ownCharges.fields}
         <div className="flex justify-end gap-2">
           <button type="button" className="btn-secondary" onClick={onClose}>
             {t('common.cancel')}
@@ -191,8 +218,9 @@ function LongRestDialog({ onClose }: { onClose: () => void }) {
           <button
             type="button"
             className="btn-primary"
+            disabled={!ownCharges.ok}
             onClick={() => {
-              apply(longRest(sheet, { items: charged, die: rollDie }), 'long');
+              apply(longRest(sheet, { items: charged, die: rollDie, own: ownCharges.own }), 'long');
               onClose();
             }}
           >

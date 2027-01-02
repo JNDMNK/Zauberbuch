@@ -172,7 +172,8 @@ async function eat(storyId: string) {
 /** Einen Reisetag vergehen lassen (DM) */
 travelRouter.post('/:id/day', async (req, res) => {
   const j = await journeyAccess(req, String(req.params.id));
-  const { note } = validate(z.object({ note: z.string().trim().max(300).optional().default('') }), req.body ?? {});
+  // encounterRoll: selbst gewürfelter W100
+  const { note, encounterRoll: ownRoll } = validate(z.object({ note: z.string().trim().max(300).optional().default(''), encounterRoll: z.number().int().min(1).max(100).optional() }), req.body ?? {});
   if (!j.active) throw badRequest('journey_inactive', 'Journey is not active');
   const days = daysOf(j);
   if (days.length >= MAX_DAYS) throw badRequest('journey_too_long', 'Too many days');
@@ -182,7 +183,7 @@ travelRouter.post('/:id/day', async (req, res) => {
   const km = Math.min(j.distance - j.travelled, kmPerDay(pace, j.difficult));
   const weather = rollWeather(terrain);
   // Begegnung: W100 ≤ Chance → Vorschlag aus den eingebauten SRD-Monstern des Gebiets
-  const encounterRoll = 1 + Math.floor(Math.random() * 100);
+  const encounterRoll = ownRoll ?? 1 + Math.floor(Math.random() * 100);
   let encounter: JourneyDay['encounter'] = null;
   if (encounterRoll <= j.encounterChance) {
     const chars = await prisma.character.findMany({ where: { storyId: j.storyId }, select: { data: true } });

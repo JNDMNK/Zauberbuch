@@ -1,5 +1,21 @@
 [
   {
+    "version": "2.33.0",
+    "date": "2027-01-02",
+    "de": [
+      "Eigene Würfe eintragen: bei Angriffen, Zaubern, Heiltränken, Rast und Rettungswürfen",
+      "Auch Würfelbecher, Zufallstabellen und Reisetage nehmen selbst gewürfelte Werte",
+      "Kampf: Mit „Monster selbst würfeln“ trägt der DM auch diese Ergebnisse ein",
+      "Selbst Gewürfeltes ist gekennzeichnet und zählt nicht in die Würfelstatistik"
+    ],
+    "en": [
+      "Enter your own rolls for attacks, spells, potions, rests and death saves",
+      "The dice cup, random tables and travel days accept your own rolls as well",
+      "Combat: “Roll for monsters yourself” lets the DM enter those results too",
+      "Rolls made by hand are marked and do not count towards the dice statistics"
+    ]
+  },
+  {
     "version": "2.32.0",
     "date": "2027-01-01",
     "de": [

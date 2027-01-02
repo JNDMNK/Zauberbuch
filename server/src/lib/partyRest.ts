@@ -1,6 +1,6 @@
 import { randomInt } from 'node:crypto';
 import type { Prisma } from '@prisma/client';
-import { characterSheetSchema, longRest, type CharacterSheet, type PartyRestDto, type ChargeReset, type RestCharacterDto } from '@zauberbuch/shared';
+import { characterSheetSchema, longRest, rolledRecharges, type CharacterSheet, type OwnCharges, type PartyRestDto, type ChargeReset, type RestCharacterDto } from '@zauberbuch/shared';
 import { prisma } from './prisma';
 import { badRequest } from './errors';
 import { logHpChange } from './combatLog';
@@ -22,9 +22,10 @@ const parse = (raw: string): CharacterSheet => {
 const include = { user: { select: { username: true } }, editors: { select: { userId: true } }, magicItems: { include: { item: true } } } as const;
 type Row = Prisma.CharacterGetPayload<{ include: typeof include }>;
 
-function rested(c: Row) {
+function rested(c: Row, own?: OwnCharges) {
   const sheet = parse(c.data);
-  const r = longRest(sheet, { items: c.magicItems.map((h) => ({ ...h.item, chargesReset: h.item.chargesReset as ChargeReset })), die: (sides) => randomInt(1, sides + 1) });
+  const items = c.magicItems.map((h) => ({ ...h.item, chargesReset: h.item.chargesReset as ChargeReset }));
+  const r = longRest(sheet, { items, die: (sides) => randomInt(1, sides + 1), own });
   const dto: RestCharacterDto = {
     id: c.id,
     name: sheet.identity.name || c.name || '—',
@@ -36,6 +37,7 @@ function rested(c: Row) {
     slotsRestored: r.slotsRestored,
     resourcesReset: r.resourcesReset,
     recharged: r.recharged.map((x) => x.name),
+    chargeRolls: rolledRecharges(sheet, items, 'long').map((i) => ({ itemId: i.id, name: i.name, dice: i.chargesRegain })),
     dead: sheet.combat.hpMax > 0 && sheet.combat.hpCurrent <= 0 && sheet.combat.deathFailures >= 3,
   };
   return { dto, sheet: r.sheet };
@@ -51,14 +53,14 @@ export async function partyRestPreview(storyId: string): Promise<PartyRestDto> {
 }
 
 /** Bögen auffüllen; der Stand davor bleibt als Version, falls die Rast ein Versehen war */
-export async function partyLongRest(storyId: string, characterIds: string[], by: { id: string; username: string }): Promise<RestCharacterDto[]> {
+export async function partyLongRest(storyId: string, characterIds: string[], by: { id: string; username: string }, charges: { characterId: string; itemId: string; total: number }[] = []): Promise<RestCharacterDto[]> {
   const ids = [...new Set(characterIds)];
   const done = await prisma.$transaction(async (tx) => {
     const chars = await tx.character.findMany({ where: { id: { in: ids }, storyId }, include, orderBy: { name: 'asc' } });
     if (chars.length !== ids.length) throw badRequest('party_character_invalid', 'Character is not part of this story');
     const out: { c: Row; dto: RestCharacterDto; after: number }[] = [];
     for (const c of chars) {
-      const { dto, sheet } = rested(c);
+      const { dto, sheet } = rested(c, Object.fromEntries(charges.filter((x) => x.characterId === c.id).map((x) => [x.itemId, x.total])));
       await tx.characterVersion.create({ data: { characterId: c.id, kind: 'rest', data: c.data, createdBy: by.username } });
       const old = await tx.characterVersion.findMany({ where: { characterId: c.id, kind: 'rest' }, orderBy: { createdAt: 'desc' }, skip: MAX_REST_VERSIONS, select: { id: true } });
       if (old.length) await tx.characterVersion.deleteMany({ where: { id: { in: old.map((o) => o.id) } } });

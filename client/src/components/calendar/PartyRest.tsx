@@ -6,6 +6,9 @@ import { api } from '../../lib/api';
 import { errorMessage } from '../../lib/errors';
 import { useToast } from '../../context/ToastContext';
 import { Modal } from '../Modal';
+import { asLocale } from '../../lib/spellText';
+import { formatDice } from '../../lib/damage';
+import { OwnField, ownOk, parseOwn } from '../rolls/OwnRoll';
 import { PageSpinner, Spinner } from '../ui';
 
 /** DM: lange Rast für die ganze Gruppe – füllt die Bögen auf, beendet Effekte und stellt die Uhr 8 Stunden vor */
@@ -24,7 +27,7 @@ export function PartyRestButton({ storyId, className = 'btn-secondary !py-1 text
 }
 
 function PartyRestDialog({ storyId, onClose, onDone }: { storyId: string; onClose: () => void; onDone: (c: CalendarDto) => void }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const toast = useToast();
   const [data, setData] = useState<PartyRestDto | null>(null);
   const [skip, setSkip] = useState<Set<string>>(new Set());
@@ -37,10 +40,13 @@ function PartyRestDialog({ storyId, onClose, onDone }: { storyId: string; onClos
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [storyId]);
   const chosen = data?.characters.filter((c) => !skip.has(c.id)) ?? [];
+  // selbst gewürfelte Ladungen je Charakter und Gegenstand; leer = die App würfelt
+  const [own, setOwn] = useState<Record<string, string>>({});
+  const charges = chosen.flatMap((c) => c.chargeRolls.map((i) => ({ characterId: c.id, itemId: i.itemId, text: own[`${c.id}/${i.itemId}`] ?? '' })));
   const run = async () => {
     setBusy(true);
     try {
-      const c = await api.advanceCalendar(storyId, 8, 'long', chosen.map((x) => x.id));
+      const c = await api.advanceCalendar(storyId, 8, 'long', chosen.map((x) => x.id), charges.flatMap(({ text, ...x }) => (text === '' ? [] : [{ ...x, total: parseOwn(text, 0)! }])));
       toast.success(t('partyRest.done', { count: chosen.length }));
       if (c.endedEffects?.length) toast.show(t('effects.endedList', { list: c.endedEffects.map((e) => `${e.name} (${e.character})`).join(', ') }));
       onDone(c);
@@ -95,6 +101,12 @@ function PartyRestDialog({ storyId, onClose, onDone }: { storyId: string; onClos
                     {c.hp}/{c.hpMax} {t('rest.hp')}
                   </span>
                 </label>
+                {!skip.has(c.id) &&
+                  c.chargeRolls.map((i) => (
+                    <div key={i.itemId} className="pb-2 pl-7">
+                      <OwnField min={0} label={t('rolls.ownCharges', { name: i.name, dice: formatDice(i.dice, asLocale(i18n.language), t) })} value={own[`${c.id}/${i.itemId}`] ?? ''} onChange={(v) => setOwn((s) => ({ ...s, [`${c.id}/${i.itemId}`]: v }))} />
+                    </div>
+                  ))}
               </li>
             ))}
           </ul>
@@ -102,7 +114,7 @@ function PartyRestDialog({ storyId, onClose, onDone }: { storyId: string; onClos
             <button type="button" className="btn-secondary" onClick={onClose}>
               {t('common.cancel')}
             </button>
-            <button type="button" className="btn-primary" disabled={busy} onClick={() => void run()}>
+            <button type="button" className="btn-primary" disabled={busy || !charges.every((x) => ownOk(x.text, 0))} onClick={() => void run()}>
               {busy ? <Spinner className="h-4 w-4" /> : <BedDouble className="h-4 w-4" />}
               {t('partyRest.submit')}
             </button>

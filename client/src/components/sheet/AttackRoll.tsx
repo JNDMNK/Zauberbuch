@@ -8,6 +8,7 @@ import { Modal } from '../Modal';
 import { Spinner } from '../ui';
 import { roll, RollResultCards, type RollMode, type RollOut } from './Casting';
 import { useSheet } from './SheetContext';
+import { OwnField, ownOk, parseOwn } from '../rolls/OwnRoll';
 
 /**
  * Waffenangriff würfeln: Angriff (W20 + Angriffsbonus, Vorteil/Nachteil) und Schaden aus dem Schadensfeld.
@@ -65,7 +66,13 @@ export function AttackRollDialog({ name, bonus, damage, mod, damageType, ammo = 
   const typeLabel = damageType ? ` (${damageType})` : '';
   const ammoLeft = ammo.trim() ? [...sheet.inventory, ...sheet.extraEquipment].filter((i) => i.name.trim().toLocaleLowerCase('de') === ammo.trim().toLocaleLowerCase('de')).reduce((n, i) => n + i.qty, 0) : null;
 
-  const go = async (withAttack: boolean, forceCrit = false) => {
+  const [ownAttack, setOwnAttack] = useState('');
+  const [ownDamage, setOwnDamage] = useState('');
+  const own = { attack: parseOwn(ownAttack), damage: parseOwn(ownDamage, 0) };
+  const ownReady = ownOk(ownAttack) && ownOk(ownDamage, 0) && (own.attack !== null || own.damage !== null);
+
+  /** manual: nur die eingetragenen Ergebnisse festhalten, die App würfelt nichts dazu */
+  const go = async (withAttack: boolean, manual = false) => {
     // Munition: ein Schuss wird abgezogen; ohne Vorrat kein Angriff
     if (withAttack && ammo.trim() && !readOnly) {
       const next = spendAmmo(sheet, ammo);
@@ -78,18 +85,20 @@ export function AttackRollDialog({ name, bonus, damage, mod, damageType, ammo = 
     setBusy(true);
     try {
       const out: RollOut[] = [];
-      let crit = forceCrit;
+      let crit = false;
       let hit = true;
       if (withAttack) {
-        const a = await roll(storyId, { '20': 1 }, bonus, mode, `${name} – ${t('attackRoll.attack')}${mode !== 'normal' ? ` (${t(`cast.modes.${mode}`)})` : ''}`, charName);
+        const a = await roll(storyId, { '20': 1 }, bonus, mode, `${name} – ${t('attackRoll.attack')}${mode !== 'normal' ? ` (${t(`cast.modes.${mode}`)})` : ''}`, charName, manual ? own.attack! : undefined);
         const nat = a.dice.find((d) => d.sides === 20)?.value;
         crit = nat === 20;
         hit = nat !== 1;
         out.push(a);
       }
       const dmg = attackDamageRoll(damage, mod, crit);
-      if (dmg && hit) out.push(await roll(storyId, dmg.pool, dmg.modifier, 'normal', `${name} – ${t('attackRoll.damage')}${typeLabel}${crit ? ` – ${t('cast.crit')}` : ''}`, charName));
+      if (dmg && hit && (!manual || own.damage !== null)) out.push(await roll(storyId, dmg.pool, dmg.modifier, 'normal', `${name} – ${t('attackRoll.damage')}${typeLabel}${crit ? ` – ${t('cast.crit')}` : ''}`, charName, manual ? own.damage! : undefined));
       setResults(out);
+      setOwnAttack('');
+      setOwnDamage('');
       if (withAttack) onDone?.();
     } catch (err) {
       toast.error(errorMessage(t, err));
@@ -155,6 +164,22 @@ export function AttackRollDialog({ name, bonus, damage, mod, damageType, ammo = 
               {t(preview ? 'attackRoll.rollBoth' : 'attackRoll.rollAttack')}
             </button>
           </div>
+          <form
+            className="space-y-2 border-t border-parchment-400/50 pt-3 dark:border-night-700"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (ownReady && !busy) void go(own.attack !== null, true);
+            }}
+          >
+            <OwnField label={t('rolls.ownAttack')} value={ownAttack} onChange={setOwnAttack} />
+            {preview && <OwnField label={t('rolls.ownDamage')} value={ownDamage} onChange={setOwnDamage} min={0} />}
+            <div className="flex items-center gap-3">
+              <p className="min-w-0 flex-1 text-xs text-parchment-700 dark:text-parchment-400">{t('attackRoll.ownHint')}</p>
+              <button type="submit" className="btn-secondary" disabled={busy || !ownReady}>
+                {t('rolls.enter')}
+              </button>
+            </div>
+          </form>
         </div>
       )}
     </Modal>

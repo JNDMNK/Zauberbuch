@@ -1542,7 +1542,7 @@
     "drink": "Drink",
     "drinkName": "Drink: {{name}}",
     "title": "Drink {{name}}",
-    "hint": "The app rolls the healing, adds it to your hit points and removes the potion from the sheet.",
+    "hint": "Leave the field empty and the app rolls the healing. It applies it and removes the potion from the sheet.",
     "hpForm": "Hit points of the form ({{form}})",
     "full": "Your hit points are already full.",
     "dead": "After three failed death saves, a healing potion no longer helps.",
@@ -2443,7 +2443,8 @@
       "arcaneRecovery": "Arcane Recovery"
     },
     "hitDiceLeftMixed": "Hit dice left: {{current}} of {{total}} ({{list}})",
-    "perDieMixed": "Per die: result {{mod}} (CON) – choose which kind of die to spend."
+    "perDieMixed": "Per die: result {{mod}} (CON) – choose which kind of die to spend.",
+    "ownHint": "Rolled yourself? Enter the number on the die, without the Constitution modifier."
   },
   "polls": {
     "tab": "Sessions",
@@ -2839,7 +2840,9 @@
     "applyHalf": "half (−{{amount}})",
     "applyHalfHint": "Half damage, e.g. for resistance",
     "pickTarget": "Pick a target (token on the map or arrow keys) to apply the damage",
-    "applied": "−{{amount}} applied to {{name}}"
+    "applied": "−{{amount}} applied to {{name}}",
+    "own": "Roll for monsters yourself",
+    "ownHint": "On: clicking an attack or damage lets you enter your own result instead of having the app roll."
   },
   "versions": {
     "title": "Versions",
@@ -4810,7 +4813,8 @@
     "damageOnly": "Damage only",
     "again": "Again",
     "crit": "Critical hit – damage dice doubled!",
-    "fumble": "Natural 1 – miss."
+    "fumble": "Natural 1 – miss.",
+    "ownHint": "Totals with all bonuses, on a critical hit including the extra dice. Missed: leave damage empty."
   },
   "loot": {
     "button": "Loot",
@@ -5073,7 +5077,7 @@
     "who": "Who rolls?",
     "hint": "Monsters roll at once (bonus from the stat block), players get a prompt.",
     "preselect": "",
-    "preselectHint": "Preselected: everyone in the map's shared templates. Monsters roll at once, players get a prompt.",
+    "preselectHint": "Preselected: everyone in the shared templates on the map.",
     "send": "Request",
     "heading": "{{ability}} saving throw, DC {{dc}}",
     "roll": "Roll",
@@ -5095,7 +5099,9 @@
     "halfShort": "success: {{n}}",
     "autoBadge": "applied automatically",
     "templateHits": "Template hits: {{names}} → saving throw + damage",
-    "templateHint": "Request a saving throw for everyone in the shared template and pass the damage along"
+    "templateHint": "Request a saving throw for everyone in the shared template and pass the damage along",
+    "ownMonsters": "Roll for monsters yourself too",
+    "hintOwn": "Players get the request, you enter the monsters’ rolls yourself."
   },
   "factions": {
     "tab": "Factions",
@@ -5264,7 +5270,12 @@
     "own": "Value",
     "ownLabel": "Rolled yourself? Enter the total",
     "enter": "Enter",
-    "manual": "own roll"
+    "manual": "own roll",
+    "ownAttack": "Rolled yourself? Attack (total)",
+    "ownDamage": "Rolled yourself? Damage (total)",
+    "ownHealing": "Rolled yourself? Healing (total)",
+    "ownCharges": "Rolled yourself? Charges for {{name}} ({{dice}})",
+    "ownDie": "Rolled yourself? Enter the number on the d{{die}}, without bonus"
   },
   "initiativeRequest": {
     "button_one": "Request initiative from {{count}} player",
@@ -5987,7 +5998,8 @@
       "remove": "Take route off the map",
       "party": "The party",
       "encounter": "Encounter: {{names}}. Set it up as a combat under “Travel”."
-    }
+    },
+    "ownEncounter": "Encounter rolled yourself (d100)"
   },
   "calendarFeed": {
     "button": "Subscribe to calendar",

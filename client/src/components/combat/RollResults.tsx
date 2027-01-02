@@ -47,7 +47,8 @@ export function RollResults({ list, onClose, onCloseAll, target, onApply }: { li
             <p className="mt-1 flex items-baseline gap-3">
               <span className="font-display text-5xl font-bold tabular-nums">{c.result.total}</span>
               <span className="text-sm text-parchment-700 dark:text-parchment-400">
-                {c.result.expression}: {c.result.dice.map((d) => (d.dropped !== undefined ? `${d.value} (${d.dropped})` : d.value)).join(', ')}
+                {c.result.expression}
+                {c.result.dice.length ? `: ${c.result.dice.map((d) => (d.dropped !== undefined ? `${d.value} (${d.dropped})` : d.value)).join(', ')}` : ` (${t('rolls.manual')})`}
               </span>
             </p>
             {nat === 20 && <p className="font-semibold text-emerald-800 dark:text-emerald-300">{t('monsterRoll.natural20')}</p>}

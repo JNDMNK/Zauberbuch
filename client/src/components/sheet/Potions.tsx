@@ -10,6 +10,7 @@ import { Modal } from '../Modal';
 import { Spinner } from '../ui';
 import { roll, RollResultCards, type RollOut } from './Casting';
 import { useSheet } from './SheetContext';
+import { OwnField, ownOk, parseOwn } from '../rolls/OwnRoll';
 
 export function DrinkButton({ name, onClick, className = '' }: { name: string; onClick: () => void; className?: string }) {
   const { t } = useTranslation();
@@ -34,6 +35,7 @@ export function DrinkDialog({ name, dice, take = (s) => s, spend, onClose }: { n
   const latest = useRef(sheet);
   latest.current = sheet;
   const [busy, setBusy] = useState(false);
+  const [own, setOwn] = useState('');
   const [done, setDone] = useState<{ roll: RollOut; gained: number; hp: number; max: number } | null>(null);
   const { hp, max } = healTarget(sheet);
   const dead = isDead(sheet);
@@ -44,7 +46,7 @@ export function DrinkDialog({ name, dice, take = (s) => s, spend, onClose }: { n
     if (!take(latest.current)) return void toast.error(t('potion.gone', { name }));
     setBusy(true);
     try {
-      const r = await roll(storyId, what.pool, what.modifier, 'normal', `${name} – ${t('damageType.healing')}`.slice(0, 120), sheet.identity.name);
+      const r = await roll(storyId, what.pool, what.modifier, 'normal', `${name} – ${t('damageType.healing')}`.slice(0, 120), sheet.identity.name, parseOwn(own, 0) ?? undefined);
       await spend?.();
       const taken = take(latest.current);
       if (!taken) return void toast.error(t('potion.gone', { name }));
@@ -79,12 +81,13 @@ export function DrinkDialog({ name, dice, take = (s) => s, spend, onClose }: { n
             <dd className="font-semibold tabular-nums">{max > 0 ? `${hp}/${max}` : hp}</dd>
           </dl>
           {dead ? <p className="text-sm font-semibold text-red-800 dark:text-red-300">{t('potion.dead')}</p> : max > 0 && hp >= max && <p className="text-sm font-semibold text-amber-800 dark:text-amber-300">{t('potion.full')}</p>}
+          {!dead && <OwnField label={t('rolls.ownHealing')} value={own} onChange={setOwn} min={0} />}
           <p className="text-xs text-parchment-700 dark:text-parchment-400">{t('potion.hint')}</p>
           <div className="flex justify-end gap-2">
             <button type="button" className="btn-secondary" disabled={busy} onClick={onClose}>
               {t('common.cancel')}
             </button>
-            <button type="button" className="btn-primary" disabled={busy || dead} onClick={() => void drink()}>
+            <button type="button" className="btn-primary" disabled={busy || dead || !ownOk(own, 0)} onClick={() => void drink()}>
               {busy ? <Spinner className="h-4 w-4" /> : <FlaskConical className="h-4 w-4" />}
               {t('potion.drink')}
             </button>

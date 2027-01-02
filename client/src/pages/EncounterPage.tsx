@@ -7,6 +7,7 @@ import { DropdownMenu, MENU_ITEM } from '../components/DropdownMenu';
 import { LootDialog } from '../components/party/LootDialog';
 import { SaveRequestDialog, SaveRequestPanel } from '../components/combat/SaveRequest';
 import { GroupRollDialog } from '../components/rolls/RollRequest';
+import { RollOrEnter, ownMonsterRolls, setOwnMonsterRolls } from '../components/rolls/OwnRoll';
 import { RandomEncounterDialog } from '../components/combat/RandomEncounter';
 import { CombatEventBox, CombatEventsDialog, CombatEventStrip } from '../components/combat/CombatEvents';
 import { EncounterTemplatesDialog } from '../components/combat/EncounterTemplates';
@@ -173,18 +174,26 @@ export function EncounterPage() {
   const [rollResults, setRollResults] = useState<RollCard[]>([]);
   /** gewähltes Ziel (Karte, Kampfkarte, Pfeiltasten) für Treffer gegen RK und „Schaden anwenden“ */
   const rollTargetRef = useRef<RollTarget>(null);
+  /** der DM würfelt selbst: Würfe warten, bis er das Ergebnis einträgt */
+  const [ownRolls, setOwnRolls] = useState(ownMonsterRolls);
+  const [asked, setAsked] = useState<{ id: string; monster: string; label: string; attack: boolean; finish: (own?: number) => Promise<void> }[]>([]);
   const monsterRoll = (monster: string) => async (href: string, label: string, e: React.MouseEvent) => {
     const mode = e.shiftKey ? 'advantage' : e.altKey ? 'disadvantage' : 'normal';
     const roll = parseRollHref(href, e.ctrlKey || e.metaKey);
     if (!roll || !enc) return;
-    try {
-      const kind = roll.kind === 'atk' ? `${t('monsterRoll.attack')}${mode !== 'normal' ? `, ${t(`cast.modes.${mode}`)}` : ''}` : `${t('monsterRoll.damage')}${e.ctrlKey || e.metaKey ? `, ${t('monsterRoll.crit')}` : ''}`;
-      const kindLabel = label ? `${label} (${kind})` : kind;
-      const r = await rollMonster(enc.storyId, roll, mode, kindLabel, monster, rollsPublic ? 'public' : 'dm');
-      setRollResults((list) => [{ id: `${Date.now()}-${Math.random()}`, monster, label: kindLabel, result: r, attack: roll.kind === 'atk', public: rollsPublic, target: rollTargetRef.current }, ...list].slice(0, 6));
-    } catch (err) {
-      toast.error(errorMessage(t, err));
-    }
+    const target = rollTargetRef.current;
+    const kind = roll.kind === 'atk' ? `${t('monsterRoll.attack')}${mode !== 'normal' ? `, ${t(`cast.modes.${mode}`)}` : ''}` : `${t('monsterRoll.damage')}${e.ctrlKey || e.metaKey ? `, ${t('monsterRoll.crit')}` : ''}`;
+    const kindLabel = label ? `${label} (${kind})` : kind;
+    const finish = async (own?: number) => {
+      try {
+        const r = await rollMonster(enc.storyId, roll, mode, kindLabel, monster, rollsPublic ? 'public' : 'dm', own);
+        setRollResults((list) => [{ id: `${Date.now()}-${Math.random()}`, monster, label: kindLabel, result: r, attack: roll.kind === 'atk', public: rollsPublic, target }, ...list].slice(0, 6));
+      } catch (err) {
+        toast.error(errorMessage(t, err));
+      }
+    };
+    if (ownRolls) setAsked((list) => [...list, { id: `${Date.now()}-${Math.random()}`, monster, label: `${kindLabel}: ${Object.entries(roll.pool).map(([d, n]) => `${n}${t('dice.prefix')}${d}`).join(' + ')}${roll.modifier ? ` ${roll.modifier > 0 ? '+' : '−'} ${Math.abs(roll.modifier)}` : ''}`, attack: roll.kind === 'atk', finish }]);
+    else await finish();
   };
 
   const sorted = useMemo(() => (enc ? [...enc.combatants].sort(sort === 'alpha' ? compareByName : compareByInitiative) : []), [enc, sort]);
@@ -851,6 +860,12 @@ export function EncounterPage() {
                   {t('monsterRoll.public')}
                 </label>
               )}
+              {manage && enc.combatants.some((c) => c.kind !== 'character') && (
+                <label className="flex items-center gap-2" title={t('monsterRoll.ownHint')}>
+                  <input type="checkbox" checked={ownRolls} onChange={(e) => (setOwnRolls(e.target.checked), setOwnMonsterRolls(e.target.checked))} />
+                  {t('monsterRoll.own')}
+                </label>
+              )}
             </div>
           )}
         </DropdownMenu>
@@ -921,6 +936,23 @@ export function EncounterPage() {
           setRollResults((l) => l.map((x) => (x.id === card.id ? { ...x, applied: t('monsterRoll.applied', { amount, name: tg.name }) } : x)));
         }}
       />
+      {asked[0] && (
+        <Modal key={asked[0].id} open onClose={() => setAsked((l) => l.slice(1))} title={asked[0].monster} size="max-w-sm">
+          <div className="space-y-3" data-testid="own-monster-roll">
+            <p>{asked[0].label}</p>
+            <RollOrEnter
+              size="md"
+              busy={false}
+              min={asked[0].attack ? -20 : 0}
+              max={999}
+              onRoll={(own) => {
+                void asked[0].finish(own);
+                setAsked((l) => l.slice(1));
+              }}
+            />
+          </div>
+        </Modal>
+      )}
       <HotkeyBuffer buffer={hotkeys.buffer} target={hkCurrent?.name ?? null} />
       <HotkeyHelp open={hotkeys.help} onClose={hotkeys.closeHelp} />
 

@@ -1,5 +1,5 @@
 import { abilityModifier, type CharacterSheet } from './character';
-import { rechargeItems, type ChargedItem } from './charges';
+import { rechargeItems, type ChargedItem, type OwnCharges } from './charges';
 
 /**
  * Kurze und lange Rast nach den Grundregeln (SRD 5.1):
@@ -85,6 +85,8 @@ export interface RestResult {
 export interface RestItems {
   items: ChargedItem[];
   die: (sides: number) => number;
+  /** selbst gewürfelte Ladungen je Gegenstand */
+  own?: OwnCharges;
 }
 const NO_ITEMS: RestItems = { items: [], die: () => 1 };
 
@@ -101,6 +103,8 @@ export interface RestCharacterDto {
   resourcesReset: string[];
   /** magische Gegenstände, die Ladungen zurückbekommen */
   recharged: string[];
+  /** davon ausgewürfelt: hier kann der DM einen selbst gewürfelten Wert eintragen */
+  chargeRolls: { itemId: string; name: string; dice: string }[];
   /** drei gescheiterte Todesrettungswürfe: rastet nur mit, wenn der DM es ankreuzt */
   dead: boolean;
 }
@@ -115,7 +119,7 @@ export interface PartyRestDto {
  * Kurze Rast; rolls = ausgegebene Trefferwürfel (ohne Modifikator): Zahl (Würfel der größten verfügbaren Art) oder
  * { die, value } bei gemischten Trefferwürfeln.
  */
-export function shortRest(sheet: CharacterSheet, rolls: (number | { die: number; value: number })[], { items, die: throwDie }: RestItems = NO_ITEMS): RestResult {
+export function shortRest(sheet: CharacterSheet, rolls: (number | { die: number; value: number })[], { items, die: throwDie, own }: RestItems = NO_ITEMS): RestResult {
   const next = structuredClone(sheet);
   const pools = hitDicePools(sheet);
   const used: number[] = [];
@@ -135,12 +139,12 @@ export function shortRest(sheet: CharacterSheet, rolls: (number | { die: number;
   next.resources = next.resources.map((r) => (r.reset === 'short' && r.used > 0 ? (resourcesReset.push(r.name), { ...r, used: 0 }) : r));
   const slotsRestored = isWarlock(sheet) && next.spellcasting.slots.some((s) => s.used > 0);
   if (slotsRestored) next.spellcasting.slots = next.spellcasting.slots.map((s) => ({ ...s, used: 0 }));
-  const { itemCharges, recharged } = rechargeItems(sheet, items, 'short', throwDie);
+  const { itemCharges, recharged } = rechargeItems(sheet, items, 'short', throwDie, own);
   next.itemCharges = itemCharges;
   return { sheet: next, hpGained: next.combat.hpCurrent - before, hitDiceSpent: used.length, hitDiceRegained: 0, resourcesReset, slotsRestored, recharged };
 }
 
-export function longRest(sheet: CharacterSheet, { items, die }: RestItems = NO_ITEMS): RestResult {
+export function longRest(sheet: CharacterSheet, { items, die, own }: RestItems = NO_ITEMS): RestResult {
   const next = structuredClone(sheet);
   const hd = parseHitDice(sheet);
   const before = next.combat.hpCurrent;
@@ -166,7 +170,7 @@ export function longRest(sheet: CharacterSheet, { items, die }: RestItems = NO_I
   next.spellcasting.slots = next.spellcasting.slots.map((s) => ({ ...s, used: 0 }));
   // Schlaf beendet die Konzentration
   next.spellcasting.concentration = null;
-  const { itemCharges, recharged } = rechargeItems(sheet, items, 'long', die);
+  const { itemCharges, recharged } = rechargeItems(sheet, items, 'long', die, own);
   next.itemCharges = itemCharges;
   return { sheet: next, hpGained: next.combat.hpCurrent - before, hitDiceSpent: 0, hitDiceRegained: Math.max(0, regained), resourcesReset, slotsRestored, recharged };
 }

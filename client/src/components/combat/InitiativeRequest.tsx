@@ -9,7 +9,7 @@ import { useToast } from '../../context/ToastContext';
 import { useAuth } from '../../context/AuthContext';
 import { useLiveEventRaw } from '../../hooks/useLiveEvents';
 import { Modal } from '../Modal';
-import { RollOrEnter } from '../rolls/RollRequest';
+import { RollOrEnter } from '../rolls/OwnRoll';
 
 /** Spieler: „Initiative würfeln“ – öffnet sich auf jeder Seite für eigene Charaktere ohne Initiative */
 export function InitiativePresenter() {

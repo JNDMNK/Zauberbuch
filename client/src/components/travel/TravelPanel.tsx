@@ -8,6 +8,7 @@ import { errorMessage } from '../../lib/errors';
 import { useToast } from '../../context/ToastContext';
 import { useLiveEvent } from '../../hooks/useLiveEvents';
 import { Modal } from '../Modal';
+import { OwnField, ownOk, parseOwn } from '../rolls/OwnRoll';
 import { ConfirmDialog } from '../ConfirmDialog';
 import { Alert, Checkbox, PageSpinner, Spinner } from '../ui';
 import { JourneyRoute } from './JourneyRoute';
@@ -108,15 +109,17 @@ function JourneyCard({ j, st, editable, busy, run, storyId, compact }: { j: Jour
   const { t, i18n } = useTranslation();
   const announce = useDayToasts();
   const [note, setNote] = useState('');
+  const [d100, setD100] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [open, setOpen] = useState(!compact);
   const dist = (km: number) => formatDistance(km, i18n.language);
   const pct = Math.min(100, Math.round((j.travelled / j.distance) * 100));
   const arrived = j.travelled >= j.distance;
   const travel = async () => {
-    const r = await run(() => api.travelDay(j.id, note.trim()), (x) => x.state);
+    const r = await run(() => api.travelDay(j.id, note.trim(), parseOwn(d100, 1, 100) ?? undefined), (x) => x.state);
     if (!r) return;
     setNote('');
+    setD100('');
     announce(r.day, false);
   };
   return (
@@ -167,7 +170,8 @@ function JourneyCard({ j, st, editable, busy, run, storyId, compact }: { j: Jour
           {editable && j.active && !arrived && (
             <div className="flex flex-wrap items-center gap-2 border-t border-parchment-300/70 pt-3 dark:border-night-700">
               <input className="input min-w-[12rem] flex-1" value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} placeholder={t('travel.notePlaceholder')} aria-label={t('travel.note')} />
-              <button type="button" className="btn-primary" disabled={busy} onClick={() => void travel()}>
+              {j.encounterChance > 0 && <OwnField label={t('travel.ownEncounter')} value={d100} onChange={setD100} min={1} max={100} />}
+              <button type="button" className="btn-primary" disabled={busy || !ownOk(d100, 1, 100)} onClick={() => void travel()}>
                 {busy ? <Spinner className="h-4 w-4" /> : <Footprints className="h-4 w-4" />}
                 {t('travel.travelDay')}
               </button>

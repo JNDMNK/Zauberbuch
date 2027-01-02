@@ -58,6 +58,7 @@ import { ConfirmDialog } from '../ConfirmDialog';
 import { Markdown } from '../Markdown';
 import { MarkdownEditor } from '../MarkdownEditor';
 import { Modal } from '../Modal';
+import { RollOrEnter } from '../rolls/OwnRoll';
 import { Alert, PageSpinner, Spinner } from '../ui';
 import { resizeImage } from '../sheet/ImageField';
 
@@ -510,9 +511,9 @@ function NoteView({
       toast.error(errorMessage(t, err));
     }
   };
-  const doRoll = () => {
+  const doRoll = (own?: number) => {
     const die = tableDie(note.tableRows);
-    const value = rollDie(die.sides);
+    const value = own ?? rollDie(die.sides);
     setRoll({ value, index: die.pick(value) });
   };
   const prepareFight = async () => {
@@ -653,10 +654,7 @@ function NoteView({
         <section className="space-y-2">
           <div className="flex items-center gap-2">
             <h3 className="flex-1 font-display font-bold">{t('dmNotes.table')}</h3>
-            <button type="button" className="btn-primary !py-1 text-sm" onClick={doRoll}>
-              <Dices className="h-4 w-4" />
-              {t('dmNotes.rollTable', { sides: tableDie(note.tableRows).sides })}
-            </button>
+            <RollOrEnter size="md" busy={false} rollLabel={t('dmNotes.rollTable', { sides: tableDie(note.tableRows).sides })} label={t('rolls.ownDie', { die: tableDie(note.tableRows).sides })} min={1} max={tableDie(note.tableRows).sides} onRoll={doRoll} />
           </div>
           {roll && (
             <p className="rounded-lg bg-amber-100 px-3 py-2 font-semibold text-amber-900 dark:bg-amber-950 dark:text-amber-200" aria-live="polite">

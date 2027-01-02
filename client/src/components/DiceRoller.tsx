@@ -12,6 +12,7 @@ import { useActiveStory } from '../hooks/useActiveStory';
 import { useChat } from './chat/Chat';
 import { Modal } from './Modal';
 import { DiceStatsView } from './DiceStats';
+import { EnterOwn } from './rolls/OwnRoll';
 
 /** Würfel in D&D */
 const DICE = [4, 6, 8, 10, 12, 20, 100] as const;
@@ -27,7 +28,10 @@ interface RolledDie {
 interface RollResult {
   id: number;
   expression: string;
+  /** leer = selbst gewürfelt, nur das Gesamtergebnis ist bekannt */
   dice: RolledDie[];
+  /** geworfene Würfel, wenn `dice` leer ist (für „nochmal“) */
+  pool?: Partial<Record<Die, number>>;
   modifier: number;
   total: number;
   mode: Mode;
@@ -318,7 +322,7 @@ function DiceDialog({ onClose }: { onClose: () => void }) {
     setMode('normal');
   };
 
-  const roll = (p = pool, mod = modifier, m = mode, tag: { label?: string; characterId?: string } = picked ?? {}) => {
+  const roll = (p = pool, mod = modifier, m = mode, tag: { label?: string; characterId?: string } = picked ?? {}, own?: number) => {
     const n = DICE.reduce((s, d) => s + p[d], 0);
     if (n === 0 || rolling) return;
     const dice: RolledDie[] = [];
@@ -331,9 +335,10 @@ function DiceDialog({ onClose }: { onClose: () => void }) {
           dice.push({ sides: 20, value: keep, dropped: keep === a ? b : a });
         } else dice.push({ sides: d, value: rollDie(d) });
       }
-    let final: RollResult = { id: Date.now(), expression: describe(p, mod, m), dice, modifier: mod, total: dice.reduce((s, x) => s + x.value, 0) + mod, mode: m, at: Date.now(), label: tag.label, characterId: tag.characterId };
+    if (own !== undefined) dice.length = 0;
+    let final: RollResult = { id: Date.now(), expression: describe(p, mod, m), dice, modifier: mod, total: own ?? dice.reduce((s, x) => s + x.value, 0) + mod, ...(own !== undefined && { pool: p }), mode: m, at: Date.now(), label: tag.label, characterId: tag.characterId };
     // Für die Gruppe/verdeckt: der Server würfelt (nicht fälschbar); die Animation läuft währenddessen
-    const server = shared && story ? api.serverRoll(story.id, { pool: Object.fromEntries(DICE.filter((d) => p[d] > 0).map((d) => [String(d), p[d]])), modifier: mod, mode: m, label: tag.label ?? '', visibility: shared }) : null;
+    const server = shared && story ? api.serverRoll(story.id, { pool: Object.fromEntries(DICE.filter((d) => p[d] > 0).map((d) => [String(d), p[d]])), modifier: mod, mode: m, label: tag.label ?? '', visibility: shared, ...(own !== undefined && { own }) }) : null;
     // kurze „Roll“-Animation, dann Ergebnis (bei reduzierter Bewegung sofort)
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const finish = async () => {
@@ -355,7 +360,7 @@ function DiceDialog({ onClose }: { onClose: () => void }) {
         return next;
       });
     };
-    if (reduced) return void finish();
+    if (reduced || own !== undefined) return void finish();
     let ticks = 0;
     setRolling(dice.map((x) => ({ sides: x.sides, value: rollDie(x.sides) })));
     timer.current = window.setInterval(() => {
@@ -371,7 +376,7 @@ function DiceDialog({ onClose }: { onClose: () => void }) {
 
   /** Wurf aus dem Verlauf wiederholen */
   const repeat = (r: RollResult) => {
-    const p = Object.fromEntries(DICE.map((d) => [d, r.dice.filter((x) => x.sides === d).length])) as Record<Die, number>;
+    const p = Object.fromEntries(DICE.map((d) => [d, r.pool?.[d] ?? r.dice.filter((x) => x.sides === d).length])) as Record<Die, number>;
     setPool(p);
     setModifier(r.modifier);
     setMode(r.mode);
@@ -489,6 +494,10 @@ function DiceDialog({ onClose }: { onClose: () => void }) {
           <Dices className={`h-5 w-5 ${rolling ? 'animate-spin' : ''}`} />
           {t('dice.roll')}
         </button>
+        <div className="flex flex-wrap items-center justify-center gap-2 text-sm">
+          <span>{t('rolls.ownLabel')}</span>
+          <EnterOwn size="md" busy={count === 0 || !!rolling} max={999} onEnter={(own) => roll(pool, modifier, mode, picked ?? {}, own)} />
+        </div>
 
         {/* Ergebnis */}
         {(rolling || result) && (
@@ -523,7 +532,8 @@ function DiceDialog({ onClose }: { onClose: () => void }) {
                   </span>
                 );
               })}
-              {!rolling && result && result.modifier !== 0 && (
+              {!rolling && result?.dice.length === 0 && <span className="text-sm text-parchment-700 dark:text-parchment-400">{`${result.expression} (${t('rolls.manual')})`}</span>}
+              {!rolling && result && result.dice.length > 0 && result.modifier !== 0 && (
                 <span className="inline-flex items-center rounded-md border border-dashed border-parchment-400 px-2 py-1 text-sm tabular-nums dark:border-night-700">
                   {result.modifier > 0 ? `+${result.modifier}` : `−${Math.abs(result.modifier)}`}
                 </span>
@@ -574,6 +584,7 @@ function DiceDialog({ onClose }: { onClose: () => void }) {
                     <span className="min-w-0 flex-1 truncate">
                       {r.label && <span className="mr-1 italic">{r.label}:</span>}
                       {r.expression}
+                      {r.dice.length === 0 && ` (${t('rolls.manual')})`}
                     </span>
                     <span className="shrink-0 text-xs text-parchment-700 dark:text-parchment-400">{new Date(r.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                   </button>
@@ -624,6 +635,7 @@ function GroupRolls({ storyId, lastOwnId }: { storyId: string; lastOwnId: number
                 <span className="block truncate text-xs text-parchment-700 dark:text-parchment-400">
                   {r.expression}
                   {r.mode !== 'normal' && ` (${t(`dice.${r.mode}`)})`}
+                  {r.dice.length === 0 && ` · ${t('rolls.manual')}`}
                 </span>
               </span>
               {r.visibility === 'dm' && <EyeOff className="h-3.5 w-3.5 shrink-0 text-amber-700 dark:text-amber-400" aria-label={t('dice.hiddenRoll')} />}
